@@ -1,4 +1,4 @@
-# Deploy VibeScroller
+# Deploy VibeScroll
 
 Mode: how-to. Current host: Vercel Pro, checked October 2, 2026. Older Netlify and Worker deployments are historical; follow this procedure for the serving application.
 
@@ -32,7 +32,7 @@ Use the ignored production runner configuration described in [the personal guide
 
 ## Billing and publication
 
-The dedicated VibeScroller live Stripe account and its separate Managed Payments sandbox are not the Education account. Verify matching account, key mode, all six subscription prices, both top-ups, portal, signed webhook and the selected route before use. Live checkout is enabled after the October 3 owner policy approval and verified unpaid production handoff. Maintain the exact release controls and evidence in [the release record](paid-release-2026-10-03.md). Do not replace Managed Payments with direct billing silently.
+The dedicated VibeScroll live Stripe account and its separate Managed Payments sandbox are not the Education account. Verify matching account, key mode, all six subscription prices, both top-ups, portal, signed webhook and the selected route before use. Live checkout is enabled after the October 3 owner policy approval and verified unpaid production handoff. Maintain the exact release controls and evidence in [the release record](paid-release-2026-10-03.md). Do not replace Managed Payments with direct billing silently.
 
 The selected launch scope permits individual and business purchases in markets where Stripe assumes applicable indirect-tax compliance; see ADR 039. Configure `STRIPE_MANAGED_MARKET=tax_covered` and account/mode-bound `STRIPE_MANAGED_COUNTRY_RULE_PROOF` after verifying the exact versioned Radar condition at 100% traffic, no enabled Allow bypass, and actual sandbox acceptance. Renew within 30 days and after rule or coverage changes. Stripe collects the actual billing address; the app omits an additional country selector. Historical `provider_supported` cannot activate live billing. Direct billing retains its separate policy. See [ADR 035](../adr/035-managed-tax-covered-markets.md).
 

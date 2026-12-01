@@ -2468,7 +2468,7 @@ export function Console({
                                   busy={busy}
                                   onClick={() => {
                                     downloadText(
-                                      "vibescroller-plan.json",
+                                      "vibescroll-plan.json",
                                       planText,
                                       "application/json",
                                     );

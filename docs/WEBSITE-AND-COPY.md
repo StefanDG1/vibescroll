@@ -10,7 +10,7 @@ Main motto: "Make scrolling productive."
 
 Primary headline: "Turn saved videos into changes worth building."
 
-Subheading: "VibeScroller extracts the useful ideas, checks them against your projects, and prepares a plan you can review and turn into a pull request."
+Subheading: "VibeScroll extracts the useful ideas, checks them against your projects, and prepares a plan you can review and turn into a pull request."
 
 Primary action: "Start your library". Secondary action: "See the workflow".
 
@@ -32,7 +32,7 @@ The pricing preview shows weekly, monthly, and annual choices. A FAQ follows. Th
 
 Use this owner-approved problem statement in an About section:
 
-"I kept finding useful videos about coding, AI, marketing, and business. I saved them because I wanted to use the ideas. But I could watch ten videos faster than I could apply one. VibeScroller is the system I wanted between saving something and building something from it."
+"I kept finding useful videos about coding, AI, marketing, and business. I saved them because I wanted to use the ideas. But I could watch ten videos faster than I could apply one. VibeScroll is the system I wanted between saving something and building something from it."
 
 This is the founder's stated experience, not evidence about every customer. Avoid adding unprovided revenue, audience, or productivity figures.
 
@@ -67,7 +67,7 @@ The platform subscription pays for hosted organization, storage within quota, an
 
 **Can it read every saved Instagram video automatically?** Not as a guaranteed launch capability. Share a supported link, import links, or upload a permitted file. Automatic account import is enabled only for verified supported connections.
 
-**What happens if an idea does not fit my project?** It stays in your library with the reason. VibeScroller does not need to turn every video into a change.
+**What happens if an idea does not fit my project?** It stays in your library with the reason. VibeScroll does not need to turn every video into a change.
 
 **Does a merged PR mean the idea worked?** No. The dashboard tracks merge status and measured outcomes separately.
 

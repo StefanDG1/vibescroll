@@ -24,7 +24,7 @@ The original research report remains in the owner's Downloads folder. This repos
 
 ## Media acquisition runtime
 
-The optional E2B acquisition image installs the official yt-dlp Linux release recorded in `infra/downloader.json`, verified against its published SHA-256. Its bundled executable includes material under its upstream distribution terms; it does not inherit VibeScroller's MIT license. Upstream source and distribution notices are available at [yt-dlp](https://github.com/yt-dlp/yt-dlp). FFmpeg is supplied by the pinned Debian base package and retains its package license. Neither executable nor creator media is redistributed in this source repository.
+The optional E2B acquisition image installs the official yt-dlp Linux release recorded in `infra/downloader.json`, verified against its published SHA-256. Its bundled executable includes material under its upstream distribution terms; it does not inherit VibeScroll's MIT license. Upstream source and distribution notices are available at [yt-dlp](https://github.com/yt-dlp/yt-dlp). FFmpeg is supplied by the pinned Debian base package and retains its package license. Neither executable nor creator media is redistributed in this source repository.
 
 ## SEO audit snapshot
 

@@ -82,7 +82,7 @@ export function SubscriptionTrials({
       setPrepared(bundle);
       setNotice("");
       downloadText(
-        `vibescroller-${route}-trial.json`,
+        `vibescroll-${route}-trial.json`,
         JSON.stringify(bundle, null, 2),
         "application/json",
       );

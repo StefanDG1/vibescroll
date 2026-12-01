@@ -1,5 +1,7 @@
 # Owner request register
 
+December 1 product name and staging data. The owner asks for VibeScroll everywhere, specifically including the GitHub App and other integrations. They also request a representative sample of their saved posts in protected staging. [Naming decision](../adr/254-vibescroll-name.md)
+
 December 1 Carbon upgrade. The owner selects the existing VibeScroll UI kit in Carbon, likes Linear's design and wants useful color. They request an implementation plan covering every app and website screen and earlier audit finding, including search, automatic paging, analysis recovery, the Knowledge hierarchy, the post reader and proposal steps. The [direction decision](../adr/251-carbon-ui-direction.md) and [full upgrade plan](../design/CARBON-UPGRADE-PLAN.md) record the chosen direction, scope, evidence and verification order.
 
 December 1 design preparation. The owner asks to refresh the web design guidance, add compatible design and taste skills, and compare palette, typography and spacing together before a broad restyle. The [design decision](../adr/250-design-review-and-owner-preferences.md) records the current baseline, reusable workflow and scoped preference record. New visual directions are candidates for review.

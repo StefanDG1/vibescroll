@@ -4,7 +4,7 @@ Mode: reference. Status: deployed to production; savings measurement pending. Da
 
 ## Evidence
 
-The owner's existing usage dashboard showed 30.95 GB of VibeScroller database I/O for September 26 through October 26. Production `issues.list`, `assets.registerEvidence` and `knowledge.evaluations` accounted for 14.32, 4.95 and 4.44 GB respectively. Production identity bootstrapping used 120K calls, 3.1 GB-hours of compute and 551.74 MB of action data egress. Team usage and other projects are separate from VibeScroller usage. Rounded dashboard numbers are observations, not an invoice or a forecast.
+The owner's existing usage dashboard showed 30.95 GB of VibeScroll database I/O for September 26 through October 26. Production `issues.list`, `assets.registerEvidence` and `knowledge.evaluations` accounted for 14.32, 4.95 and 4.44 GB respectively. Production identity bootstrapping used 120K calls, 3.1 GB-hours of compute and 551.74 MB of action data egress. Team usage and other projects are separate from VibeScroll usage. Rounded dashboard numbers are observations, not an invoice or a forecast.
 
 ## Decision
 

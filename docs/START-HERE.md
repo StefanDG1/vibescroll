@@ -25,7 +25,7 @@ Also read [Simple setup, persistent results and proposal feedback](strategy/SIMP
 5. Add this package without overwriting upstream licence notices.
 6. Record the source commit and lockfile in `docs/implementation-status.md`.
 
-Do not alter the upstream CompanyNerve production application. Keep VibeScroller provider projects and secrets separate.
+Do not alter the upstream CompanyNerve production application. Keep VibeScroll provider projects and secrets separate.
 
 ## Follow the reading order
 

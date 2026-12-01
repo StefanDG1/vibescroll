@@ -1,8 +1,8 @@
-# Your VibeScroller guide
+# Your VibeScroll guide
 
 Historical owner test record, checked October 3, 2026. Use the [current state](CURRENT-STATE.md#start-here) and [link-first Save decision](../adr/249-link-first-save-dialog.md) for today's app.
 
-Use [VibeScroller](https://scroll.companynerve.com/app) on your phone or laptop. The supported browser workflow and live Managed Payments are enabled. Reload an old tab to load the current interface. No additional login or MFA setup is pending.
+Use [VibeScroll](https://scroll.companynerve.com/app) on your phone or laptop. The supported browser workflow and live Managed Payments are enabled. Reload an old tab to load the current interface. No additional login or MFA setup is pending.
 
 ## Start with a saved video
 
@@ -11,7 +11,7 @@ Use [VibeScroller](https://scroll.companynerve.com/app) on your phone or laptop.
 3. Choose automatic analysis and its displayed funding limit. **Cloud processing · app credits** works without a laptop. For your existing personal connection, choose **My ChatGPT plan · paired laptop** and keep the paired computer and runner awake. A saved preference does not authorize switching funding. Imported sources update in the background as each stage finishes.
 4. Open a source row to read its summary and all **Main points**. Expand **Full summary and analysis notes**, transcript or evidence when useful. Evidence opens inside the app with Close, Escape and previous/next controls. The original thumbnail opens the original social post.
 5. Filter **All posts**, **Analyzed**, **Not analyzed** or **Processing**, then choose a broad **Collection** or specific **Topic**. Sort by **Added to app**, **Saved on platform** or **Post published**, or use search. Missing original publication dates remain unavailable rather than guessed. Inside a source, Categories lets you edit names; manual choices survive reprocessing. Shared category suggestions contain no source content and require operator review.
-6. Connect the [VibeScroller GitHub App](https://github.com/apps/vibescroller/installations/new). GitHub offers **All repositories** or **Only select repositories**. Link your account to the workspace, select a project and confirm its profile. Review repository matching and a useful plan. Whole-post points are selected by default; **Advanced** can exclude points. An honest no-fit result needs no coding task.
+6. Connect the [VibeScroll GitHub App](https://github.com/apps/vibescroller/installations/new). GitHub offers **All repositories** or **Only select repositories**. Link your account to the workspace, select a project and confirm its profile. Review repository matching and a useful plan. Whole-post points are selected by default; **Advanced** can exclude points. An honest no-fit result needs no coding task.
 7. Review the plan, exact repository/base commit, executor, funding route and quoted maximum before approving coding. Save a new plan version after edits. Then review checks and the resulting patch before separately approving its draft PR. **Runs & PRs** links to the actual GitHub PR and tracks merge or closure. V1 does not merge automatically.
 
 Bookmark a source's private Library address to return to its insights after reload. The address still requires workspace access; deletion or lost access prevents reopening it.
@@ -24,7 +24,7 @@ See [personal runner setup](personal-analysis-runner.md), [local ChatGPT setup](
 
 ## If a link cannot be processed
 
-Private, deleted, platform-blocked or unsupported posts can fail retrieval even if you can watch them in your own Instagram session. VibeScroller has no live Instagram Saved synchronization and does not request session cookies. Your supplied August ZIP imported all four distinct saved links in production without retaining the ZIP; that does not prove every linked video is publicly retrievable.
+Private, deleted, platform-blocked or unsupported posts can fail retrieval even if you can watch them in your own Instagram session. VibeScroll has no live Instagram Saved synchronization and does not request session cookies. Your supplied August ZIP imported all four distinct saved links in production without retaining the ZIP; that does not prove every linked video is publicly retrievable.
 
 Ordinary Save now takes a supported link. Check the post for the observed failure and available recovery. The [link-only decision](../adr/244-link-only-posts-and-creator-intake.md) covers the retired upload path and retained results.
 
@@ -42,4 +42,4 @@ Sampled frames can miss short scenes and automatic transcripts can contain error
 
 The EUR 10 Google inference pilot ceiling and service budgets remain unchanged. Exhaustion pauses work; do not repeatedly retry or silently change funding. Physical Android testing is deferred to V1.1. Wider repository coverage, provider-invoice reconciliation and complete disaster cutover remain validation work. Gemini and Telegram are deferred.
 
-For a failure, record the page, time, device, action and visible error, including whether the source was saved. Keep passwords, tokens and full archives out of GitHub issues. See [the release record](paid-release-2026-10-03.md) for exact evidence and limits, [implementation status](../implementation-status.md) for tests, and [deployment instructions](vibescroller-deployment.md) for operation. Current policies have owner approval; no independent legal review is claimed.
+For a failure, record the page, time, device, action and visible error, including whether the source was saved. Keep passwords, tokens and full archives out of GitHub issues. See [the release record](paid-release-2026-10-03.md) for exact evidence and limits, [implementation status](../implementation-status.md) for tests, and [deployment instructions](vibescroll-deployment.md) for operation. Current policies have owner approval; no independent legal review is claimed.

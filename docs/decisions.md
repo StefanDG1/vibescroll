@@ -92,7 +92,7 @@ Mode: reference. These decisions supersede earlier alternatives in the discussio
 
 | ID  | Decision                                                                                                                                                | Basis                                               |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| D01 | Product name VibeScroller, motto Make scrolling productive, proposed `scroll.companynerve.com`                                                          | Owner choice                                        |
+| D01 | Product name VibeScroll, motto Make scrolling productive, proposed `scroll.companynerve.com`                                                          | Owner choice                                        |
 | D02 | Separate repository and provider projects derived from CompanyNerve                                                                                     | Owner choice and upstream boundary                  |
 | D03 | Responsive web app first, installable PWA optional, no required native client                                                                           | Latest owner instruction                            |
 | D04 | English interface; individuals and businesses may purchase in Managed Payments' verified tax-covered markets; direct billing retains reviewed countries | Owner approval October 3, 2026; ADR 039             |

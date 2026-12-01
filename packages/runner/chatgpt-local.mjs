@@ -130,13 +130,13 @@ export class LocalChatGPT {
               res
                 .writeHead(200, { "Content-Type": "text/plain; charset=utf-8" })
                 .end(
-                  "VibeScroller received the authorization. Return to the local application to see verification.",
+                  "VibeScroll received the authorization. Return to the local application to see verification.",
                 );
               resolve(value);
             } catch (error) {
               res
                 .writeHead(400)
-                .end("Authorization was not accepted. Return to VibeScroller.");
+                .end("Authorization was not accepted. Return to VibeScroll.");
               // Unrelated requests cannot cancel a pending valid authorization.
               if (error.message === "CHATGPT_PERMISSION_DENIED") reject(error);
             }

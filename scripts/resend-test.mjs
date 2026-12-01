@@ -14,7 +14,7 @@ const response = await fetch("https://api.resend.com/emails", {
   body: JSON.stringify({
     from: process.env.RESEND_FROM,
     to: "delivered@resend.dev",
-    subject: "VibeScroller synthetic staging delivery test",
+    subject: "VibeScroll synthetic staging delivery test",
     text: "Synthetic integration test. No source, repository, credentials or customer content is included.",
   }),
 });

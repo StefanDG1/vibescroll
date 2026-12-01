@@ -2,7 +2,7 @@
 
 Mode: explanation. Status: adapter implemented, disabled pending operator licensing and free-unit quote verification. Recorded 2026-09-30.
 
-The staged Llama vision request currently fails its provider license requirement. VibeScroller correctly reports audio-only coverage. A failed visual request never becomes fabricated visual evidence and never switches to a paid route.
+The staged Llama vision request currently fails its provider license requirement. VibeScroll correctly reports audio-only coverage. A failed visual request never becomes fabricated visual evidence and never switches to a paid route.
 
 Cloudflare documents [Moondream 3.1](https://developers.cloudflare.com/workers-ai/models/moondream3.1-9B-A2B/) as an image-to-text endpoint with a query task, image data URI and an answer field. Its model is governed by [Moondream Model License 1.0](https://moondream.ai/licenses/model/1.0), effective July 7, 2026. Domain-specific commercial applications are permitted subject to its conditions. General-purpose hosted model services are restricted. Using the model accepts the license and represents authority to bind the organization. No owner acceptance or legal review is claimed.
 

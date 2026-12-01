@@ -2,7 +2,7 @@
 
 Mode: reference. Date: October 11, 2026. Status: deployed to production; comparable billing measurement pending.
 
-The authenticated Convex dashboard showed 47.38 GB of VibeScroller database I/O in the September 26 to October 26 period. Production `knowledge.recoverPage` contributed 4.58 GB and preview `recovery.applyMarkers` contributed 7.63 GB. The October 7 team invoice charged $9.02 for database I/O out of $10.60. These are accumulated observations, not a forecast or proof of savings.
+The authenticated Convex dashboard showed 47.38 GB of VibeScroll database I/O in the September 26 to October 26 period. Production `knowledge.recoverPage` contributed 4.58 GB and preview `recovery.applyMarkers` contributed 7.63 GB. The October 7 team invoice charged $9.02 for database I/O out of $10.60. These are accumulated observations, not a forecast or proof of savings.
 
 Knowledge recovery keeps its five-minute cadence, twenty-record pages and existing dispatch/timeout behavior. Global state/updated-time indexes select queued work and expired running leases in both knowledge tables. Completed, unknown, canceled, stale, failed and deleted history, and healthy running leases, are excluded before document reads. A fixed sweep checkpoint travels with indexed continuations; newly updated jobs wait for the next sweep. A 512 KiB pagination read target bounds pages without truncating the sweep. Empty phases are probed through the index and do not start scheduled functions. Old unindexed continuation arguments restart against active work. Claim-time funding, membership, reference and version checks remain authoritative. Expired running work becomes unknown and retains its financial hold.
 

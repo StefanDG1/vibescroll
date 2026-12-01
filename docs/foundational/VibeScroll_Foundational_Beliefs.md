@@ -1,8 +1,8 @@
-# VibeScroll foundational offer
+# VibeScroll foundational beliefs
 
 ## F098: real interest-matched onboarding, November1
 
-R143 plans one complete curated ready result before account creation/payment, followed by the current Pro offer for continued hosted use. The owner selected this preview and rejected the proposed synthetic onboarding sample. The [review plan](../strategy/INTEREST-LED-ONBOARDING.md) keeps full-catalog access separate and optional imports distinct from quoted analysis. The preview is not deployed, a free hosted tier or a promise of instant fresh analysis. Existing prices and production entitlements remain unchanged.
+R143's approved one-result preview lets a prospect inspect real retained insights before deciding whether to buy Pro. The [review plan](../strategy/INTEREST-LED-ONBOARDING.md) preserves the six beliefs, user choice and honest cached-versus-fresh states. Popularity is not verified usefulness, and an optional export never starts unquoted analysis. The new journey remains unimplemented and its effectiveness unmeasured.
 
 ## F097: public MCP explanation, November1
 
@@ -56,9 +56,9 @@ The owner expects the existing MCP app to use Cloud analysis by default without 
 
 [ADR 181](../adr/181-neutral-cloud-catalog-in-existing-artifacts.md) records a local candidate for independently owned neutral evidence, current paid reuse, exact-version personal notes and reviewed recommendation changes. Synthetic two-account tests are engineering evidence. Existing private-only results, rights/provider/privacy gates and real paid production acceptance remain separate. Preserve the audience, prices, six beliefs and unvalidated willingness-to-pay hypothesis. No shared-data advantage, automatic future contribution or general availability is claimed.
 
-## F083: planned reusable analysis history, October 28
+## F083: judge upgrades by evidence, October 28
 
-The next release priority is reliable Cloud link-to-insights with retained analysis versions, comparison, selection/rollback and entitled shared reuse under [ADR180](../adr/180-versioned-cloud-analysis-and-shared-selection.md). A paid catalog may offer access to reusable approved analysis and evidence, while private notes and project context stay private. History, shared Cloud contribution and cross-customer cache reuse are not live acceptance claims. Preserve existing prices, allowances and entitlement rules; no new checkout, guaranteed model superiority, savings claim or wider provider permission follows from the plan.
+Keep the existing six beliefs. The owner's [versioned analysis direction](../adr/180-versioned-cloud-analysis-and-shared-selection.md) makes traceable evidence and reversible decisions more important: preserve prior results, compare candidates and promote the best approved compatible version. A newer model, higher reasoning setting or longer answer does not establish an improvement. Test quality against a frozen rubric and retain failures and dissent; do not turn a requested shared-data advantage into a proven customer-benefit claim.
 
 ## F082: automatic Reel accepted in the private owner pilot, October27
 
@@ -108,27 +108,27 @@ Actual hydrated production synthetic-demo review passed eight closed/expanded wi
 
 Audience, prices, allowances and the six beliefs remain unchanged. The earlier F038 receipt below retains its original versions and evidence limits.
 
-## F038: deployed code and one real text result, October 22
+## F038: one traceable result, unchanged proof requirements, October 22
 
-The current canonical frontend is `77da4ad7c442f387ca3feaf9ca2536a9658a248e`, version `0.1.0-alpha.20261022195936.g77da4ad7c442`. Launch PRs 120–129 are merged, exact-head/main CI passed and local validation records 915 passes with three hosted skips. The current backend is `abfdeff6779a2fc7790d4441152117262965fe60`, deployed at 20:37:21 UTC after exact-head full CI 39849741790 passed; its application tree is equivalent to frontend `77da4ad7`. Deployed code is distinct from enabled provider workloads, signed distribution and independent acceptance. [Implementation status](../implementation-status.md) and the [matrix](../launch-plan/2026-10-22/ACCEPTANCE.md) define those boundaries.
+The six first-person beliefs remain unchanged. Launch PRs 120–129 are merged; frontend `77da4ad7` is canonical, with current backend `abfdeff6779a2fc7790d4441152117262965fe60` now deployed, exact-head/main CI passed and 915 local passes plus three hosted skips recorded. These are technical release facts, not evidence that prospective users hold these beliefs. [Implementation status](../implementation-status.md) retains exact-version scope.
 
-The [founder text-result receipt](../operations/evidence/launch-20261022-founder-text-result.json) establishes one real permitted README-plus-MIT input, 6,073 characters and 6,084 UTF-8 bytes, processed by the founder's official own-account GPT-6.1 Sol Medium session into seven cited insights. Input bytes and schema were validated. Native original/citation inspection passed at desktop 1440/mobile 390 in both system themes, with no observed browser alerts or mobile overflow. Intentional blocking of Help prefetch and a logo query prevents an uninterrupted unthrottled whole-journey claim. This is neither independent model quality nor a customer outcome.
+One genuine founder-account supplied README plus MIT notice, 6,073 characters and 6,084 UTF-8 bytes, produced seven cited insights through an official own-account GPT-6.1 Sol Medium session. Exact persisted input and schema passed validation. Native original/citation inspection passed at 1440/390 widths in both system themes with no observed browser alerts or mobile overflow. This supports a narrow demonstration of traceability. Its untimed user-note citations do not establish verified repository retrieval, audiovisual coverage or independent truth. Help prefetch and a logo query were blocked, so the [result receipt](../operations/evidence/launch-20261022-founder-text-result.json) is not an uninterrupted unthrottled journey.
 
-Direct GitHub and Reddit retrieval remains behind the joint release gate; Reddit workload approval is pending. Human review for public sharing of this seven-insight result is pending; no publication or reuse approval follows from its processing. No code-signing certificate is available, so actual signed customer distribution/install/update remains gated. [Independent setup instructions](../operations/launch-20261022-independent-setup.md) are preparation for later, with unsigned reviewed developer-run source explicitly separate from signed distribution. Existing audience, prices, allowances, six beliefs and commercial/privacy/funding gates are unchanged. No outreach, payment, new participant or broader offer is established by this entry.
+Personally demonstrated usefulness still needs the person's actual task and judgment. Public sharing of the seven-insight result awaits human review; the joint direct-adapter release gate and Reddit workload approval remain pending and no signing certificate exists. The [independent Windows protocol](../operations/launch-20261022-independent-setup.md) is prepared, not performed. No new customer, independent quality result, demand, testimonial, benefit, outreach or payment follows. Preserve audience, prices, allowances, explicit authority and all prior gates; earlier receipts remain dated historical evidence.
 
 Subsequent read-only admin-identity Library/setup canaries passed at 20:38:20 UTC, with setup version 3 and `sampleCited: true`. This is distinct from earlier normal WorkOS browser acceptance and supplies no new participant or model-quality observation. The [follow-up receipt](../operations/evidence/launch-20261022-followup-production.json) retains the confirmed backend finish and unconfirmed best-effort report metadata with its full cost hold. Original inference backend `13835ea4` remains historical; actual provider Sandbox jobs remain skipped and no new inference, media, payment or public publication ran.
 
-## F037: implemented package and availability limits, October 22
+## F037: inspectable candidate evidence, October 22
 
-The new launch candidate implements browser Help, a no-signup authored example, resumable private setup, typed source acquisition/evidence, exact reviewed public editions/collections and a signed-manifest companion package/update engine. These features are unreleased candidate code. The anonymous community and direct-provider release switches remain closed; public preview labels cannot be read as real contributions. A saved public source keeps a currently permitted base and actor-private notes, with withdrawal and current rights/retention controlling reuse. Supplied text never becomes verified direct retrieval.
+The six first-person purchase conditions below remain unchanged. The implemented, unreleased candidate supplies additional ways to inspect them: a labelled synthetic useful/already-implemented/no-fit example, typed source citations, source-reviewed Help, a resumable setup checklist and exact-version disclosure/withdrawal. These support demonstration design. They do not show that prospective users hold these beliefs or that the product has earned a purchase.
 
-The browser Library remains usable without installing a companion. The supported personal candidate uses the user's eligible account and official isolated Codex controller; it does not pool a founder subscription or create general hosted commercial subscription access. Package tests do not supply an operator signing key, signed distribution, actual customer installation, startup acceptance or independent setup. Reported prerequisites remain user-provided and processing readiness stays separately unverified.
+For evidence and context, distinguish pinned file/comment provenance from supplied recovery and model interpretation. For control, distinguish setup acknowledgement, paired/account availability and a cited result; installation, a heartbeat or a local report grants no processing, startup or spending permission. The supported personal route uses the official isolated client, and source/provider/currentness checks still apply. Public reuse and geography remain explicit, revocable and release-gated.
 
-Existing prices, credits and approval boundaries are unchanged. The founding-pass policy is disabled, has no active price/catalogue/checkout, and creates no sold entitlement. Minimal consented payment observations have no external sender and establish neither cleared bank revenue nor repeat usefulness. Pilot/acquisition material is prepared and unsent. No new free, unlimited, savings, universal-source or commercial-rights promise follows. Use [candidate status](../implementation-status.md) and [ADRs 111](../adr/111-typed-source-and-public-knowledge-authority.md), [112](../adr/112-persisted-setup-and-verified-companion-packages.md) and [113](../adr/113-source-reviewed-help-and-consented-pilot-evidence.md) for precise availability language.
+For personally demonstrated value, compare a real recurring task with the prospect's existing stack and preserve a reasonable decision to decline. Local fixtures, authored examples, verified payment-event instrumentation and a disabled three-year policy are not accuracy, demand, time-saving, willingness-to-pay or customer-benefit evidence. Signing, independent installation, actual provider/device acceptance and release remain separate gates. See [ADR 113](../adr/113-source-reviewed-help-and-consented-pilot-evidence.md) and [candidate status](../implementation-status.md).
 
 F025 evidence update, October 7: exact production release 95f4265b12707d6e1f8b152381a3693ff4677f1b preserves source review through fresh sign-in. Actual native Codex followed 22 bounded search pages to terminal with 15 unique ideas and no repeats; online ChatGPT Extra High read two successful pages. Two ordinary owner-controlled accounts passed saved-title sharing, private denial, revocation, stale-detail clearing and role loss; temporary workspace/grant cleanup preserved the original source. These supersede earlier cursor and saved-title sharing pending statements at their bounded scope. Neither account is an independent tester, and the shared source had no cited-ready analysis. Retain the separate Events/provider, cited-analysis/mixed-evidence, eligible-first-result, independent human/device/quality, funded execution and commercial gates. No customer value, complete relevance, snapshot consistency, measured billing saving, price or permission change is inferred. See [implementation status](../implementation-status.md).
 
-F024 evidence update, October 7: the private owner pilot has an actual connected ChatGPT interface and working native Codex profile/cited fetch, supported-link replay, status and analysis-review tools. Current/future library scope is granted separately; calls start no processing or spending. The installed native search schema still lacks cursor, so complete-library retrieval is not established. Events stays off. This supersedes earlier assistant-off/pending observations at this bounded pilot scope only. Public plugin availability, automatic coding, hosted subscription-funded inference, measured benefit and commercial/legal approval are not established. Prices and separate action approvals remain unchanged. See [the current execution ledger](../VIBESCROLL-EXECUTION.md).
+F024 evidence update, October 7: actual private-pilot cited retrieval, no-spend replay/review and isolated owner/foreign serving checks support the inspectability and control argument at their tested scope. They do not validate the six beliefs with prospects, settle unknown financial holds, prove exhaustive retrieval or establish customer benefit. Keep source, consent, review, implementation and measured outcome distinct. Events, independent judgments and commercial/provider gates remain explicit. See [the current execution ledger](../VIBESCROLL-EXECUTION.md).
 
 ## F019: bounded exploration candidate, October 7
 
@@ -136,188 +136,55 @@ The current implementation candidate reuses permitted topic evidence and recorde
 
 ## F018: deployed filing and explicit sharing candidate, October 7
 
-PR 57 deployed resumable setup, private multi-filing, bounded browsing and filing export. Actual-owner synthetic production checks passed within their recorded scope. Exact-version, expiring team sharing is the next candidate, not a verified production offer or assistant connection. It shares titles and clipped cited claims only; provider/funding and processing authority stay separate. See [implementation status](../implementation-status.md) and [ADR 082](../adr/082-exact-version-team-knowledge-grants.md).
+Private filing, combined browsing and team disclosure have separate authority. The sharing candidate invalidates access when an exact source version changes, expires or loses permission. It honestly discloses that recipients may retain previously received material. Local negative tests support these mechanisms; real two-account acceptance and independent understanding remain open. See [implementation status](../implementation-status.md) and [ADR 082](../adr/082-exact-version-team-knowledge-grants.md).
 
 F017 implementation candidate, October 7: Personal/Business filing and saved user-stated setup now have bounded owner-private handlers and a reviewed local synthetic UI. No source is copied or analyzed through filing; confirmed combined browsing grants no external sharing or spending. Real two-account acceptance, first-result processing, assistant grants and production filing are still pending. Retain F016's verified release facts and earlier research limits.
 
-VibeScroll's proposed offer is a mobile browser library that helps adults turn saved ideas into retrievable knowledge and considered project decisions, including owners whose AI agent does the coding. Personal/Business views, a useful dashboard and Scroll, an original soft illustrated creature, support that workflow. Lead with project relevance and source-to-outcome evidence. A video summary or coding agent alone is already available elsewhere.
+Current direction, October 7, F014: VibeScroll targets adult project owners using AI agents, including non-coders, with useful Personal/Business knowledge and an original always-present Scroll character. The six purchase conditions remain evidence, context, a useful decision, continuity, control and personally demonstrated value. Earlier dated findings below retain their original scope; [ADR 075](../adr/075-vibescroll-product-direction.md) controls the new planning direction.
 
 October 7 evidence update, F016: the studio and explicit owner-private authorization boundary are deployed. The original Scroll artwork, VibeScroll display name, bounded next actions and compact navigation are present. The existing GitHub repository was renamed to vibescroll with stable identities and history preserved. Actual owner private-library creation passed; real two-account browser acceptance, Personal/Business filing and grants, onboarding and assistant OAuth remain pending. Compact Home metadata stays off by default pending its real behavior packet. Published legal originals retain their prior name, version and terms. These engineering receipts establish neither customer demand, measured savings nor whole-plan acceptance. See [implementation status](../implementation-status.md).
 
-F014, October 7, updates the planning brief. [ADR 075](../adr/075-vibescroll-product-direction.md) and [the evolution plan](../VIBESCROLL-EVOLUTION-PLAN.md) define future behavior; current implementation evidence still controls availability claims. Earlier dated observations are preserved. This document does not execute the rename or enable the proposed redesign.
+F015 and [ADR 076](../adr/076-persuasive-design-and-analysis-references.md) allow real pricing anchors, restrained shimmer, genuine unfinished loops and conditional persuasive techniques. Attractive guidance and evidence/control can coexist. The prior broad rejection labels are superseded; the six beliefs remain intact.
 
-F015 and [ADR 076](../adr/076-persuasive-design-and-analysis-references.md) adopt legitimate pricing anchors, restrained CTA shimmer, genuine unfinished loops and conditional persuasive techniques. They supersede broad rejection labels, without changing the catalog or the one-real-result-before-payment decision. An earlier-payment A/B investigation is future work outside this plan.
+A prospect should be able to justify trying VibeScroll from an inspectable workflow and a personally relevant need. The six statements below complete the SOP's necessary-beliefs stage using the [research](VibeScroll_Foundational_Research.md), [avatar](VibeScroll_Foundational_Avatar.md), and [offer](VibeScroll_Foundational_Offer.md). They are proposed purchase conditions, not findings that every prospect already holds.
 
-This completes the original Mark Builds Brands Offer Brief Template after the [research](VibeScroller_Foundational_Research.md) and [avatar](VibeScroller_Foundational_Avatar.md). Product specifications define the intended package; they do not certify that every integration is enabled. The [implementation status](../implementation-status.md) controls claims about tested behavior. Latest owner funding steering and known gates are recorded in the [ledger](README.md).
+The Agora transcript argues for building a persuasive logical and emotional argument before selecting impressive words. Applied here, that means showing the source-to-project decision and the limits of the offer. It does not justify forcing a conclusion, hiding objections, inventing a proprietary mechanism, or treating certainty as evidence.
 
-## Potential product name ideas
+1. **I believe that some of the content I save is relevant enough to my active projects that reviewing it is worth the effort.**
 
-The name is chosen: VibeScroll. The future GitHub slug is vibescroll, with the existing production domain unchanged. Proposed brand language is "Make scrolling useful" and "Give your saved ideas somewhere to go." This supersedes the older name/motto without claiming a trademark or an executed repository rename. The product should not borrow the Mark Builds Brands identity, claim endorsement or present the framework's advice as a proprietary invention.
+   Establish this with the person's own recent source and project. Public save-and-forget comments support investigating the problem, but other commenters do not want to solve it. Casual saving is insufficient qualification.
 
-## Level of consciousness
+2. **I believe that a useful summary still needs to be checked against what my project already does and what I want to change.**
 
-High awareness of the immediate workflow is the useful hypothesis. The person can identify a saved source and an active project. Awareness of a dedicated source-to-project product may be low. This is a qualitative positioning judgment, not an observed segmentation result.
+   Show a source beside a recorded repository snapshot. Include an already-implemented or no-fit example. This is the proposed explanation of the missing review step, not proof that every existing reading or coding tool lacks project context.
 
-Avoid explaining ordinary developers' lives back to them. Show a concrete source, what it recommends, what the repository already does, and what decision follows.
+3. **I believe that source evidence, repository evidence, and clear uncertainty help me judge whether a proposed change deserves work.**
 
-## Level of awareness
+   Demonstrate traceable main points and an inspectable rationale. The broader developer survey supports attention to verification. It does not establish VibeScroll's accuracy. A model-generated assertion without evidence cannot substantiate this belief.
 
-The primary candidate is problem-aware or solution-aware. They know about bookmarks, video summaries, notebooks, or coding agents. They need a reason to add VibeScroller to that stack. Product-aware and most-aware customers cannot be assumed before the product has customer evidence.
+4. **I believe that keeping the source, review decision, editable plan, and draft PR together could make this workflow useful beyond the tools I already own.**
 
-Library-only prospects may seek retrieval and summaries. They should see that useful entry point without being forced to connect a repository. The eventual pricing case for them needs separate validation because close alternatives already sell video search.
+   Compare the complete journey with the prospect's current stack. Readwise, SavedThat, Gemini Notebook, and GitHub agents already do meaningful parts of the work. The remaining value must be demonstrated and measured, not declared unique.
 
-## Stage of sophistication
+5. **I believe that I can choose the repositories, review the plan, and explicitly approve coding and its maximum cost before execution.**
 
-The surrounding market is crowded with bookmark tools, source-grounded assistants, and agents that plan and open PRs. A numbered sophistication stage is not measured. Treat the audience as familiar with AI claims and skeptical of automatic productivity promises.
+   Show selected access, separate execution permission, and an actual bounded quote. The mobile web workflow must stand on its own. The optional laptop route and official personal-plan route cannot be advertised as enabled while their respective isolation or commercial-access gates remain unresolved.
 
-Show continuity of evidence and decisions. Do not claim the world's first video-to-code system, the only agent with approval, or exclusive repository-aware planning. The current GitHub cloud-agent documentation already includes research, planning, iteration, and PR creation. [GitHub documentation](https://docs.github.com/en/copilot/concepts/agents/cloud-agent/about-cloud-agent)
+6. **I believe that the enabled service and its disclosed limits are worth the price for my own recurring use after I inspect a real output.**
 
-## Big idea
+   Use the capped preview and clear catalogue. Explain inference funding separately from the platform price. Payment intent, repeated usefulness, and confirmed outcomes remain unknown. No earnings, fixed time savings, unlimited AI, or business benefit guarantee is needed to support an honest purchase.
 
-"A saved idea becomes useful when you can decide what it means for the project you are building."
+The sequence should allow a prospect to decline. If their current tools work well, their sources rarely deserve action, or the enabled service does not justify its price, the offer has not earned the purchase. The next research task is to test these conditions with real prospective users, not to make the language more forceful.
 
-This is the proposed argument. A clip can be interesting and still irrelevant, already implemented, or risky. VibeScroller aims to help make that distinction, preserve the source, and prepare a next step the user can inspect. Whether the service does this better than a manual stack remains a pilot question.
+October 2 evidence review: bounded owner-only production draft-PR and lifecycle demonstrations can support the inspectability and permission argument when labeled synthetic. They do not validate the six beliefs with prospects or establish measured value, public availability or hosted commercial ChatGPT approval. Keep merge and confirmed benefit separate.
 
-## Metaphor
+October 3, F005: Whole-post defaults and optional exclusions reduce selection effort while preserving control. Inspectable private frames support the evidence belief. No calibrated truth ranking or exhaustive video coverage has been established; the six beliefs and permission boundaries remain unchanged.
 
-Use a learning journal that follows an idea into a project. The journal records the source, the decision, the plan, and the observed outcome. Explain the actual workflow immediately after the metaphor. Do not suggest the software learns or makes business judgments autonomously because the metaphor sounds appealing.
-
-## Potential unique mechanism of the problem
-
-The proposed mechanism is a missing project-review step. A saved link remembers the source. It does not by itself evaluate the technique against the current repository, priorities, and constraints. A generic summary can preserve useful information while leaving that work with the user.
-
-This is a hypothesis about the proposed segment. It is not proof that bookmarks fail, a universal cause of inactivity, or a psychological diagnosis. Public dissent shows some people do not want every save turned into work.
-
-## Potential unique mechanism of the solution
-
-The proposed mechanism is an evidence-linked review against a selected repository snapshot. The service keeps the source and bounded transcript or frame evidence, compares the idea with recorded project context, and explains a possible change or a reason to decline. It then creates a plan the user can edit. Separate approval authorizes coding with a specified executor and funding ceiling. A draft PR preserves the implementation for review.
-
-The distinction is the complete source-to-outcome record. Its uniqueness is unverified and its superiority is unmeasured. V1's MIT intent also makes "secret proprietary method" a poor description. Market the inspectable workflow, not an invented technical monopoly.
-
-## Guru
-
-No guru is required. The source author may be credible, mistaken, or selling something. VibeScroller must retain the distinction between a creator's claim and the system's interpretation. Mark Builds Brands provides the supplied research process, with owner-attested permission; that does not make the author a VibeScroller adviser, partner, endorser, or source of software performance evidence.
-
-## Discovery story
-
-The documented origin is the owner's interest in applying useful saved content to projects and keeping a learning record. The starting workload is one to five daily English videos. The owner wanted mobile access, selected-repository context, an editable plan, explicit coding permission, and draft PR status.
-
-Do not expand that into an invented story about hundreds of customers, wasted hours, income, a life-changing launch, or a successful transformation. A founder story can describe why the workflow was specified. It cannot replace customer proof.
-
-## Product
-
-### Intended core package
-
-The library accepts permitted video URLs, uploads, and text. The user sees processing status, evidence-supported summaries and main points, and explicit access failures. They can search, tag, edit, export, and delete records. They may use the library before connecting GitHub. Same-workspace deduplication avoids repeating a completed analysis charge for an identical source under the defined policy.
-
-For selected projects, repository context and a project profile help evaluate plausible matches. The review explains current behavior, evidence, proposed change, risks, effort, and alternatives. No fit, already implemented, unsupported, and deferred are valid results. Accepting a proposal produces a versioned editable plan. Execution approval is separate and includes repository, base commit, plan version, executor, funding route, and maximum spend.
-
-Authorized coding runs in a verified isolated environment. The publisher creates a draft PR; GitHub events update its state. The user retains responsibility for review and merge. A merged PR and a confirmed benefit are recorded separately. The product does not merge, deploy, create businesses, or run advertising in V1.
-
-### Proposed pricing and limits
-
-These are planned catalogue values from [Billing and tax](../BILLING-AND-TAX.md), not live purchase offers or proof of margin.
-
-| Tier     | Weekly                     | Monthly | Annual  | Core planned limits                                                                         |
-| -------- | -------------------------- | ------- | ------- | ------------------------------------------------------------------------------------------- |
-| Starter  | EUR 5.99 every seven days  | EUR 19  | EUR 190 | 3 repos, 1 GB, 1,000 source records, 1 processing job; 65 weekly or 250 monthly credits     |
-| Pro      | EUR 11.99 every seven days | EUR 39  | EUR 390 | 15 repos, 5 GB, 10,000 source records, 2 processing jobs; 150 weekly or 600 monthly credits |
-| Business | Enquiry                    | Enquiry | Enquiry | Signed scope; no invented enterprise bundle                                                 |
-
-Annual allowances replenish monthly. Included credits expire at the entitlement boundary. Credits are service units, not money. Metadata-only saved links do not consume analysis credits. Optional metered execution and processing have disclosed quotes; a platform subscription does not imply unlimited model or sandbox usage.
-
-The specified preview is at most three sources and 30 credits, with no automatic paid conversion. The catalogue also proposes EUR 10 for 200 purchased credits and EUR 25 for 550. These values require tested production billing and applicable legal treatment before public sale. Do not turn an internal cost ceiling into a public cash exchange rate.
-
-### Funding and availability
-
-Market-scope update, October 2: the owner approved private-consumer checkout in Stripe Managed Payments' supported countries and territories. The provider determines eligibility from the actual checkout details. This consumer-only scope was superseded by the October 3 owner approval below; direct billing retains its separate reviewed country policy. This broadens purchase eligibility, not evidence of demand, legal publication approval or enabled paid V1. See [ADR 022](../adr/022-managed-consumer-markets.md).
-
-The preferred optional route is official user ChatGPT-plan funding when the application, user, and workload are eligible and the user consents. For a paid remotely hosted product, current official commercial access requires the interest or waitlist process. Access is not granted here. Do not offer an enabled SIWC button or imply that connecting identity unlocks all inference.
-
-Evidence update, September 30: the independently authored Windows local text utility completed owner-authorized OAuth, account-specific model discovery and a real nonempty response using the owner's plan. This verifies that narrow local route. It does not establish hosted commercial access, browser-connected dispatch, video transcription, coding isolation or customer savings. The [idea backlog](idea-backlog.md) records the proposed funding message and its limits.
-
-Evidence update, October 1: the owner's production personal alpha completed automatic local English transcription and sampled-frame reasoning through the owner's connected GPT-5.6-Sol account. Three real imported Reels and a visual-only carousel now have saved cited insights. Media retrieval was assisted through the owner's existing browser session. This supports a narrow personal-use demonstration; it does not establish automatic Instagram sync, hosted commercial eligibility, exhaustive scene capture, measured savings or production coding approval. See [the implementation record](../implementation-status.md).
-
-Eligible text and image Responses work does not cover raw audio, video, or transcription. Those stages need a separately supported route. Normal web library and planning use must work without a laptop runner. Metered isolated cloud coding is the complete hosted alternative. The ordinary local Codex route is a separate integration and remains gated on Windows isolation failure. Never pool the founder's plan or silently switch to a paid API.
-
-The [official DevKit licence at the inspected commit](https://github.com/openai/sign-in-with-chatgpt-devkit/blob/f723814abdccec135b519c451fb6e1992ee5e933/LICENSE) excludes development for intended commercial applications from its noncommercial grant. Commercial use requires a separate written agreement. Do not promise a bundled DevKit or derive commercial rights from an open-source/local eligibility statement. An independently authored adapter to the documented protocol is implementation work; it does not remove commercial service-access gates. This licence and the service access terms are distinct requirements.
-
-### Risk reversal and proof
-
-The proposed preview lets users inspect a real output before subscribing. Plans can be reviewed and exported before execution. Bounded quotes, explicit approval, selected repository access, and honest failures reduce uncertainty. They do not guarantee correctness, business results, or an accepted PR.
-
-Publish cancellation, refund, retention, and consumer-rights terms only after operator and legal evidence is confirmed. Do not invent a money-back guarantee or use the preview to waive statutory rights. Official identity records for the intended Exponential Education operator have now been supplied privately. Current ordinary VAT registry evidence was obtained; remaining tax, invoice and legal publication checks are still required. Physical Android verification is deferred to V1.1 by the user and must not be marked passed.
-
-## Potential headline and subheadline ideas
-
-The existing lead is "Turn saved videos into changes worth building." Support it with "Keep the source, check the fit to your project, and review a plan before approving code." This is a copy proposal subject to enabled-capability checks.
-
-Alternative concepts are "Review the ideas you saved against the project you are building" and "From saved source to a plan you can inspect." A library-first line is "Keep useful sources in one place and decide what to do next." None is a validated winning headline.
-
-Keep "Start your library" as the primary initial action. Use "See the workflow" for a rights-cleared demonstration. A coding action should be specific to the selected plan and maximum budget, rather than a vague "make it happen" button.
-
-## Objections and answers
-
-| Prospect objection                              | Honest answer or proof needed                                                                      |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| I already have Readwise, Raindrop, or SavedThat | Compare the full source-to-project review on a real example; existing search may already be enough |
-| I already pay for a coding agent                | Show the evidence and decision record; do not sell ordinary PR creation as exclusive               |
-| This is another inbox I will ignore             | Let a prospect try one relevant source and record whether the review creates value                 |
-| Advice may be wrong                             | Show evidence, uncertainty, source claim versus interpretation, and reasons to reject              |
-| You will create busywork                        | Show no-fit and already-implemented cases, not only changes                                        |
-| I do not want broad GitHub access               | Select repositories explicitly; demonstrate read-only value and separate write approval            |
-| I do not want code changed automatically        | Plan acceptance does not authorize execution; merge and deploy remain the user's decision          |
-| I want to use it from a phone                   | Core library and review work in the mobile browser; publish actual test scope honestly             |
-| My laptop is asleep                             | Use the web workflow; funded cloud execution requires its own availability and quote               |
-| Does my ChatGPT plan pay for this?              | Only eligible official workloads with consent; paid hosted access remains gated                    |
-| Are uploads and all platforms supported?        | Show supported types, duration and size limits, and explicit unavailable states                    |
-| Will costs surprise me?                         | Show route and maximum before work; new spending needs authorization                               |
-| Will this make money or save hours?             | No such result is measured or guaranteed; record actual outcomes                                   |
-| What happens when I cancel?                     | Explain the published retention, purchased-credit and export policy before checkout                |
-| Can I self-host it?                             | Public-source V1 intent does not mean supported self-hosting is available                          |
-
-## Belief chains
-
-The argument starts with a personally relevant problem, then shows why project context matters, why evidence helps judge a recommendation, why the proposed workflow is worth trying, why permission and cost remain bounded, and why the price could be worthwhile after inspecting an output. The exact six first-person statements appear in the [belief document](VibeScroller_Foundational_Beliefs.md).
-
-Each step needs proof proportionate to the claim. A product diagram can explain sequence. A rights-cleared demonstration can show a specific result. A pilot can measure correction burden and usefulness. None replaces the next level of evidence.
-
-## Funnel architecture
-
-1. Show the specific source-to-project problem and a labeled demonstration.
-2. Explain capture, evidence, fit, plan review, and separate execution approval. Include a no-fit example.
-3. Let the user start a library before GitHub or AI-provider setup.
-4. Offer the capped preview with clear supported inputs and availability.
-5. Invite selected-repository context when the person wants project relevance.
-6. Show the reviewable output, the actual pricing and limits, and the applicable terms.
-7. Quote each funded action and obtain coding approval separately.
-8. Track the draft PR and later feedback without treating merge as benefit.
-
-This is a proposed product funnel. No ad campaign, account creation, paid media, live checkout activation, or external publication is authorized by this document. The supplied guide's Shopify theme, ad-budget rules, targeting countries, and ecommerce margins do not transfer to this EU-first software offer.
-
-## Potential domains
-
-The user selected `scroll.companynerve.com`. No additional domain purchase is necessary for this brand work. Selection is not evidence of configured DNS, trademark clearance, or legal publication readiness.
-
-## Examples and swipes
-
-Use Readwise's clear explanation of transcript limitations as a structural example for source coverage. Use SavedThat's focused video-retrieval demonstration as a reminder that prospects need to see one real job. Use GitHub's description of agent permissions and the branch-to-PR workflow to understand the existing coding expectation. These are references for clarity, not permission to copy text, product screens, testimonials, or visual assets. Links and limits are in the research source register.
-
-## Other notes
-
-The most defensible early proof is a permitted clip, its evidence, a selected repository, and a visible decision. Include rejection and already-implemented examples. Do not fill the page with hypothetical merged PR counts, borrowed competitor statistics, fabricated customer quotes, unlimited-AI claims, or a guaranteed operating margin.
-
-The research supports testing this offer, not declaring it validated. Required next evidence is recurring customer need, comparative usefulness, willingness to pay, complete enabled-route tests, and official operator/legal records. The supplied framework's emotional argument should remain a reasoned explanation of value, with uncertainty intact.
-
-Evidence update, October 2: the owner-only production cloud route completed a labeled single-file draft-PR exercise and real lifecycle reconciliation, including a subsequent verified reversal that preserved the original merge. The hardened publisher completed another real draft with exact reviewed-byte verification. Demonstrations may show this inspectable approval and history, labeled synthetic. They must not turn it into a customer testimonial, measured productivity gain, general repository certification or paid V1 announcement. Personal audiovisual analysis remains distinct from commercial hosted plan access. An explicitly selected managed route also passed owned automatic speech and four sampled frames, with visual-only measurements saved as cited insights, private evidence and actual deletion checks. It remains restricted to the owner; broader quality/funding acceptance and legal/billing publication remain gated. See [current readiness](../V1-READINESS.md).
-
-October 3, F005: The owner selected whole-post proposal input by default, optional Advanced exclusions, broad collections plus specific topics, distinct date filters and a dismissible private evidence gallery. Describe these only with their actual implementation evidence; retain separate coding approval and honest no-fit outcomes. Comparative quality scores remain a V1.1 validation task.
-
-October 3, F006: the owner approved individual and business purchases of the same Starter and Pro service through Stripe Managed Payments in its verified tax-covered markets. A separate custom Business offering remains enquiry-only. Native Checkout collects the applicable billing and business details; Link handles its transaction invoices and tax treatment. This changes buyer eligibility, not the research audience, an enterprise feature set, accuracy evidence or paid-release approval. See [ADR 039](../adr/039-managed-individual-and-business-buyers.md).
+October 3, F006: individual and business buyers may use the same bounded offer when release gates pass. The six beliefs, separate permissions and evidence requirements remain unchanged; a business label cannot remove mandatory consumer rights.
 
 ## Current release evidence, October 3
 
-The six Starter/Pro prices and two top-ups are now configured for live Managed Payments in verified tax-covered markets. Native live Starter weekly handoff reached EUR 5.99 Checkout and was expired unpaid; no real buying/refund test was made. Supported cloud processing and bounded approved coding are enabled. The initial EUR 10 inference pilot ceiling and dated provider checks remain hard limits. Historical proposed catalogue sections above describe the earlier brief; use the current release record for availability. See [the public release record](../operations/paid-release-2026-10-03.md).
+The six beliefs remain unchanged: inspect source evidence, accept honest no-fit, keep explicit funding/approval and distinguish merge from measured benefit. Public metered-route and unpaid checkout evidence now support availability claims within the tested scope. They do not establish numerical accuracy, unlimited capacity, universal source retrieval, commercial ChatGPT permission or independent legal review. See [the public release record](../operations/paid-release-2026-10-03.md).
 
 ## Post-V1 scope, October 3
 
@@ -325,7 +192,7 @@ F007 records the owner-authorized preparation of one personal deployment path on
 
 ## Connected workspace knowledge and issues, October 3
 
-F008 plans a connected workspace library, repository checklist, AI-first context review and reviewed GitHub issues. These are specified additions, not currently available product promises. Existing import, analysis, categories, profiles, plans and separately approved draft PRs are reused. No price, allowance, unlimited inference or universal relevance claim changes. Issue publication requires exact-content review, current GitHub permission and a visible privacy check; no code run is required. See [the V1 implementation plan](../V1-KNOWLEDGE-LIBRARY-PLAN.md).
+F008 extends the inspectable workflow to combined source knowledge and reviewed issues. The six belief requirements remain evidence, context, useful decisions, control, bounded funding and personally demonstrated value. A topic connection, AI-inferred goal or closed issue is not verified truth or benefit. The issue path requires its own approval, and the coding/PR path keeps separate approval. Demonstrated organization quality and independent user comprehension remain missing. See [the V1 implementation plan](../V1-KNOWLEDGE-LIBRARY-PLAN.md).
 
 ## Knowledge implementation evidence, October 3
 
@@ -339,9 +206,9 @@ October 4, F009: repository preparation now has locally implemented explicit fil
 
 October 4, F010: the owner rejected mandatory folder selection and requested whole-repository discovery and detailed context for each evidenced audience. Whole discovery is the default; advanced scope is an intentional restriction. Context now inspects current persona foundations, role/feature/interface evidence and proposes an editable refresh without overwriting confirmed corrections. A file inventory is distinct from reading every file or verifying live UX; reject/defer preferences, implementation and benefit remain separate. Existing funding, privacy, prices and provider/build policy persist. Local engineering is not actual draft quality or deployment acceptance. See [ADR 054](../adr/054-whole-repository-business-context.md).
 
-## Bounded full-library workflow, October 5
+## Evidence and control in bulk work, October 5
 
-F011 prepares one action to inventory every currently saved link, analyze available unfinished links, gather knowledge and compare it with explicitly selected, confirmed projects. Useful results become detailed app drafts for later investigation; a draft is not evidence of a product defect or benefit. Whole eligible discovery remains the default, with explicit omissions and secret exclusions. An expanded personal administrator allowance does not change commercial plan limits. Show the actual executing model, separate media/evaluation charges and a maximum before work; never substitute paid inference silently. Local implementation and builds are verified separately from production availability and model access. The optional reviewed improvement cycle preserves protected-work approval, required checks, current authority and distinct owner judgment/data outcomes. See [ADRs 057](../adr/057-continuous-reviewed-improvements.md) and [058](../adr/058-bounded-full-library-scans.md).
+F011 leaves the six beliefs unchanged. Selecting all saved links and several projects must preserve evidence, manual corrections, honest no-fit decisions, cost ceilings and separate publication/coding authority. A generic source recommendation is a hypothesis until repository evidence supports it; drafts can explicitly start with an audit. Merge, provider deployment, actual serving verification, owner judgment and measured outcomes remain different facts. GPT-6.1 documentation or a model catalog is not a completed analysis.
 
 ## F011 production evidence, October 5
 
@@ -359,41 +226,37 @@ The owner requested a visual node or tree view of existing knowledge connections
 
 The owner reported that the map was difficult to find and the interface was confusing and excessive. This is direct qualitative operator feedback, not an independent customer study. Separate Knowledge, Posts, Ideas and Issues; prioritize source-backed reading and reveal correction, coverage and funded actions only when requested. Preserve exact rights/budget/publication disclosures at their decision points. This supports the existing traceability and review beliefs without changing the audience, prices or six beliefs. Production availability and independent comprehension remain separate from local UI checks. See [ADR 073](../adr/073-reading-first-library-navigation.md).
 
-## F014: one real result and portable knowledge, October 7
+## F014: supportive character and inspectable value, October 7
 
-The owner chose one eligible real post within the stated free allowance before asking for payment, with a short branching quiz whose answers visibly improve setup. GitHub and assistant connection remain optional and useful for their stated purpose. The existing allowance, funding caps, entitlement and provider rules still apply; verify real route capacity before making the promise. No automatic paid conversion, forced annual trial, borrowed guarantee or invented savings follows.
+The character supports comprehension and a useful first experience; it cannot establish truth, grant permission or claim that an idea helped. A connection explains cited support rather than proving cause. Personal memberships do not grant team access. Quiz answers and confirmed goals have user provenance; source advice is not a fact about the person. Manual corrections, scoped sharing and exact funding/publication/execution authority remain enforceable outside the model.
 
-The dashboard shows useful next work and what helped. Topic trees and focused connections reveal existing permitted evidence; source claims and interpretations remain distinct. Official scoped assistant search/fetch and explicit link intake are planned supporting interfaces, not unrestricted chat-history access or hosted subscription-funded inference. Personal recommendations use stated goals, with no general calendar/email/health service in V1.
+A user can dismiss a prompt, defer an idea, reject unsafe advice, cancel or leave without pressure. Celebrate a sound decision as well as implementation. No fabricated progress, guilt streak, distressed mascot, selective public-rating funnel or invented success guarantee is needed. A real capped first result, understandable scope and separate judgment/measurement can support the price argument. Customer value and improved conversion still require actual evidence. See [the complete insight review](../VIBESCROLL-INSIGHT-REVIEW.md).
 
-Show real features, honest limitations, full recurring charges and cancellation/export behavior. Measure first-result cost and recurring usefulness before expanding free access or referral rewards. The AI-era founder story stays a conditional belief. The [complete insight review](../VIBESCROLL-INSIGHT-REVIEW.md) rejects shame, fake proof, deceptive urgency and unverified performance claims. Prices and existing permissions are unchanged.
+## F015: persuasive guidance with real state, October 7
 
-## F015: real anchors and an appealing next step, October 7
+Price anchors can help explain relative value. CTA shimmer can reveal the useful next action. A real unfinished task can invite completion, and a genuine activation can merit celebration. These are compatible with the six beliefs when the actual offer/state is clear and the user can inspect, choose, finish or defer. A selected default is not spending permission. An animation or open loop is not a model-derived fact or a reason to resume stale approval.
 
-Compare genuine Starter/Pro capacity and the same plan's monthly/annual commitments using the current catalog. A real recommended plan or visible initial selection can simplify the decision; selecting it does not authorize a purchase. Keep other options discoverable, full recurring charges and intervals legible, and exact checkout confirmation explicit. Substantiated comparable or itemized value and an authentic founder story can support the offer. Do not add a fake tier, invented standalone valuation, unsupported popularity label or unapproved price change.
-
-A soft bounded shimmer may highlight one primary action. Real unfinished setup, a ready review or a due outcome check can invite return. Genuine completed setup can count as a head start. Brief completion delight follows a confirmed result or activation, with reduced-motion and hidden-view controls. Original AI-assisted demonstrations are useful when simulation is clear; genuine customer proof still needs evidence and permission. Useful licensed resources can support separately authorized respectful outreach. Actual offer deadlines, service balances or refunds must match the underlying terms and operation; this plan enables none of those new billing offers.
-
-The current onboarding remains one eligible real post before asking for payment. Record the future payment-before-result hypothesis, with later experimental approval and measured conversion/completion/retention/cost, rather than building it now. The plan's copy and visual examples remain proposals until implemented and verified. Public references to selected app analyses require existing authorization and export no transcripts or full private analyses.
+The retained exclusions concern fabricated evidence, unsupported threats, shame/ego pressure, selectively filtered public ratings, privacy leakage and unauthorized actions. Accurate value comparisons, authentic founder investment, original AI-assisted demo content and authorized useful outreach remain conditional uses. Future paywall timing is explicitly outside the current implementation plan. Neither owner preference nor a saved creator claim proves conversion; observe real usefulness and comprehension after implementation.
 
 ## F020: scoped assistant candidate, October 7
 
-F020 prepares official scoped assistant retrieval and explicit link intake. Production access remains disabled pending provider configuration, real consent and actual client acceptance. Do not advertise a working ChatGPT/Codex connection, persistent Events, access to chat history, automatic analysis or a fee-free hosted subscription route from these local tests. Prices, budgets and separate publication/coding approval remain authoritative.
+F020 supports the existing six beliefs through inspectable permissions and protected citations. A saved link is distinct from analyzed evidence; requesting analysis returns a funding review rather than granting spend. Revocation stops future retrieval but cannot erase prior third-party disclosure. No new belief, testimonial, outcome guarantee or provider permission follows from local engineering.
 
 ## F021: exact project context and private assistant drafts, October 7
 
-F021 prepares private cited project drafts through an explicitly scoped assistant request. A current relevant evaluation is reused without another inference; retries preserve manual edits. Other fit judgments create no draft. Assistant access remains disabled pending real host/provider acceptance. Do not advertise automatic coding, publication, measured benefit, a working connection or a new allowance. Prices, budgets and separate approvals remain unchanged.
+F021 reinforces inspectable selected context, evidence-backed fit and separate action authority. A reviewed evaluation can become a private draft, while no-fit and unsupported claims remain honest decisions. Manual corrections survive retries. Neither assistant consent nor a private suggestion grants spending, coding or publication; no new belief or testimonial follows.
 
 ## F022: finite scoped completion Events, October 7
 
-F022 prepares finite selected-work completion notifications. Production MCP/Events remain disabled. Do not advertise working background ChatGPT notification, indefinite monitoring, automatic analysis, coding, publication or measured benefit from a deployed adapter. Prices, existing allowances, budgets and separate app approvals remain unchanged.
+F022 reinforces inspectable authority and separate outcome evidence. A ready source and HTTP receipt are facts about processing and transport; neither proves that the host acted or that the work helped. Expiring leases, current grants, corrections and provider revocation must fence delivery. No new belief or customer testimonial follows.
 
 ## F023: simpler live assistant scope, October 7
 
-The candidate assistant connection offers one current/future library scope with seven-day access and explicit actions/context. Both includes unfiled eligible posts. Legacy grants stay exact until replaced. Connection does not authorize spending, coding, publication or repository-code access. Availability and successful tools must follow actual serving acceptance; no price or hosted subscription promise changes.
+Reduce repeated selection while keeping authority legible: name future inclusion before saving and enforce current rights, filing, expiry and revocation outside the model. A connected assistant, a permitted read and an improved outcome remain different evidence. Keep the six beliefs, provider limits and unresolved usefulness judgments unchanged.
 
-## F026: actual allowance without a new offer, October 7
+## F026: legible funding and truthful limits, October 7
 
-Production Usage shows actual available/reserved allowance, expiry and up to ten recent settled credit entries, with a separate Billing review link. Revoked and expired credits do not become spendable; unknown holds remain reserved. A smaller decoded response is not a cheaper service promise. The owner-authorized preparation refused because allowance was insufficient, and no plan or execution resulted. Prices, trial terms, purchase authority, provider budgets and coding/publication approval remain unchanged. Do not advertise every V1 acceptance gate as closed.
+Retain the six beliefs. Readable allowance supports inspectable action authority: permission, capacity, processing, settlement and benefit are separate facts. Show actual holds and coverage limits rather than claiming completion or hiding an insufficient-allowance refusal. Neither a successful build nor a smaller response proves comprehension, useful outcomes or lower provider charges. No testimonial, guarantee or new funding authority follows.
 
 ## F027: cited owner-account sharing and untimed evidence, October 8
 

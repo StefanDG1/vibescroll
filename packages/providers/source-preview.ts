@@ -77,7 +77,7 @@ async function boundedGet(
         signal,
         maxHeaderSize: 16384,
         headers: {
-          "User-Agent": "VibeScroller/1.0 link-preview",
+          "User-Agent": "VibeScroll/1.0 link-preview",
           Accept: kind === "html" ? "text/html" : "image/jpeg",
           "Accept-Encoding": "identity",
         },

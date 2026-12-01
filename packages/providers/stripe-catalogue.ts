@@ -147,8 +147,8 @@ export async function provisionCatalogue(
         {
           name:
             item.tier === "topups"
-              ? "VibeScroller processing credits"
-              : `VibeScroller ${item.tier === "starter" ? "Starter" : "Pro"}`,
+              ? "VibeScroll processing credits"
+              : `VibeScroll ${item.tier === "starter" ? "Starter" : "Pro"}`,
           metadata: { ...metadata, tier: item.tier },
           tax_code: softwareTaxCode,
         },

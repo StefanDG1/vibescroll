@@ -34,7 +34,7 @@ async function verifiedStripe() {
       (await client.accounts.retrieve(null)).id ===
         process.env.STRIPE_ACCOUNT_ID,
     "BILLING_UNAVAILABLE",
-    "The provider account does not match VibeScroller billing configuration.",
+    "The provider account does not match VibeScroll billing configuration.",
   );
   return client;
 }

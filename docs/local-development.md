@@ -1,6 +1,6 @@
-# Develop VibeScroller locally
+# Develop VibeScroll locally
 
-Mode: how-to. Use Node 24 and pnpm 12.3.4 from the repository root. The production application is `apps/starter`; its name reflects the CompanyNerve export. `apps/marketing` remains an inherited build target, while VibeScroller's public routes live in the application.
+Mode: how-to. Use Node 24 and pnpm 12.3.4 from the repository root. The production application is `apps/starter`; its name reflects the CompanyNerve export. `apps/marketing` remains an inherited build target, while VibeScroll's public routes live in the application.
 
 ## Preview without provider accounts
 
@@ -38,7 +38,7 @@ The helper validates configuration, not provider authentication or commercial ac
 
 ## Optional billing tests
 
-Ordinary library setup does not require live Stripe. The catalogue is Starter and Pro with weekly/monthly/annual intervals, not the exported starter's Free/Pro project limit. Use [the billing contract](BILLING-AND-TAX.md) and [provider setup](PROVIDER-SETUP.md) in your own dedicated sandbox. The VibeScroller webhook is `/stripe/v1/webhook` on the Convex HTTP origin. The inherited `/stripe/webhook` is a separate foundation route and does not verify V1 entitlements.
+Ordinary library setup does not require live Stripe. The catalogue is Starter and Pro with weekly/monthly/annual intervals, not the exported starter's Free/Pro project limit. Use [the billing contract](BILLING-AND-TAX.md) and [provider setup](PROVIDER-SETUP.md) in your own dedicated sandbox. The VibeScroll webhook is `/stripe/v1/webhook` on the Convex HTTP origin. The inherited `/stripe/webhook` is a separate foundation route and does not verify V1 entitlements.
 
 Use the sandbox catalogue utility only with its matching account and mode. Live-price creation and charges require separate operator authorization. Absent billing configuration shows unavailable checkout, never a simulated success. Personal use remains subject to core quotas, explicit reservations and its enabled funding route.
 
@@ -46,4 +46,4 @@ Use the sandbox catalogue utility only with its matching account and mode. Live-
 
 Run `pnpm check`, `node scripts/audit-dependencies.mjs` and `git diff --check`. Check formatting on changed files. Record browser, integration and secret-scan evidence using [the contributor guide](CONTRIBUTING.md). A build does not prove account-backed setup, Android hardware, a billing settlement or a sandbox boundary.
 
-The original template export command remains provenance, not VibeScroller's personal installer. Independent setup and upgrade evidence must come from clean checkouts and testers' own accounts.
+The original template export command remains provenance, not VibeScroll's personal installer. Independent setup and upgrade evidence must come from clean checkouts and testers' own accounts.

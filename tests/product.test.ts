@@ -40,7 +40,7 @@ async function setup() {
     other = await b.mutation(api.organizations.create, { name: "B" });
   return { t, a, b, org, other };
 }
-describe("VibeScroller product boundaries", () => {
+describe("VibeScroll product boundaries", () => {
   it("reports an already saved link through the same scoped capture without creating another post", async () => {
     const { a, b, org } = await setup();
     const url = "https://github.com/example/demo-library";

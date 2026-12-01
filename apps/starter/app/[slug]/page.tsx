@@ -96,7 +96,7 @@ export default async function Page({
     );
     return (
       <PublicPage layout="reader">
-        <PolicyDocument text={text} />
+        <PolicyDocument text={text.replace(/\bVibeScroller\b/g, "VibeScroll")} />
       </PublicPage>
     );
   }

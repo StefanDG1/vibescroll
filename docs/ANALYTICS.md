@@ -8,7 +8,7 @@ The SDK still runs in memory without replay or autocapture. Under consent revisi
 
 `checkout_progress` records a request, returned Stripe checkout URL, failure or return from an open attempt. `returned_unfinished` is a return to billing without completion and may include a manual return. `pro_verified` describes access the app verified. Use Stripe and the matching entitlement ledger for verified live payments, refunds, and first purchasers. Do not connect or forward customer billing data to PostHog to infer payment from these browser events.
 
-Dedicated project: VibeScroller, PostHog EU Cloud, project 289940. The public write-only project token is configured separately from the existing Exponential project's token. No personal API key is needed in the app. Free setup only; no new purchase.
+Dedicated project: VibeScroll, PostHog EU Cloud, project 289940. The public write-only project token is configured separately from the existing Exponential project's token. No personal API key is needed in the app. Free setup only; no new purchase.
 
 ## Events and denominators
 

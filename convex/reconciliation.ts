@@ -27,7 +27,7 @@ export const stripeEvent = internalAction({
     ensure(
       key && secret && account,
       "SETUP_REQUIRED",
-      "Configure the VibeScroller webhook environment and account.",
+      "Configure the VibeScroll webhook environment and account.",
     );
     const client = new Stripe(key);
     let event: Stripe.Event;

@@ -10,7 +10,7 @@ This personal alpha uses your paired Windows laptop for offline English transcri
 4. Upload. The app prepares audio and sampled frames in an isolated cloud sandbox, transcribes normalized audio locally, then sends the transcript and sampled frames through your local ChatGPT connection. You do not need to type a transcript.
 5. Watch the progress in the source. Review the saved summary, main points, categories, automatic transcript, and timestamped private frame evidence. Sampled frames do not guarantee that every scene or caption was captured.
 
-Your ChatGPT allowance is separate from VibeScroller's media compute allowance. This permission does not authorize coding or a pull request. Those require a separate reviewed plan and bounded execution approval.
+Your ChatGPT allowance is separate from VibeScroll's media compute allowance. This permission does not authorize coding or a pull request. Those require a separate reviewed plan and bounded execution approval.
 
 If **Analysis provider** is shown, keep **My ChatGPT plan · paired laptop** selected. The separately tested **Cloud processing · app credits** option uses managed models and its own permission; it does not use your ChatGPT allowance. There is no automatic switch between these routes.
 

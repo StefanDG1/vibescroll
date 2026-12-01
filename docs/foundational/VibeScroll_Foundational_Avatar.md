@@ -1,8 +1,12 @@
-# VibeScroll foundational beliefs
+# VibeScroll foundational avatar
+
+## F099: search before questions, November2
+
+R145 keeps developers and founders as the first audience but removes mandatory interest/goal questions. Let visitors search real ready posts and learn the Home workflow through a short optional tour. Selected-post categories provide defaults; existing answers remain saved. The one-complete-result preview and individual Pro boundaries remain. No measured funnel lift is claimed.
 
 ## F098: real interest-matched onboarding, November1
 
-R143's approved one-result preview lets a prospect inspect real retained insights before deciding whether to buy Pro. The [review plan](../strategy/INTEREST-LED-ONBOARDING.md) preserves the six beliefs, user choice and honest cached-versus-fresh states. Popularity is not verified usefulness, and an optional export never starts unquoted analysis. The new journey remains unimplemented and its effectiveness unmeasured.
+For the new onboarding, R143 prioritizes developers and founders with a short team branch. The owner approves one complete real curated result before payment, selected from stated interests. Optional Instagram saved-post import serves an existing behavior without becoming a prerequisite. The [review plan](../strategy/INTEREST-LED-ONBOARDING.md) records this positioning; it does not establish prospect demand, conversion or permission to infer sensitive facts from saves.
 
 ## F097: public MCP explanation, November1
 
@@ -56,9 +60,9 @@ The owner expects the existing MCP app to use Cloud analysis by default without 
 
 [ADR 181](../adr/181-neutral-cloud-catalog-in-existing-artifacts.md) records a local candidate for independently owned neutral evidence, current paid reuse, exact-version personal notes and reviewed recommendation changes. Synthetic two-account tests are engineering evidence. Existing private-only results, rights/provider/privacy gates and real paid production acceptance remain separate. Preserve the audience, prices, six beliefs and unvalidated willingness-to-pay hypothesis. No shared-data advantage, automatic future contribution or general availability is claimed.
 
-## F083: judge upgrades by evidence, October 28
+## F083: keep useful results while upgrading analysis, October 28
 
-Keep the existing six beliefs. The owner's [versioned analysis direction](../adr/180-versioned-cloud-analysis-and-shared-selection.md) makes traceable evidence and reversible decisions more important: preserve prior results, compare candidates and promote the best approved compatible version. A newer model, higher reasoning setting or longer answer does not establish an improvement. Test quality against a frozen rubric and retain failures and dissent; do not turn a requested shared-data advantage into a proven customer-benefit claim.
+The existing developer/founder audience needs to reuse a saved post and inspect a better analysis without losing old citations, notes or decisions. The owner prioritizes [versioned Cloud link-to-insights](../adr/180-versioned-cloud-analysis-and-shared-selection.md) ahead of widget and broader workflow work. This is a requested behavior, not independent audience validation. Test one-time setup and second-version comparison with a separate user; retain explicit uncertainty about perceived quality, acceptable latency and willingness to pay. The audience and existing beliefs stay unchanged.
 
 ## F082: automatic Reel accepted in the private owner pilot, October27
 
@@ -108,27 +112,27 @@ Actual hydrated production synthetic-demo review passed eight closed/expanded wi
 
 Audience, prices, allowances and the six beliefs remain unchanged. The earlier F038 receipt below retains its original versions and evidence limits.
 
-## F038: one traceable result, unchanged proof requirements, October 22
+## F038: founder observation is not independent first use, October 22
 
-The six first-person beliefs remain unchanged. Launch PRs 120–129 are merged; frontend `77da4ad7` is canonical, with current backend `abfdeff6779a2fc7790d4441152117262965fe60` now deployed, exact-head/main CI passed and 915 local passes plus three hosted skips recorded. These are technical release facts, not evidence that prospective users hold these beliefs. [Implementation status](../implementation-status.md) retains exact-version scope.
+The adult project-owner audience, including non-coders and people using only the Library, is unchanged. Launch PRs 120–129 are merged and the current canonical frontend is `77da4ad7`, with backend `abfdeff6779a2fc7790d4441152117262965fe60` now deployed after exact-head full CI 39849741790 passed. The recorded 915 local passes and three hosted skips are engineering evidence. They do not show that this audience can independently install, understand the controls or find recurring value. See [implementation status](../implementation-status.md).
 
-One genuine founder-account supplied README plus MIT notice, 6,073 characters and 6,084 UTF-8 bytes, produced seven cited insights through an official own-account GPT-6.1 Sol Medium session. Exact persisted input and schema passed validation. Native original/citation inspection passed at 1440/390 widths in both system themes with no observed browser alerts or mobile overflow. This supports a narrow demonstration of traceability. Its untimed user-note citations do not establish verified repository retrieval, audiovisual coverage or independent truth. Help prefetch and a logo query were blocked, so the [result receipt](../operations/evidence/launch-20261022-founder-text-result.json) is not an uninterrupted unthrottled journey.
+A real founder-account supplied README and MIT notice produced seven cited insights through an official own-account GPT-6.1 Sol Medium session. Input equality and schema validation passed. Native original/citation inspection at 1440/390 widths in both system themes had no observed browser alerts or mobile overflow. These are operator observations. Blocked Help prefetch and a logo query limit whole-flow conclusions; no uninterrupted unthrottled journey or independent usability result follows. The [result receipt](../operations/evidence/launch-20261022-founder-text-result.json) keeps the original serving/producer versions distinct from the latest frontend.
 
-Personally demonstrated usefulness still needs the person's actual task and judgment. Public sharing of the seven-insight result awaits human review; the joint direct-adapter release gate and Reddit workload approval remain pending and no signing certificate exists. The [independent Windows protocol](../operations/launch-20261022-independent-setup.md) is prepared, not performed. No new customer, independent quality result, demand, testimonial, benefit, outreach or payment follows. Preserve audience, prices, allowances, explicit authority and all prior gates; earlier receipts remain dated historical evidence.
+The next participant must use their own eligible account and device, with actual consent and understood evidence/funding limits. The [prepared Windows protocol](../operations/launch-20261022-independent-setup.md) distinguishes reviewed developer-run source from signed customer distribution. No signing certificate is available and no participant has been supplied by writing instructions. Provider permissions and human review before public sharing remain pending. No new demographic, customer, testimonial, demand, price or benefit claim is adopted; earlier dated evidence remains intact.
 
 Subsequent read-only admin-identity Library/setup canaries passed at 20:38:20 UTC, with setup version 3 and `sampleCited: true`. This is distinct from earlier normal WorkOS browser acceptance and supplies no new participant or model-quality observation. The [follow-up receipt](../operations/evidence/launch-20261022-followup-production.json) retains the confirmed backend finish and unconfirmed best-effort report metadata with its full cost hold. Original inference backend `13835ea4` remains historical; actual provider Sandbox jobs remain skipped and no new inference, media, payment or public publication ran.
 
-## F037: inspectable candidate evidence, October 22
+## F037: first-use and recovery tasks, October 22
 
-The six first-person purchase conditions below remain unchanged. The implemented, unreleased candidate supplies additional ways to inspect them: a labelled synthetic useful/already-implemented/no-fit example, typed source citations, source-reviewed Help, a resumable setup checklist and exact-version disclosure/withdrawal. These support demonstration design. They do not show that prospective users hold these beliefs or that the product has earned a purchase.
+The audience remains adult project owners using AI agents, including non-coders, with library-only use available. The implemented, unreleased candidate gives this person a no-signup authored example, source-reviewed Help, save-only/local/cloud setup choices and an inspectable source acquisition/recovery flow. It does not establish that this audience can independently install the companion, understand every permission or find a useful first result. Technical installer fixtures and operator review are not beginner acceptance.
 
-For evidence and context, distinguish pinned file/comment provenance from supplied recovery and model interpretation. For control, distinguish setup acknowledgement, paired/account availability and a cited result; installation, a heartbeat or a local report grants no processing, startup or spending permission. The supported personal route uses the official isolated client, and source/provider/currentness checks still apply. Public reuse and geography remain explicit, revocable and release-gated.
+Evaluate concrete tasks: save before connecting a repository; inspect a file/commit/line or attributed comment rather than an invented video timestamp; recognize supplied text as unverified recovery; distinguish a prerequisite report from working processing; decline a no-fit decision; and withdraw public sharing while retaining private notes. Community publication and broad-region opt-in are optional choices, not assumptions about the prospect's desire to contribute or reveal location.
 
-For personally demonstrated value, compare a real recurring task with the prospect's existing stack and preserve a reasonable decision to decline. Local fixtures, authored examples, verified payment-event instrumentation and a disabled three-year policy are not accuracy, demand, time-saving, willingness-to-pay or customer-benefit evidence. Signing, independent installation, actual provider/device acceptance and release remain separate gates. See [ADR 113](../adr/113-source-reviewed-help-and-consented-pilot-evidence.md) and [candidate status](../implementation-status.md).
+Do not infer new demographics, demand, consent, recurring use or willingness to pay from the new controls or payment instrumentation. A person satisfied with their existing tools may still reasonably decline. Existing pricing, personal allowance eligibility, account privacy and separate coding/publication approval remain authoritative. [Candidate status](../implementation-status.md) separates local tests from real human/device/provider and release gates; [ADR 112](../adr/112-persisted-setup-and-verified-companion-packages.md) records the setup boundary.
 
 F025 evidence update, October 7: exact production release 95f4265b12707d6e1f8b152381a3693ff4677f1b preserves source review through fresh sign-in. Actual native Codex followed 22 bounded search pages to terminal with 15 unique ideas and no repeats; online ChatGPT Extra High read two successful pages. Two ordinary owner-controlled accounts passed saved-title sharing, private denial, revocation, stale-detail clearing and role loss; temporary workspace/grant cleanup preserved the original source. These supersede earlier cursor and saved-title sharing pending statements at their bounded scope. Neither account is an independent tester, and the shared source had no cited-ready analysis. Retain the separate Events/provider, cited-analysis/mixed-evidence, eligible-first-result, independent human/device/quality, funded execution and commercial gates. No customer value, complete relevance, snapshot consistency, measured billing saving, price or permission change is inferred. See [implementation status](../implementation-status.md).
 
-F024 evidence update, October 7: actual private-pilot cited retrieval, no-spend replay/review and isolated owner/foreign serving checks support the inspectability and control argument at their tested scope. They do not validate the six beliefs with prospects, settle unknown financial holds, prove exhaustive retrieval or establish customer benefit. Keep source, consent, review, implementation and measured outcome distinct. Events, independent judgments and commercial/provider gates remain explicit. See [the current execution ledger](../VIBESCROLL-EXECUTION.md).
+F024 evidence update, October 7: the intended project-owner and library-only audiences remain unchanged. Actual private-pilot tools and two owner-controlled staging accounts can establish functional access behavior; they cannot stand in for prospective users or independent first-use comprehension. No new consenting tester is available. Keep the permission, future-post inclusion and first-result tasks in the research protocol; no new demographic or testimonial follows. See [the current execution ledger](../VIBESCROLL-EXECUTION.md).
 
 ## F019: bounded exploration candidate, October 7
 
@@ -136,55 +140,139 @@ The current implementation candidate reuses permitted topic evidence and recorde
 
 ## F018: deployed filing and explicit sharing candidate, October 7
 
-Private filing, combined browsing and team disclosure have separate authority. The sharing candidate invalidates access when an exact source version changes, expires or loses permission. It honestly discloses that recipients may retain previously received material. Local negative tests support these mechanisms; real two-account acceptance and independent understanding remain open. See [implementation status](../implementation-status.md) and [ADR 082](../adr/082-exact-version-team-knowledge-grants.md).
+Private Personal/Business filing is now available in the deployed owner-private library. A person may choose to browse both views together after confirmation. Team disclosure is a separate exact-version action with an explicit target and expiry; neither a category nor a quiz answer establishes willingness to share. Independent users must still demonstrate that they understand the distinction. See [implementation status](../implementation-status.md) and [ADR 082](../adr/082-exact-version-team-knowledge-grants.md).
 
 F017 implementation candidate, October 7: Personal/Business filing and saved user-stated setup now have bounded owner-private handlers and a reviewed local synthetic UI. No source is copied or analyzed through filing; confirmed combined browsing grants no external sharing or spending. Real two-account acceptance, first-result processing, assistant grants and production filing are still pending. Retain F016's verified release facts and earlier research limits.
 
-Current direction, October 7, F014: VibeScroll targets adult project owners using AI agents, including non-coders, with useful Personal/Business knowledge and an original always-present Scroll character. The six purchase conditions remain evidence, context, a useful decision, continuity, control and personally demonstrated value. Earlier dated findings below retain their original scope; [ADR 075](../adr/075-vibescroll-product-direction.md) controls the new planning direction.
+The current primary working avatar is an adult project owner who saves useful content on a phone and uses an AI agent to help decide and implement what to apply. They may never write code themselves. Developers and technical founders remain a segment. This October 7 owner-selected behavioral target supersedes developer-only targeting; it is not a verified demographic segment or a fictional customer biography.
 
 October 7 evidence update, F016: the studio and explicit owner-private authorization boundary are deployed. The original Scroll artwork, VibeScroll display name, bounded next actions and compact navigation are present. The existing GitHub repository was renamed to vibescroll with stable identities and history preserved. Actual owner private-library creation passed; real two-account browser acceptance, Personal/Business filing and grants, onboarding and assistant OAuth remain pending. Compact Home metadata stays off by default pending its real behavior packet. Published legal originals retain their prior name, version and terms. These engineering receipts establish neither customer demand, measured savings nor whole-plan acceptance. See [implementation status](../implementation-status.md).
 
-F015 and [ADR 076](../adr/076-persuasive-design-and-analysis-references.md) allow real pricing anchors, restrained shimmer, genuine unfinished loops and conditional persuasive techniques. Attractive guidance and evidence/control can coexist. The prior broad rejection labels are superseded; the six beliefs remain intact.
+Earlier dated findings below describe the September technical-audience brief. F014 and [ADR 075](../adr/075-vibescroll-product-direction.md) control the current direction. Personal knowledge can be useful without GitHub; no user is required to adopt a coding workflow simply to use the library.
 
-A prospect should be able to justify trying VibeScroller from an inspectable workflow and a personally relevant need. The six statements below complete the SOP's necessary-beliefs stage using the [research](VibeScroller_Foundational_Research.md), [avatar](VibeScroller_Foundational_Avatar.md), and [offer](VibeScroller_Foundational_Offer.md). They are proposed purchase conditions, not findings that every prospect already holds.
+F015 and [ADR 076](../adr/076-persuasive-design-and-analysis-references.md) refine persuasion and copy: users can see a genuine recommended plan, a subtle highlighted next action and unfinished work they can resume. These are hypotheses to test with this audience, not verified preferences of every project owner.
 
-The Agora transcript argues for building a persuasive logical and emotional argument before selecting impressive words. Applied here, that means showing the source-to-project decision and the limits of the offer. It does not justify forcing a conclusion, hiding objections, inventing a proprietary mechanism, or treating certainty as evidence.
+This completes the original Mark Builds Brands Avatar Sheet Template using the [research document](VibeScroll_Foundational_Research.md). Product means a recorded product decision. Observation means a cited public account. Interpretation means a proposed explanation. Unknown means there is no evidence to fill the field. The observed public users are not VibeScroll customers.
 
-1. **I believe that some of the content I save is relevant enough to my active projects that reviewing it is worth the effort.**
+## Demographic and general information
 
-   Establish this with the person's own recent source and project. Public save-and-forget comments support investigating the problem, but other commenters do not want to solve it. Casual saving is insufficient qualification.
+| Template field           | Completion                                                                                                       | Basis                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Age range                | Adults only; a narrower age range is unknown                                                                     | Product                                       |
+| Gender                   | No verified distribution; do not gender the copy                                                                 | Unknown                                       |
+| Location                 | English interface; individual and business checkout in verified Managed Payments markets once release gates pass | Owner decision October 2; not measured demand |
+| Monthly revenue          | Not known; personal salary and project revenue must not be conflated                                             | Unknown                                       |
+| Professional backgrounds | Project owners using AI agents, including non-coders; developers/founders remain a segment                       | Owner direction October 7; hypothesis         |
+| Typical identities       | Person with permission to change a selected repository and responsibility for reviewing the change               | Behavioral hypothesis                         |
 
-2. **I believe that a useful summary still needs to be checked against what my project already does and what I want to change.**
+The first-person identity used for copy exploration is "I build a project and keep finding ideas I might use." This is drafted language, not a customer quote. Do not infer that the buyer runs a profitable SaaS, works full time, has a particular education, or is already subscribed to ChatGPT. Business enquiries are possible, but enterprise administration and team governance cannot be invented to broaden this avatar.
 
-   Show a source beside a recorded repository snapshot. Include an already-implemented or no-fit example. This is the proposed explanation of the missing review step, not proof that every existing reading or coding tool lacks project context.
+## Key challenges and pain points
 
-3. **I believe that source evidence, repository evidence, and clear uncertainty help me judge whether a proposed change deserves work.**
+### A growing collection that does not become reviewed work
 
-   Demonstrate traceable main points and an inspectable rationale. The broader developer survey supports attention to verification. It does not establish VibeScroller's accuracy. A model-generated assertion without evidence cannot substantiate this belief.
+Sources are scattered across apps. The person may remember the idea rather than the title. Bringing a mobile save into a desktop knowledge system creates a separate task. Public threads describe these issues, but they do not establish how often this avatar experiences them. [BookmarkManagers discussion](https://www.reddit.com/r/BookmarkManagers/comments/1vv75ls/how_do_you_deal_with_saving_too_many_articles_and/), [ProductivityApps discussion](https://www.reddit.com/r/ProductivityApps/comments/1um7nye/you_save_posts_on_instagramyoutubex_and_never/)
 
-4. **I believe that keeping the source, review decision, editable plan, and draft PR together could make this workflow useful beyond the tools I already own.**
+The product hypothesis is that a central library with evidence and a clear next decision reduces some of that effort. The stronger hypothesis is that checking an idea against an active project creates value beyond search. Both require observation of the user's current behavior.
 
-   Compare the complete journey with the prospect's current stack. Readwise, SavedThat, Gemini Notebook, and GitHub agents already do meaningful parts of the work. The remaining value must be demonstrated and measured, not declared unique.
+### Advice whose relevance to the repository is unclear
 
-5. **I believe that I can choose the repositories, review the plan, and explicitly approve coding and its maximum cost before execution.**
+A clip's example can assume a different stack, workload, or business stage. The repository may already implement the technique. The proposed change may conflict with priorities. These are plausible project-review problems drawn from the PRD, not verified interview findings.
 
-   Show selected access, separate execution permission, and an actual bounded quote. The mobile web workflow must stand on its own. The optional laptop route and official personal-plan route cannot be advertised as enabled while their respective isolation or commercial-access gates remain unresolved.
+The person needs an explanation of current implementation, proposed change, supporting source, risks, and a reasonable alternative. Sometimes the useful output is no fit. The avatar must be willing to review that answer rather than expect every source to generate work.
 
-6. **I believe that the enabled service and its disclosed limits are worth the price for my own recurring use after I inspect a real output.**
+### Review effort and spending uncertainty
 
-   Use the capped preview and clear catalogue. Explain inference funding separately from the platform price. Payment intent, repeated usefulness, and confirmed outcomes remain unknown. No earnings, fixed time savings, unlimited AI, or business benefit guarantee is needed to support an honest purchase.
+The developer survey identifies frustration with nearly correct outputs and with debugging generated code. This supports showing evidence and tests, but does not prove how much extra review VibeScroll will need. [Stack Overflow AI results](https://survey.stackoverflow.co/2025/ai)
 
-The sequence should allow a prospect to decline. If their current tools work well, their sources rarely deserve action, or the enabled service does not justify its price, the offer has not earned the purchase. The next research task is to test these conditions with real prospective users, not to make the language more forceful.
+The person may worry about repository access, unapproved changes, a laptop dependency, and an unexpected AI bill. These are purchase-objection hypotheses. The offer should make selected repositories, plan editing, separate coding approval, funding route, and maximum spend easy to inspect.
 
-October 2 evidence review: bounded owner-only production draft-PR and lifecycle demonstrations can support the inspectability and permission argument when labeled synthetic. They do not validate the six beliefs with prospects or establish measured value, public availability or hosted commercial ChatGPT approval. Keep merge and confirmed benefit separate.
+## Goals and aspirations
 
-October 3, F005: Whole-post defaults and optional exclusions reduce selection effort while preserving control. Inspectable private frames support the evidence belief. No calibrated truth ranking or exhaustive video coverage has been established; the six beliefs and permission boundaries remain unchanged.
+Short-term goals are to save a permitted source without completing every integration first, recover its main points with evidence, and decide whether a specific project should use it. These goals follow the intended journey. Their relative importance is unmeasured.
 
-October 3, F006: individual and business buyers may use the same bounded offer when release gates pass. The six beliefs, separate permissions and evidence requirements remain unchanged; a business label cannot remove mandatory consumer rights.
+Longer-term aspirations are to keep a record of considered and implemented ideas, improve a project deliberately, and evaluate whether the resulting changes helped. Shipping volume alone is not the outcome. Income, business growth, a job offer, or a fixed number of hours saved are not established aspirations or promised results.
+
+## Emotional drivers and psychological insights
+
+Relief at a smaller decision burden is a hypothesis. So are confidence from inspecting the source and quiet pride in an approved useful change. The evidence supports investigating those feelings; it does not support defining all prospects as ashamed, desperate, or afraid of falling behind.
+
+Agency belongs in the offer because execution changes a repository. Keeping approval with the user addresses a concrete boundary even if autonomy is not their dominant emotional driver. The person can reject a source, defer a plan, export it, or keep using a preferred coding tool.
+
+## General direct client quotes
+
+No VibeScroll client quotes exist in the supplied evidence. This field remains unfilled. Public firsthand excerpts below are market-language evidence, with attribution and limitations. They must not become testimonials or be presented as endorsements.
+
+## Pain points and frustrations
+
+> "I rarely go back to actually read or use any of it."
+
+Lanky_Cartoonist777, BookmarkManagers thread, displayed as one month old when accessed 30 September 2026. The comment concerns mixed saved content, not repository implementation. [Source](https://www.reddit.com/r/BookmarkManagers/comments/1vv75ls/how_do_you_deal_with_saving_too_many_articles_and/)
+
+> "BUT I still never revisit.. just better peace of mind."
+
+SetAdministrative502, same thread, discussing Raindrop. One person reports improved organization without revisiting. This does not establish a general Raindrop shortcoming. [Source](https://www.reddit.com/r/BookmarkManagers/comments/1vv75ls/how_do_you_deal_with_saving_too_many_articles_and/)
+
+## Mindset quotes
+
+> "It's not a pain point that I need to solve."
+
+jinnvk, ProductivityApps thread, displayed as three months old. This is useful counterevidence. The person resists making casual saving a problem and is a poor initial fit for VibeScroller. [Source](https://www.reddit.com/r/ProductivityApps/comments/1um7nye/you_save_posts_on_instagramyoutubex_and_never/)
+
+## Quotes on emotional state and personal drivers
+
+> "May saved post are basically a maybe someday folder."
+
+RightGirl19, same thread. Wording is preserved as posted. This conveys indefinite postponement; it does not establish anxiety, shame, or clinical distress. [Source](https://www.reddit.com/r/ProductivityApps/comments/1um7nye/you_save_posts_on_instagramyoutubex_and_never/)
+
+## Quotes on emotional responses to struggles
+
+No verified emotional-response quote specific to the proposed developer avatar was found. Do not insert a dramatic account from a different market. A reasonable interview question is what happens when a saved source becomes a task, including whether the person feels relief, irritation, or nothing in particular.
+
+## Quotes on motivation and urgency around success
+
+> "I usually save posts on mobile."
+
+DevKokooo, same ProductivityApps thread, discussing an intended Obsidian workflow. This is a use-context quote, not evidence of urgent purchase intent. No verified urgency quote specific to VibeScroll was found. [Source](https://www.reddit.com/r/ProductivityApps/comments/1um7nye/you_save_posts_on_instagramyoutubex_and_never/)
+
+## Key emotional fears and deep frustrations
+
+The working fears are another paid collection that goes unused, an inaccurate idea that creates maintenance work, and loss of control over code or cost. These are interpretations to validate. They should lead to transparent examples, selected permissions, and bounded quotes, not pressure tactics.
+
+There is no evidence for a shared deep fear about status, financial failure, relationships, or identity. The original template's emotional fields remain proportionate to the evidence available.
+
+## Emotional and psychographic insights
+
+The most promising prospect already values at least some saved technical material, owns a project, and wants to process it. This segment can compare VibeScroll with the manual stack it already uses. It may already pay for reading or coding tools; that is an interview question, not an assumption.
+
+The prospect may distrust generic AI output while using AI frequently. Broader developer evidence supports that combination, but not its prevalence in this segment. A worked example with inspectable source and repository references should be more useful than claims about a superior model.
+
+Unqualified audiences include casual entertainment savers, people satisfied with a weekly manual review, users without an owned project, and users expecting autonomous income or universal social-platform sync. Library-only users can still be legitimate users. They are a separate value proposition and should not be counted as proof of demand for coding.
+
+## Typical emotional journey
+
+| Template stage                    | Working journey                                                          | What would validate it                                        |
+| --------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| Awareness                         | Notices that a potentially useful source stays unprocessed               | Shows a recent example and current workaround                 |
+| Frustration                       | Retrieval or deciding relevance takes effort                             | Observed task friction, not agreement with a leading question |
+| Desperation and seeking solutions | Compares search, notebooks, and agents; desperation itself is unverified | Describes an actual search or trial                           |
+| Relief and commitment             | A relevant proposal helps the person make a decision                     | Uses the output and chooses a next action                     |
+
+No emotional progression is guaranteed. A no-fit result may be useful, disappointing, or irrelevant to the user. The pilot should record that response rather than impose a success story.
+
+## Validation priorities
+
+Verify the recurring source-to-project problem, current tool spending, and willingness to review plans before testing price. Observe both useful and rejected examples. Test whether the library works without GitHub, whether repository selection feels proportionate, and whether a funding quote is understandable. Preserve objections from people who decline. The demographic and quote gaps above are research tasks, not reasons to fabricate a complete persona.
+
+October 2 evidence review: the owner production workflow supplies a concrete inspectable approval/PR demonstration, not new buyer research. The working audience and unverified motivation, willingness-to-pay and adoption assumptions above remain unchanged. A synthetic operator exercise cannot become a fictional customer's experience.
+
+October 3, F005: The owner requested broad collections and simple specific topics for mixed saved content. This supports testing retrieval friction with the existing behavioral avatar; Food and Fashion labels do not establish a new validated customer segment.
+
+October 3, F006: business buyer eligibility is an owner-approved checkout scope, not validation of a new enterprise audience. The working developer/founder avatar and unmeasured demand remain unchanged.
 
 ## Current release evidence, October 3
 
-The six beliefs remain unchanged: inspect source evidence, accept honest no-fit, keep explicit funding/approval and distinguish merge from measured benefit. Public metered-route and unpaid checkout evidence now support availability claims within the tested scope. They do not establish numerical accuracy, unlimited capacity, universal source retrieval, commercial ChatGPT permission or independent legal review. See [the public release record](../operations/paid-release-2026-10-03.md).
+The initial adult developer/founder audience is unchanged. Normal browser use can choose the metered cloud route without a laptop. The owner’s personal ChatGPT analysis remains a separately supported paired-laptop route; do not promise general paid-hosted subscription access. A business purchase adds no enterprise scope or guaranteed repository coverage. See [the public release record](../operations/paid-release-2026-10-03.md).
 
 ## Post-V1 scope, October 3
 
@@ -192,7 +280,7 @@ F007 records the owner-authorized preparation of one personal deployment path on
 
 ## Connected workspace knowledge and issues, October 3
 
-F008 extends the inspectable workflow to combined source knowledge and reviewed issues. The six belief requirements remain evidence, context, useful decisions, control, bounded funding and personally demonstrated value. A topic connection, AI-inferred goal or closed issue is not verified truth or benefit. The issue path requires its own approval, and the coding/PR path keeps separate approval. Demonstrated organization quality and independent user comprehension remain missing. See [the V1 implementation plan](../V1-KNOWLEDGE-LIBRARY-PLAN.md).
+F008 extends the current developer/founder workflow: inspect connected saved ideas, relate them to active projects and hand off a detailed issue before deciding whether to run code. This is the owner's desired workflow, not evidence that all prospects prefer it. The technical audience remains unchanged. Confirmed business goals and manual organization corrections take priority over later AI guesses. Workspace libraries stay separate. See [the V1 implementation plan](../V1-KNOWLEDGE-LIBRARY-PLAN.md).
 
 ## Knowledge implementation evidence, October 3
 
@@ -206,9 +294,9 @@ October 4, F009: repository preparation now has locally implemented explicit fil
 
 October 4, F010: the owner rejected mandatory folder selection and requested whole-repository discovery and detailed context for each evidenced audience. Whole discovery is the default; advanced scope is an intentional restriction. Context now inspects current persona foundations, role/feature/interface evidence and proposes an editable refresh without overwriting confirmed corrections. A file inventory is distinct from reading every file or verifying live UX; reject/defer preferences, implementation and benefit remain separate. Existing funding, privacy, prices and provider/build policy persist. Local engineering is not actual draft quality or deployment acceptance. See [ADR 054](../adr/054-whole-repository-business-context.md).
 
-## Evidence and control in bulk work, October 5
+## Owner workflow, October 5
 
-F011 leaves the six beliefs unchanged. Selecting all saved links and several projects must preserve evidence, manual corrections, honest no-fit decisions, cost ceilings and separate publication/coding authority. A generic source recommendation is a hypothesis until repository evidence supports it; drafts can explicitly start with an audit. Merge, provider deployment, actual serving verification, owner judgment and measured outcomes remain different facts. GPT-6.1 documentation or a model catalog is not a completed analysis.
+F011 extends the same developer/founder audience to improving several owned projects without selecting folders or coding personally. The owner wants an AI agent to investigate evidence-rich issues later. Context must retain each project's actual audiences, including parents where evidenced, roles, features and manual corrections. This owner preference does not establish broader demand or new demographics. A full saved-link scan must disclose inaccessible links, current progress, funding and no-fit results.
 
 ## F011 production evidence, October 5
 
@@ -226,37 +314,37 @@ The owner requested a visual node or tree view of existing knowledge connections
 
 The owner reported that the map was difficult to find and the interface was confusing and excessive. This is direct qualitative operator feedback, not an independent customer study. Separate Knowledge, Posts, Ideas and Issues; prioritize source-backed reading and reveal correction, coverage and funded actions only when requested. Preserve exact rights/budget/publication disclosures at their decision points. This supports the existing traceability and review beliefs without changing the audience, prices or six beliefs. Production availability and independent comprehension remain separate from local UI checks. See [ADR 073](../adr/073-reading-first-library-navigation.md).
 
-## F014: supportive character and inspectable value, October 7
+## F014: project owners and a friendly guide, October 7
 
-The character supports comprehension and a useful first experience; it cannot establish truth, grant permission or claim that an idea helped. A connection explains cited support rather than proving cause. Personal memberships do not grant team access. Quiz answers and confirmed goals have user provenance; source advice is not a fact about the person. Manual corrections, scoped sharing and exact funding/publication/execution authority remain enforceable outside the model.
+The intended buyer can judge goals and useful outcomes without understanding implementation internals. Show the saved idea, why it fits, what needs their decision and what happened later. Scroll is an original soft illustrated guide, not a source of authority or a guilt mechanism. A clear dashboard, contextual evidence and a short useful quiz address the owner's observed confusion; improved conversion or affection remains unmeasured.
 
-A user can dismiss a prompt, defer an idea, reject unsafe advice, cancel or leave without pressure. Celebrate a sound decision as well as implementation. No fabricated progress, guilt streak, distressed mascot, selective public-rating funnel or invented success guarantee is needed. A real capped first result, understandable scope and separate judgment/measurement can support the price argument. Customer value and improved conversion still require actual evidence. See [the complete insight review](../VIBESCROLL-INSIGHT-REVIEW.md).
+Personal interests and business audiences must stay distinct. A saved cooking/MMA/motivation post does not establish sensitive facts, a fixed identity or willingness to share with teammates. Roles such as parent, educator, student and administrator belong to confirmed project context when relevant; they are not inferred demographics of every buyer. Validate this broader targeting with recent-save and project-review tasks, including rejected suggestions, optional connections and cost comprehension. See [the complete insight review](../VIBESCROLL-INSIGHT-REVIEW.md).
 
-## F015: persuasive guidance with real state, October 7
+## F015: make the next useful action attractive, October 7
 
-Price anchors can help explain relative value. CTA shimmer can reveal the useful next action. A real unfinished task can invite completion, and a genuine activation can merit celebration. These are compatible with the six beliefs when the actual offer/state is clear and the user can inspect, choose, finish or defer. A selected default is not spending permission. An animation or open loop is not a model-derived fact or a reason to resume stale approval.
+The owner wants beauty, personality and persuasive guidance. Scroll can celebrate a real activation or useful result. A restrained CTA shimmer can highlight one next step; a genuine open loop can invite review or an outcome check. Keep user comprehension central: a visible next action, an easy Later option, a real recommended plan and complete pricing information. Motion sensitivity, distraction, alternative-plan discovery and unfinished-work fatigue belong in observed tasks.
 
-The retained exclusions concern fabricated evidence, unsupported threats, shame/ego pressure, selectively filtered public ratings, privacy leakage and unauthorized actions. Accurate value comparisons, authentic founder investment, original AI-assisted demo content and authorized useful outreach remain conditional uses. Future paywall timing is explicitly outside the current implementation plan. Neither owner preference nor a saved creator claim proves conversion; observe real usefulness and comprehension after implementation.
+Copy should sound like a useful friendly product: "Save something worth keeping", "Your ideas are ready" or "Did this help?" Each phrase needs the actual state to support it. One title and a useful action usually suffice; do not stack decorative subtitles or repeat Scroll's message elsewhere. Existing privacy, goals, roles and correction controls remain intact. Persuasive design does not infer consent or overwrite the person's stated needs.
 
 ## F020: scoped assistant candidate, October 7
 
-F020 supports the existing six beliefs through inspectable permissions and protected citations. A saved link is distinct from analyzed evidence; requesting analysis returns a funding review rather than granting spend. Revocation stops future retrieval but cannot erase prior third-party disclosure. No new belief, testimonial, outcome guarantee or provider permission follows from local engineering.
+F020 preserves the project-owner audience and its need to understand what an assistant can access. The candidate offers explicit selected posts, separate confirmed context, a seven-day default and revocation. Local synthetic checks are not new customer observations or proof that people understand these controls. Previously disclosed conversation content may remain with the host.
 
 ## F021: exact project context and private assistant drafts, October 7
 
-F021 reinforces inspectable selected context, evidence-backed fit and separate action authority. A reviewed evaluation can become a private draft, while no-fit and unsupported claims remain honest decisions. Manual corrections survive retries. Neither assistant consent nor a private suggestion grants spending, coding or publication; no new belief or testimonial follows.
+F021 retains the project-owner audience. The control now lets owners choose library context and project context separately, inspect commit/context versions and review retained selections. This addresses the access-boundary task without claiming that prospective users understand it; fresh-user comprehension and wrong-account checks remain required.
 
 ## F022: finite scoped completion Events, October 7
 
-F022 reinforces inspectable authority and separate outcome evidence. A ready source and HTTP receipt are facts about processing and transport; neither proves that the host acted or that the work helped. Expiring leases, current grants, corrections and provider revocation must fence delivery. No new belief or customer testimonial follows.
+F022 retains the same project-owner audience. A person needs to distinguish a saved link, ready analysis, received notification and demonstrated benefit, and to understand when background authority expires. The implemented thirty-minute maximum lease addresses the authorization boundary; independent comprehension has not been observed.
 
 ## F023: simpler live assistant scope, October 7
 
-Reduce repeated selection while keeping authority legible: name future inclusion before saving and enforce current rights, filing, expiry and revocation outside the model. A connected assistant, a permitted read and an improved outcome remain different evidence. Keep the six beliefs, provider limits and unresolved usefulness judgments unchanged.
+Keep the existing project-owner and library-only audiences. The owner finds individual-post assistant selection burdensome and requests Off, Personal, Business or Both, including future posts. This is owner preference evidence, not a new interview cohort. Explain the live scope plainly and retain an immediate revocation action.
 
-## F026: legible funding and truthful limits, October 7
+## F026: understand allowance before preparing work, October 7
 
-Retain the six beliefs. Readable allowance supports inspectable action authority: permission, capacity, processing, settlement and benefit are separate facts. Show actual holds and coverage limits rather than claiming completion or hiding an insufficient-allowance refusal. Neither a successful build nor a smaller response proves comprehension, useful outcomes or lower provider charges. No testimonial, guarantee or new funding authority follows.
+Keep the same project-owner audience. A person reviewing an idea needs to distinguish permission to prepare work, available credits and reserved work whose cost is unresolved. Actual Usage now presents those facts directly rather than raw ledger JSON. One owner's refusal and viewport review are not observations of a new audience or proof that new users understand the distinction. Validate that understanding with independent people when available; do not remove explicit funding review to reduce friction.
 
 ## F027: cited owner-account sharing and untimed evidence, October 8
 

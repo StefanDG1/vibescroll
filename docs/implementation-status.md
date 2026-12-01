@@ -8,11 +8,11 @@ The protected staging library uses separate storage keys for each preview and ev
 
 The post reader and Home reserve a fixed area for insight details and show the first takeaway immediately. Opening, switching, and closing an insight preserves the post and surrounding controls. Home uses Open full post as its secondary action. The full post keeps analysis and library management in Post settings and shows source evidence inline. Save and post dialogs preserve the page’s scrollbar gutter.
 
-The first staging draft attempt exposed a validation mismatch. Planning now validates newer retained analyses with their own versioned schema. Website save and replay tests cover the original and retained formats with all twenty insights.
+The first staging draft attempt exposed a validation mismatch. Planning now validates newer retained analyses with their own versioned schema. Website save and replay tests cover the original and retained formats with all twenty insights. In the signed-in staging browser, the CompanyNerve draft saved from a four-insight post and reopened in Work with its written goal. The test stopped at the draft and used zero generation credits.
 
 ## December 1 VibeScroll naming and staging library
 
-Current product copy, runner messages, download names and setup docs use VibeScroll. The website presents the existing policies under the current name and retains their versioned source files. The repository is already `StefanDG1/vibescroll`. Its GitHub App still reports VibeScroller and requires the owner's verification before the registration can be updated. [Decision](adr/254-vibescroll-name.md)
+Current product copy, runner messages, download names and setup docs use VibeScroll. The website presents the existing policies under the current name and retains their versioned source files. The repository is `StefanDG1/vibescroll`. The GitHub registration was renamed after the owner's verification. [Decision](adr/254-vibescroll-name.md)
 
 The owner's protected staging workspace received ten saved posts from the retained library. Seven are ready, one needs input, one is saved for later and one is failed. Six posts have a preview and three include an immutable analysis version. Twenty-seven existing JPEGs were copied to the private EU staging bucket. The formerly queued post is saved for later in staging, because its original job belongs to production. Staging has zero imported processing jobs.
 

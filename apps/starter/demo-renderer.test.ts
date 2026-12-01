@@ -168,7 +168,8 @@ it.each([
     expect(html).toContain("Original &lt;source&gt; passage");
     expect(html).toContain("Current user correction: Corrected source passage");
     expect(html).toContain("Inspect the original passage");
-    expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls=/);
+    expect(html).toMatch(/aria-expanded="true"[^>]*aria-controls=/);
+    expect(html).not.toContain("Select an insight to read its details.");
     expect(html).not.toContain("user note Â· 0.0s");
   },
 );

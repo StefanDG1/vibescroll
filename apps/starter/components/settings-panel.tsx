@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Settings2, X } from "lucide-react";
+import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
 
 export function SettingsPanel({
   title,
@@ -38,6 +39,7 @@ export function SettingsPanel({
     setLocalOpen(value);
     onOpenChange?.(value);
   }
+  const backdrop = useDialogBackdrop(() => change(false));
   useEffect(() => {
     const element = dialog.current;
     if (!element || !open) return;
@@ -60,17 +62,6 @@ export function SettingsPanel({
       document.body.style.overflow = overflow;
     };
   }, [open]);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    const dismiss = (event: MouseEvent) => {
-      if (event.target !== element) return;
-      setLocalOpen(false);
-      onOpenChange?.(false);
-    };
-    element.addEventListener("click", dismiss);
-    return () => element.removeEventListener("click", dismiss);
-  }, [onOpenChange]);
   return (
     <>
       {triggerContent !== false && (
@@ -92,6 +83,7 @@ export function SettingsPanel({
       )}
       <dialog
         ref={dialog}
+        {...backdrop}
         id={dialogId}
         className="post-settings-drawer"
         data-drawer-variant={variant}

@@ -8,6 +8,7 @@ import { PostInsightReader } from "./post-insight-reader";
 import { PostInsightStrip } from "./post-insight-strip";
 import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedProposal } from "@/lib/home-feed";
 import { SettingsPanel } from "./settings-panel";
+import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
 import { useState, useEffect, useRef, useEffectEvent, useId } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -408,13 +409,13 @@ export function Console({
   const visitedViews = useRef(new Map<string, Initial>());
   const seenNotifications = useRef(new Set(initial.notifications.map(id)));
   const captureDialog = useRef<HTMLDialogElement>(null);
-  const captureBackdropPressed = useRef(false);
+  const captureBackdrop = useDialogBackdrop(() => setCaptureOpen(false));
   const [sharedDraft, setSharedDraft] = useState(initialSharedDraft);
   const libraryRequest = useRef(0);
   const expandedLibrary = useRef(false);
   const libraryAbort = useRef<AbortController | null>(null);
   const postsEnd = useRef<HTMLDivElement>(null);
-  const automaticPage = useRef<{ query: string; top: number; prefill: number } | null>(null);
+  const automaticPage = useRef<{ query: string; top: number; count: number; prefill: number } | null>(null);
   const [pagingError, setPagingError] = useState(false);
   const libraryPage = useRef<{
     query: string;
@@ -561,15 +562,22 @@ export function Console({
   const loadLibraryFromEffect = useEffectEvent(() => loadLibrary());
   useEffect(() => {
     if (demo || !showingPosts) return;
-    if (libraryPage.current?.query === libraryQuery) return;
+    const alreadyLoaded = libraryPage.current?.query === libraryQuery;
     const timeout = setTimeout(() => {
-      loadLibraryFromEffect().catch(() =>
-        setNotice("Library search is unavailable. Try again."),
-      );
-    }, 160);
+      if (alreadyLoaded) {
+        if (libraryAbort.current) return;
+        setLibraryLoading(false);
+        setLibraryError("");
+        setPagingError(false);
+        return;
+      }
+      void loadLibraryFromEffect();
+    }, alreadyLoaded ? 0 : 160);
     return () => {
       clearTimeout(timeout);
-      libraryAbort.current?.abort();
+      const request = libraryAbort.current;
+      libraryAbort.current = null;
+      request?.abort();
       // oxlint-disable-next-line react-hooks/exhaustive-deps -- Invalidate this asynchronous request generation on cleanup.
       libraryRequest.current++;
     };
@@ -591,9 +599,12 @@ export function Console({
       const previous = automaticPage.current?.query === libraryQuery
         ? automaticPage.current
         : null;
+      const count = data.sources.length;
+      const prefill = previous?.count === count ? previous.prefill : 0;
+      const fitsViewport = document.documentElement.scrollHeight <= window.innerHeight + 2;
       const scrolledBeforeHydration = initial && !previous && top > 0;
       if (initial
-        ? !scrolledBeforeHydration && ((previous?.prefill ?? 0) >= 2 || data.sources.length >= 5)
+        ? !scrolledBeforeHydration && (prefill >= 2 || (!fitsViewport && count >= 5))
         : top <= lastY) {
         lastY = top;
         return;
@@ -602,13 +613,18 @@ export function Console({
       if (!initial && previous && top - previous.top < 60) return;
       const bounds = sentinel.getBoundingClientRect();
       if (bounds.top > window.innerHeight + 420 || bounds.bottom < 0) return;
-      automaticPage.current = { query: libraryQuery, top, prefill: (previous?.prefill ?? 0) + Number(initial) };
+      automaticPage.current = { query: libraryQuery, top, count, prefill: prefill + Number(initial) };
       appendPosts();
     };
     tryNextPage(true);
     const onScroll = () => tryNextPage();
+    const onResize = () => tryNextPage(true);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
   }, [demo, showingPosts, data.libraryNext, data.sources.length, hasLibraryPage,
     libraryLoading, libraryError, libraryQuery]);
   useEffect(() => {
@@ -632,7 +648,6 @@ export function Console({
   }, [demo]);
   useEffect(() => {
     if (!captureOpen) return;
-    captureBackdropPressed.current = false;
     const previous = captureOrigin.current;
     const dialog = captureDialog.current;
     dialog?.showModal();
@@ -2748,17 +2763,7 @@ export function Console({
             ref={captureDialog}
             aria-labelledby="capture-title"
             className="capture-modal"
-            onPointerDown={(event) => {
-              captureBackdropPressed.current = outsideCaptureDialog(event);
-            }}
-            onPointerCancel={() => {
-              captureBackdropPressed.current = false;
-            }}
-            onClick={(event) => {
-              if (captureBackdropPressed.current && outsideCaptureDialog(event))
-                setCaptureOpen(false);
-              captureBackdropPressed.current = false;
-            }}
+            {...captureBackdrop}
           >
             <div className="capture-heading">
               <h2 id="capture-title">Save a post</h2>
@@ -2809,13 +2814,6 @@ export function Console({
     </div>
   );
 }
-function outsideCaptureDialog(event: React.MouseEvent<HTMLDialogElement>) {
-  if (event.target !== event.currentTarget) return false;
-  const { top, right, bottom, left } = event.currentTarget.getBoundingClientRect();
-  return event.clientX < left || event.clientX >= right ||
-    event.clientY < top || event.clientY >= bottom;
-}
-
 export function CaptureForm({
   demo,
   organizationId,

@@ -1,5 +1,11 @@
 # Implementation status
 
+## December 1 redesign follow-up review
+
+Save, settings, and proposals share a backdrop rule. A primary press and click must both land outside the dialog, so dragging from a text field into the backdrop keeps the dialog open. The proposal editor keeps its optional direction per project. Returning to a project restores its text until the post reader closes. Posts cancels requests from the previous filter and fills a short list before scrolling becomes possible. The prefill stops when two successive pages add no posts.
+
+The protected staging library now uses separate storage keys for each preview and evidence frame. Three previews were copied to distinct keys and verified by size and SHA-256. The original evidence is still retained. The review ran focused gesture and project-switching regressions and retained the previous visual evidence. A new interactive GitHub proposal needs the account verification already handed to the owner.
+
 ## December 1 VibeScroll naming and staging library
 
 Current product copy, runner messages, download names and setup docs use VibeScroll. The website presents the existing policies under the current name and retains their versioned source files. The repository is already `StefanDG1/vibescroll`. Its GitHub App still reports VibeScroller and requires the owner's verification before the registration can be updated. [Decision](adr/254-vibescroll-name.md)
@@ -7,6 +13,8 @@ Current product copy, runner messages, download names and setup docs use VibeScr
 The owner's protected staging workspace received ten saved posts from the retained library. Seven are ready, one needs input, one is saved for later and one is failed. Six posts have a preview and three include an immutable analysis version. Twenty-seven existing JPEGs were copied to the private EU staging bucket. The formerly queued post is saved for later in staging, because its original job belongs to production. Staging has zero imported processing jobs.
 
 All ten post details passed a read under the staging owner's identity. The active Stripe products and billing portal headlines use VibeScroll. The five active Stripe prices match their pre-change records. Stripe rejected the API edit to the public business name. The existing VibeScroll MCP connection returned three workspaces. Production Resend delivery is disabled. The initial naming branch passed application checks and failed the registry audit after a new archive dependency advisory appeared. The scoped Repomix dependency update cleared that advisory locally. [Archive dependency advisory](https://github.com/advisories/GHSA-25mm-r35j-6hgm)
+
+Staging revision `3d59238263d6` passed exact CI and one fixed Basic Vercel build. The persistent staging URL reports the exact revision and redirects anonymous requests to Vercel authentication. The rendered Terms page and web app manifest use VibeScroll. The private storage check matched all 27 JPEGs by byte length and hash. Metadata projection produced 35 topics from the existing insights, with zero active post jobs. Canonical website health reports `ea18b2006398`. The post-import browser screenshots and GitHub-backed staging proposal still await the pending GitHub account verification. [Protected staging](https://vibe-scroller-staging-stefandg1s-projects.vercel.app/app) · [Exact CI](https://github.com/StefanDG1/vibescroll/actions/runs/46754565188)
 
 ## December 1 protected Carbon staging
 

@@ -88,7 +88,9 @@ export function ProjectProposalComposer({
   const [title, setTitle] = useState(
     (sourceTitle ?? insight.title).slice(0, 160),
   );
-  const [goal, setGoal] = useState(initialGoal);
+  const [customGoal, setGoal] = useState(initialGoal);
+  const [directions, setDirections] = useState(() => new Map<string, string>());
+  const goal = aiFirst ? (directions.get(projectId) ?? initialGoal) : customGoal;
   const [change, setChange] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -155,7 +157,6 @@ export function ProjectProposalComposer({
     if (aiFirst && savedId && id !== projectId) {
       setChatProposal(undefined);
       setSavedId(undefined);
-      setGoal(initialGoal);
       pending.current = null;
     }
     if (!locked || (aiFirst && savedId)) setProjectId(id);
@@ -695,7 +696,10 @@ export function ProjectProposalComposer({
                     <textarea
                       id={`${uid}-direction`}
                       value={goal}
-                      onChange={(event) => setGoal(event.target.value)}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setDirections((previous) => new Map(previous).set(projectId, value));
+                      }}
                       maxLength={2000}
                       disabled={locked}
                       rows={2}

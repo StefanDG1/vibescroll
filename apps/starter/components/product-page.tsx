@@ -17,6 +17,7 @@ export async function ProductPage({
   category = "",
   sort = "newest",
   sourceId,
+  sourceFromHome = false,
   proposalId,
   compactHome = false,
   reviewDraftId,
@@ -33,6 +34,7 @@ export async function ProductPage({
   category?: string;
   sort?: string;
   sourceId?: string;
+  sourceFromHome?: boolean;
   proposalId?: string;
   compactHome?: boolean;
   reviewDraftId?: string;
@@ -64,6 +66,7 @@ export async function ProductPage({
     sourceId,
     proposalId,
     compactHome,
+    seedLibrary: true,
     sharedSourceId,
     sharedGrantId,
   });
@@ -88,6 +91,7 @@ export async function ProductPage({
       }
       compactHomePreview={compactHome}
       initialReviewDraftId={reviewDraftId}
+      sourceFromHome={sourceFromHome}
       key={`${org}:${sourceId ?? proposalId ?? "workspace"}`}
       initialSource={
         "selectedSource" in initial

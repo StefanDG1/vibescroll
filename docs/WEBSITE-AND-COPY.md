@@ -1,6 +1,6 @@
 # Website and product copy
 
-Mode: reference. Copy describes V1 capabilities only when the corresponding integration is enabled.
+Mode: historical reference. The original positioning and copy below predate the current name, link intake and offer. Use the [foundational briefs](foundational/README.md), [current state](operations/CURRENT-STATE.md#start-here) and [design workflow](design/DESIGN-WORKFLOW.md) to review new copy.
 
 ## Brand
 

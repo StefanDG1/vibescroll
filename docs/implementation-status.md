@@ -1,5 +1,17 @@
 # Implementation status
 
+## December 1 loading palette and Save backdrop
+
+The local candidate on `057fa75` uses neutral Carbon placeholders before and after hydration. The authenticated app reads an explicit saved theme before framework JavaScript runs. Local Chrome matched the neutral palette at 1440, 390 and 320 px with reduced motion and confirmed a saved dark or light preference wins over the opposite device preference. Save closes on a complete backdrop click and on Escape, restores focus, and reopens with the unsaved link. Clicking inside keeps it open. Local `pnpm check` passed. The two dependency advisories found during release preparation cleared after upgrading the affected ranges of `cross-spawn` and `ws`. [Loading and Save ledger](design/APP-SCREEN-AND-LOADING-LEDGER.md)
+
+## December 1 Quick Apply prototype
+
+The local candidate on `057fa75` puts **Apply** beside the post counts on Home and below the media in the full reader. Project rows below the insights open the same compact popup directly. Local Chrome at 1440, 390 and 320 px confirmed that Apply is in the first view, that the chooser and editor use one dialog, and that Escape restores focus and preserves the post's position and unsaved direction. A simulated save confirmed the same direction and complete authorized insight list, updated the project row and reopened the compact saved view. A separate simulated provider run passed estimate, plan review and approved GitHub handoff. No credits were spent and no issue was published. The private screenshot gallery includes the previous inline design and the prototype. `pnpm validate`, `pnpm lint`, `pnpm typecheck`, 201 shared UI tests, 48 proposal tests and `pnpm --filter @companynerve/starter build` passed. The build reported the existing documentation CSS and file-tracing warnings. [Decision](adr/253-quick-apply-and-proposal-popup.md)
+
+## December 1 in-post proposal acceptance
+
+The local website candidate on `057fa75` puts **Apply to a project** under the creator on Home and in the full post. The project options, draft and saved proposal open within the post. Local Chrome at 1440, 390 and 320 px confirmed that the action and Save button are in reach, expanding the included insights shows the actual post evidence, and collapsing returns focus and retains the direction. Before and after screenshots are in the ignored local review gallery. The test read the private snapshot and simulated the save and provider responses for the credit estimate, plan review and approved GitHub handoff. No credits were spent and no issue was published. `pnpm validate`, `pnpm lint`, `pnpm typecheck`, 201 shared UI tests, 48 proposal tests and `pnpm --filter @companynerve/starter build` passed. The build reported the existing documentation CSS and file-tracing warnings. Production acceptance is pending. [Decision](adr/252-proposals-inline-in-the-post.md)
+
 ## November 26 final X reuse production acceptance
 
 Website/backend `ea18b2006398` are live after exact CI, full local checks, two matching preparations and 13 guards. The 14 components, 174 tables and 392 indexes are unchanged, with no populated scan, backfill, auth or cron change. One fixed Basic build passed staging and same-build canonical promotion. Full checks passed 1,851 main, 92 authentication and 195 shared UI cases, media checks, both builds, audit and secret scan. [Final receipt](operations/evidence/launch-20261126-x-reuse-production.json)

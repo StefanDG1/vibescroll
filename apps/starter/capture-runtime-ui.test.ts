@@ -74,7 +74,7 @@ it.each(["save_only", "cloud", undefined])(
       currentTarget: { reset() {} },
     });
     expect(call.mock.calls.map(([operation]) => operation)).toEqual([
-      "capture",
+      "saveLink",
     ]);
   },
 );

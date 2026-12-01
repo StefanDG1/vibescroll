@@ -119,6 +119,23 @@ it("keeps a named tool first while returning a distinct passage for the next tas
   ).toBe("exact-name-missing");
 });
 
+it("recovers a common single-letter transposition for Library without an embedding", async () => {
+  const f = await fixture(3);
+  await f.bootstrap();
+  const result = await f.owner.action(api.workspaceSearchActions.library, {
+    organizationId: f.org,
+    query: "onbaording",
+  });
+  const first = result.items[0] as { _id?: string; searchMatch?: { excerpt: string } } | undefined;
+  expect(first?._id).toBe(f.ids[0]);
+  expect(first?.searchMatch?.excerpt).toContain("onboarding");
+  const unrelated = await f.owner.action(api.workspaceSearchActions.library, {
+    organizationId: f.org,
+    query: "onbzzz",
+  });
+  expect(unrelated.items).toEqual([]);
+});
+
 it("returns saved creator posts only through their observed author field", async () => {
   const f = await fixture(3);
   await f.t.run(async (ctx) => {
@@ -213,6 +230,23 @@ it("finds an older matching post with compact indexed discovery rather than scan
   expect(expanded.analysis?.insights[0].reference.sourceId).toBe(f.ids[0]);
   expect(ranked.scanned_candidates).toBe(1);
   expect(workspaceSearchMcpOutput.safeParse(ranked).success).toBe(true);
+});
+
+it("returns the exact Library title and authorized match metadata without requesting embeddings", async () => {
+  const f = await fixture(3);
+  await f.bootstrap();
+  vi.stubEnv("WORKSPACE_SEARCH_EMBEDDING_SECRET", "b".repeat(64));
+  const embed = vi.fn(async () => new Response(null, { status: 503 }));
+  vi.stubGlobal("fetch", embed);
+  const result = await f.owner.action(api.workspaceSearchActions.library, {
+    organizationId: f.org,
+    query: "Source 0",
+  });
+  expect(result.items[0]).toMatchObject({
+    _id: f.ids[0],
+    searchMatch: { title: "Source 0" },
+  });
+  expect(embed).not.toHaveBeenCalled();
 });
 
 it("does not rewrite identical projections or invalidate a continuation on a no-op refresh", async () => {

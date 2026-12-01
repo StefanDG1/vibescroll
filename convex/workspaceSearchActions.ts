@@ -21,6 +21,7 @@ import {
   namedSearchReference,
   recordRequirement,
 } from "../packages/search/intent";
+import { containsPhrase, searchTerms } from "../packages/search/ranking";
 import {
   assistantSearchArgs,
   scopeValue,
@@ -283,9 +284,37 @@ async function runSearch(
     "Invalid search workspace continuation.",
   );
   const targeted = review ? [scopes[position]] : scopes;
-  const querySets = targeted.map(({ scope, project }) => {
+  const retrieve = (
+    { scope, project }: (typeof targeted)[number],
+    vectors: VectorResults,
+  ): Promise<SearchPage> =>
+    ctx.runQuery(internal.workspaceSearch.retrieve, {
+      ...request,
+      review,
+      scope,
+      ...(project ? { project } : {}),
+      library: !!library,
+      ...(library?.state ? { state: library.state } : {}),
+      vectors,
+      page: previous?.page ?? null,
+    });
+  const lexicalPages =
+    library && !review
+      ? await Promise.all(targeted.map((target) => retrieve(target, [])))
+      : undefined;
+  const wordCount = searchTerms(input.query).length;
+  const querySets = targeted.map(({ scope, project }, index) => {
     if (review || !scope.semantic || !scope.ready || input.filters?.creator)
       return [];
+    const lexical = lexicalPages?.[index]?.result;
+    if (
+      lexical?.matches.length &&
+      (wordCount < 4 ||
+        lexical.matches.slice(0, 3).some((match) =>
+          containsPhrase(match.title, input.query) ||
+          containsPhrase(match.excerpt, input.query),
+        ))
+    ) return [];
     const parts = recordRequirement(input.query, project)
       ? []
       : splitProjectTasks(input.query, project);
@@ -294,7 +323,7 @@ async function runSearch(
     );
   });
   const queries = [...new Set(querySets.flat())].slice(0, 10);
-  const vectors = await embed(queries, 6500);
+  const vectors = await embed(queries, library ? 450 : 6500);
   const pages = await Promise.all(
     targeted.map(
       async ({ scope, project }, scopeIndex): Promise<SearchPage> => {
@@ -327,16 +356,9 @@ async function runSearch(
             if (candidate.status === "fulfilled")
               resultVectors.push(candidate.value);
         }
-        return ctx.runQuery(internal.workspaceSearch.retrieve, {
-          ...request,
-          review,
-          scope,
-          ...(project ? { project } : {}),
-          library: !!library,
-          ...(library?.state ? { state: library.state } : {}),
-          vectors: resultVectors,
-          page: previous?.page ?? null,
-        });
+        if (!resultVectors.some(({ ids }) => ids.length) && lexicalPages)
+          return lexicalPages[scopeIndex];
+        return retrieve({ scope, project }, resultVectors);
       },
     ),
   );

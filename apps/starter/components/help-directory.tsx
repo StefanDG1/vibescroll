@@ -74,7 +74,7 @@ export function HelpDirectory({ articles }: { articles: Article[] }) {
         </div>
       ) : (
         <div className="public-state-card">
-          <h2>No matching guides</h2>
+          <h2>No guides match your search</h2>
           <p>Try a word like “save”, “credits” or “project”.</p>
         </div>
       )}

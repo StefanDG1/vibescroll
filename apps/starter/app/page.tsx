@@ -79,7 +79,7 @@ export default function Home() {
                 cta="try_example"
                 page="home"
               >
-                Try a real example <ArrowRight size={17} aria-hidden="true" />
+                Try an example <ArrowRight size={17} aria-hidden="true" />
               </PublicCta>
               <PublicCta
                 className="secondary"
@@ -87,13 +87,9 @@ export default function Home() {
                 cta="start_setup"
                 page="home"
               >
-                Get started
+                Set up VibeScroll
               </PublicCta>
             </div>
-            <p className="ss-note">
-              Open an insight, see the source behind it, and decide if it’s
-              useful for your project.
-            </p>
           </div>
           <LandingInsightPreview />
         </section>
@@ -176,14 +172,6 @@ export default function Home() {
               page="home"
             >
               Get started
-            </PublicCta>
-            <PublicCta
-              className="secondary"
-              href="/onboarding?example=1"
-              cta="try_example"
-              page="home"
-            >
-              Try a real example
             </PublicCta>
           </div>
         </section>

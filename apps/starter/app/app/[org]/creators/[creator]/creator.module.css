@@ -1,67 +1,92 @@
+.identity,
 .profile {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 14px 0 20px;
+  justify-content: space-between;
+  gap: 8px 18px;
 }
-.profile > span {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--soft);
+
+.identity p,
+.profile p,
+.section > p,
+.contributions p {
+  margin: 0;
+  color: var(--subtle);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.identity {
+  margin-block: 4px 14px;
+}
+
+.profile {
+  margin-block: 0 28px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-panel-radius, 10px);
+  background: var(--panel);
+}
+
+.profile strong {
+  display: block;
+  margin-block-end: 4px;
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+
+.profile .schedule {
+  margin-block-start: 4px;
+  font-size: 0.81rem;
+}
+
+.external,
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
   color: var(--teal);
+  text-underline-offset: 3px;
+  font-size: 0.88rem;
+}
+
+.external:hover,
+.more:hover {
+  text-decoration: underline;
+}
+
+.section {
+  margin-block: 22px 0;
+}
+
+.section h2 {
+  margin: 0 0 10px;
+  font-size: 1.17rem;
   font-weight: 650;
 }
-.profile p {
-  margin: 0;
-}
-.profile > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.profile form {
-  flex-shrink: 0;
-}
-.profile .note {
-  color: var(--subtle);
-  font-size: 0.875rem;
-  margin-top: 3px;
-}
-.profile form {
-  margin-left: auto;
-}
+
 .posts {
-  list-style: none;
+  margin: 0;
   padding: 0;
-  margin: 0 0 10px;
+  list-style: none;
 }
-.posts li {
-  border-bottom: 1px solid var(--line);
-  padding: 12px 0;
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+
+.contributions {
+  margin-block-start: 26px;
+  max-width: 62ch;
+  border-block-start: 1px solid var(--line);
 }
-.posts a {
+
+.contributions summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
   color: var(--ink);
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  font-weight: 550;
 }
-.posts time {
-  color: var(--subtle);
-  font-size: 0.8rem;
-}
-@media (max-width: 520px) {
-  .posts li {
-    flex-direction: column;
-    gap: 3px;
-  }
-  .profile {
-    gap: 10px;
-    align-items: start;
-  }
+
+.contributions p {
+  margin-block: 0 8px;
 }

@@ -121,20 +121,19 @@ it.each([
     elements(tree).find((node) => node.type === TaskRuntimePicker)!.props.value,
   ).toBe(selection.expected);
 });
-it("offers links and link imports as the only Save modes", () => {
+it("leads with a single post link and keeps importing as a secondary action", () => {
   const tree = CaptureForm({
     organizationId: "workspace",
     call: vi.fn(),
     onDone: vi.fn(),
   });
-  const modes = elements(tree).find(
-    (node) => node.props["aria-label"] === "Save mode",
-  );
   expect(
-    elements(modes)
-      .filter((node) => node.type === "button")
-      .map((node) => node.props.children),
-  ).toEqual(["Post link", "Import saved links"]);
+    elements(tree).some((node) => node.type === "input" && node.props.name === "url"),
+  ).toBe(true);
+  const importer = elements(tree).find((node) =>
+    node.type === "button" && node.props.children === "Import saved links",
+  );
+  expect(importer?.props.type).toBe("button");
   expect(
     elements(tree).some(
       (node) =>
@@ -147,7 +146,7 @@ it("offers links and link imports as the only Save modes", () => {
 });
 
 it("allows an explicit Save only without starting Cloud or requiring its monitor setup", async () => {
-  const call = vi.fn(async () => "saved-only"),
+  const call = vi.fn(async () => ({ sourceId: "saved-only", alreadySaved: false })),
     done = vi.fn(),
     close = vi.fn();
   vi.stubGlobal("crypto", { randomUUID: () => "synthetic-save-only" });
@@ -178,8 +177,8 @@ it("allows an explicit Save only without starting Cloud or requiring its monitor
     nativeEvent: { submitter: { getAttribute: () => "saveOnly" } },
   });
   expect(call).toHaveBeenCalledExactlyOnceWith(
-    "capture",
-    expect.objectContaining({ kind: "url", rightsAttested: true }),
+    "saveLink",
+    expect.objectContaining({ url: "https://www.instagram.com/reel/Example/" }),
   );
   expect(done).toHaveBeenCalledExactlyOnceWith("saved-only");
 });

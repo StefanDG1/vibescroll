@@ -48,6 +48,7 @@ import {
   combineSearchTasks,
   containsPhrase,
   normalizeSearchText,
+  oneEditSearchWord,
   rankSearchUnits,
   rankedLexicalQuery,
   searchTerms,
@@ -789,13 +790,31 @@ export const retrieve = internalQuery({
     };
     const ranked = async (text: string) => {
       const [words, meaning] = await Promise.all([lexical(text), vector(text)]);
+      const terms = searchTerms(text);
+      const [term] = terms;
+      const typoMatches =
+        args.library && !args.review && !words.length && terms.length === 1 &&
+        term.length >= 5 && /^[a-z0-9]+$/.test(term)
+          ? (await lexical(term.slice(0, 3))).filter((doc) =>
+              searchTerms(doc.searchText).some((candidate) =>
+                oneEditSearchWord(term, candidate),
+              ),
+            )
+          : [];
       result.semantic ||= args.vectors.some((value) => value.query === text);
-      result.scanned_candidates += words.length + meaning.length;
-      return rankSearchUnits(
+      result.scanned_candidates += words.length + typoMatches.length + meaning.length;
+      const results = rankSearchUnits(
         text,
-        [words.map(unit), meaning.map(unit)],
+        [[...words, ...typoMatches].map(unit), meaning.map(unit)],
         project,
       );
+      if (args.library && terms.length > 1) {
+        const phraseWeight = (hit: (typeof results)[number]) =>
+          hit.units.some((entry) => containsPhrase(entry.title, text)) ? 2 :
+            hit.units.some((entry) => containsPhrase(entry.text, text)) ? 1 : 0;
+        results.sort((a, b) => phraseWeight(b) - phraseWeight(a) || b.score - a.score);
+      }
+      return results;
     };
     const exactText = reference ?? query;
     const sourceId = ctx.db.normalizeId("sources", exactText);
@@ -817,11 +836,23 @@ export const retrieve = internalQuery({
             )
             .take(12)
         : [];
+    const handle = /^@?[\p{L}\p{N}_.-]+$/u.test(exactText)
+      ? normalizeSearchText(exactText).replace(/^@/, "")
+      : "";
+    const exactCreator = args.library && !args.review && !narrowDocs && handle
+      ? await ctx.db
+          .query("workspaceSearchDocuments")
+          .withIndex("by_creator", (q) =>
+            q.eq("organizationId", org).eq("creatorKey", handle),
+          )
+          .take(20)
+      : [];
     const anchors = !args.review
       ? rankSearchUnits(exactText, [
           [
             ...direct,
             ...exactIndex,
+            ...exactCreator,
             ...(reference ? await lexical(reference) : []),
           ]
             .filter(
@@ -829,6 +860,7 @@ export const retrieve = internalQuery({
                 eligible(doc) &&
                 (direct.some((item) => item._id === doc._id) ||
                   exactIndex.some((item) => item._id === doc._id) ||
+                  exactCreator.some((item) => item._id === doc._id) ||
                   containsPhrase(doc.title, exactText) ||
                   containsPhrase(doc.excerpt, exactText)),
             )
@@ -1049,6 +1081,7 @@ export const libraryItems = internalQuery({
           createdAt: source.createdAt,
           updatedAt: source.updatedAt,
           summary: first?.excerpt ?? "",
+          ...(first ? { searchMatch: first } : {}),
           insightCount: post.matches.length,
           mainPoints: post.matches.map(({ title }) => title),
           tags: [],
@@ -1071,11 +1104,8 @@ export const libraryItems = internalQuery({
       items.push({
         ...card,
         ...(shared ? { sharedAvailable: shared.available } : {}),
-        summary:
-          first?.excerpt ||
-          (shared
-            ? shared.summary
-            : (selectedAnalysisSummary ?? source.summary)),
+        ...(first ? { searchMatch: first } : {}),
+        summary: shared ? shared.summary : (selectedAnalysisSummary ?? source.summary),
         insightCount:
           (shared ? shared.insightCount : selectedAnalysisInsightCount) ??
           analysis?.insights?.length ??

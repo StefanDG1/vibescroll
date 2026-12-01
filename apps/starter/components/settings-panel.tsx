@@ -11,6 +11,8 @@ export function SettingsPanel({
   open: controlled,
   onOpenChange,
   variant,
+  dialogId,
+  leadingAction,
 }: {
   title: string;
   triggerLabel: string;
@@ -18,7 +20,9 @@ export function SettingsPanel({
   trigger?: ReactNode | false;
   showTriggerLabel?: boolean;
   open?: boolean;
-  variant?: "post" | "proposal";
+  variant?: "post" | "proposal" | "proposal-popup";
+  dialogId?: string;
+  leadingAction?: ReactNode;
   onOpenChange?: (value: boolean) => void;
 }) {
   const [localOpen, setLocalOpen] = useState(false);
@@ -73,7 +77,11 @@ export function SettingsPanel({
         <button
           ref={trigger}
           type="button"
-          className={showTriggerLabel ? "post-settings-trigger button secondary" : "post-settings-trigger icon-button"}
+          className={
+            showTriggerLabel
+              ? "post-settings-trigger button secondary"
+              : "post-settings-trigger icon-button"
+          }
           aria-label={triggerLabel}
           title={triggerLabel}
           onClick={() => change(true)}
@@ -84,6 +92,7 @@ export function SettingsPanel({
       )}
       <dialog
         ref={dialog}
+        id={dialogId}
         className="post-settings-drawer"
         data-drawer-variant={variant}
         aria-labelledby={titleId}
@@ -99,20 +108,27 @@ export function SettingsPanel({
       >
         <div className="post-settings-content">
           <header>
+            {leadingAction}
             <h2 id={titleId}>{title}</h2>
             <button
               type="button"
               className="icon-button"
-              aria-label="Close settings"
+              aria-label={
+                variant === "proposal" || variant === "proposal-popup"
+                  ? "Close proposal"
+                  : "Close settings"
+              }
               onClick={() => change(false)}
             >
               <X size={20} aria-hidden="true" />
             </button>
           </header>
-          {mounted && (variant
-            ? <div className="post-settings-body">{children}</div>
-            : children
-          )}
+          {mounted &&
+            (variant ? (
+              <div className="post-settings-body">{children}</div>
+            ) : (
+              children
+            ))}
         </div>
       </dialog>
     </>

@@ -393,12 +393,16 @@ export const shared = query({
       .paginate({ cursor: a.cursor ?? null, numItems: 1 });
     const items = [];
     for (const grant of page.page) {
-      for (const source of await grantedSources(ctx, grant))
+      const readable = await grantedSources(ctx, grant);
+      if (!readable.length) continue;
+      const sharer = await ctx.db.get(grant.actor);
+      for (const source of readable)
         items.push({
           ...source,
           grantId: grant._id,
           grantVersion: grant.version,
           expiresAt: grant.expiresAt,
+          sharedBy: sharer?.name.slice(0, 100) ?? null,
         });
     }
     return { items, next: page.isDone ? null : page.continueCursor };
@@ -452,6 +456,7 @@ export const fetchShared = query({
           )
         ).version.output
       : source.analysis;
+    const sharer = await ctx.db.get(grant.actor);
     return {
       ...current,
       ...(typed
@@ -488,6 +493,7 @@ export const fetchShared = query({
           : [],
       grantVersion: grant.version,
       expiresAt: grant.expiresAt,
+      sharedBy: sharer?.name.slice(0, 100) ?? null,
       coverage: source.coverage ?? "metadata_only",
     };
   },

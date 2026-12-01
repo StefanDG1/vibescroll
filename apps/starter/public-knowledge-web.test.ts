@@ -27,6 +27,9 @@ import { PublicEditionContent } from "./components/public-edition-content";
 import Edition from "./app/editions/[slug]/page";
 import Collection from "./app/collections/[slug]/page";
 import Discover from "./app/discover/page";
+import DiscoverLoading from "./app/discover/loading";
+import EditionLoading from "./app/editions/[slug]/loading";
+import Share from "./app/share/page";
 import type { PublicEdition } from "./lib/public-knowledge-display";
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://synthetic.convex.cloud");
@@ -55,6 +58,56 @@ it("does not construct or query a backend while the web release gate is off", as
   expect((await discoverPublic("", null)).state).toBe("pending");
   expect(mock.construct).not.toHaveBeenCalled();
   expect(mock.query).not.toHaveBeenCalled();
+});
+it("keeps the discovery search and selected topic visible when collections are unavailable", async () => {
+  vi.stubEnv("PUBLIC_KNOWLEDGE_WEB_ENABLED", "false");
+  const html = renderToStaticMarkup(
+    await Discover({ searchParams: Promise.resolve({ topic: "JavaScript" }) }),
+  );
+  expect(html).toContain('value="JavaScript"');
+  expect(html).toContain("Public collections are currently unavailable");
+  expect(mock.query).not.toHaveBeenCalled();
+});
+it("keeps discovery orientation and edition return links while results are loading", () => {
+  const discovery = renderToStaticMarkup(createElement(DiscoverLoading));
+  const edition = renderToStaticMarkup(createElement(EditionLoading));
+  expect(discovery).toContain("Discover public ideas");
+  expect(discovery).toContain("Loading results");
+  expect(edition).toContain("Public source edition");
+  expect(edition).toMatch(
+    /class="public-back" href="\/collections"[^>]*>.*?Public collections<\/a>/,
+  );
+  expect(edition).toContain("Loading the reader");
+});
+it("carries one supported post from OS share to review or new-account setup", async () => {
+  const html = renderToStaticMarkup(
+    await Share({
+      searchParams: Promise.resolve({
+        text: "A useful example: https://www.instagram.com/reel/C0Example1/?igsh=share",
+      }),
+    }),
+  );
+  expect(html).toContain("Sign in to review");
+  expect(html).toContain("Start setup with this link");
+  expect(html).toContain(
+    "https%3A%2F%2Fwww.instagram.com%2Freel%2FC0Example1%2F",
+  );
+  expect(html).not.toContain("igsh");
+});
+it("displays recovery for unsupported or ambiguous shared links before sign-in", async () => {
+  for (const searchParams of [
+    { url: "javascript:alert(1)" },
+    {
+      text: "https://www.instagram.com/reel/C0Example1/ https://www.instagram.com/reel/C0Example2/",
+    },
+  ]) {
+    const html = renderToStaticMarkup(
+      await Share({ searchParams: Promise.resolve(searchParams) }),
+    );
+    expect(html).toContain("Share one supported post");
+    expect(html).not.toContain("Sign in to review");
+    expect(html).not.toContain("javascript:alert(1)");
+  }
 });
 it("rejects invalid slugs and credential-bearing backend URLs before network work", async () => {
   vi.stubEnv("PUBLIC_KNOWLEDGE_WEB_ENABLED", "true");

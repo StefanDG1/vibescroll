@@ -39,6 +39,8 @@ vi.mock("react", async (original) => {
       const i = state.index++;
       return (state.cells[i] ??= { current: initial });
     },
+    useEffectEvent: (callback: (...args: any[]) => any) =>
+      state.direct ? callback : real.useEffectEvent(callback),
     useEffect: (run: () => unknown, deps: unknown[]) => {
       if (!state.direct) return real.useEffect(run as () => void, deps);
       const i = state.effectIndex++,
@@ -195,7 +197,7 @@ it.each(["owner", "viewer", "unavailable"])(
       role === "owner",
     );
     if (role === "owner")
-      expect(html).toContain(`/app/${org}/team#private-library`);
+      expect(html).toContain(`/app/${org}/settings#private-library`);
     expect(html).not.toContain("Review Work Cloud video");
     expect(html).not.toContain("Resume this unclaimed Work Cloud handoff");
     expect(parent.strictCall).not.toHaveBeenCalled();
@@ -424,3 +426,42 @@ it("keeps a failed claimed/unknown attempt out of the retry flow", async () => {
   expect(render(parent)).not.toContain("Retry using Cloud defaults");
   expect(parent.strictCall).not.toHaveBeenCalled();
 });
+
+it.each([false, true])(
+  "automatically retries confirmed unclaimed work only when preparation needs no credit (%s)",
+  async (serverPrepared) => {
+    vi.stubGlobal("document", {
+      visibilityState: "visible",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const stored = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => stored.get(key),
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+    const source = {
+      ...queued,
+      state: "failed",
+      workCloudHandoff: null,
+      workCloudRetryEligible: true,
+      workCloudLinkSetup: { monitorReady: true, serverPrepared },
+    };
+    const parent = props(source, { authoritative: true });
+    render(parent);
+    expect(parent.strictCall).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1800);
+    if (serverPrepared) {
+      expect(parent.strictCall).not.toHaveBeenCalled();
+    } else {
+      expect(parent.strictCall).toHaveBeenCalledExactlyOnceWith(
+        "retrySavedWorkCloud",
+        expect.objectContaining({ generation: source.generation, revision: source.updatedAt }),
+      );
+      remount();
+      render(parent);
+      await vi.advanceTimersByTimeAsync(1800);
+      expect(parent.strictCall).toHaveBeenCalledTimes(1);
+    }
+  },
+);

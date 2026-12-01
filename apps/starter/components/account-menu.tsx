@@ -35,30 +35,27 @@ export function ProfileAvatar({ profile }: { profile?: AccountProfile }) {
 }
 import {
   UserRound,
-  Settings2,
-  CreditCard,
-  Laptop,
-  ShieldCheck,
-  Cookie,
+  ArrowLeftRight,
   LogOut,
   ChevronDown,
-  ExternalLink,
   CircleHelp,
-  Plug,
 } from "lucide-react";
-import { openCookiePreferences } from "./consent";
 export function AccountMenu({
   go,
   demo = false,
   mobile = false,
   active = false,
   profile,
+  organizationId,
+  workspace,
 }: {
   go: (view: string) => void;
   demo?: boolean;
   mobile?: boolean;
   active?: boolean;
   profile?: AccountProfile;
+  organizationId?: string;
+  workspace?: string;
 }) {
   if (mobile) {
     return (
@@ -102,58 +99,38 @@ export function AccountMenu({
             {profile?.firstName ||
               profile?.name ||
               (demo ? "Demo account" : "Your account")}
+            {workspace && <small className="account-menu-workspace">{workspace}</small>}
           </Menu.Label>
           <Menu.Item className="menu-item" onSelect={() => go("menu")}>
             <UserRound size={17} />
-            Account and appearance
+            Account settings
           </Menu.Item>
-          <Menu.Item className="menu-item" onSelect={() => go("connections")}>
-            <Plug size={17} />
-            Connections
-          </Menu.Item>
-          <Menu.Item className="menu-item" onSelect={() => go("usage")}>
-            <Settings2 size={17} />
-            Usage
-          </Menu.Item>
-          <Menu.Item className="menu-item" onSelect={() => go("billing")}>
-            <CreditCard size={17} />
-            Billing
-          </Menu.Item>
-          <Menu.Item className="menu-item" onSelect={() => go("runners")}>
-            <Laptop size={17} />
-            Computers
-          </Menu.Item>
-          <Menu.Item className="menu-item" onSelect={() => go("privacy")}>
-            <ShieldCheck size={17} />
-            Privacy
-          </Menu.Item>
-          <Menu.Item className="menu-item" onSelect={openCookiePreferences}>
-            <Cookie size={17} />
-            Cookie preferences
-          </Menu.Item>
+          {!demo && organizationId && (
+            <Menu.Item asChild className="menu-item">
+              <Link href={`/app/workspaces?from=${encodeURIComponent(organizationId)}`} prefetch={false}>
+                <ArrowLeftRight size={17} /> Switch workspace
+              </Link>
+            </Menu.Item>
+          )}
           <Menu.Separator className="menu-separator" />
-          <Menu.Item asChild className="menu-item">
-            <Link href="/help" target="_blank" rel="noopener noreferrer">
-              <CircleHelp size={17} />
-              Help
-            </Link>
-          </Menu.Item>
-          <Menu.Label
-            className="version-label"
-            title={process.env.NEXT_PUBLIC_APP_COMMIT}
-          >
-            Alpha · {process.env.NEXT_PUBLIC_APP_VERSION}
-          </Menu.Label>
+          <Menu.Sub>
+            <Menu.SubTrigger className="menu-item">
+              <CircleHelp size={17} /> About VibeScroll
+            </Menu.SubTrigger>
+            <Menu.Portal>
+              <Menu.SubContent className="account-menu" sideOffset={7} collisionPadding={12}>
+                <Menu.Label className="version-label" title={process.env.NEXT_PUBLIC_APP_COMMIT}>
+                  Alpha · {process.env.NEXT_PUBLIC_APP_VERSION ?? "Local preview"}
+                </Menu.Label>
+                <Menu.Item asChild className="menu-item"><Link href="/help">Help center</Link></Menu.Item>
+                <Menu.Item asChild className="menu-item"><Link href="/">Website</Link></Menu.Item>
+              </Menu.SubContent>
+            </Menu.Portal>
+          </Menu.Sub>
           <Menu.Item asChild className="menu-item">
             <Link href={demo ? "/app" : "/account"} prefetch={false}>
               <LogOut size={17} />
               {demo ? "Open your library" : "Account & sign out"}
-            </Link>
-          </Menu.Item>
-          <Menu.Item asChild className="menu-item">
-            <Link href="/">
-              <ExternalLink size={17} />
-              Website
             </Link>
           </Menu.Item>
         </Menu.Content>

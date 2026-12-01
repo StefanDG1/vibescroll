@@ -10,6 +10,7 @@ import "./studio.css";
 import "./atlas.css";
 import "./quiet.css";
 import "./app-navigation.css";
+import "./carbon-app.css";
 export const metadata: Metadata = {
   title: {
     default: company.product.name,
@@ -48,7 +49,7 @@ export default async function Layout({
   // Public pages can be prerendered; private routes still perform their own auth.
   // The selected product recipe is stable across visitors.
   return (
-    <html lang="en" className="dark" style={{ colorScheme: "dark" }}>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <body>
         <ConsentProvider />
         <MotionPreference />

@@ -16,6 +16,7 @@ import {
   AccountStatus,
 } from "@/components/account-layout";
 import { localSnapshotRequest } from "@/lib/local-snapshot-request";
+import { PrivateLibraryUpgrade } from "@/components/private-library-upgrade";
 export default async function Page({
   params,
 }: {
@@ -90,8 +91,8 @@ export default async function Page({
           )}
         </AccountSection>
         <AccountSection
-          title="Shared library"
-          description="Pro reuses available analysis for the posts you save. Browsing the full shared library is a separate add-on."
+          title="Shared catalog"
+          description="Pro reuses available analysis for the posts you save. Browsing the full shared catalog requires separate access."
           icon={Database}
         >
           {catalog?.entitled ? (
@@ -103,11 +104,11 @@ export default async function Page({
                   type="checkbox"
                   defaultChecked={catalog.enabled}
                 />
-                <span>Browse the full shared library</span>
+                <span>Browse the shared catalog</span>
               </Label>
               {catalog.enabled && catalog.available && (
                 <Link prefetch={false} href={`/app/${org}/catalog`}>
-                  Open shared library
+                  Open shared catalog
                 </Link>
               )}
             </ActionForm>
@@ -115,11 +116,16 @@ export default async function Page({
             <p className="muted">
               {catalog
                 ? "Full-library browsing is unavailable for this account."
-                : "Shared library preferences are unavailable."}
+                : "Catalog preferences are unavailable."}
             </p>
           )}
         </AccountSection>
       </div>
+      {(info.role === "owner" || info.role === "admin") && !local && (
+        <AccountSection title="Knowledge organization" description="Review topic corrections and other library maintenance.">
+          <Link prefetch={false} href={`/app/${org}/library/maintenance`}>Knowledge maintenance</Link>
+        </AccountSection>
+      )}
       {info.role === "owner" && info.private && defaults && (
         <AccountSection
           title="Managed post analysis"
@@ -176,6 +182,7 @@ export default async function Page({
       )}
       {info.role === "owner" && !local && (
         <>
+          {!info.private && <PrivateLibraryUpgrade organizationId={org} />}
           <AccountSection
             title="Workspace export"
             description="Download the workspace name and projects as JSON."

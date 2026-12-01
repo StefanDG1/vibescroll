@@ -67,6 +67,7 @@ export function FeedPostCardCore({
   error,
   organizationId,
   readOnly,
+  localPreview,
   call,
   base,
   onVisible,
@@ -101,6 +102,7 @@ export function FeedPostCardCore({
   error?: string;
   organizationId: string;
   readOnly: boolean;
+  localPreview?: boolean;
   call: (operation: string, args: unknown) => Promise<any>;
   base: string;
   onVisible: () => void;
@@ -158,6 +160,7 @@ export function FeedPostCardCore({
     liked: boolean;
   } | null>(null);
   const [likeError, setLikeError] = useState("");
+  const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   const interfaceMotion = useInterfaceMotion();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const lastTap = useRef(0);
@@ -174,7 +177,7 @@ export function FeedPostCardCore({
     ? "/onboarding"
     : demo
       ? `/demo?source=demo-${post.id.endsWith("-1") ? "1" : "0"}`
-      : `${base}/posts/${post.id}`;
+      : `${base}/posts/${post.id}?from=home`;
   const title = detail?.title ?? post.title;
   const author = detail?.authorName ?? post.authorName ?? "Saved post";
   const slides = detail?.slides ?? [];
@@ -421,6 +424,9 @@ export function FeedPostCardCore({
   const thumbnailResolver = preview
     ? (id: string) => preview.resolveThumbnail(id, post.id)
     : undefined;
+  const quickApply =
+    mode === "browse" && !demo && !preview && !readOnly &&
+    projectPanel === undefined && Boolean(detail?.projects.length && insight && analysisVersionId);
   const reactions = preview ? (
     <button
       type="button"
@@ -447,6 +453,7 @@ export function FeedPostCardCore({
       }
       notice={likeError}
       onSettings={mode ? undefined : () => setSettingsOpen(true)}
+      action={quickApply && <span ref={setQuickApplyHost} />}
     />
   );
   const next = nextPost ? (
@@ -471,6 +478,29 @@ export function FeedPostCardCore({
   ) : (
     <div className={styles.nextEnd}>{endLabel}</div>
   );
+  const projectComposer =
+    mode && detail?.projects.length && insight && analysisVersionId ? (
+      <ProjectProposalComposer
+        key={`${post.id}:${analysisVersionId}`}
+        organizationId={organizationId}
+        sourceId={post.id}
+        analysisVersionId={analysisVersionId}
+        insight={{ ...insight, title: insight.title ?? insight.claim }}
+        insights={insights}
+        sourceTitle={title}
+        projects={detail.projects}
+        compactProjects={allProjects}
+        existingProposals={proposals}
+        aiFirst={mode === "browse" && !demo}
+        localPreview={localPreview}
+        quickActionHost={quickApplyHost}
+        suggestions={detail.suggestions.items}
+        disabled={readOnly || demo}
+        call={call}
+        onSaved={onRetry}
+        onPreferencesChange={onRetry}
+      />
+    ) : null;
   const sourceSection = (
     <section
       className={styles.source}
@@ -575,6 +605,9 @@ export function FeedPostCardCore({
             </span>
           )}
       </div>
+      {mode === "browse" && (preview || engagement || quickApply) && (
+        <div className={styles.browseReactions}>{reactions}</div>
+      )}
       <div className={styles.sourceCopy}>
         <h2 id={`feed-title-${post.id}`} tabIndex={-1}>
           {title}
@@ -612,9 +645,7 @@ export function FeedPostCardCore({
             </button>
             {likeError && <p role="alert">{likeError}</p>}
           </div>
-        ) : (
-          reactions
-        )}
+        ) : mode !== "browse" && (preview || engagement) && reactions}
         {mode === "snap" && (
           <button
             type="button"
@@ -904,33 +935,13 @@ export function FeedPostCardCore({
           <FeedSkeleton label="Project plans load with this post" />
         ) : mode ? (
           <>
-            {insight && analysisVersionId && detail.projects.length > 0 ? (
-              <ProjectProposalComposer
-                key={`${post.id}:${analysisVersionId}`}
-                organizationId={organizationId}
-                sourceId={post.id}
-                analysisVersionId={analysisVersionId}
-                insight={{ ...insight, title: insight.title ?? insight.claim }}
-                insights={insights}
-                sourceTitle={title}
-                projects={detail.projects}
-                compactProjects={allProjects}
-                existingProposals={proposals}
-                aiFirst={mode === "browse" && !demo}
-                suggestions={detail.suggestions.items}
-                disabled={readOnly || demo}
-                call={call}
-                onSaved={onRetry}
-                onPreferencesChange={onRetry}
-              />
-            ) : (
-              <a href={demo ? "/demo?view=projects" : `${base}/projects`}>
+            {projectComposer ?? <a href={demo ? "/demo?view=projects" : `${base}/projects`}>
                 {allProjects.length ? "Manage projects" : "Connect a project"}
-              </a>
-            )}
-            <h3>Proposals</h3>
-            {proposals.length ? (
-              proposals.map((proposal) => (
+              </a>}
+            {proposals.length > 0 && !(mode === "browse" && !demo && projectComposer) && (
+              <>
+                <h3>Proposals</h3>
+                {proposals.map((proposal) => (
                 <Artifact
                   render={renderProposal}
                   key={proposal.id}
@@ -950,9 +961,8 @@ export function FeedPostCardCore({
                       : `${base}/proposals/${proposal.id}`
                   }
                 />
-              ))
-            ) : (
-              <p>No proposals yet.</p>
+                ))}
+              </>
             )}
             <div className={styles.postActions}>
               <a href={sourceHref}>Open full post</a>

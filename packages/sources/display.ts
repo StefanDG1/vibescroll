@@ -4,6 +4,7 @@ export function postDisplayTitle(source: {
   title?: string;
   url?: string;
   canonical?: string;
+  summary?: string;
   linkPreview?: { title?: string };
 }) {
   let generated = false;
@@ -37,8 +38,15 @@ export function postDisplayTitle(source: {
     source.title === defaultLinkTitle ||
     source.title === "Saved video" ||
     generated;
-  return (
-    (placeholder ? source.linkPreview?.title || source.title : source.title) ||
-    "Untitled post"
-  );
+  const mediaFallback = /^(?:video by .+|tiktok photo post|saved video|imported video link)$/i;
+  const title = placeholder ? source.linkPreview?.title || source.title : source.title;
+  if (title && mediaFallback.test(title)) {
+    const opening = source.summary?.trim().split(/[.!?](?=\s|$)/, 1)[0];
+    if (opening) {
+      if (opening.length <= 105) return opening;
+      const short = opening.slice(0, 100).replace(/\s+\S*$/, "").trim();
+      if (short.length >= 30) return `${short}…`;
+    }
+  }
+  return title || "Untitled post";
 }

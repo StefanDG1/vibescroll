@@ -96,8 +96,8 @@ it.each([11, 12])(
       },
     );
     const call = vi.fn(async (op: string) =>
-      op === "capture"
-        ? "source-paid-one"
+      op === "saveLink"
+        ? { sourceId: "source-paid-one", alreadySaved: false }
         : op === "preparedAnalysisQuote"
           ? { maximumCredits, quoteHash: "reviewed-quote", generation: 0 }
           : { state: "queued" },

@@ -14,8 +14,6 @@ export function PublicCollectionDirectory({
   topic: string;
   result: Awaited<ReturnType<typeof discoverPublic>>;
 }) {
-  if (result.state === "pending") return <PublicKnowledgePending />;
-
   return (
     <section className="public-directory" aria-label="Collection results">
       <Form className="public-search" action={path}>
@@ -41,7 +39,9 @@ export function PublicCollectionDirectory({
           </Link>
         )}
       </Form>
-      {result.state === "unavailable" ? (
+      {result.state === "pending" ? (
+        <PublicKnowledgePending />
+      ) : result.state === "unavailable" ? (
         <PublicKnowledgePending
           unavailable
           retryHref={topic ? `${path}?${new URLSearchParams({ topic })}` : path}

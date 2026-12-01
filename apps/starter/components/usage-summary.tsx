@@ -30,7 +30,7 @@ export function UsageSummary({
   return (
     <div className="account-content">
       <div className="account-grid account-grid-start">
-        <AccountSection title="Credit balance" icon={Gauge}>
+        <AccountSection title="Available credits" icon={Gauge}>
           {usage ? (
             <>
               <CreditMeter
@@ -40,8 +40,11 @@ export function UsageSummary({
               />
               {usage.nextExpiry !== null && (
                 <p className="fine">
-                  Next available allowance expires {date(usage.nextExpiry)}{" "}
-                  (UTC).
+                  Next allowance expiry{" "}
+                  <time dateTime={new Date(usage.nextExpiry).toISOString()}>
+                    {date(usage.nextExpiry)}
+                  </time>{" "}
+                  UTC.
                 </p>
               )}
               {usage.expiredReserved > 0 && (
@@ -50,11 +53,6 @@ export function UsageSummary({
                   to expired allowances. They stay reserved until
                   reconciliation.
                 </output>
-              )}
-              {usage.trial && (
-                <p className="fine">
-                  Trial account. Paid plans require checkout.
-                </p>
               )}
             </>
           ) : (
@@ -95,7 +93,7 @@ export function UsageSummary({
             </p>
           )}
         </AccountSection>
-        <AccountSection title="Recent credit use" icon={History}>
+        <AccountSection title="Settled credit use" icon={History}>
           {usage?.recent.length ? (
             <ol className="usage-entries">
               {usage.recent.map((entry, index) => (

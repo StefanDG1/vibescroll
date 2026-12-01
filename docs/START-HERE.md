@@ -31,7 +31,7 @@ Do not alter the upstream CompanyNerve production application. Keep VibeScroller
 
 Read [Architecture](architecture.md), [Data model](DATA-MODEL.md), [API contracts](API-CONTRACTS.md), and [State machines](STATE-MACHINES.md) before implementing backend behavior.
 
-Read [Dashboard and mobile UX](DASHBOARD-AND-MOBILE-UX.md) and [Website and copy](WEBSITE-AND-COPY.md) before implementing screens. Both are required product work.
+Before changing a screen, use the [design workflow](design/DESIGN-WORKFLOW.md) and [screen ledger](design/APP-SCREEN-AND-LOADING-LEDGER.md). The original [dashboard proposal](DASHBOARD-AND-MOBILE-UX.md) and [website copy proposal](WEBSITE-AND-COPY.md) are historical.
 
 For app text and marketing, also read all four [foundational documents](foundational/README.md). Use [the idea review process](foundational/COPY-AND-IDEAS.md) to record new ideas, conflicts and evidence, and keep the brief current.
 

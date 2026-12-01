@@ -46,6 +46,7 @@ export default async function Edition({
       {result.state !== "ready" || !edition ? (
         <PublicKnowledgePending
           unavailable={result.state === "unavailable"}
+          resource="This edition"
           retryHref={`/editions/${slug}`}
         />
       ) : (

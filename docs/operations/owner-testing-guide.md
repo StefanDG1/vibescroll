@@ -1,6 +1,6 @@
 # Your VibeScroller guide
 
-Mode: how-to. Checked October 3, 2026.
+Historical owner test record, checked October 3, 2026. Use the [current state](CURRENT-STATE.md#start-here) and [link-first Save decision](../adr/249-link-first-save-dialog.md) for today's app.
 
 Use [VibeScroller](https://scroll.companynerve.com/app) on your phone or laptop. The supported browser workflow and live Managed Payments are enabled. Reload an old tab to load the current interface. No additional login or MFA setup is pending.
 
@@ -26,7 +26,7 @@ See [personal runner setup](personal-analysis-runner.md), [local ChatGPT setup](
 
 Private, deleted, platform-blocked or unsupported posts can fail retrieval even if you can watch them in your own Instagram session. VibeScroller has no live Instagram Saved synchronization and does not request session cookies. Your supplied August ZIP imported all four distinct saved links in production without retaining the ZIP; that does not prove every linked video is publicly retrievable.
 
-If needed, choose **Permitted media upload** and **Upload and analyze** for content you may process. MP4/WebM input is bounded to 250 MB and ten minutes. Automatic transcription and analysis follow the same authorization; no supplied transcript is required. Read a quota or provider refusal before retrying. When asked to **Sign in again**, follow the link before selecting the file again.
+Ordinary Save now takes a supported link. Check the post for the observed failure and available recovery. The [link-only decision](../adr/244-link-only-posts-and-creator-intake.md) covers the retired upload path and retained results.
 
 ## Billing and account controls
 

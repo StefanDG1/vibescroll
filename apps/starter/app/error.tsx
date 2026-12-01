@@ -7,9 +7,9 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
     <PublicPage layout="form">
       <PublicIntro title="This page could not load">
-        <p>Try again, return to the website or check for a guide in Help.</p>
+        <p>Try again or return to the homepage.</p>
       </PublicIntro>
-      <div className="public-actions">
+      <div className="public-actions" aria-busy={retrying}>
         <button
           type="button"
           className="primary"

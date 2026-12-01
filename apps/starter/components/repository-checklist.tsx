@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Search } from "lucide-react";
+import { Button } from "@companynerve/ui";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../convex/_generated/api";
 import { ChoiceSelect } from "./choice-select";
@@ -36,7 +37,6 @@ export function RepositoryChecklist({
     [search, setSearch] = useState(""),
     [installation, setInstallation] = useState(""),
     [page, setPage] = useState(0),
-    [draft, setDraft] = useState(true),
     [startedAt, setStartedAt] = useState(0),
     [busy, setBusy] = useState(false),
     [paths, setPaths] = useState<Record<number, string>>(() =>
@@ -47,21 +47,24 @@ export function RepositoryChecklist({
         ]),
       ),
     ),
-    [progress, setProgress] = useState<any[]>([]);
+    [progress, setProgress] = useState<any[]>([]),
+    [feedback, setFeedback] = useState<{ message: string; error?: boolean }>();
   const filtered = choices.filter(
       (r) =>
         r.fullName.toLowerCase().includes(search.toLowerCase()) &&
         (!installation || String(r.installationId) === installation),
     ),
-    visible = filtered.slice(page * 30, (page + 1) * 30),
+    currentPage = Math.min(page, Math.max(0, Math.ceil(filtered.length / 30) - 1)),
+    visible = filtered.slice(currentPage * 30, (currentPage + 1) * 30),
     selected = choices.filter((r) => checked.has(r.id));
-  const quote = draft
-    ? selected.filter(
-        (c) => !repositories.find((r) => r.providerId === c.id)?.confirmed,
-      ).length * 10
-    : 0;
+  const allVisible = visible.length > 0 && visible.every((repo) => checked.has(repo.id));
+  const unavailable = repositories.filter(
+    (repo) => repo.enabled && !choices.some((choice) => choice.id === repo.providerId),
+  );
   async function saveSelection() {
+    if (busy || (readOnly || demo)) return;
     setBusy(true);
+    setFeedback(undefined);
     setStartedAt(Date.now());
     setProgress(
       selected.map((choice) => ({
@@ -81,67 +84,81 @@ export function RepositoryChecklist({
             .map((path) => path.trim())
             .filter(Boolean),
         })),
-        draftContext: draft,
-        maxCredits: quote,
+        draftContext: false,
+        maxCredits: 0,
       });
-      if (result) setProgress(result);
+      if (!Array.isArray(result)) throw new Error("Access changes were not confirmed. Refresh GitHub access before trying again.");
+      setProgress(result);
+      setFeedback({ message: selected.length ? "Repository access saved." : "Repository selection cleared." });
+    } catch (error) {
+      setProgress([]);
+      setFeedback({
+        message: error instanceof Error ? error.message : "Repository access could not be saved.",
+        error: true,
+      });
     } finally {
       setBusy(false);
     }
   }
   return (
-    <section className="panel form-grid work-repository-choices">
-      <h2>GitHub access</h2>
+    <section className="work-repository-choices">
+      <header className="work-repository-heading">
+        <h2>GitHub access</h2>
+        <p>{choices.length ? `${choices.length} authorized repositories` : "Repository access unavailable"}</p>
+      </header>
       {!readOnly && (
-        <>
-          <p>
-            Choose which projects to improve. New repositories stay unselected
-            until you add them.
-          </p>
-          <div className="actions">
+        <div className="actions work-repository-provider">
             <a
               href="https://github.com/apps/vibescroller/installations/new"
               target="_blank"
               rel="noreferrer"
             >
-              Install or change GitHub App access
+              Manage GitHub App access
             </a>
             {!demo && (
               <a href={`/api/github/connect?organizationId=${organizationId}`}>
-                Link GitHub account
+                Connect GitHub account
               </a>
             )}
             <button
               disabled={busy || demo}
               onClick={async () => {
                 setBusy(true);
+                setFeedback(undefined);
                 try {
                   await call("refreshGithubChoices", { organizationId });
+                } catch (error) {
+                  setFeedback({
+                    message: error instanceof Error ? error.message : "GitHub access could not be refreshed.",
+                    error: true,
+                  });
                 } finally {
                   setBusy(false);
                 }
               }}
             >
-              Refresh GitHub repositories
+              Refresh access
             </button>
-          </div>
-        </>
+        </div>
       )}
       {choices.length > 0 ? (
         <>
-          <label>
-            Search repository names
-            <input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(0);
-              }}
-            />
-          </label>
-          <label>
-            Installation/account
+          <div className="work-repository-filter">
+            <label className="work-search">
+              <Search size={16} aria-hidden="true" />
+              <span className="sr-only">Search repositories</span>
+              <input
+                type="search"
+                placeholder="Search repositories"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
+              />
+            </label>
             <ChoiceSelect
+              aria-label="GitHub installation"
               value={installation}
               onValueChange={(value) => {
                 setInstallation(value);
@@ -160,43 +177,30 @@ export function RepositoryChecklist({
                 </option>
               ))}
             </ChoiceSelect>
-          </label>
-          <p>
-            {checked.size} selected · {filtered.length} authorized choices match
-            · page {page + 1}
-          </p>
-          <button
-            className="secondary"
-            disabled={readOnly || busy}
-            onClick={() => setChecked(new Set(choices.map((r) => r.id)))}
-          >
-            Select all authorized repositories ({choices.length})
-          </button>
-          <button
-            disabled={readOnly || busy}
-            onClick={() =>
-              setChecked(
-                (old) => new Set([...old, ...visible.map((r) => r.id)]),
-              )
-            }
-          >
-            Select all visible filtered choices ({visible.length})
-          </button>
-          <button
-            disabled={readOnly || busy}
-            onClick={() =>
-              setChecked(
-                (old) =>
-                  new Set(
-                    [...old].filter((id) => !visible.some((r) => r.id === id)),
-                  ),
-              )
-            }
-          >
-            Clear visible choices
-          </button>
+          </div>
+          <div className="work-repository-selection">
+            <output>{selected.length} selected · {filtered.length} matching</output>
+            {visible.length > 0 && !readOnly && (
+              <button
+                type="button"
+                className="work-inline-action"
+                disabled={busy}
+                onClick={() => setChecked((old) => {
+                  const next = new Set(old);
+                  for (const repo of visible) {
+                    if (allVisible) next.delete(repo.id);
+                    else next.add(repo.id);
+                  }
+                  return next;
+                })}
+              >
+                {allVisible ? "Clear" : "Select"} {visible.length} on this page
+              </button>
+            )}
+          </div>
+          <ul className="work-repository-list">
           {visible.map((r) => (
-            <div key={`${r.installationId}:${r.id}`}>
+            <li key={`${r.installationId}:${r.id}`}>
               <label className="check">
                 <input
                   type="checkbox"
@@ -251,53 +255,36 @@ export function RepositoryChecklist({
                   )}
                 </details>
               )}
-            </div>
+            </li>
           ))}
+          </ul>
           {!filtered.length && <p>No repositories match these filters.</p>}
-          {repositories
-            .filter(
-              (r) => r.enabled && !choices.some((c) => c.id === r.providerId),
-            )
-            .map((r) => (
+          {unavailable.map((r) => (
               <p key={r._id}>
                 {r.fullName}: current access is unavailable. Refresh access or
                 save the remaining selection to remove it.
               </p>
             ))}
-          <div className="actions">
-            <button disabled={page === 0} onClick={() => setPage(page - 1)}>
-              Previous choices
-            </button>
-            <button
-              disabled={(page + 1) * 30 >= filtered.length}
-              onClick={() => setPage(page + 1)}
-            >
-              Next choices
-            </button>
-          </div>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={draft}
-              onChange={(e) => setDraft(e.target.checked)}
-            />
-            Draft business context with AI for unconfirmed projects (default)
-          </label>
-          <p>
-            Preparation discovers the whole eligible repository and inspects a
-            bounded set of foundational documents, roles and feature files.
-            Context drafting reserves up to {quote} processing credits in total
-            (10 per unconfirmed project). Confirmed profiles are preserved.
-            Manual context works without AI funding. Existing budgets can refuse
-            or pause individual projects.
-          </p>
-          <button
-            className="primary"
-            disabled={readOnly || busy || demo}
-            onClick={saveSelection}
-          >
-            Save selection and prepare context · up to {quote} credits
-          </button>
+          {filtered.length > 30 && (
+            <div className="actions">
+              <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+                Previous
+              </button>
+              <button type="button" disabled={(currentPage + 1) * 30 >= filtered.length}
+                onClick={() => setPage(currentPage + 1)}>
+                Next
+              </button>
+            </div>
+          )}
+          {!readOnly && (
+            <div className="work-repository-save">
+              <p>Saving updates project access. Context drafting is a separate action.</p>
+              <Button type="button" disabled={busy || demo}
+                aria-busy={busy} onClick={() => void saveSelection()}>
+                {busy ? "Saving access…" : "Save access"}
+              </Button>
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -312,12 +299,15 @@ export function RepositoryChecklist({
               <details>
                 <summary>Clear selected repositories</summary>
                 <p>This removes all repositories from the active selection.</p>
-                <button type="button" disabled={busy} onClick={saveSelection}>
+                <button type="button" disabled={busy} onClick={() => void saveSelection()}>
                   Clear repository selection
                 </button>
               </details>
             )}
         </>
+      )}
+      {feedback && (
+        <p role={feedback.error ? "alert" : "status"}>{feedback.message}</p>
       )}
       <output aria-live="polite">
         {progress.map((r) => {
@@ -377,9 +367,28 @@ export function BusinessContext({
   readOnly: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const contextId = `repository-${r._id ?? r.id}`;
+
+  useEffect(() => {
+    function showLinkedRepository() {
+      const element = disclosure.current;
+      if (!element || window.location.hash !== `#${contextId}`) return;
+      const settings = element.closest<HTMLDetailsElement>("#work-project-settings");
+      if (settings) settings.open = true;
+      element.open = true;
+      element.scrollIntoView({ block: "start" });
+    }
+
+    showLinkedRepository();
+    window.addEventListener("hashchange", showLinkedRepository);
+    return () => window.removeEventListener("hashchange", showLinkedRepository);
+  }, [contextId]);
+
   return (
     <details
-      id={`repository-${r._id ?? r.id}`}
+      ref={disclosure}
+      id={contextId}
       className="work-repository-context"
       onToggle={(event) => {
         if (event.currentTarget.open) setLoaded(true);

@@ -1,6 +1,21 @@
 import { Console } from "@/components/console";
 import { libraryDemoSources } from "@/lib/library-demo";
 import fixture from "../../../../fixtures/dashboard.json";
+const demoTopics = [
+  { key: "onboarding", name: "Onboarding", count: 1, level: "topic" },
+  { key: "research", name: "Product research", count: 1, level: "topic" },
+  { key: "engineering", name: "Engineering", count: 1, level: "collection" },
+];
+const sharedPost = {
+  grantId: "demo-grant",
+  sourceId: "demo-shared-post",
+  title: "Workflow notes for a first project",
+  state: "ready",
+  generation: 1,
+  grantVersion: 1,
+  expiresAt: Date.UTC(2035, 0, 1),
+  sharedBy: "Sample teammate",
+};
 export const metadata = {
   title: "Labeled workflow demo",
   robots: { index: false, follow: false },
@@ -13,6 +28,7 @@ export default async function Demo({
     view?: string;
     proposal?: string;
     source?: string;
+    sampleShare?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -25,9 +41,11 @@ export default async function Demo({
     demoState === "ready"
       ? libraryDemoSources.find((s) => s._id === params.source)
       : undefined;
+  const sharedSample = params.view === "shared" && demoState === "ready";
+  const showShare = sharedSample && ["sample", "detail"].includes(params.sampleShare ?? "");
   return (
     <Console
-      key={[demoState, params.view, source?._id, params.proposal].join(":")}
+      key={[demoState, params.view, source?._id, params.proposal, params.sampleShare].join(":")}
       demo
       readOnly
       initialReviewDraftId={params.proposal}
@@ -48,19 +66,44 @@ export default async function Demo({
                   "runs",
                   "connections",
                   "account",
+                  "shared",
                 ].includes(params.view ?? "")
               ? params.view
               : "home"
       }
       initialSearch={demoState === "empty" ? "Synthetic absent source" : ""}
       initial={{
+        ...(sharedSample ? {
+          workspaceName: "Demo workspace",
+          sharedKnowledge: { items: showShare ? [sharedPost] : [], next: null },
+          ...(params.sampleShare === "detail" ? {
+            selectedSharedKnowledge: {
+              ...sharedPost,
+              coverage: "text",
+              insights: [{
+                id: "demo-shared-insight",
+                title: "Show an example before setup",
+                claim: "Give teammates a useful starting point before asking for configuration.",
+                evidence: [{ kind: "Cited excerpt" }],
+              }],
+            },
+          } : params.sampleShare === "revoked" ? {
+            sharedKnowledgeError: "Access to this sample post was withdrawn.",
+          } : {}),
+        } : {}),
         sources:
           demoState === "loading" || demoState === "empty"
             ? []
-            : fixture.sources.map((source) => ({
+            : fixture.sources.map((source, index) => ({
                 ...source,
                 state: source.state ?? "ready",
+                ...(demoTopics[index] ? {
+                  categoryKeys: [demoTopics[index].key],
+                  categoryNames: [demoTopics[index].name],
+                } : {}),
+                insightCount: source.mainPoints.length,
               })),
+        categories: demoTopics,
         repositories:
           demoState === "ready"
             ? [

@@ -1,9 +1,13 @@
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 18px;
   min-height: 44px;
   color: var(--ink);
+}
+@media (max-width: 390px) {
+  .row { gap: 12px; }
 }
 .requests,
 .row button {

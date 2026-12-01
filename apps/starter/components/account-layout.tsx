@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { AppTheme } from "./app-theme";
+import { WorkspaceFrame } from "./workspace-subpage";
 import "./account-screens.css";
 
 type BackLink = { href: string; label: string };
@@ -26,9 +27,10 @@ export function AccountPageFrame({
   back?: BackLink;
   children: ReactNode;
 }) {
-  return (
+  const org = /^\/app\/([^/]+)\//.exec(back.href)?.[1];
+  const content = (
     <div className="account-standalone">
-      <AppTheme />
+      {!org && <AppTheme />}
       <main id="main" className="account-standalone-main">
         <AccountBack {...back} />
         <header className="account-heading">
@@ -39,6 +41,7 @@ export function AccountPageFrame({
       </main>
     </div>
   );
+  return org ? <WorkspaceFrame org={org} active="account">{content}</WorkspaceFrame> : content;
 }
 
 export function AccountSection({

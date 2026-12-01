@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
-const key = "vibescroll-theme";
+import { appThemePreferenceKey } from "../lib/app-theme-preference";
 type Theme = "system" | "light" | "dark";
 let fallback: Theme = "system";
 function snapshot(): Theme {
   try {
-    const value = localStorage.getItem(key);
+    const value = localStorage.getItem(appThemePreferenceKey);
     return value === "light" || value === "dark" ? value : "system";
   } catch {
     return fallback;
@@ -58,7 +58,7 @@ export function AppTheme({ control = false }: { control?: boolean }) {
           onClick={() => {
             fallback = value;
             try {
-              localStorage.setItem(key, value);
+            localStorage.setItem(appThemePreferenceKey, value);
             } catch {
               /* Page-only preference. */
             }

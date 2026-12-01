@@ -35,6 +35,7 @@ async function workspaceViewData(
     sourceId,
     proposalId,
     compactHome = false,
+    seedLibrary = false,
     sharedSourceId,
     sharedGrantId,
   }: {
@@ -47,6 +48,7 @@ async function workspaceViewData(
     sourceId?: string;
     proposalId?: string;
     compactHome?: boolean;
+    seedLibrary?: boolean;
     sharedSourceId?: string;
     sharedGrantId?: string;
   },
@@ -175,10 +177,19 @@ async function workspaceViewData(
     if (home.ready) return { ...home, recentPosts };
   }
   if (view === "library" || view === "posts") {
-    const [context, categories, aiPreference] = await Promise.all([
+    const [context, categories, aiPreference, page] = await Promise.all([
       c.query(api.product.libraryContext, { organizationId }),
       c.query(api.categories.list, { organizationId }),
       c.query(api.aiPreferences.read, { organizationId }),
+      seedLibrary && (view === "posts" || search || filter || category)
+        ? loadLibraryPage(c, {
+            organizationId,
+            query: search || undefined,
+            state: filter || undefined,
+            category: category || undefined,
+            sort,
+          }).catch(() => null)
+        : null,
     ]);
     return {
       ...context,
@@ -186,7 +197,8 @@ async function workspaceViewData(
       compact: false,
       categories,
       aiPreference,
-      sources: [],
+      sources: page?.items ?? [],
+      ...(page ? { libraryNext: page.next } : {}),
       runs: [],
       usage: null,
     };

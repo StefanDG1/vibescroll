@@ -31,6 +31,7 @@ import {
 } from "./lib/personalAccess";
 import { presentAnalysis } from "../packages/insights/presentation";
 import { classifySourceUrl } from "../packages/sources/classify";
+import { defaultLinkTitle } from "../packages/sources/display";
 import { validateEvidenceRegistry } from "../packages/sources/evidence";
 import { sourcePolicyCurrent } from "./lib/sourcePolicy";
 import { retainedSourceRevision, sourceRetained } from "./lib/sourceAuthority";
@@ -941,6 +942,23 @@ export const capture = mutation({
   },
   handler: (ctx, a) => captureOne(ctx, a),
 });
+export const saveLink = mutation({
+  args: { ...org, key: v.string(), url: v.string() },
+  returns: v.object({ sourceId: v.id("sources"), alreadySaved: v.boolean() }),
+  handler: async (ctx, args) => {
+    const actor = await access(ctx, args.organizationId, ["owner", "admin", "member"]);
+    let alreadySaved = false;
+    const sourceId = await captureAuthorized(ctx, {
+      ...args,
+      kind: "url",
+      title: defaultLinkTitle,
+      rightsAttested: true,
+    }, actor, false, false, false, () => {
+      alreadySaved = true;
+    });
+    return { sourceId, alreadySaved };
+  },
+});
 export async function captureOne(
   ctx: MutationCtx,
   a: {
@@ -971,6 +989,7 @@ export async function captureAuthorized(
   bulk = false,
   suppressPreview = false,
   suppressSavedEvent = false,
+  onExisting?: () => void,
 ) {
   ensure(
     actor.organization._id === a.organizationId,
@@ -987,6 +1006,10 @@ export async function captureAuthorized(
     if (!bulk)
       await recordPostSave(ctx, (await ctx.db.get(id))!, actor.actor._id);
     return id;
+  };
+  const existing = (id: Id<"sources">) => {
+    onExisting?.();
+    return saved(id);
   };
   ensure(
     process.env.DISABLE_CAPTURE !== "true",
@@ -1020,10 +1043,10 @@ export async function captureAuthorized(
     .unique();
   if (old && old.state !== "deleted") {
     if (a.kind === "url" && (await attachCloudCache(ctx, old, actor.actor._id)))
-      return saved(old._id);
+      return existing(old._id);
     if (!bulk && !suppressSavedEvent && a.kind === "url")
       await notifyVideoLinkSaved(ctx, old, actor.actor._id);
-    return saved(old._id);
+    return existing(old._id);
   }
   const classified = a.kind === "url" ? classifySourceUrl(a.url ?? "") : null;
   let canonical =
@@ -1090,10 +1113,10 @@ export async function captureAuthorized(
       .unique());
   if (dup && dup.state !== "deleted") {
     if (a.kind === "url" && (await attachCloudCache(ctx, dup, actor.actor._id)))
-      return saved(dup._id);
+      return existing(dup._id);
     if (!bulk && !suppressSavedEvent && a.kind === "url")
       await notifyVideoLinkSaved(ctx, dup, actor.actor._id);
-    return saved(dup._id);
+    return existing(dup._id);
   }
   const w = await wallet(ctx, a.organizationId);
   let counts = await ctx.db
@@ -2266,7 +2289,10 @@ export const proposals = query({
       .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
       .order("desc")
       .take(100);
-    const permitted = [];
+    type OperationState = Doc<"proposalOperations">["state"];
+    const permitted: (Doc<"proposals"> & {
+      workStatus?: { operationState?: OperationState; issueState?: OperationState };
+    })[] = [];
     for (const p of rows) {
       if (
         isChatProposalDetail(p.detail) &&
@@ -2278,7 +2304,28 @@ export const proposals = query({
         !(await referencesCurrent(ctx, p.organizationId, p.references))
       )
         continue;
-      permitted.push(p);
+      if (!isChatProposalDetail(p.detail) || !p.detail.work) {
+        permitted.push(p);
+        continue;
+      }
+      const readState = async (id: string | undefined, kind: string) => {
+        const operationId = id && ctx.db.normalizeId("proposalOperations", id);
+        const operation = operationId ? await ctx.db.get(operationId) : null;
+        if (operation?.proposalId === p._id &&
+          operation.organizationId === a.organizationId && operation.kind === kind)
+          return operation.state;
+      };
+      const [operationState, issueState] = await Promise.all([
+        readState(p.detail.work.pendingOperationId, "generation"),
+        readState(p.detail.work.issueOperationId, "issue"),
+      ]);
+      permitted.push({
+        ...p,
+        workStatus: {
+          ...(operationState ? { operationState } : {}),
+          ...(issueState ? { issueState } : {}),
+        },
+      });
     }
     return permitted;
   },

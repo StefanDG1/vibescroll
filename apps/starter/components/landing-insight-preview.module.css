@@ -1,121 +1,124 @@
 .preview {
   --subtle: var(--muted);
-  --hybrid-active: color-mix(in srgb, var(--teal) 10%, var(--canvas));
+  --hybrid-active: var(--carbon-selected);
   --hybrid-blue: var(--hybrid-active);
   --hybrid-purple: var(--hybrid-active);
   --hybrid-yellow: var(--hybrid-active);
   display: grid;
-  grid-template-columns: minmax(140px, 0.8fr) minmax(0, 1.4fr);
-  gap: 18px 20px;
-  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
   margin: 0;
-  padding: 24px;
+  padding: clamp(13px, 2.8vw, 23px);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--carbon-panel-radius);
   background: var(--panel);
   text-align: left;
-  min-width: 0;
-  box-shadow: 0 18px 44px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .caption {
-  grid-column: 1 / -1;
   display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
   color: var(--ink);
-  font-size: 0.925rem;
+  font-size: 0.9rem;
   font-weight: 650;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
-.caption svg {
-  color: var(--teal);
-  flex: none;
+.caption small,
+.stage {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 .caption small {
-  margin-inline-start: auto;
-  color: var(--muted);
-  font-size: 0.73rem;
-  font-weight: 510;
+  font-weight: 500;
 }
 .source,
 .insights {
   min-width: 0;
 }
 .stage {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-size: 0.81rem;
-  font-weight: 600;
+  margin: 0 0 3px;
+  font-weight: 550;
 }
 .post {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-  min-height: 190px;
-  padding: 16px;
-  background: var(--public-wash);
-  border: 1px solid color-mix(in srgb, var(--teal) 22%, var(--line));
-  border-radius: 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--carbon-hover);
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-control-radius);
 }
-.post > svg {
+.sourceIcon {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--carbon-control-radius);
   color: var(--teal);
-  flex-shrink: 0;
+  background: var(--carbon-selected);
 }
 .post blockquote {
   margin: 0;
   color: var(--ink);
-  font-size: 0.93rem;
-  line-height: 1.55;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.insights {
+  display: grid;
+  gap: 6px;
 }
 .card {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--carbon-control-radius);
   background: var(--canvas);
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-.card:focus-within {
-  outline: 3px solid var(--teal);
-  outline-offset: 4px;
-}
-.card :global(.hybrid-insight-select):focus-visible {
-  outline: none;
 }
 .card :global(.hybrid-insight-select) {
-  min-height: 52px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: inherit;
 }
 .card :global(.hybrid-insight-select[aria-expanded="true"]) {
-  background: var(--public-wash);
+  background: var(--carbon-selected);
 }
 .detail {
-  padding: 12px 15px;
+  padding: 9px 12px;
   border-top: 1px solid var(--line);
 }
 .detail p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
+}
+.project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line);
+}
+.project > svg {
+  color: var(--teal);
+  flex: none;
+}
+.project > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.project strong {
+  font-size: 0.88rem;
+  font-weight: 620;
+  line-height: 1.35;
 }
 .example {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  font-size: 0.875rem;
-}
-@media (max-width: 540px) {
-  .preview {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 15px;
-    gap: 14px;
-  }
-  .post {
-    min-height: 0;
-    gap: 10px;
-    flex-direction: row;
-    padding: 12px;
-  }
+  gap: 5px;
+  min-height: var(--carbon-control-height);
+  font-size: 0.85rem;
 }

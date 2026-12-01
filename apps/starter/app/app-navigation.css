@@ -163,7 +163,7 @@
   block-size: 1.7rem;
   margin-bottom: 18px;
   border-radius: 7px;
-  background: var(--line);
+  background: var(--carbon-skeleton);
 }
 .app-route-recovery {
   min-height: 100dvh;

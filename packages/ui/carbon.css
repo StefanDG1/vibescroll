@@ -1,0 +1,105 @@
+:root {
+  --carbon-canvas: #17181a;
+  --carbon-rail: #1b1c1e;
+  --carbon-panel: #202124;
+  --carbon-hover: #292b2f;
+  --carbon-line: #383b41;
+  --carbon-skeleton: #303238;
+  --carbon-skeleton-highlight: #3b3d43;
+  --carbon-text: #f0f1f3;
+  --carbon-muted: #b7bac2;
+  --carbon-link: #a7bcff;
+  --carbon-action: #b5c6ff;
+  --carbon-on-action: #18243e;
+  --carbon-selected: #28354e;
+  --carbon-positive: #a0debc;
+  --carbon-positive-bg: #223b31;
+  --carbon-warning: #f3ca86;
+  --carbon-warning-bg: #3a3023;
+  --carbon-error: #ffada9;
+  --carbon-error-bg: #41292a;
+  --carbon-space-1: 4px;
+  --carbon-space-2: 8px;
+  --carbon-space-3: 12px;
+  --carbon-space-4: 16px;
+  --carbon-space-5: 20px;
+  --carbon-space-6: 24px;
+  --carbon-type-fine: 0.75rem;
+  --carbon-type-compact: 0.875rem;
+  --carbon-type-body: 0.9375rem;
+  --carbon-type-title: 1.125rem;
+  --carbon-control-radius: 6px;
+  --carbon-panel-radius: 10px;
+  --carbon-control-height: 44px;
+  --carbon-font:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+  --carbon-light-canvas: #fafafa;
+  --carbon-light-rail: #f0f1f2;
+  --carbon-light-panel: #fff;
+  --carbon-light-hover: #eff0f2;
+  --carbon-light-line: #d3d5d9;
+  --carbon-light-skeleton: #dfe1e5;
+  --carbon-light-skeleton-highlight: #edeef0;
+  --carbon-light-text: #24262b;
+  --carbon-light-muted: #555b66;
+  --carbon-light-link: #274caa;
+  --carbon-light-action: #2f51ac;
+  --carbon-light-on-action: #fff;
+  --carbon-light-selected: #e4ebff;
+  --carbon-light-positive: #265a44;
+  --carbon-light-positive-bg: #e6f4eb;
+  --carbon-light-warning: #744700;
+  --carbon-light-warning-bg: #fbedd4;
+  --carbon-light-error: #8d322d;
+  --carbon-light-error-bg: #fae7e5;
+}
+
+:root[data-app-theme="light"],
+.carbon-light {
+  --carbon-canvas: var(--carbon-light-canvas);
+  --carbon-rail: var(--carbon-light-rail);
+  --carbon-panel: var(--carbon-light-panel);
+  --carbon-hover: var(--carbon-light-hover);
+  --carbon-line: var(--carbon-light-line);
+  --carbon-skeleton: var(--carbon-light-skeleton);
+  --carbon-skeleton-highlight: var(--carbon-light-skeleton-highlight);
+  --carbon-text: var(--carbon-light-text);
+  --carbon-muted: var(--carbon-light-muted);
+  --carbon-link: var(--carbon-light-link);
+  --carbon-action: var(--carbon-light-action);
+  --carbon-on-action: var(--carbon-light-on-action);
+  --carbon-selected: var(--carbon-light-selected);
+  --carbon-positive: var(--carbon-light-positive);
+  --carbon-positive-bg: var(--carbon-light-positive-bg);
+  --carbon-warning: var(--carbon-light-warning);
+  --carbon-warning-bg: var(--carbon-light-warning-bg);
+  --carbon-error: var(--carbon-light-error);
+  --carbon-error-bg: var(--carbon-light-error-bg);
+}
+
+/* CSS-only hosts use the same palette as the app theme control. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-app-theme]),
+  .carbon-auto {
+    --carbon-canvas: var(--carbon-light-canvas);
+    --carbon-rail: var(--carbon-light-rail);
+    --carbon-panel: var(--carbon-light-panel);
+    --carbon-hover: var(--carbon-light-hover);
+    --carbon-line: var(--carbon-light-line);
+    --carbon-skeleton: var(--carbon-light-skeleton);
+    --carbon-skeleton-highlight: var(--carbon-light-skeleton-highlight);
+    --carbon-text: var(--carbon-light-text);
+    --carbon-muted: var(--carbon-light-muted);
+    --carbon-link: var(--carbon-light-link);
+    --carbon-action: var(--carbon-light-action);
+    --carbon-on-action: var(--carbon-light-on-action);
+    --carbon-selected: var(--carbon-light-selected);
+    --carbon-positive: var(--carbon-light-positive);
+    --carbon-positive-bg: var(--carbon-light-positive-bg);
+    --carbon-warning: var(--carbon-light-warning);
+    --carbon-warning-bg: var(--carbon-light-warning-bg);
+    --carbon-error: var(--carbon-light-error);
+    --carbon-error-bg: var(--carbon-light-error-bg);
+  }
+}

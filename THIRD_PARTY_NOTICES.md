@@ -1,5 +1,9 @@
 # Third-party material
 
+## Posts and Knowledge controls
+
+The searchable Posts category picker uses [Base UI](https://base-ui.com/react/components/combobox) `@base-ui/react` 1.9.0, MIT licensed. The Knowledge tree uses [React Aria](https://react-aria.adobe.com/Tree) `react-aria-components` 1.22.1, Apache-2.0 licensed. Both installed dependencies retain their distributed notices. VibeScroll supplies the Carbon styles.
+
 ## Fumadocs
 
 The public developer documentation uses `fumadocs-core` and `fumadocs-ui`16.17.9, MIT licensed. Source and copyright notices: [fuma-nama/fumadocs](https://github.com/fuma-nama/fumadocs). These installed dependencies retain their distributed license files. Documentation pages are authored in this repository; upstream theme source was not copied into the application.
@@ -8,9 +12,11 @@ The public developer documentation uses `fumadocs-core` and `fumadocs-ui`16.17.9
 
 The exact `@modelcontextprotocol/server` 2.3.1 dependency implements the official MCP protocol. Its complete mixed license notice is preserved in [the runtime notice](licenses/modelcontextprotocol-server-2.3.1.txt): Apache-2.0 for new and consented code, MIT for unrelicensed contributions, and CC-BY-4.0 for documentation excluding specifications. Upstream source is [modelcontextprotocol/typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk). The dependency's SDK version does not change VibeScroll's product V1 scope. Protocol support alone does not establish a working account connection, persistent Events delivery, or provider approval.
 
-Ten skills are copied from the owner's installed global skills into `.agents/skills`. Their supporting files are included. `skills-manifest.json` records each source location relative to the global skill or plugin directory, snapshot date, notices found, and SHA-256 hashes.
+## Repository skills
 
-The frontend-design skill includes its original `LICENSE.txt`. Other selected skill directories do not contain a standalone license notice in the copied directory. Missing notices are unresolved provenance items, not evidence of permission to redistribute publicly. Review the upstream package terms before public distribution and remove or replace material whose distribution rights cannot be established.
+[The skill manifest](skills-manifest.json) records repo-local and upstream guidance, source locations, notices, and file hashes. The UI review skill bundles the [Vercel Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines/tree/434b7f91364665f2f733b310ec54809bf8f37937) with its [MIT license](.agents/skills/vibescroll-ui-review/references/VERCEL-LICENSE.txt). The design taste and UI copy guides are authored for VibeScroll and link to their method references.
+
+Review upstream terms for previously bundled skills with unresolved provenance before public redistribution.
 
 No application code from Kinetexa, Vydero, or the WorkOS starter is copied into this foundation. Their repositories were read to identify patterns. Any later source reuse needs its own attribution and license record. The WorkOS starter inspected for research contains an MIT license. Kinetexa declares AGPL-3.0-only. The template does not inherit a license merely by studying either repository.
 

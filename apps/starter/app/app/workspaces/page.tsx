@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, LockKeyhole, Plus } from "lucide-react";
+import { BriefcaseBusiness, LockKeyhole } from "lucide-react";
 import { backend, api } from "@/lib/backend";
 import { ActionForm } from "@/components/action-form";
 import {
@@ -45,11 +45,12 @@ export default async function Page({
                 key={item.id}
                 icon={item.private ? LockKeyhole : BriefcaseBusiness}
                 title={item.name}
-                description={
+                description={[
+                  item.id === query.from ? "Current" : null,
                   item.private
                     ? "Private library · Only you"
-                    : `Team workspace · ${item.role}`
-                }
+                    : `Team workspace · ${item.role}`,
+                ].filter(Boolean).join(" · ")}
                 href={
                   `/app?workspace=${item.id}` +
                   (continuation ? `&${continuation}` : "")
@@ -63,7 +64,7 @@ export default async function Page({
       </AccountSection>
       {!local && (
         <div className="account-grid">
-          <AccountSection
+          {!data.organizations.some((item) => item.private) && <AccountSection
             title="Private library"
             description="Keep your saved posts accessible only to you."
             icon={LockKeyhole}
@@ -76,12 +77,10 @@ export default async function Page({
                 <input key={name} type="hidden" name={name} value={value} />
               ))}
             </ActionForm>
-          </AccountSection>
-          <AccountSection
-            title="Create a team workspace"
-            icon={Plus}
-            description="Workspace members can read its library according to their role."
-          >
+          </AccountSection>}
+          <details className="account-disclosure">
+            <summary>New workspace</summary>
+            <p>Workspace members can read its library according to their role.</p>
             <ActionForm action={createOrganization} label="Create workspace">
               {[...fields].map(([name, value]) => (
                 <input key={name} type="hidden" name={name} value={value} />
@@ -97,7 +96,7 @@ export default async function Page({
                 />
               </div>
             </ActionForm>
-          </AccountSection>
+          </details>
         </div>
       )}
     </AccountPageFrame>

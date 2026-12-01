@@ -51,14 +51,16 @@ export async function moderationRequest(
     cache: "no-store",
     body: JSON.stringify({ operation, args }),
   });
-  const body = await response.json();
+  const body = await response.json().catch(() => null);
   if (!response.ok) {
     const code =
       response.status === 401
         ? "ACCESS_LOST"
         : typeof body?.code === "string"
           ? body.code
-          : "UNAVAILABLE";
+          : response.status === 403
+            ? "FORBIDDEN"
+            : "UNAVAILABLE";
     throw new ModerationError(
       code,
       code === "REAUTH_REQUIRED" ||
@@ -70,7 +72,7 @@ export async function moderationRequest(
           : "The request could not be confirmed. Load reports to check the current status before trying again.",
     );
   }
-  return body.result;
+  return body?.result;
 }
 export async function inspectModerationReport(
   id: string,
@@ -175,7 +177,13 @@ export function PublicModeration() {
   const [decision, setDecision] = useState<Decision>("dismiss");
   const [confirmed, setConfirmed] = useState(false);
   const [operation, setOperation] = useState<Operation | null>(null);
+  const [operationRow, setOperationRow] = useState<string | null>(null);
   const [error, setError] = useState<ModerationError | null>(null);
+  const [rowError, setRowError] = useState<{
+    id: string;
+    message: string;
+  } | null>(null);
+  const [uncertainReport, setUncertainReport] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [inspection, setInspection] = useState<{
     id: string;
@@ -200,19 +208,37 @@ export function PublicModeration() {
     if (!busy && (notice || error)) queueControl.current?.focus();
   }, [busy, notice, error]);
 
-  async function run(operation: Operation, action: () => Promise<void>) {
+  async function run(
+    operation: Operation,
+    action: () => Promise<void>,
+    reportId?: string,
+  ) {
     if (pending.current) return;
     pending.current = true;
     setOperation(operation);
+    setOperationRow(reportId ?? null);
     setError(null);
+    setRowError(null);
     setNotice("");
     try {
       await action();
     } catch (caught) {
+      const failure =
+        caught instanceof ModerationError
+          ? caught
+          : new ModerationError(
+              "UNAVAILABLE",
+              "The request could not be confirmed. Load reports to check the current status.",
+            );
       if (
-        caught instanceof ModerationError &&
-        caught.code === "REAUTH_REQUIRED"
+        ["REAUTH_REQUIRED", "ACCESS_LOST", "FORBIDDEN"].includes(failure.code)
       ) {
+        setReports(null);
+        setSelected(null);
+        setInspection(null);
+        setConfirmed(false);
+      }
+      if (failure.code === "REAUTH_REQUIRED") {
         try {
           redirectForAuthentication();
         } catch (redirect) {
@@ -220,22 +246,35 @@ export function PublicModeration() {
         }
         return;
       }
-      setReports(null);
-      setSelected(null);
-      setInspection(null);
-      setConfirmed(false);
-      setError(
-        caught instanceof ModerationError
-          ? caught
-          : new ModerationError(
-              "UNAVAILABLE",
-              "The request could not be confirmed. Load reports to check the current status.",
-            ),
-      );
+      if (!reportId || ["ACCESS_LOST", "FORBIDDEN"].includes(failure.code)) {
+        setError(failure);
+        return;
+      }
+      setRowError({
+        id: reportId,
+        message:
+          operation === "inspection"
+            ? "Could not open this edition. Try inspecting it again."
+            : failure.message,
+      });
+      if (operation === "decision") {
+        setUncertainReport(reportId);
+        setConfirmed(false);
+      }
     } finally {
       pending.current = false;
       setOperation(null);
+      setOperationRow(null);
     }
+  }
+  function reloadReports() {
+    return run("queue", async () => {
+      setSelected(null);
+      setConfirmed(false);
+      setInspection(null);
+      setReports(await loadModerationReports());
+      setUncertainReport(null);
+    });
   }
   return (
     <div className="account-content" aria-busy={busy}>
@@ -256,14 +295,7 @@ export function PublicModeration() {
           type="button"
           className="button primary"
           disabled={busy}
-          onClick={() =>
-            void run("queue", async () => {
-              setSelected(null);
-              setConfirmed(false);
-              setInspection(null);
-              setReports(await loadModerationReports());
-            })
-          }
+          onClick={() => void reloadReports()}
         >
           {operation === "queue"
             ? "Loading reports…"
@@ -299,7 +331,7 @@ export function PublicModeration() {
           title={
             inspection?.id === report._id && inspection.edition
               ? inspection.edition.title
-              : `Edition ${report.editionId}`
+              : "Reported edition"
           }
           description={
             <>
@@ -312,18 +344,32 @@ export function PublicModeration() {
           className="moderation-entry"
         >
           <p className="moderation-reason">{report.reason}</p>
-          <p className="fine">
-            Report {report._id}
-            {report.createdAt !== report.updatedAt && (
-              <>
-                {" "}
-                · Updated{" "}
-                <time dateTime={new Date(report.updatedAt).toISOString()}>
-                  {reportDate.format(report.updatedAt)} UTC
-                </time>
-              </>
-            )}
-          </p>
+          <details
+            className="account-inline-disclosure"
+            id={`moderation-report-${report._id}`}
+          >
+            <summary>Report details</summary>
+            <dl className="account-record-details">
+              <dt>Report</dt>
+              <dd>
+                <code>{report._id}</code>
+              </dd>
+              <dt>Edition</dt>
+              <dd>
+                <code>{report.editionId}</code>
+              </dd>
+              {report.createdAt !== report.updatedAt && (
+                <>
+                  <dt>Updated</dt>
+                  <dd>
+                    <time dateTime={new Date(report.updatedAt).toISOString()}>
+                      {reportDate.format(report.updatedAt)} UTC
+                    </time>
+                  </dd>
+                </>
+              )}
+            </dl>
+          </details>
           <div className="account-actions">
             <button
               type="button"
@@ -340,27 +386,33 @@ export function PublicModeration() {
                   setInspection(null);
                   return;
                 }
-                void run("inspection", async () => {
-                  setInspection(null);
-                  setSelected(null);
-                  setConfirmed(false);
-                  setInspection({
-                    id: report._id,
-                    edition: await inspectModerationReport(report._id),
-                  });
-                });
+                void run(
+                  "inspection",
+                  async () => {
+                    setInspection(null);
+                    setSelected(null);
+                    setConfirmed(false);
+                    setInspection({
+                      id: report._id,
+                      edition: await inspectModerationReport(report._id),
+                    });
+                  },
+                  report._id,
+                );
               }}
             >
-              {inspection?.id === report._id
-                ? "Hide edition"
-                : "Inspect public edition"}
+              {operation === "inspection" && operationRow === report._id
+                ? "Opening edition…"
+                : inspection?.id === report._id
+                  ? "Hide edition"
+                  : "Inspect public edition"}
             </button>
             {selected !== report._id && (
               <button
                 id={`review-${report._id}`}
                 type="button"
                 className="button secondary"
-                disabled={busy}
+                disabled={busy || uncertainReport === report._id || !!error}
                 onClick={(event) => {
                   reviewTrigger.current = event.currentTarget.id;
                   setSelected(report._id);
@@ -374,6 +426,25 @@ export function PublicModeration() {
               </button>
             )}
           </div>
+          {(rowError?.id === report._id || uncertainReport === report._id) && (
+            <div className="notice" role="alert">
+              <p>
+                {rowError?.id === report._id
+                  ? rowError.message
+                  : "Refresh the queue to confirm this decision."}
+              </p>
+              {uncertainReport === report._id && (
+                <button
+                  className="button secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void reloadReports()}
+                >
+                  Refresh report status
+                </button>
+              )}
+            </div>
+          )}
           {inspection?.id === report._id && (
             <div
               id={`moderation-edition-${report._id}`}
@@ -430,7 +501,7 @@ export function PublicModeration() {
             <fieldset
               id={`moderation-decision-${report._id}`}
               className="moderation-details form-grid"
-              disabled={busy}
+              disabled={busy || uncertainReport === report._id || !!error}
             >
               <legend>Record a decision</legend>
               <label htmlFor={`decision-${report._id}`}>Action</label>{" "}
@@ -470,26 +541,30 @@ export function PublicModeration() {
                   className="button"
                   disabled={!confirmed || busy}
                   onClick={() =>
-                    void run("decision", async () => {
-                      await reviewModerationReport(
-                        report._id,
-                        decision,
-                        confirmed,
-                      );
-                      setInspection(null);
-                      setReports(
-                        (current) =>
-                          current?.filter((row) => row._id !== report._id) ??
-                          null,
-                      );
-                      setSelected(null);
-                      setConfirmed(false);
-                      setNotice(
-                        decision === "remove"
-                          ? "Edition removed from public access."
-                          : "Report dismissed.",
-                      );
-                    })
+                    void run(
+                      "decision",
+                      async () => {
+                        await reviewModerationReport(
+                          report._id,
+                          decision,
+                          confirmed,
+                        );
+                        setInspection(null);
+                        setReports(
+                          (current) =>
+                            current?.filter((row) => row._id !== report._id) ??
+                            null,
+                        );
+                        setSelected(null);
+                        setConfirmed(false);
+                        setNotice(
+                          decision === "remove"
+                            ? "Edition removed from public access."
+                            : "Report dismissed.",
+                        );
+                      },
+                      report._id,
+                    )
                   }
                 >
                   {operation === "decision"

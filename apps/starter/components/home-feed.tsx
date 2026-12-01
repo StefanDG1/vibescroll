@@ -34,6 +34,7 @@ type Props = {
   demo?: boolean;
   visible?: boolean;
   readOnly: boolean;
+  localPreview?: boolean;
   call: (operation: string, args: unknown) => Promise<any>;
   onSave: () => void;
   onPosts: () => void;
@@ -45,6 +46,7 @@ export function HomeFeed({
   demo = false,
   visible = true,
   readOnly,
+  localPreview,
   call,
   onSave,
   onPosts,
@@ -613,6 +615,7 @@ export function HomeFeed({
           error={detailErrors[post.id]}
           organizationId={organizationId}
           readOnly={readOnly}
+          localPreview={localPreview}
           call={call}
           base={base}
           onVisible={() => {

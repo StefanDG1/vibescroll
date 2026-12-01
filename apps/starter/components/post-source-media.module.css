@@ -19,6 +19,19 @@
 .original:hover {
   background: var(--soft);
 }
+.labeledOriginal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  min-height: 44px;
+  padding-inline: 7px;
+  border: 0;
+  border-radius: var(--carbon-control-radius, 6px);
+  color: var(--teal);
+  font-size: 0.81rem;
+  font-weight: 500;
+}
 .original:focus-visible,
 .carousel:focus-visible,
 .controls button:focus-visible {

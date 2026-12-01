@@ -1,22 +1,26 @@
 import Link from "next/link";
 import { Button } from "@companynerve/ui";
-import { company } from "@companynerve/company-config";
+import { Footer, Header } from "@/components/site";
+
 export default function NotFound() {
   return (
-    <main className="container marketing-status" id="main">
-      <h1>Page not found</h1>
-      <p className="muted">
-        This link may have changed. Return to the website or find a guide in
-        Help.
-      </p>
-      <div className="actions">
-        <Button asChild>
-          <Link href="/">Return home</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <a href={company.website.appUrl + "/help"}>Open help</a>
-        </Button>
-      </div>
-    </main>
+    <div className="container">
+      <Header />
+      <main className="marketing-status" id="main">
+        <h1>Page not found</h1>
+        <p className="muted">
+          The link may have changed. Return to the homepage or open the docs.
+        </p>
+        <div className="actions">
+          <Button asChild>
+            <Link href="/">Return home</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/docs">Open docs</Link>
+          </Button>
+        </div>
+      </main>
+      <Footer />
+    </div>
   );
 }

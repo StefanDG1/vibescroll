@@ -78,7 +78,7 @@ export function Improvements({
     [loading, setLoading] = useState(!demo),
     [refreshing, setRefreshing] = useState(false),
     [error, setError] = useState(""),
-    [filter, setFilter] = useState<Filter>("all");
+    [filter, setFilter] = useState<Filter>("results");
   const generation = useRef({ value: 0 }),
     browsing = useRef(false);
   async function refresh(cursor?: string, explicit = false) {
@@ -105,12 +105,12 @@ export function Improvements({
           setNext(null);
         }
         throw new Error(
-          "Your access changed. Sign in again to view improvements.",
+          "Your access changed. Sign in again to view outcomes.",
         );
       }
       if (!response.ok)
         throw new Error(
-          "Improvements could not be refreshed. Try again in a moment.",
+          "Outcomes could not be refreshed. Try again in a moment.",
         );
       const data = await response.json();
       if (g !== generation.current.value) return;
@@ -122,7 +122,7 @@ export function Improvements({
     } catch (e) {
       if (g === generation.current.value) {
         setError(
-          e instanceof Error ? e.message : "Could not load improvements.",
+          e instanceof Error ? e.message : "Could not load outcomes.",
         );
       }
       return false;
@@ -149,22 +149,20 @@ export function Improvements({
   const visible =
     filter === "active" ? active : filter === "results" ? results : items;
   return (
-    <section className="improvements" aria-label="Improvements">
+    <section className="improvements" aria-label="Outcomes">
       <div className="work-toolbar">
         {items.length > 0 ? (
           <WorkFilters
-            label="Filter improvements"
+            label="Filter outcomes"
             value={filter}
             onChange={setFilter}
             options={[
-              { value: "all", label: "All", count: items.length },
+              { value: "results", label: "Outcomes", count: results.length },
               { value: "active", label: "In progress", count: active.length },
-              { value: "results", label: "Results", count: results.length },
+              { value: "all", label: "All", count: items.length },
             ]}
           />
-        ) : (
-          <p>Plans, pull requests, and measured outcomes</p>
-        )}
+        ) : null}
         <button
           type="button"
           className="work-inline-action"
@@ -197,7 +195,7 @@ export function Improvements({
       {!loading && !error && !items.length && (
         <WorkEmpty
           icon="outcome"
-          title="No improvements yet"
+          title="No outcomes yet"
           description="Choose a project issue to prepare a plan and follow its progress."
           action={
             <button type="button" className="button" onClick={onOpenIssues}>
@@ -209,15 +207,15 @@ export function Improvements({
       {items.length > 0 && !visible.length && (
         <WorkEmpty
           icon="outcome"
-          title="No matching improvements"
-          description="Choose All to see your current list."
+          title={filter === "results" ? "No recorded outcomes yet" : "No matching work"}
+          description="See the current stages and results for your project work."
           action={
             <button
               type="button"
               className="button"
               onClick={() => setFilter("all")}
             >
-              Show all improvements
+              Show all work
             </button>
           }
         />
@@ -245,7 +243,7 @@ export function Improvements({
           disabled={refreshing}
           onClick={() => void refresh(next, true)}
         >
-          More improvements
+          Load more results
         </button>
       )}
       <ImprovementControls

@@ -12,9 +12,10 @@
 }
 .heading h2 {
   margin: 0.25rem 0 0;
-  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-size: clamp(1.1rem, 2vw, 1.4rem);
   letter-spacing: -0.035em;
 }
+.window { margin: 4px 0 0; color: var(--subtle); font-size: .82rem; }
 .eyebrow,
 .muted,
 .empty,
@@ -25,7 +26,7 @@
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--carbon-control-radius, 6px);
   background: var(--panel);
   color: var(--ink);
 }
@@ -40,7 +41,7 @@
   gap: 0.5rem;
   padding: 1.25rem;
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: var(--carbon-panel-radius, 10px);
   background: var(--panel);
 }
 .metrics svg {
@@ -96,6 +97,7 @@
 .posts {
   margin-top: 2rem;
 }
+.posts summary { color: var(--teal); min-height: 44px; align-content: center; cursor: pointer; }
 .posts > a {
   display: flex;
   align-items: center;

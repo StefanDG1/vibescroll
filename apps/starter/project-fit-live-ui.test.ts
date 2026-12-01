@@ -169,6 +169,7 @@ it.each([false, true])(
     render(() => TrendsDashboard({ organizationId: "org", call }));
     const cleanups = hooks.effects.splice(0).map((effect) => effect());
     const current = {
+      enabled: true,
       sample: { posts: 7, maximumPosts: 12 },
       totals: { windowLikes: 1, windowSaves: 0, limited: false },
       creators: [],
@@ -183,7 +184,7 @@ it.each([false, true])(
     const nodes = render(() =>
       TrendsDashboard({ organizationId: "org", call }),
     );
-    expect(nodes.some((n) => n.props.title === "Trends unavailable")).toBe(
+    expect(nodes.some((n) => n.props.title === "Save activity unavailable")).toBe(
       denied,
     );
     expect(

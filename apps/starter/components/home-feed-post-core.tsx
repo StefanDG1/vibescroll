@@ -739,10 +739,11 @@ export function FeedPostCardCore({
           <PostInsightStrip
             insights={insights}
             desktopList={mode === "browse"}
-            selected={selected === null ? undefined : expandedInsight?.id}
+            selected={expandedInsight?.id}
             onSelect={(id) => {
-              if (selected !== id) preview?.onProof?.("insight");
-              setSelected(selected === id ? "closed" : id);
+              const isOpen = expandedInsight?.id === id;
+              if (!isOpen) preview?.onProof?.("insight");
+              setSelected(isOpen ? "closed" : id);
             }}
             renderFrame={(id) =>
               demo ? (
@@ -966,9 +967,6 @@ export function FeedPostCardCore({
             )}
             <div className={styles.postActions}>
               <a href={sourceHref}>Open full post</a>
-              <button type="button" onClick={() => setSettingsOpen(true)}>
-                <Settings2 size={16} aria-hidden="true" /> Advanced settings
-              </button>
             </div>
           </>
         ) : (
@@ -1132,7 +1130,7 @@ export function FeedPostCardCore({
           plansSection
         )}
       </div>
-      <SettingsPanel
+      {!mode && <SettingsPanel
         title="Post settings"
         triggerLabel="Post settings"
         variant="post"
@@ -1177,7 +1175,7 @@ export function FeedPostCardCore({
             )}
           </div>
         </section>
-      </SettingsPanel>
+      </SettingsPanel>}
     </article>
   );
 }

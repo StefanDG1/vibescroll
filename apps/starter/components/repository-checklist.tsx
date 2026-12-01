@@ -109,7 +109,7 @@ export function RepositoryChecklist({
       {!readOnly && (
         <div className="actions work-repository-provider">
             <a
-              href="https://github.com/apps/vibescroller/installations/new"
+              href="https://github.com/apps/vibescroll/installations/new"
               target="_blank"
               rel="noreferrer"
             >

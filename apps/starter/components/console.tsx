@@ -2755,7 +2755,7 @@ export function Console({
           <motion.dialog
             initial={
               interfaceMotion && pointerInput.current
-                ? { opacity: 0, y: 8 }
+                ? { opacity: 0, y: 4 }
                 : false
             }
             animate={{ opacity: 1, y: 0 }}
@@ -3505,6 +3505,16 @@ export function CaptureForm({
     </form>
   );
 }
+function revealPostEvidence(anchor: string) {
+  const disclosure = document.getElementById("post-settings-evidence");
+  const target = document.getElementById(anchor);
+  if (!(disclosure instanceof HTMLDetailsElement) || !target) return;
+  disclosure.open = true;
+  if (target instanceof HTMLDetailsElement) target.open = true;
+  target.scrollIntoView({ block: "start" });
+  target.focus({ preventScroll: true });
+}
+
 export function SourceDetail({
   source,
   authoritative = false,
@@ -3538,7 +3548,7 @@ export function SourceDetail({
   const [publicationMounted, setPublicationMounted] = useState(false);
   const [postSettingsOpen, setPostSettingsOpen] = useState(false);
   const [settingsAnchor, setSettingsAnchor] = useState<string | null>(null);
-  const [expandedInsight, setExpandedInsight] = useState<number | null>(null);
+  const [expandedInsight, setExpandedInsight] = useState<number | null>(0);
   const [cloudRequestError, setCloudRequestError] = useState("");
   const [cloudRetrying, setCloudRetrying] = useState(false);
   const [cloudRefreshing, setCloudRefreshing] = useState(false);
@@ -3547,16 +3557,14 @@ export function SourceDetail({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const anchor = window.location.hash.slice(1);
-    if (!["post-settings", "post-settings-evidence", "source-transcript"].includes(anchor)) return;
-    setSettingsAnchor(anchor === "post-settings" ? null : anchor);
-    setPostSettingsOpen(true);
-    if (anchor === "source-transcript") setTranscriptOpen(true);
+    if (anchor === "post-settings") setPostSettingsOpen(true);
+    if (["post-settings-evidence", "source-transcript", "source-caption"].includes(anchor))
+      revealPostEvidence(anchor);
   }, []);
   const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   function openPostSettings(anchor: string) {
     setSettingsAnchor(anchor);
     setPostSettingsOpen(true);
-    if (anchor === "source-transcript") setTranscriptOpen(true);
   }
   useEffect(() => {
     if (!postSettingsOpen || !settingsAnchor) return;
@@ -4027,131 +4035,6 @@ export function SourceDetail({
                 )}
               </details>
             )}
-        </section>
-        <section className="post-settings-group" aria-label="Evidence">
-          <h3>Evidence</h3>
-          <span id="post-settings-evidence" tabIndex={-1} />
-          <details
-            id="source-transcript"
-            ref={transcript}
-            tabIndex={-1}
-            open={transcriptOpen}
-            onToggle={(event) => setTranscriptOpen(event.currentTarget.open)}
-          >
-            <summary>
-              {detail.kind === "text"
-                ? "Original supplied text and corrections"
-                : "Original transcript and corrections"}
-            </summary>
-            {cloudSpeechSegments ? (
-              cloudSpeechSegments.length ? (
-                cloudSpeechSegments.map((segment: any) => (
-                  <div key={segment.id}>
-                    <p className="fine">
-                      Original transcript segment:{" "}
-                      {(segment.startMs / 1000).toFixed(1)}–
-                      {(segment.endMs / 1000).toFixed(1)} seconds.
-                    </p>
-                    <p style={{ whiteSpace: "pre-wrap" }}>{segment.text}</p>
-                  </div>
-                ))
-              ) : (
-                <p>Original transcript is unavailable.</p>
-              )
-            ) : (
-              <>
-                <p style={{ whiteSpace: "pre-wrap" }}>
-                  {detail.originalText ??
-                    detail.text ??
-                    (detail.kind === "text"
-                      ? "Original supplied text is unavailable."
-                      : "Original transcript is unavailable.")}
-                </p>
-                {detail.originalText && (
-                  <p>Current user correction: {detail.text}</p>
-                )}
-              </>
-            )}
-            {!cloudSpeechSegments &&
-              (detail.originalMediaEvidence ?? detail.mediaEvidence)
-                ?.filter((e: any) => e.kind === "transcript")
-                .map((e: any) => (
-                  <p key={e.id} className="fine">
-                    Original transcript segment: {(e.startMs / 1000).toFixed(1)}–
-                    {(e.endMs / 1000).toFixed(1)} seconds.
-                  </p>
-                ))}
-            {detail.analysis?.correctedText && (
-              <p>Confirmed correction: {detail.analysis.correctedText}</p>
-            )}
-          </details>
-          {(detail.preparedService?.post?.text ||
-            detail.acquisition?.description) && (
-            <details id="source-caption" className="panel" tabIndex={-1}>
-              <summary>Post caption</summary>
-              <p style={{ whiteSpace: "pre-wrap" }}>
-                {detail.preparedService?.post?.text ??
-                  detail.acquisition.description}
-              </p>
-            </details>
-          )}
-          {!demo && savedFrames.length > 0 && (
-            <section
-              className="panel"
-              aria-label={
-                detail.preparedService?.post
-                  ? "Attachment evidence"
-                  : untimedImages
-                    ? "Image evidence"
-                    : "Video evidence"
-              }
-            >
-              <h2>
-                {detail.preparedService?.post
-                  ? "Attachment evidence"
-                  : untimedImages
-                    ? "Image evidence"
-                    : "Video evidence"}
-              </h2>
-              <div className="evidence-grid">
-                {visibleFrames.map((frame: any) => (
-                  <figure key={frame.id}>
-                    <button
-                      type="button"
-                      className="evidence-image-button"
-                      onClick={(event) => {
-                        event.currentTarget.focus({ preventScroll: true });
-                        setViewFrame(frame.id);
-                      }}
-                    >
-                      <Image
-                        src={`/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
-                        alt={`Private source evidence: ${frameLabel(frame)}`}
-                        width={960}
-                        height={540}
-                        unoptimized
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </button>
-                    <figcaption>{frameLabel(frame)}</figcaption>
-                  </figure>
-                ))}
-              </div>
-              {savedFrames.length > visibleFrames.length || allFrames ? (
-                <Button onClick={() => setAllFrames(!allFrames)}>
-                  {allFrames
-                    ? `Show fewer ${untimedImages ? "images" : "frames"}`
-                    : `View all ${savedFrames.length} ${untimedImages ? "images" : "frames"}`}
-                </Button>
-              ) : null}
-              <p className="fine">
-                {untimedImages
-                  ? "Images support the analysis. Open one to inspect the evidence."
-                  : "Selected frames support the analysis. Sampling can miss short scenes."}
-              </p>
-            </section>
-          )}
         </section>
         <section className="post-settings-group" aria-label="Post and library">
           <h3>Post and library</h3>
@@ -5072,7 +4955,7 @@ export function SourceDetail({
                               href="#source-transcript"
                               onClick={(event) => {
                                 event.preventDefault();
-                                openPostSettings("source-transcript");
+                                revealPostEvidence("source-transcript");
                               }}
                             >
                               Transcript ·{" "}
@@ -5082,12 +4965,12 @@ export function SourceDetail({
                             </a>
                           )}
                           {e.kind === "caption" &&
-                            detail.acquisition?.description && (
+                            (detail.preparedService?.post?.text || detail.acquisition?.description) && (
                               <a
                                 href="#source-caption"
                                 onClick={(event) => {
                                   event.preventDefault();
-                                  openPostSettings("source-caption");
+                                  revealPostEvidence("source-caption");
                                 }}
                               >
                                 Post caption
@@ -5252,16 +5135,130 @@ export function SourceDetail({
                 </Link>
               ))}
           </section>}
-          <section className="post-project-choices">
-            <h2>Source evidence</h2>
-            <button
-              type="button"
-              className="button"
-              onClick={() => openPostSettings("post-settings-evidence")}
+          <details className="post-reader-evidence" id="post-settings-evidence" tabIndex={-1}>
+            <summary>Source evidence</summary>
+            <details
+              id="source-transcript"
+              ref={transcript}
+              tabIndex={-1}
+              open={transcriptOpen}
+              onToggle={(event) => setTranscriptOpen(event.currentTarget.open)}
             >
-              View source evidence
-            </button>
-          </section>
+              <summary>
+                {detail.kind === "text"
+                  ? "Original supplied text and corrections"
+                  : "Original transcript and corrections"}
+              </summary>
+              {cloudSpeechSegments ? (
+                cloudSpeechSegments.length ? (
+                  cloudSpeechSegments.map((segment: any) => (
+                    <div key={segment.id}>
+                      <p className="fine">
+                        Original transcript segment:{" "}
+                        {(segment.startMs / 1000).toFixed(1)}–
+                        {(segment.endMs / 1000).toFixed(1)} seconds.
+                      </p>
+                      <p style={{ whiteSpace: "pre-wrap" }}>{segment.text}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p>Original transcript is unavailable.</p>
+                )
+              ) : (
+                <>
+                  <p style={{ whiteSpace: "pre-wrap" }}>
+                    {detail.originalText ??
+                      detail.text ??
+                      (detail.kind === "text"
+                        ? "Original supplied text is unavailable."
+                        : "Original transcript is unavailable.")}
+                  </p>
+                  {detail.originalText && (
+                    <p>Current user correction: {detail.text}</p>
+                  )}
+                </>
+              )}
+              {!cloudSpeechSegments &&
+                (detail.originalMediaEvidence ?? detail.mediaEvidence)
+                  ?.filter((e: any) => e.kind === "transcript")
+                  .map((e: any) => (
+                    <p key={e.id} className="fine">
+                      Original transcript segment: {(e.startMs / 1000).toFixed(1)}–
+                      {(e.endMs / 1000).toFixed(1)} seconds.
+                    </p>
+                  ))}
+              {detail.analysis?.correctedText && (
+                <p>Confirmed correction: {detail.analysis.correctedText}</p>
+              )}
+            </details>
+            {(detail.preparedService?.post?.text ||
+              detail.acquisition?.description) && (
+              <details id="source-caption" className="panel" tabIndex={-1}>
+                <summary>Post caption</summary>
+                <p style={{ whiteSpace: "pre-wrap" }}>
+                  {detail.preparedService?.post?.text ??
+                    detail.acquisition.description}
+                </p>
+              </details>
+            )}
+            {!demo && savedFrames.length > 0 && (
+              <section
+                className="panel"
+                aria-label={
+                  detail.preparedService?.post
+                    ? "Attachment evidence"
+                    : untimedImages
+                      ? "Image evidence"
+                      : "Video evidence"
+                }
+              >
+                <h2>
+                  {detail.preparedService?.post
+                    ? "Attachment evidence"
+                    : untimedImages
+                      ? "Image evidence"
+                      : "Video evidence"}
+                </h2>
+                <div className="evidence-grid">
+                  {visibleFrames.map((frame: any) => (
+                    <figure key={frame.id}>
+                      <button
+                        type="button"
+                        className="evidence-image-button"
+                        onClick={(event) => {
+                          event.currentTarget.focus({ preventScroll: true });
+                          setViewFrame(frame.id);
+                        }}
+                      >
+                        <Image
+                          src={`/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
+                          alt={`Private source evidence: ${frameLabel(frame)}`}
+                          width={960}
+                          height={540}
+                          unoptimized
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </button>
+                      <figcaption>{frameLabel(frame)}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+                {savedFrames.length > visibleFrames.length || allFrames ? (
+                  <Button onClick={() => setAllFrames(!allFrames)}>
+                    {allFrames
+                      ? `Show fewer ${untimedImages ? "images" : "frames"}`
+                      : `View all ${savedFrames.length} ${untimedImages ? "images" : "frames"}`}
+                  </Button>
+                ) : null}
+                <p className="fine">
+                  {untimedImages
+                    ? "Images support the analysis. Open one to inspect the evidence."
+                    : "Selected frames support the analysis. Sampling can miss short scenes."}
+                </p>
+              </section>
+            )}
+          </details>
           {!demo && !detailLoading && detail.evidenceRegistry && (
             <section className="panel">
               <h2>Acquired source evidence</h2>

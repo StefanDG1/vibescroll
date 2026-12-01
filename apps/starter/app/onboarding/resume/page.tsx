@@ -195,7 +195,7 @@ export default async function Page({
                   </p>
                   <a
                     className={styles.primary}
-                    href="https://github.com/apps/vibescroller/installations/new"
+                    href="https://github.com/apps/vibescroll/installations/new"
                     target="_blank"
                     rel="noreferrer"
                   >

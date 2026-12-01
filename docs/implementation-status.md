@@ -4,7 +4,11 @@
 
 Save, settings, and proposals share a backdrop rule. A primary press and click must both land outside the dialog, so dragging from a text field into the backdrop keeps the dialog open. The proposal editor keeps its optional direction per project. Returning to a project restores its text until the post reader closes. Posts cancels requests from the previous filter and fills a short list before scrolling becomes possible. The prefill stops when two successive pages add no posts.
 
-The protected staging library now uses separate storage keys for each preview and evidence frame. Three previews were copied to distinct keys and verified by size and SHA-256. The original evidence is still retained. The review ran focused gesture and project-switching regressions and retained the previous visual evidence. A new interactive GitHub proposal needs the account verification already handed to the owner.
+The protected staging library uses separate storage keys for each preview and evidence frame. Three previews were copied to distinct keys and verified by size and SHA-256, with the original evidence retained. The GitHub App now uses VibeScroll and accepts the exact protected staging callback. Staging connected the owner-selected CompanyNerve repository.
+
+The post reader and Home reserve a fixed area for insight details and show the first takeaway immediately. Opening, switching, and closing an insight preserves the post and surrounding controls. Home uses Open full post as its secondary action. The full post keeps analysis and library management in Post settings and shows source evidence inline. Save and post dialogs preserve the page’s scrollbar gutter.
+
+The first staging draft attempt exposed a validation mismatch. Planning now validates newer retained analyses with their own versioned schema. Website save and replay tests cover the original and retained formats with all twenty insights.
 
 ## December 1 VibeScroll naming and staging library
 

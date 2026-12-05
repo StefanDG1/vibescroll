@@ -5,6 +5,7 @@ source-derived commands, arbitrary link following, or access-denial fallback.
 """
 import array
 import hashlib
+from html.parser import HTMLParser
 import json
 import math
 import os
@@ -21,6 +22,47 @@ ROOT = Path('/home/user/media')
 TOOLS = Path('/home/user/tools')
 MAX_BYTES = 50 * 1024 * 1024
 MAX_JSON = 2 * 1024 * 1024
+GALLERY_IMAGE_TYPES = ('photo', 'article:cover', 'article:image')
+
+
+class ArticleText(HTMLParser):
+    blocks = frozenset(('br', 'div', 'p', 'li', 'blockquote', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'))
+    omitted = frozenset(('script', 'style', 'template'))
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.hidden = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.omitted:
+            self.hidden.append(tag)
+        elif tag in self.blocks and not self.hidden:
+            self.parts.append('\n')
+
+    def handle_endtag(self, tag):
+        if self.hidden and self.hidden[-1] == tag:
+            self.hidden.pop()
+        elif tag in self.blocks and not self.hidden:
+            self.parts.append('\n')
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.parts.append(data)
+
+
+def article_text(metadata):
+    article = metadata.get('article')
+    markup = article.get('html') if isinstance(article, dict) else None
+    if not isinstance(markup, str) or not markup.strip():
+        return metadata.get('content')
+    reader = ArticleText()
+    reader.feed(markup)
+    body = '\n\n'.join(line for raw in ''.join(reader.parts).splitlines() if (line := ' '.join(raw.split())))
+    if not body:
+        raise ValueError('incomplete_article_manifest')
+    title = article.get('title')
+    return f'{title.strip()}\n\n{body}' if isinstance(title, str) and title.strip() else body
 
 
 def digest(data):
@@ -129,15 +171,15 @@ def gallery_result(messages, expected):
             metadata = record
         elif message[0] == 3:
             kind = record.get('type')
-            if kind not in ('photo', 'video', 'animated_gif'):
+            if kind not in (*GALLERY_IMAGE_TYPES, 'video', 'animated_gif'):
                 raise ValueError('unsupported_attachment_type')
-            assets.append({'kind': 'image' if kind == 'photo' else 'video',
+            assets.append({'kind': 'image' if kind in GALLERY_IMAGE_TYPES else 'video',
                            'animated': kind == 'animated_gif', 'url': asset_url(message[1])})
         else:
             raise ValueError('unexpected_post_collection')
     if metadata is None or type(metadata.get('count')) is not int or metadata['count'] != len(assets):
         raise ValueError('incomplete_attachment_manifest')
-    text = metadata.get('content')
+    text = article_text(metadata)
     author = metadata.get('author') or {}
     return {'provider': 'gallery-dl', 'text': text, 'authorName': author.get('nick') or author.get('name') or '', 'assets': assets, **stable_author(author)}
 
@@ -195,6 +237,7 @@ def inspect():
     env['PYTHONPATH'] = str(TOOLS / '_deps')
     command = [sys.executable, '-B', '-m', 'gallery_dl', '--proxy', acquisition_proxy(), '--config-ignore', '--http-timeout', '8', '--retries', '0',
                '-o', 'cache.file=null', '-o', 'extractor.twitter.ratelimit=abort', '-o', 'extractor.twitter.retries-api=0',
+               '-o', 'extractor.twitter.articles=meta,cover,media,html',
                '-o', 'extractor.twitter.text-tweets=true', '-o', 'extractor.twitter.quoted=false',
                '-o', 'extractor.twitter.conversations=false', '-o', 'extractor.twitter.cards=false',
                '-o', 'extractor.twitter.replies=true', '-j', request['url']]
@@ -412,6 +455,8 @@ if __name__ == '__main__':
                 'incomplete_photo_manifest': 'source_metadata_unavailable',
                 'incomplete_carousel_manifest': 'source_metadata_unavailable',
                 'incomplete_post_manifest': 'source_metadata_unavailable',
+                'incomplete_article_manifest': 'source_metadata_unavailable',
+                'unsupported_attachment_type': 'source_media_unsupported',
                 'post_unavailable': 'source_unavailable',
                 'post_redirect_invalid': 'source_identity_unverified',
                 'post_redirect_limit': 'source_identity_unverified',

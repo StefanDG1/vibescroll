@@ -409,6 +409,25 @@ class SelectedPost(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'incomplete'):
             worker.gallery_result(bad, POST)
 
+    def test_x_article_cover_and_inline_images_preserve_source_order_and_count(self):
+        records = self.gallery(3)
+        records[0][1]['article'] = {
+            'title': 'A complete article',
+            'html': '<p>Opening &amp; examples</p><p>More <strong>details</strong><br>Closing</p><script>hidden</script>',
+        }
+        for index, kind in enumerate(('article:cover', 'article:image', 'article:image'), 1):
+            records[index][1] = f'https://pbs.twimg.com/media/article-{index}.jpg'
+            records[index][-1]['type'] = kind
+        result = worker.gallery_result(records, POST)
+        self.assertEqual(result['text'], 'A complete article\n\nOpening & examples\n\nMore details\n\nClosing')
+        self.assertEqual([x['kind'] for x in result['assets']], ['image', 'image', 'image'])
+        self.assertEqual([x['url'] for x in result['assets']], [x[1] for x in records[1:]])
+        with self.assertRaisesRegex(ValueError, 'incomplete_attachment_manifest'):
+            worker.gallery_result(records[:-1], POST)
+        records[1][-1]['type'] = 'article:other'
+        with self.assertRaisesRegex(ValueError, 'unsupported_attachment_type'):
+            worker.gallery_result(records, POST)
+
     def test_fallback_preserves_order_and_highest_mp4(self):
         media = {'all': [{'type': 'photo', 'url': 'https://pbs.twimg.com/media/1.png'},
                          {'type': 'video', 'formats': [{'container': 'mp4', 'bitrate': 1, 'url': 'https://video.twimg.com/low.mp4'},

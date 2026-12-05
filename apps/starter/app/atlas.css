@@ -484,11 +484,6 @@
   background: var(--muted);
   color: var(--ink);
 }
-.atlas-shell .demo-banner {
-  background: var(--muted);
-  color: var(--subtle);
-  border-color: var(--line);
-}
 .atlas-shell .explore-intro {
   margin: 0 0 16px;
 }
@@ -777,7 +772,7 @@
   .atlas-shell .product-main {
     padding-top: 10px;
   }
-  .atlas-shell .demo-banner {
+  .atlas-shell .workspace-access-notice {
     padding-block: 8px;
     margin-block: 0;
     font-size: 12px;

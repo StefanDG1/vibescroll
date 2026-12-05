@@ -11,7 +11,7 @@
 | **Home and Posts** | Remove the large review button. Home stays a feed of finished posts. Posts keeps its filters and gets loading placeholders that match the actual list at each screen size. |
 | **Evidence** | Photos and frames open in a centered popup. The post remains visible behind it. Click or tap outside the image to close it. |
 | **Proposals** | Open a plan, chat about it, apply changes, and copy a coding brief directly from the post. |
-| **Account, sharing, and the website** | A cleaner workspace menu, clearer Personal and Team sharing destinations, readable interaction states, and a compact footer with one theme control. |
+| **Account, sharing, and the website** | A cleaner workspace menu, clearer Personal and Team sharing destinations, readable interaction states, a compact footer with one theme control, and demo screens without the synthetic-data banner. |
 
 **Release order.** Stop the replay first. Ship Save, shared colors and spacing, and the Posts loading layout. Refine the evidence and proposal interactions in small passes. Use the same visual rubric before and after each pass and target a **7/10 average for visual quality**.
 

@@ -34,7 +34,7 @@ function saveButtons(html: string) {
     (match) => match[2].replace(/<[^>]*>/g, "").trim() === "Save",
   );
 }
-it("renders a reachable Save entry in the synthetic demo without mislabelling it viewer access", () => {
+it("renders a reachable Save entry with no synthetic-data or viewer-access banner", () => {
   const html = renderToStaticMarkup(
     createElement(Console, {
       initial,
@@ -46,7 +46,8 @@ it("renders a reachable Save entry in the synthetic demo without mislabelling it
   const buttons = saveButtons(html);
   expect(buttons.length).toBeGreaterThan(0);
   expect(buttons.some((match) => !match[1].includes("disabled"))).toBe(true);
-  expect(html).toContain("Synthetic data only");
+  expect(html).not.toContain("Synthetic data only");
+  expect(html).not.toContain("demo-banner");
   expect(html).not.toContain("Viewer access.");
 });
 it("preserves viewer read-only Save restrictions in an actual workspace", () => {
@@ -61,6 +62,7 @@ it("preserves viewer read-only Save restrictions in an actual workspace", () => 
   expect(buttons.length).toBeGreaterThan(0);
   expect(buttons.every((match) => match[1].includes("disabled"))).toBe(true);
   expect(html).toContain("Viewer access.");
+  expect(html).toContain("workspace-access-notice");
 });
 
 async function renderDemo(params: {

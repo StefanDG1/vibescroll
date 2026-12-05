@@ -1009,9 +1009,9 @@ summary {
   font-size: 0.77rem;
   margin: 3px 0 0;
 }
-.demo-banner {
+.workspace-access-notice {
   background: var(--soft);
-  color: var(--ink);
+  color: var(--subtle);
   margin: 0;
   padding: 10px 40px;
   font-size: 0.78rem;
@@ -1481,7 +1481,7 @@ textarea {
   .product-main {
     padding: 24px 16px 105px;
   }
-  .demo-banner {
+  .workspace-access-notice {
     padding: 10px 18px;
     font-size: 0.73rem;
   }
@@ -2089,10 +2089,6 @@ dialog.capture-modal::backdrop {
   padding: 0;
   min-height: 44px;
   font-size: 13px;
-}
-.demo-banner {
-  background: #242424;
-  color: #c6c6c6;
 }
 #cc-main {
   color-scheme: dark;

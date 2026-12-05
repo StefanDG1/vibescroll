@@ -1668,15 +1668,9 @@ export function Console({
       </aside>
       <div className="product-body">
         {readOnly && !demo && (
-          <p className="demo-banner">
+          <p className="workspace-access-notice">
             Viewer access. You can read this workspace. Captures, edits,
             approvals, execution and billing changes require another role.
-          </p>
-        )}
-        {demo && (
-          <p className="demo-banner">
-            Synthetic data only. No real videos, customer repositories, measured
-            benefits or live execution.
           </p>
         )}
         <main id="main" className="product-main" data-app-view={view}>

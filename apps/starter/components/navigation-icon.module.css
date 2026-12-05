@@ -9,12 +9,12 @@
   opacity: 0;
 }
 
-:global(:is(button, a)[aria-current="page"]) .icon :is(.filled, .bookFill) {
+:global(:is(button, a)[aria-current="page"]) .icon .filled {
   opacity: 1;
 }
 
-:global(:is(button, a)[aria-current="page"]) .icon[data-navigation-icon="posts"] .outline path:not(:first-child) {
-  stroke: var(--carbon-selected);
+:global(:is(button, a)[aria-current="page"]) .icon .bookFill {
+  opacity: 0.18;
 }
 
 @media (prefers-reduced-motion: no-preference) {

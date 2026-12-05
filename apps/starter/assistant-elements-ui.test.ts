@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { UsageSummary } from "./components/usage-summary";
 import { CreditMeter } from "./components/assistant-elements/credit-meter";
+import { ProposalChatComposer } from "./components/assistant-elements/proposal-chat-composer";
 import { ProjectFitBreakdown } from "./components/assistant-elements/project-fit-breakdown";
 import { usageOverview } from "../../packages/billing/usage-overview";
 import { suggestProjects } from "./lib/project-suggestions";
@@ -12,6 +13,19 @@ import {
   ProcessingAccountSummary,
   processingAccountView,
 } from "./components/processing-account-summary";
+
+it("renders the Assistant UI proposal input beside one primary action", () => {
+  const html = renderToStaticMarkup(createElement(ProposalChatComposer, {
+    value: "Review keyboard access",
+    onChange: () => {},
+    placeholder: "Add a direction for this proposal",
+    action: { label: "Update proposal", run: () => {}, title: "Uses at most 3 credits" },
+  }));
+  expect(html).toContain("data-proposal-chat-input");
+  expect(html).toContain("Review keyboard access");
+  expect(html.match(/type="submit"/g)).toHaveLength(1);
+  expect(html).not.toContain("Up to 3 credits");
+});
 
 it("shows no invented source nodes before a search result and renders returned insight citations immediately", () => {
   const loading = renderToStaticMarkup(

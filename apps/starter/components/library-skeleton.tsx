@@ -35,7 +35,7 @@ export function LibrarySkeleton({
       <SkeletonTheme baseColor="var(--carbon-skeleton)" highlightColor="var(--carbon-skeleton-highlight)" enableAnimation={animate} duration={1.6}>
         <span aria-hidden="true">
           {Array.from({ length: rows }, (_, index) => (
-            <span className="library-post-row" data-has-thumbnail="true" key={index}>
+            <span className="library-post-row" key={index}>
               <span className="library-post-placeholder-media"><Skeleton height="100%" /></span>
               <span className="library-post-copy">
                 <Skeleton width="25%" height=".8em" />

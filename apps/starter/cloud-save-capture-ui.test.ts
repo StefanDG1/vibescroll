@@ -35,6 +35,21 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+it("keeps one Save submit and makes the export import a separate mode", () => {
+  const call = vi.fn();
+  const props = { organizationId: "workspace", call, onDone: vi.fn() };
+  let tree = CaptureForm(props);
+  const controls = elements(tree);
+  expect(controls.filter((node) => node.type === "button" && node.props.className === "primary")).toHaveLength(1);
+  const open = controls.find((node) => node.props.children === "Import from an export");
+  expect(open?.props.type).toBe("button");
+  open?.props.onClick();
+  hooks.index = 0;
+  tree = CaptureForm(props);
+  expect(elements(tree).some((node) => node.type === "input" && node.props.type === "file")).toBe(true);
+  expect(elements(tree).some((node) => node.props.name === "url")).toBe(false);
+  expect(call).not.toHaveBeenCalled();
+});
 it.each(
   ["work_cloud", "save_only", undefined, null].flatMap((preferredRoute) =>
     [true, false].map((available) => ({ preferredRoute, available })),

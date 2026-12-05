@@ -175,8 +175,7 @@ export function ProposalArtifactCore({
   const pullRequest = live?.handoff?.githubPullRequests?.find((entry) => entry.state === "open" || entry.state === "merged");
   const canWriteMessage = writable && !issue && !live?.handoff && !work.uncertain;
   const changing = work.draft.trim().length > 0;
-  const showPrice = canWriteMessage && (!ready || changing);
-  const price = currentQuote && `Up to ${currentQuote.maximumCredits} credits`;
+  const canGenerate = canWriteMessage && (!ready || changing);
   const issueScope = currentIssuePreview && `${currentIssuePreview.visibility === "public" ? "Public" : "Private"} GitHub issue · ${currentIssuePreview.repository}`;
   async function copyBrief() {
     try {
@@ -201,11 +200,12 @@ export function ProposalArtifactCore({
     if (issue) return copied
       ? { label: "Open GitHub issue", run: () => window.open(issue.url, "_blank", "noopener,noreferrer") }
       : { label: "Copy coding brief", run: copyBrief };
-    if (showPrice || !ready) {
+    if (canGenerate || !ready) {
       return {
         label: changing ? "Update proposal" : "Generate proposal",
         run: () => void (currentQuote ? (changing ? work.send(true) : work.generate()) : work.getQuote()),
         disabled: !writable || (!currentQuote && !work.error && !work.quoteExpired),
+        title: currentQuote && `Uses at most ${currentQuote.maximumCredits} credits`,
       };
     }
     return currentIssuePreview
@@ -734,14 +734,14 @@ export function ProposalArtifactCore({
               onChange={work.updateDraft}
               readOnly={!canWriteMessage}
               action={{ ...popupAction, busy: work.busy }}
-              status={showPrice
-                ? price ?? "Checking the credit limit…"
+              status={canGenerate && !currentQuote && !work.error && !work.quoteExpired
+                ? "Checking availability…"
                 : issueScope ?? (issue && !pullRequest
                   ? "Pass the brief to your coding agent."
                   : ready && !issue && !live?.handoff
                     ? "Review the GitHub target before publishing."
                     : undefined)}
-              placeholder={ready ? "What should change in this proposal?" : "Any direction for this proposal?"}
+              placeholder={ready ? "Describe what to change" : "Add a direction for this proposal"}
             />
             {copyFailed && <label>Coding brief<textarea readOnly rows={5} value={brief} /></label>}
           </>

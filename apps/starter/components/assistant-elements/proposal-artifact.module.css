@@ -641,7 +641,7 @@
 }
 .artifact[data-proposal-popup-artifact] .status[data-draft-confirmed] {
   color: var(--carbon-positive);
-  background: var(--carbon-positive-bg);
+  background: transparent;
 }
 .artifact[data-proposal-popup-artifact] .body {
   gap: 10px;
@@ -671,18 +671,17 @@
   bottom: 0;
   z-index: 1;
   min-width: 0;
-  padding: 8px;
+  padding: 7px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--panel);
-  box-shadow: 0 3px 14px rgb(0 0 0 / 11%);
+  background: var(--canvas);
 }
 .chatComposer:focus-within { border-color: var(--teal); }
 .chatInput {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 3.25rem;
+  min-height: 2.75rem;
   max-height: 8.5rem;
   field-sizing: content;
   padding: 10px 11px 5px;
@@ -709,6 +708,25 @@
   font-size: 0.8125rem;
 }
 .chatControls > output:empty { display: none; }
+.chatControls .chatAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: #2f51ac;
+  color: #fff;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.chatControls .chatAction:hover:enabled { background: #253f80; color: #fff; }
+.chatControls .chatAction:disabled { background: var(--carbon-hover); color: var(--subtle); cursor: default; }
+.chatControls .chatAction:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .chatSpinner { animation: proposal-chat-spin 800ms linear infinite; }
 @keyframes proposal-chat-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .chatSpinner { animation: none; } }

@@ -22,8 +22,9 @@ export function PostThumbnail({
   const [loadedId, setLoadedId] = useState<string>();
   const frameId = candidates.find((id) => !failed.includes(id));
   const loaded = frameId !== undefined && loadedId === frameId;
+  const Container = fallback ? "div" : "span";
   return (
-    <span className="source-thumb" aria-hidden={fallback ? undefined : true}>
+    <Container className="source-thumb" aria-hidden={fallback ? undefined : true}>
       {!demo && frameId && (
         <Image
           className={loaded ? "source-preview ready" : "source-preview"}
@@ -50,6 +51,6 @@ export function PostThumbnail({
         ) : (
           <Link2 size={24} strokeWidth={1.5} />
         )))}
-    </span>
+    </Container>
   );
 }

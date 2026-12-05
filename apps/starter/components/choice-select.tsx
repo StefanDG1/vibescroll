@@ -18,6 +18,7 @@ export function ChoiceSelect({
   required,
   name,
   id,
+  modal = true,
   "aria-label": ariaLabel,
 }: {
   value?: string;
@@ -28,6 +29,7 @@ export function ChoiceSelect({
   required?: boolean;
   name?: string;
   id?: string;
+  modal?: boolean;
   "aria-label"?: string;
 }) {
   const options = Children.toArray(children)
@@ -59,7 +61,7 @@ export function ChoiceSelect({
       {name && (
         <input type="hidden" name={name} value={selected} disabled={disabled} />
       )}
-      <Menu.Root>
+      <Menu.Root modal={modal}>
         <Menu.Trigger
           ref={bindTrigger}
           id={id}

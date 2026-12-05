@@ -1,13 +1,58 @@
 "use client";
 
-import { Field } from "@base-ui/react/field";
-import { Button } from "@companynerve/ui";
+import {
+  AssistantRuntimeProvider,
+  ComposerPrimitive,
+  useExternalStoreRuntime,
+  type ExternalStoreAdapter,
+  type ThreadMessage,
+} from "@assistant-ui/react";
 import { ArrowUp, Loader2 } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import styles from "./proposal-artifact.module.css";
 
-// Use the stacked field and action layout from shadcn AI Elements' Prompt Input.
-// The existing VibeScroll workflow supplies the current action and authorization.
+// The Assistant UI composer input handles text entry. The enclosing form
+// still owns Generate and handoff, which can run without a chat message.
+const inputAdapter: ExternalStoreAdapter<ThreadMessage> = {
+  messages: [],
+  isSendDisabled: true,
+  onNew: async () => {},
+};
+
+function ProposalChatInput({
+  value, onChange, placeholder, statusId,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  statusId: string;
+}) {
+  const runtime = useExternalStoreRuntime(inputAdapter);
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <ComposerPrimitive.Input
+        data-proposal-chat-input
+        rows={1}
+        maxLength={4000}
+        aria-label="Message about this proposal"
+        aria-describedby={statusId}
+        className={styles.chatInput}
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        placeholder={placeholder}
+        submitMode="none"
+        addAttachmentOnPaste={false}
+        cancelOnEscape={false}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.nativeEvent.isComposing || !(event.metaKey || event.ctrlKey)) return;
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }}
+      />
+    </AssistantRuntimeProvider>
+  );
+}
+
 export function ProposalChatComposer({
   value,
   onChange,
@@ -18,7 +63,7 @@ export function ProposalChatComposer({
 }: {
   value: string;
   onChange: (value: string) => void;
-  action: { label: string; run: () => void; disabled?: boolean; busy?: boolean };
+  action: { label: string; run: () => void; disabled?: boolean; busy?: boolean; title?: string };
   status?: ReactNode;
   placeholder: string;
   readOnly?: boolean;
@@ -33,29 +78,14 @@ export function ProposalChatComposer({
       }}
     >
       {!readOnly && (
-        <Field.Root>
-          <Field.Label className="sr-only">Message about this proposal</Field.Label>
-          <Field.Control
-            render={<textarea rows={2} maxLength={4000} />}
-            aria-describedby={statusId}
-            className={styles.chatInput}
-            value={value}
-            onValueChange={onChange}
-            placeholder={placeholder}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.nativeEvent.isComposing || !(event.metaKey || event.ctrlKey)) return;
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }}
-          />
-        </Field.Root>
+        <ProposalChatInput value={value} onChange={onChange} placeholder={placeholder} statusId={statusId} />
       )}
       <footer className={styles.chatControls}>
         <output id={statusId}>{status}</output>
-        <Button type="submit" disabled={action.disabled || action.busy} aria-busy={action.busy}>
-          {action.busy ? <Loader2 className={styles.chatSpinner} size={16} aria-hidden="true" /> : <ArrowUp size={16} aria-hidden="true" />}
+        <button className={styles.chatAction} type="submit" disabled={action.disabled || action.busy} aria-busy={action.busy} title={action.title}>
           {action.label}
-        </Button>
+          {action.busy ? <Loader2 className={styles.chatSpinner} size={16} aria-hidden="true" /> : <ArrowUp size={16} aria-hidden="true" />}
+        </button>
       </footer>
     </form>
   );

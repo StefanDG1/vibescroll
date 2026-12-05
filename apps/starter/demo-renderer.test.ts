@@ -240,13 +240,15 @@ it.each([true, false])(
     } else expect(panel).toContain("Original transcript is unavailable.");
   },
 );
-it("renders retained Cloud screenshots and timestamps while excluding older local frames", () => {
+it("shares the Home card and keeps retained Cloud evidence and automatic project matches available", () => {
   const source = {
     ...libraryDemoSources[0],
     _id: "synthetic-cloud-source",
     kind: "url",
     state: "ready",
     generation: 2,
+    analysisVersion: { id: "current" },
+    categoryKeys: ["coding"],
     rightsAttested: true,
     originalMediaEvidence: [
       { kind: "frame", id: "old-local-frame", startMs: 0, endMs: 0 },
@@ -332,7 +334,8 @@ it("renders retained Cloud screenshots and timestamps while excluding older loca
       demo: false,
       readOnly: true,
       org: { _id: "synthetic-org" },
-      repos: [],
+      repos: [{ _id: "project", fullName: "example/frontend", enabled: true, confirmed: true, status: "connected", profile: "Purpose: Build a TypeScript web application." }],
+      projectSuggestions: { versionId: "previous", items: [{ id: "stale", name: "example/stale-match", fit: { matched: 1 } }] },
       devices: [],
       call: vi.fn(),
       strictCall: vi.fn(),
@@ -342,5 +345,10 @@ it("renders retained Cloud screenshots and timestamps while excluding older loca
   expect(html).toContain("12.0");
   expect(html).not.toContain("/api/evidence/old-local-frame");
   expect(html).toContain('id="source-transcript"');
-  expect(html).toContain("0:12");
+  expect(html).toContain("data-post-carousel");
+  expect(html).not.toContain("Open full post");
+  expect(html).toContain('aria-label="Applies to your projects"');
+  expect(html).toContain("frontend");
+  expect(html).not.toContain("stale-match");
+  expect(html).not.toContain("maximum 10 credits");
 });

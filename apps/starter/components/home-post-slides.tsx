@@ -1,19 +1,31 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useInterfaceMotion } from "./motion-preference";
 import styles from "./home-post-slides.module.css";
 
-export function HomePostSlides({ children, insights }: {
+export function HomePostSlides({ children, insights, requestedInsightId }: {
   children: ReactNode;
   insights: { id: string; card: ReactNode }[];
+  requestedInsightId?: string;
 }) {
   const rail = useRef<HTMLDivElement>(null);
   const id = useId();
   const motion = useInterfaceMotion();
   const [active, setActive] = useState(0);
   const slides = [{ id: "original", card: children }, ...insights];
+
+  const requestedIndex = requestedInsightId
+    ? insights.findIndex((insight) => insight.id === requestedInsightId) + 1
+    : 0;
+  useEffect(() => {
+    if (!requestedIndex) return;
+    const track = rail.current;
+    const slide = track?.children.item(requestedIndex);
+    if (!(slide instanceof HTMLElement) || !track) return;
+    track.scrollTo({ left: track.scrollLeft + slide.getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: "instant" });
+  }, [requestedIndex, requestedInsightId]);
 
   function show(index: number) {
     const track = rail.current;

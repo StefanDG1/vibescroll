@@ -6,9 +6,11 @@ import { usePostReaction } from "./use-post-reaction";
 import { StandaloneProposal } from "./standalone-proposal";
 import { PreparedAnalysisControl } from "./prepared-analysis-control";
 import { PostMediaCarousel, PostOriginals } from "./post-source-media";
+import { PostLinkText, PostTextCard } from "./post-text-card";
+import { PostSourceEvidence } from "./post-source-evidence";
 import { PostInsightReader } from "./post-insight-reader";
 import { PostInsightStrip } from "./post-insight-strip";
-import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedEngagement, type FeedProposal } from "@/lib/home-feed";
+import { feedInsightEvidence, orderedFeedMedia, postTopicName, projectLabel, type FeedEngagement, type FeedProposal } from "@/lib/home-feed";
 import { SettingsPanel } from "./settings-panel";
 import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
 import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent, useId } from "react";
@@ -84,6 +86,7 @@ import {
   ChevronDown,
   ExternalLink,
   Search,
+  Settings2,
   X,
   ArrowLeft,
 } from "lucide-react";
@@ -100,6 +103,9 @@ import { NoticeToast } from "./notice-toast";
 import { TeamKnowledgeSharing } from "./team-knowledge-sharing";
 import { SharedKnowledge } from "./shared-knowledge";
 import { PrivateLibrary } from "./private-library";
+import { FeedPostCard } from "./home-feed-post";
+import feedStyles from "./home-feed.module.css";
+import { toFeedDetail } from "@/lib/feed-detail";
 import { HomeFeed } from "./home-feed";
 import { NavigationIcon } from "./navigation-icon";
 import { useWorkspaceNotificationAlerts } from "./workspace-notification-alerts";
@@ -1706,16 +1712,6 @@ export function Console({
                                 "Review plan")}
                 </h1>
               </div>
-              {selected && view === "proposal" && (
-                <button
-                  type="button"
-                  className="workspace-subpage-back product-detail-return"
-                  onClick={() => go("proposals")}
-                >
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  Proposals
-                </button>
-              )}
             </div>
           )}
           {isWorkView(view) && (
@@ -1976,6 +1972,7 @@ export function Console({
                       }}
                     />
                     <ChoiceSelect
+                      modal={false}
                       aria-label="Analysis status"
                       value={filter || "all"}
                       onValueChange={(value) => {
@@ -1990,6 +1987,7 @@ export function Console({
                       <option value="failed">Needs attention</option>
                     </ChoiceSelect>
                     <ChoiceSelect
+                      modal={false}
                       aria-label="Original upload date"
                       value={uploaded || "any"}
                       onValueChange={(value) => {
@@ -2005,6 +2003,7 @@ export function Console({
                     </ChoiceSelect>
                     {!search.trim() && (
                       <ChoiceSelect
+                        modal={false}
                         aria-label="Sort posts"
                         value={["oldest", "published"].includes(sort) ? sort : "newest"}
                         onValueChange={(value) => {
@@ -2048,14 +2047,16 @@ export function Console({
                           post.state === "failed" ? "Analysis needs attention" :
                           post.state === "needs_upload" ? "Source unavailable" :
                           ["saved", "uploaded"].includes(post.state) ? "Saved for later" : null;
-                        const hasThumbnail = post.state !== "needs_upload" && postThumbnailCandidates(post).length > 0;
+                        const previewCandidates = post.state === "needs_upload" ? [] : postThumbnailCandidates(post);
                         return (
-                          <article key={id(post)} className="library-post-row" data-post-id={id(post)} data-has-thumbnail={hasThumbnail}>
-                            {hasThumbnail && (
-                              <div className="library-post-media">
-                                <SourceThumbnail source={post} demo={demo} />
-                              </div>
-                            )}
+                          <article key={id(post)} className="library-post-row" data-post-id={id(post)}>
+                            <div className="library-post-media" aria-hidden="true">
+                              <PostThumbnail candidates={previewCandidates} kind={post.kind} demo={demo}
+                                fallback={<span className="library-post-no-preview">
+                                  {post.kind === "text" || (post.state === "ready" && !previewCandidates.length && post.preparedService?.post?.text) ? "Text post" : "No preview"}
+                                </span>}
+                              />
+                            </div>
                             <div className="library-post-copy">
                               {creator && (
                                 <div className="library-post-creator">
@@ -2169,10 +2170,6 @@ export function Console({
                     void refreshWorkspace().catch(() => setViewError(true));
                   }}
                   journey={journey}
-                  onProposal={(p: any) => {
-                    setSelected(p);
-                    setView("proposal");
-                  }}
                 />
               )}
               {view === "source" && !selected && (
@@ -2900,6 +2897,8 @@ export function CaptureForm({
   const [saved, setSaved] = useState<{ id: string; detail: string }>();
   const captureForm = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [linkDraft, setLinkDraft] = useState<string>();
   const editedInput = useRef(false);
   const [autoLinkOverride, setAutoLink] = useState<string | undefined>(autoSubmit ? sharedDraft : undefined);
   const autoLink = autoLinkOverride ?? (automaticClipboard ? clipboardOffer : "");
@@ -2997,18 +2996,21 @@ export function CaptureForm({
   const importAbort = useRef<AbortController | null>(null);
   useEffect(() => () => importAbort.current?.abort(), []);
   useEffect(() => {
+    if (kind === "import") fileInput.current?.focus({ preventScroll: true });
+  }, [kind]);
+  useEffect(() => {
     const input = inputRef.current;
     if (!clipboardOffer || editedInput.current || !input || input.value) return;
     input.value = clipboardOffer;
     onDraftChange?.(clipboardOffer);
   }, [clipboardOffer, kind, onDraftChange]);
   useEffect(() => {
-    if (preparing || optionsError || demo || !workCloudAutomatic ||
+    if (kind !== "url" || preparing || optionsError || demo || !workCloudAutomatic ||
       !autoLink || autoAttempted.current === autoLink ||
       inputRef.current?.value !== autoLink || !cloudAcceptsLink(autoLink)) return;
     autoAttempted.current = autoLink;
     captureForm.current?.requestSubmit();
-  }, [autoLink, demo, optionsError, preparing, workCloudAutomatic]);
+  }, [autoLink, demo, kind, optionsError, preparing, workCloudAutomatic]);
   if (saved) return (
     <div className="capture-confirmed">
       <span className="capture-confirmed-icon"><Check size={24} aria-hidden="true" /></span>
@@ -3204,7 +3206,10 @@ export function CaptureForm({
         <button
           type="button"
           disabled={saving || importBusy}
-          onClick={() => setKind("url")}
+          onClick={() => {
+            setKind("url");
+            requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+          }}
         >
           <ArrowLeft size={16} aria-hidden="true" /> Save one post
         </button>
@@ -3214,6 +3219,7 @@ export function CaptureForm({
           <label>
             Instagram ZIP, Saved JSON or HTML, or CSV links
             <input
+              ref={fileInput}
               name="import"
               type="file"
               accept=".zip,.csv,.json,.html,.htm,application/zip,text/csv,application/json,text/html"
@@ -3327,7 +3333,7 @@ export function CaptureForm({
             name="url"
             type="url"
             autoComplete="url"
-            defaultValue={sharedDraft ?? ""}
+            defaultValue={linkDraft ?? sharedDraft ?? ""}
             onChange={(event) => {
               editedInput.current = true;
               setAutoLink("");
@@ -3571,6 +3577,16 @@ export function CaptureForm({
               ? "Saving..."
               : "Save"}
       </button>}
+      {kind === "url" && !existingPost && (
+        <button type="button" className="capture-import-option" disabled={saving} onClick={() => {
+          setLinkDraft(inputRef.current?.value);
+          setAutoLink("");
+          setImportError("");
+          setKind("import");
+        }}>
+          Import from an export
+        </button>
+      )}
       {importError && (
         <div role="alert" className="form-grid">
           <p>{importError}</p>
@@ -3605,13 +3621,20 @@ export function CaptureForm({
     </form>
   );
 }
-function revealPostEvidence(anchor: string) {
-  const disclosure = document.getElementById("post-settings-evidence");
+const postSettingsSections = [
+  { id: "post-settings-evidence", label: "Source evidence" },
+  { id: "post-settings-analysis", label: "Analysis" },
+  { id: "post-settings-library", label: "Library and privacy" },
+  { id: "post-settings-processing", label: "Processing and retention" },
+];
+
+function focusPostSetting(anchor: string) {
   const target = document.getElementById(anchor);
-  if (!(disclosure instanceof HTMLDetailsElement) || !target) return;
-  disclosure.open = true;
+  if (!target?.closest("dialog[open]")) return;
   if (target instanceof HTMLDetailsElement) target.open = true;
-  target.scrollIntoView({ block: "start" });
+  const disclosure = target.parentElement?.closest("details");
+  if (disclosure) disclosure.open = true;
+  target.scrollIntoView({ block: "start", behavior: "instant" });
   target.focus({ preventScroll: true });
 }
 
@@ -3635,17 +3658,14 @@ export function SourceDetail({
   call,
   strictCall,
   journey,
-  onProposal,
 }: any) {
   const [detail, setDetail] = useState(source);
   const [detailLoading, setDetailLoading] = useState(!demo && !authoritative);
-  const [excludedInsights, setExcludedInsights] = useState<string[]>([]);
   const [viewFrame, setViewFrame] = useState<string>();
-  const [allFrames, setAllFrames] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState("");
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [manualCloudOpen, setManualCloudOpen] = useState(false);
   const [publicationMounted, setPublicationMounted] = useState(false);
+  const [analysisOptionsMounted, setAnalysisOptionsMounted] = useState(false);
   const [postSettingsOpen, setPostSettingsOpen] = useState(false);
   const [settingsAnchor, setSettingsAnchor] = useState<string | null>(null);
   const [expandedInsight, setExpandedInsight] = useState<number | null>(0);
@@ -3653,39 +3673,34 @@ export function SourceDetail({
   const [cloudRetrying, setCloudRetrying] = useState(false);
   const [cloudRefreshing, setCloudRefreshing] = useState(false);
   const attemptedAutomaticRetry = useRef(false);
-  const transcript = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const anchor = window.location.hash.slice(1);
-    if (anchor === "post-settings") setPostSettingsOpen(true);
-    if (["post-settings-evidence", "source-transcript", "source-caption"].includes(anchor))
-      revealPostEvidence(anchor);
-  }, []);
   const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   const applyRef = useRef<ApplyToPost>(null);
   const [engagement, setEngagement] = useState<FeedEngagement>();
-  function openPostSettings(anchor: string) {
-    setSettingsAnchor(anchor);
+  const [requestedInsightId, setRequestedInsightId] = useState<string>();
+  function openPostSettings(anchor?: string) {
+    setSettingsAnchor(anchor ?? null);
     setPostSettingsOpen(true);
   }
   useEffect(() => {
-    if (!postSettingsOpen || !settingsAnchor) return;
-    const timer = setTimeout(() => {
-      const target = document.getElementById(settingsAnchor);
-      if (target) {
-        if (target instanceof HTMLDetailsElement) target.open = true;
-        target.scrollIntoView({ block: "start" });
-        target.focus({ preventScroll: true });
+    if (typeof window === "undefined") return;
+    function syncHash() {
+      const anchor = window.location.hash.slice(1);
+      if (anchor === "post-settings") openPostSettings();
+      if ([...postSettingsSections.map(({ id }) => id), "source-transcript", "source-caption", "post-managed-analysis", "post-processing-options"].includes(anchor)) {
+        openPostSettings(anchor);
       }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [postSettingsOpen, settingsAnchor]);
+      setRequestedInsightId(new URLSearchParams(anchor).get("insight") ?? undefined);
+    }
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+  useEffect(() => {
+    if (!postSettingsOpen || !settingsAnchor) return;
+    const frame = requestAnimationFrame(() => focusPostSetting(settingsAnchor));
+    return () => cancelAnimationFrame(frame);
+  }, [postSettingsOpen, settingsAnchor, detailLoading]);
 
-  const cloudSpeechSegments =
-    detail.preparedService?.transcript ??
-    (isCloudObservedMedia(detail.orderedMedia?.post)
-      ? detail.orderedMedia.post.segments
-      : (detail.sharedCloud?.transcript ?? null));
   const sourceId = id(source);
   const loadEngagement = useEffectEvent(async () => {
     const items = await strictCall?.("postEngagementRead", { organizationId: org, sourceIds: [sourceId] });
@@ -3700,21 +3715,24 @@ export function SourceDetail({
     }).catch(() => {});
     return () => { active = false; };
   }, [demo, detail.state, org, sourceId]);
+  const updateEngagement = (update: Pick<FeedEngagement, "scopeKey" | "liked" | "revision"> &
+    Partial<Pick<FeedEngagement, "likes" | "shares">>) => setEngagement((current) => {
+    if (!current || current.scopeKey !== update.scopeKey || current.revision > update.revision) return current;
+    return {
+      ...current,
+      ...update,
+      likes: update.likes ?? Math.max(0, current.likes + Number(update.liked) - Number(current.liked)),
+    };
+  });
+  const usesSharedPost = !demo && !detailLoading && detail.state === "ready";
   const reaction = usePostReaction({
     organizationId: org,
     sourceId,
-    engagement: detail.state === "ready" ? engagement : undefined,
+    engagement: !usesSharedPost && detail.state === "ready" ? engagement : undefined,
     readOnly,
     call: strictCall,
     onLikeStarted: () => applyRef.current?.open(),
-    onReaction: (update) => setEngagement((current) => {
-      if (!current || current.scopeKey !== update.scopeKey || current.revision > update.revision) return current;
-      return {
-        ...current,
-        ...update,
-        likes: update.likes ?? Math.max(0, current.likes + Number(update.liked) - Number(current.liked)),
-      };
-    }),
+    onReaction: updateEngagement,
   });
   async function refreshCloudStatus() {
     setCloudRefreshing(true);
@@ -3861,6 +3879,13 @@ export function SourceDetail({
   const savedFrames = sourceEvidenceFrames(detail, retentionTime);
   const orderedSlides = orderedFeedMedia(detail);
   const showCarousel = orderedSlides.length > 1 || orderedSlides.some((s) => s.kind === "image");
+  const hasSourceMedia = demo || showCarousel || postThumbnailCandidates(detail).length > 0;
+  const sourceCardText = !hasSourceMedia && detail.state === "ready" && (
+    detail.preparedService?.post?.text?.trim() ||
+    (detail.kind === "text" ? (detail.originalText ?? detail.text)?.trim() : undefined) ||
+    detail.acquisition?.description?.trim() ||
+    detail.summary?.trim()
+  );
   const untimedImages =
     (savedFrames.length > 0 &&
       savedFrames.every((frame: any) => frame.mediaKind === "image")) ||
@@ -3873,20 +3898,6 @@ export function SourceDetail({
     );
     return position < 0 ? "Image" : `Image ${position + 1}`;
   };
-  const frameLabel = (frame: any) =>
-    frame.sourceAssetId
-      ? `Attachment ${frame.sourceAssetIndex + 1} · ${frame.mediaKind === "image" ? "Image" : `${(frame.startMs / 1000).toFixed(1)}s`}`
-      : untimedImages
-        ? imageLabel(frame.id)
-        : `${(frame.startMs / 1000).toFixed(1)}s`;
-  const insightIds = (detail.analysis?.insights ?? [])
-    .map((i: any) => i.id)
-    .filter((key: string) => !excludedInsights.includes(key));
-  const selection =
-    JSON.stringify(detail.repositorySelection?.insightIds) ===
-    JSON.stringify(insightIds)
-      ? detail.repositorySelection
-      : undefined;
   useEffect(() => {
     if (demo) return;
     if (authoritative) {
@@ -3948,7 +3959,7 @@ export function SourceDetail({
   }));
   const insightKeys = JSON.stringify(sourceInsights.map((insight: { id?: string }) => insight.id ?? ""));
   useEffect(() => {
-    if (typeof location === "undefined") return;
+    if (usesSharedPost || typeof location === "undefined") return;
     let frame = 0;
     const reveal = () => {
       const requested = new URLSearchParams(location.hash.slice(1)).get("insight");
@@ -3969,7 +3980,7 @@ export function SourceDetail({
       cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", reveal);
     };
-  }, [insightKeys, detailLoading]);
+  }, [insightKeys, detailLoading, usesSharedPost]);
   const summary =
     detail.summary ??
     (["queued", "processing"].includes(detail.state)
@@ -3997,50 +4008,65 @@ export function SourceDetail({
     steps: proposal.detail?.steps,
     acceptanceCriteria: proposal.detail?.acceptanceCriteria ?? [],
   }));
-  const citedFrames = new Set(
-    insights.flatMap((i: any) =>
-      (i.evidence ?? [])
-        .filter((e: any) => e.kind === "frame")
-        .map((e: any) => e.id),
-    ),
-  );
-  const highlightedFrames = savedFrames.filter((frame: any) =>
-    citedFrames.has(frame.id),
-  );
-  const visibleFrames = allFrames
-    ? savedFrames
-    : highlightedFrames.length
-      ? highlightedFrames.slice(0, 8)
-      : savedFrames.slice(0, 4);
   if (!demo && retentionDeadline <= Math.max(retentionTime, Date.now()))
     return (
       <section className="panel">
         <p>This source is unavailable or its retained evidence has expired.</p>
       </section>
     );
+  const sourceAcquisition = !demo && !detailLoading ? (
+    <SourceAcquisitionPanel source={detail} call={strictCall} readOnly={readOnly}
+      onAnalyze={() => openPostSettings("post-processing-options")} />
+  ) : null;
+  const savedPublicReference = !demo && !detailLoading && detail.publicImportId && !detail.sharedCloud ? (
+    <SavedPublicSource sourceId={sourceId} call={strictCall} readOnly={readOnly} enabled />
+  ) : null;
+  const assistantStatus = detail.assistantIntake ? (
+    <AssistantIntakeStatus key={`${sourceId}:${detail.state}`} sourceId={sourceId} demo={demo} call={call} />
+  ) : null;
+  const settingsAction = (
+    <button className="post-advanced-trigger" type="button" aria-haspopup="dialog"
+      aria-controls="post-settings" aria-expanded={postSettingsOpen} title="Advanced settings"
+      onClick={() => openPostSettings()}>
+      <Settings2 size={17} aria-hidden="true" />
+      <span>Advanced settings</span>
+    </button>
+  );
   const postTools = (
-    <div className="post-reader-tools">
       <SettingsPanel
-        title="Post settings"
-        triggerLabel="Post settings"
+        title="Advanced settings"
+        triggerLabel="Advanced settings"
+        dialogId="post-settings"
         variant="post"
-        showTriggerLabel
+        trigger={false}
         open={postSettingsOpen}
         onOpenChange={(open) => {
           setPostSettingsOpen(open);
           if (!open) setSettingsAnchor(null);
         }}
       >
-        <section className="post-settings-group" aria-label="Analysis and history">
+        <nav className="post-settings-index" aria-label="Post settings sections">
+          {postSettingsSections.map(({ id, label }) => (
+            <button type="button" key={id} onClick={() => focusPostSetting(id)}>{label}</button>
+          ))}
+        </nav>
+        <PostSourceEvidence detail={detail} demo={demo} ready={!detailLoading}
+          savedFrames={savedFrames} insights={insights} untimedImages={untimedImages}
+          imageLabel={imageLabel} onViewFrame={setViewFrame} />
+        <section className="post-settings-group" id="post-settings-analysis" tabIndex={-1} aria-label="Analysis and history">
           <h3>Analysis and history</h3>
-          {!demo && !detailLoading && detail.kind === "url" && (
-            <div id="post-managed-analysis" tabIndex={-1}>
-            <PreparedAnalysisControl
+          {!demo && !detailLoading && !readOnly && detail.kind === "url" && (
+            <details id="post-managed-analysis" tabIndex={-1}
+              onToggle={(event) => {
+                if (event.currentTarget.open) setAnalysisOptionsMounted(true);
+              }}>
+              <summary>{detail.state === "ready" ? "Analyze a new version" : "VibeScroll credit analysis"}</summary>
+              {analysisOptionsMounted && <PreparedAnalysisControl
               key={sourceId}
               sourceId={sourceId}
               ready={detail.state === "ready"}
               revision={sourceRevision}
-              showAvailability={settingsAnchor === "post-managed-analysis"}
+              showAvailability
               disabled={
                 readOnly ||
                 busy ||
@@ -4052,8 +4078,8 @@ export function SourceDetail({
               }
               call={strictCall ?? call}
               onChange={() => onRefresh?.()}
-            />
-            </div>
+              />}
+            </details>
           )}
           {!demo &&
             !detailLoading &&
@@ -4085,11 +4111,6 @@ export function SourceDetail({
                   )}
                 </ul>
               </section>
-            )}
-            {detail.url && (
-              <a href={detail.url} target="_blank" rel="noopener noreferrer">
-                Original source
-              </a>
             )}
             <p className="fine">
               {detail.createdAt
@@ -4168,8 +4189,9 @@ export function SourceDetail({
               </details>
             )}
         </section>
-        <section className="post-settings-group" aria-label="Post and library">
-          <h3>Post and library</h3>
+        <section className="post-settings-group" id="post-settings-library" tabIndex={-1} aria-label="Library and privacy">
+          <h3>Library and privacy</h3>
+          {usesSharedPost && savedPublicReference}
           {detail.privateLibrary && !demo && !detailLoading && (
             <section
               className="panel source-notes"
@@ -4378,167 +4400,51 @@ export function SourceDetail({
               call={strictCall ?? call}
             />
           )}
-        </section>
-        <section className="post-settings-group" aria-label="Project tools">
-          <h3>Project tools</h3>
-          <section className="panel" aria-label="Advanced project evaluation">
-            <h2>Applies to your projects</h2>
-            {detail.analysisVersion &&
-              detail.analysisVersion.provenance !== "legacy_recorded" && (
-                <p>
-                  Project actions below remain bound to the original analysis.
-                  Existing project reviews keep their original evidence. Select
-                  the original analysis before starting a new project evaluation.
-                </p>
-              )}
-            <fieldset
-              disabled={
-                readOnly ||
-                busy ||
-                (detail.analysisVersion &&
-                  detail.analysisVersion.provenance !== "legacy_recorded")
-              }
-              style={{ border: 0, padding: 0, minWidth: 0 }}
+        {!demo &&
+          !detailLoading &&
+          canSuggestCategories &&
+          !(detail.publicImportId && !detail.sharedCloud) && (
+            <details
+              className="panel"
+              onToggle={(event) => {
+                if (event.currentTarget.open) setPublicationMounted(true);
+              }}
             >
-              <a
-                href="/help/evaluate-an-idea-for-a-project"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Review project context and alternatives
-              </a>
-              {detail.analysis?.insights?.length > 0 && (
-                <>
-                  <p>
-                    Use{" "}
-                    {insightIds.length === detail.analysis.insights.length
-                      ? "the whole post"
-                      : `${insightIds.length} selected main points`}
-                    .
-                  </p>
-                  <details className="point-selection">
-                    <summary>Advanced · choose main points</summary>
-                    {detail.analysis.insights.map((insight: any) => (
-                      <label key={insight.id}>
-                        <input
-                          type="checkbox"
-                          checked={!excludedInsights.includes(insight.id)}
-                          onChange={(event) =>
-                            setExcludedInsights((old) =>
-                              event.target.checked
-                                ? old.filter((key) => key !== insight.id)
-                                : [...old, insight.id],
-                            )
-                          }
-                        />
-                        {insight.title}
-                      </label>
-                    ))}
-                  </details>
-                  <button
-                    className="secondary"
-                    disabled={busy || readOnly || !insightIds.length}
-                    onClick={() =>
-                      call("suggestRepositories", {
-                        id: id(source),
-                        insightIds,
-                        maxCredits: 10,
-                      })
-                    }
-                  >
-                    Find up to five plausible projects, maximum 10 credits
-                  </button>
-                  <p className="fine">
-                    This selection uses confirmed business profiles. It does not
-                    establish implementation fit or approve coding. Evaluate a
-                    project separately to inspect repository evidence.
-                  </p>
-                  {selection && (
-                    <div>
-                      <p>
-                        {selection.candidates.length
-                          ? "Possible project matches"
-                          : "No plausible project match"}
-                      </p>
-                      {selection.noFitReason && <p>{selection.noFitReason}</p>}
-                      {selection.candidates.map((candidate: any) => (
-                        <article key={candidate.repositoryId}>
-                          <h3>
-                            {repos.find(
-                              (repo: any) => id(repo) === candidate.repositoryId,
-                            )?.fullName ?? "Selected project"}
-                          </h3>
-                          <p>{candidate.reason}</p>
-                          <button
-                            className="secondary"
-                            disabled={busy || readOnly || !insightIds.length}
-                            onClick={() =>
-                              call("match", {
-                                id: id(source),
-                                repositoryId: candidate.repositoryId,
-                                insightIds,
-                                maxCredits: 10,
-                              })
-                            }
-                          >
-                            Evaluate inspected repository, maximum 10 credits
-                          </button>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </>
+              <summary>Privacy and publication</summary>
+              {publicationMounted && (
+                <PublicKnowledgePanel
+                  organizationId={org}
+                  source={detail}
+                  call={strictCall}
+                  readOnly={readOnly}
+                  enabled
+                />
               )}
-              {detail.matches?.map((m: any) => (
-                <article key={m.repositoryId}>
-                  <h3>{label(m.disposition)}</h3>
-                  <p>{m.reason}</p>
-                </article>
-              ))}
-              {detail.proposals?.map((p: any) => (
-                <button
-                  className="secondary"
-                  key={id(p)}
-                  onClick={() => onProposal(p)}
-                >
-                  {p.title} · {label(p.disposition)}
-                </button>
-              ))}
-              {repos.map((r: any) => (
-                <button
-                  className="secondary"
-                  key={id(r)}
-                  disabled={
-                    busy ||
-                    readOnly ||
-                    !insightIds.length ||
-                    detail.state !== "ready" ||
-                    !r.enabled ||
-                    !r.confirmed
-                  }
-                  onClick={() =>
-                    call("match", {
-                      id: id(source),
-                      repositoryId: id(r),
-                      insightIds,
-                      maxCredits: 10,
-                    })
-                  }
-                >
-                  Match {r.fullName}, maximum 10 credits
-                </button>
-              ))}
-              {!repos.length && !detail.matches?.length && (
-                <p>
-                  No selected repository yet. Your source can remain useful as a
-                  reference.
-                </p>
-              )}
-            </fieldset>
-          </section>
+            </details>
+          )}
         </section>
-        <section className="post-settings-group" aria-label="Processing and retention">
+        {(detail.matches?.length > 0 || detail.repositorySelection?.candidates?.length > 0 || detail.repositorySelection?.noFitReason) && (
+          <details className="source-notes">
+            <summary>Earlier project evaluations</summary>
+            {detail.repositorySelection?.noFitReason && <p>{detail.repositorySelection.noFitReason}</p>}
+            {detail.repositorySelection?.candidates?.map((candidate: any) => (
+              <div key={candidate.repositoryId}>
+                <h3>{repos.find((repo: any) => id(repo) === candidate.repositoryId)?.fullName ?? "Project"}</h3>
+                <p>{candidate.reason}</p>
+              </div>
+            ))}
+            {detail.matches?.map((match: any) => (
+              <div key={match.repositoryId}>
+                <h3>{repos.find((repo: any) => id(repo) === match.repositoryId)?.fullName ?? "Project"} · {label(match.disposition)}</h3>
+                <p>{match.reason}</p>
+              </div>
+            ))}
+          </details>
+        )}
+        <section className="post-settings-group" id="post-settings-processing" tabIndex={-1} aria-label="Processing and retention">
           <h3>Processing and retention</h3>
+          {usesSharedPost && sourceAcquisition}
+          {usesSharedPost && assistantStatus}
           <div className="panel" id="post-processing-options" tabIndex={-1}>
 
             {detail.localAnalysisReceipt && (
@@ -4824,6 +4730,8 @@ export function SourceDetail({
             )}
             <button
               className="secondary"
+              type="button"
+              disabled={readOnly || busy}
               onClick={() => {
                 if (
                   confirm(
@@ -4835,39 +4743,14 @@ export function SourceDetail({
             >
               Delete source
             </button>
-            <p>
-              Benefit remains unmeasured. A merged PR does not prove the idea
-              worked.
-            </p>
           </div>
         </section>
-        {!demo &&
-          !detailLoading &&
-          canSuggestCategories &&
-          !(detail.publicImportId && !detail.sharedCloud) && (
-            <details
-              className="panel"
-              onToggle={(event) => {
-                if (event.currentTarget.open) setPublicationMounted(true);
-              }}
-            >
-              <summary>Advanced privacy and publication</summary>
-              {publicationMounted && (
-                <PublicKnowledgePanel
-                  organizationId={org}
-                  source={detail}
-                  call={strictCall}
-                  readOnly={readOnly}
-                  enabled
-                />
-              )}
-            </details>
-          )}
       </SettingsPanel>
-    </div>
   );
+  const feedDetail = usesSharedPost ? toFeedDetail(detail, repos, projectSuggestions, retentionTime) : undefined;
   return (
     <>
+      {postTools}
       {viewFrame && (
         <EvidenceViewer
           key={viewFrame}
@@ -4889,13 +4772,48 @@ export function SourceDetail({
           onClose={() => setViewFrame(undefined)}
         />
       )}
-      <PostInsightReader
+      {feedDetail ? (
+        <div className={feedStyles.feed} data-full-post>
+          <FeedPostCard
+            key={`${sourceId}:${detail.generation}:${feedDetail.analysisVersionId}`}
+            post={{ id: sourceId, title: feedDetail.title, authorName: feedDetail.authorName, kind: detail.kind, thumbnailAssetIds: feedDetail.thumbnailAssetIds }}
+            detail={feedDetail}
+            engagement={engagement}
+            onReaction={updateEngagement}
+            active
+            current
+            demo={false}
+            fullReader
+            mode="browse"
+            readOnly={readOnly}
+            canApply={canSuggestCategories}
+            localPreview={localPreview}
+            organizationId={org}
+            base={`/app/${org}`}
+            call={strictCall ?? call}
+            onVisible={() => {}}
+            onRetry={onRefresh}
+            settingsAction={settingsAction}
+            requestedInsightId={requestedInsightId}
+            readerDetails={feedDetail.suggestions.items.some((project) => project.fit.matched > 0) ? (
+              <section className={feedStyles.readerMatches} aria-label="Applies to your projects">
+                <h2>Applies to your projects</h2>
+                <ul>
+                  {feedDetail.suggestions.items.filter((project) => project.fit.matched > 0).slice(0, 3).map((project) => (
+                    <li key={project.id}>{projectLabel(project.name)}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : undefined}
+          />
+        </div>
+      ) : <PostInsightReader
         sourceAction={null}
         sourcePreview={
           <div
             className="panel source-origin"
             data-ordered-media={showCarousel}
-            data-has-thumbnail={demo || showCarousel || postThumbnailCandidates(detail).length > 0}
+            data-has-thumbnail={hasSourceMedia || Boolean(sourceCardText)}
           >
             <div className="source-origin-identity">
               {detail.linkPreview?.authorName && (
@@ -4908,10 +4826,13 @@ export function SourceDetail({
               {detail.url && (
                 <PostOriginals urls={detail.originalLinks ?? [detail.url]} />
               )}
+              {settingsAction}
             </div>
             {showCarousel
               ? <PostMediaCarousel key={id(detail)} slides={orderedSlides} original={detail.url} />
-              : <SourceThumbnail source={detail} demo={demo} priority />}
+              : sourceCardText
+                ? <PostTextCard text={sourceCardText} />
+                : <SourceThumbnail source={detail} demo={demo} priority />}
             <div className="source-origin-copy">
               {detail.state === "ready" && !demo && (
                 <PostEngagement
@@ -4942,7 +4863,7 @@ export function SourceDetail({
                   ))}
                 </ul>
               )}
-              {detail.summary && <p className="post-overview">{summary}</p>}
+              {detail.summary && sourceCardText !== summary && <p className="post-overview"><PostLinkText text={summary} /></p>}
             </div>
           </div>
         }
@@ -4972,32 +4893,9 @@ export function SourceDetail({
             <Button busy={busy || cloudRefreshing} onClick={() => void refreshCloudStatus()}>Refresh post status</Button>
           </div>
         )}
-        {!demo && !detailLoading && (
-          <>
-            <SourceAcquisitionPanel
-              source={detail}
-              call={strictCall}
-              readOnly={readOnly}
-              onAnalyze={() => openPostSettings("post-processing-options")}
-            />
-            {detail.publicImportId && !detail.sharedCloud ? (
-              <SavedPublicSource
-                sourceId={sourceId}
-                call={strictCall}
-                readOnly={readOnly}
-                enabled
-              />
-            ) : null}
-          </>
-        )}
-        {detail.assistantIntake && (
-          <AssistantIntakeStatus
-            key={`${sourceId}:${detail.state}`}
-            sourceId={sourceId}
-            demo={demo}
-            call={call}
-          />
-        )}
+        {sourceAcquisition}
+        {savedPublicReference}
+        {assistantStatus}
         {detail.error &&
             !sourceProgress(
               progressSource,
@@ -5102,7 +5000,7 @@ export function SourceDetail({
                               href="#source-transcript"
                               onClick={(event) => {
                                 event.preventDefault();
-                                revealPostEvidence("source-transcript");
+                                openPostSettings("source-transcript");
                               }}
                             >
                               Transcript ·{" "}
@@ -5117,7 +5015,7 @@ export function SourceDetail({
                                 href="#source-caption"
                                 onClick={(event) => {
                                   event.preventDefault();
-                                  revealPostEvidence("source-caption");
+                                  openPostSettings("source-caption");
                                 }}
                               >
                                 Post caption
@@ -5283,153 +5181,8 @@ export function SourceDetail({
                 </Link>
               ))}
           </section>}
-          <details className="post-reader-evidence" id="post-settings-evidence" tabIndex={-1}>
-            <summary>Source evidence</summary>
-            <details
-              id="source-transcript"
-              ref={transcript}
-              tabIndex={-1}
-              open={transcriptOpen}
-              onToggle={(event) => setTranscriptOpen(event.currentTarget.open)}
-            >
-              <summary>
-                {detail.kind === "text"
-                  ? "Original supplied text and corrections"
-                  : "Original transcript and corrections"}
-              </summary>
-              {cloudSpeechSegments ? (
-                cloudSpeechSegments.length ? (
-                  cloudSpeechSegments.map((segment: any) => (
-                    <div key={segment.id}>
-                      <p className="fine">
-                        Original transcript segment:{" "}
-                        {(segment.startMs / 1000).toFixed(1)}–
-                        {(segment.endMs / 1000).toFixed(1)} seconds.
-                      </p>
-                      <p style={{ whiteSpace: "pre-wrap" }}>{segment.text}</p>
-                    </div>
-                  ))
-                ) : (
-                  <p>Original transcript is unavailable.</p>
-                )
-              ) : (
-                <>
-                  <p style={{ whiteSpace: "pre-wrap" }}>
-                    {detail.originalText ??
-                      detail.text ??
-                      (detail.kind === "text"
-                        ? "Original supplied text is unavailable."
-                        : "Original transcript is unavailable.")}
-                  </p>
-                  {detail.originalText && (
-                    <p>Current user correction: {detail.text}</p>
-                  )}
-                </>
-              )}
-              {!cloudSpeechSegments &&
-                (detail.originalMediaEvidence ?? detail.mediaEvidence)
-                  ?.filter((e: any) => e.kind === "transcript")
-                  .map((e: any) => (
-                    <p key={e.id} className="fine">
-                      Original transcript segment: {(e.startMs / 1000).toFixed(1)}–
-                      {(e.endMs / 1000).toFixed(1)} seconds.
-                    </p>
-                  ))}
-              {detail.analysis?.correctedText && (
-                <p>Confirmed correction: {detail.analysis.correctedText}</p>
-              )}
-            </details>
-            {(detail.preparedService?.post?.text ||
-              detail.acquisition?.description) && (
-              <details id="source-caption" className="panel" tabIndex={-1}>
-                <summary>Post caption</summary>
-                <p style={{ whiteSpace: "pre-wrap" }}>
-                  {detail.preparedService?.post?.text ??
-                    detail.acquisition.description}
-                </p>
-              </details>
-            )}
-            {!demo && savedFrames.length > 0 && (
-              <section
-                className="panel"
-                aria-label={
-                  detail.preparedService?.post
-                    ? "Attachment evidence"
-                    : untimedImages
-                      ? "Image evidence"
-                      : "Video evidence"
-                }
-              >
-                <h2>
-                  {detail.preparedService?.post
-                    ? "Attachment evidence"
-                    : untimedImages
-                      ? "Image evidence"
-                      : "Video evidence"}
-                </h2>
-                <div className="evidence-grid">
-                  {visibleFrames.map((frame: any) => (
-                    <figure key={frame.id}>
-                      <button
-                        type="button"
-                        className="evidence-image-button"
-                        onClick={(event) => {
-                          event.currentTarget.focus({ preventScroll: true });
-                          setViewFrame(frame.id);
-                        }}
-                      >
-                        <Image
-                          src={`/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
-                          alt={`Private source evidence: ${frameLabel(frame)}`}
-                          width={960}
-                          height={540}
-                          unoptimized
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </button>
-                      <figcaption>{frameLabel(frame)}</figcaption>
-                    </figure>
-                  ))}
-                </div>
-                {savedFrames.length > visibleFrames.length || allFrames ? (
-                  <Button onClick={() => setAllFrames(!allFrames)}>
-                    {allFrames
-                      ? `Show fewer ${untimedImages ? "images" : "frames"}`
-                      : `View all ${savedFrames.length} ${untimedImages ? "images" : "frames"}`}
-                  </Button>
-                ) : null}
-                <p className="fine">
-                  {untimedImages
-                    ? "Images support the analysis. Open one to inspect the evidence."
-                    : "Selected frames support the analysis. Sampling can miss short scenes."}
-                </p>
-              </section>
-            )}
-          </details>
-          {!demo && !detailLoading && detail.evidenceRegistry && (
-            <section className="panel">
-              <h2>Acquired source evidence</h2>
-              <p>
-                Inspect this retained revision before approving analysis. Retrieval
-                and analysis are separate actions.
-              </p>
-              <TypedSourceEvidence
-                evidenceRegistry={detail.evidenceRegistry}
-                sourceRevision={detail.sourceRevision}
-              />
-              <a
-                href="/help/first-useful-insight"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Evidence and coverage help
-              </a>
-            </section>
-          )}
-          {postTools}
         </div>
-      </PostInsightReader>
+      </PostInsightReader>}
     </>
   );
 }

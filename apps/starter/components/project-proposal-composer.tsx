@@ -5,7 +5,6 @@ import compact from "./compact-projects.module.css";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   ChevronDown,
   FolderInput,
@@ -642,12 +641,6 @@ export function ProjectProposalComposer({
         >
           {open && <>
           <div className={compact.inlineHeading}>
-            {!choosingProject && pickerProjects.length > 1 && !submitting && !uncertain && (
-              <button type="button" className={compact.inlineIcon} aria-label="Change project"
-                onClick={() => showProjectPicker(false)}>
-                <ArrowLeft size={18} aria-hidden="true" />
-              </button>
-            )}
             <h3 id={`${editorId}-title`}>
               {choosingProject ? "Choose a project" : chatProposal ? "Proposal" : `Draft for ${pickedName}`}
             </h3>

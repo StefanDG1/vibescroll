@@ -35,6 +35,7 @@ import { useInterfaceMotion } from "./motion-preference";
 import { InsightCardControl } from "./insight-card-control";
 import { PostInsightStrip } from "./post-insight-strip";
 import { HomePostSlides } from "./home-post-slides";
+import { PostLinkText, PostTextCard } from "./post-text-card";
 import { PostEngagement } from "./post-engagement";
 import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
 import { usePostReaction } from "./use-post-reaction";
@@ -90,6 +91,11 @@ export function FeedPostCardCore({
   onAdvance,
   onViewFrame,
   skipped = false,
+  fullReader = false,
+  settingsAction,
+  readerDetails,
+  canApply = true,
+  requestedInsightId,
 }: {
   post: FeedCardPost;
   detail?: FeedDetail;
@@ -141,6 +147,11 @@ export function FeedPostCardCore({
   onAdvance?: (restore?: () => Promise<boolean>) => void;
   onViewFrame?: (frame: NonNullable<FeedInsight["frame"]>) => void;
   skipped?: boolean;
+  fullReader?: boolean;
+  settingsAction?: ReactNode;
+  readerDetails?: ReactNode;
+  canApply?: boolean;
+  requestedInsightId?: string;
   preview?: {
     resolveThumbnail: (id: string, ownerId?: string) => string;
     resolveEvidenceFrame?: (id: string) => string;
@@ -168,7 +179,7 @@ export function FeedPostCardCore({
     ? "/onboarding"
     : demo
       ? `/demo?source=demo-${post.id.endsWith("-1") ? "1" : "0"}`
-      : `${base}/posts/${post.id}?from=home`;
+      : `${base}/posts/${post.id}${fullReader ? "" : "?from=home"}`;
   const title = detail?.title ?? post.title;
   const author = detail?.authorName ?? post.authorName ?? "Saved post";
   const slides = detail?.slides ?? [];
@@ -320,7 +331,7 @@ export function FeedPostCardCore({
     ? (id: string) => preview.resolveThumbnail(id, post.id)
     : undefined;
   const quickApply =
-    mode === "browse" && !demo && !preview && !readOnly &&
+    mode === "browse" && !demo && !preview && !readOnly && canApply &&
     projectPanel === undefined && Boolean(detail?.projects.length && insight && analysisVersionId);
   const reactions = preview ? (
     <button
@@ -399,7 +410,7 @@ export function FeedPostCardCore({
         quickActionOnly={quickApply}
         applyRef={mode === "browse" ? applyRef : undefined}
         suggestions={detail.suggestions.items}
-        disabled={readOnly || demo}
+        disabled={readOnly || demo || !canApply}
         call={call}
         onSaved={onRetry}
         onPreferencesChange={onRetry}
@@ -409,10 +420,7 @@ export function FeedPostCardCore({
     ? [slides[0].id]
     : candidates;
   const fallbackText = (
-    <span className={styles.textPoster} data-text-poster>
-      <FileText size={22} strokeWidth={1.6} aria-hidden="true" />
-      <span>{detail?.caption || detail?.summary || title}</span>
-    </span>
+    <PostTextCard text={detail?.caption || detail?.summary || title} embedded />
   );
   const poster = (
     <div
@@ -493,6 +501,7 @@ export function FeedPostCardCore({
         {detail?.url ? (
           <PostOriginals urls={detail.originalLinks ?? [detail.url]} />
         ) : null}
+        {settingsAction}
         {!mode && !demo && !preview && showTour && <FeedTour />}
         {!mode && (
           <button
@@ -506,6 +515,7 @@ export function FeedPostCardCore({
       </div>
       {mode === "browse" ? (
         <HomePostSlides
+          requestedInsightId={requestedInsightId}
           insights={insights.map((item) => ({
             id: item.id,
             card: (
@@ -557,12 +567,11 @@ export function FeedPostCardCore({
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard. */}
       <div className={styles.sourceCopy} tabIndex={mode === "browse" ? 0 : undefined} data-scroll-within-post={mode === "browse" || undefined}>
         <div className={styles.sourceCopyInner}>
-        <h2 id={`feed-title-${post.id}`} tabIndex={-1}>
-          {title}
-        </h2>
+        {fullReader ? <h1 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h1> :
+          <h2 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h2>}
         {topics.length ? (
           <ul className={styles.tags} aria-label="Categories">
-            {topics.slice(0, 4).map((topic) => (
+            {topics.slice(0, fullReader ? 6 : 4).map((topic) => (
               <li key={topic}>
                 {mode === "browse" ? (
                   <a href={`${demo ? "/demo?view=posts&" : `${base}/posts?`}category=${encodeURIComponent(topic)}`}>
@@ -575,8 +584,9 @@ export function FeedPostCardCore({
         ) : (
           <div className={styles.tagSpace} />
         )}
-        <p className={styles.summary}>{detail?.summary ?? ""}</p>
+        <p className={styles.summary}><PostLinkText text={detail?.summary ?? ""} /></p>
         {observedState}
+        {readerDetails}
         {mode === "browse" && (
           <>
             {error && !detail && (
@@ -926,9 +936,9 @@ export function FeedPostCardCore({
                 ))}
               </>
             )}
-            <div className={styles.postActions}>
+            {!fullReader && <div className={styles.postActions}>
               <a href={sourceHref}>Open full post</a>
-            </div>
+            </div>}
           </>
         ) : (
           <>
@@ -990,7 +1000,7 @@ export function FeedPostCardCore({
                     suggestions={[
                       { ...project, name: projectLabel(project.name) },
                     ]}
-                    disabled={readOnly || demo}
+                    disabled={readOnly || demo || !canApply}
                     call={call}
                     onSaved={onRetry}
                     onPreferencesChange={onRetry}

@@ -41,7 +41,7 @@
 
 - The panel has one main **Save** button and a clipboard icon inside the link field. It keeps normal keyboard paste and mobile long-press paste. If the browser blocks clipboard access or the clipboard lacks one supported link, the input stays usable for manual entry. The clipboard icon provides a deliberate paste gesture where browsers require one. [Clipboard access and browser permissions](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API)
 - In **Account → Preferences**, **Save clipboard links automatically** starts on. Turn it off to fill the field for review and submit with **Save**. Both settings request analysis for supported media. Browser clipboard permission still applies.
-- Move bulk import to Save activity. Put engine and connection preferences under Account. If a link needs a funding confirmation, show the cost and wait for confirmation. If the post was saved but analysis is blocked, show the reason and recovery action in Save activity. Metadata-only links follow their existing rules.
+- Keep a small **Import from an export** link in Save that opens the existing file import. Put engine and connection preferences under Account. If a link needs a funding confirmation, show the cost and wait for confirmation. If the post was saved but analysis is blocked, show the reason and recovery action in Save activity. Metadata-only links follow their existing rules.
 
 ### What we verify
 
@@ -55,7 +55,7 @@
 
 - Remove **Review saved posts without analysis** and its blank space. Keep unfinished items in **Save activity**, reachable from Posts.
 - Keep Home ready-only with unseen posts first. Sort each group by date added. Keep **Fully analyzed** and **Recently added** as the Posts defaults. Keep the original upload-date filter for posts with a verified date.
-- Use the real Posts layout for loading. Reserve the tabs, filters, media, text, and insight count at the sizes they will occupy. Keep current results on screen during refresh. Apply the same rule to the reader, Knowledge, Work, and account pages.
+- Use the real Posts layout for loading. Reserve the tabs, filters, preview slot, text, and insight count at their final sizes. Fit full images into the same slot used by the text-only tile. Keep current results on screen during refresh. Apply the same rule to the reader, Knowledge, Work, and account pages.
 
 ### Colors, selection, and shadows
 
@@ -76,7 +76,9 @@
 
 ## 4. Open evidence without leaving the post
 
-- Click a frame to open it against a translucent background. Put Close inside the upper-right corner of the image. Keep the timestamp tied to its source link and show navigation when there is more than one frame.
+The full reader uses the Home post card. Advanced settings holds raw evidence, analysis history, library controls, and recovery. Project matches for the current analysis appear on the post. [Shared reader decision and settings audit](../adr/258-shared-home-post-reader.md)
+
+- Click a frame to open it against a translucent background. Put Close inside the upper-right corner of the image. Keep timestamps in Source evidence and show navigation in the viewer only when there is more than one frame.
 - Click or tap outside the image to dismiss it. Zoom, swipe, and frame controls keep it open. Escape closes it and returns focus to the frame you opened. The post stays at the same scroll position.
 - Use the native dialog for focus and Escape. The current popup opens in **200 ms**, closes in **140 ms**, and uses a **48%** backdrop. Reduced motion removes the transition. Assess PhotoSwipe if larger images need pinch zoom, swipe, or thumbnail-origin transitions. Yet Another React Lightbox is another option with configurable gestures and preload. [Motion exit animation](https://motion.dev/docs/react-animate-presence) · [PhotoSwipe transitions](https://photoswipe.com/opening-or-closing-transition/) · [React Lightbox options](https://yet-another-react-lightbox.com/documentation) · [Accessible dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
 - Verify portrait and landscape media, rapid open and close, image failure, keyboard controls, pointer dismissal, and access to the exact saved evidence version. Keep optional viewer code out of the initial page load. [Saved animation reference](https://scroll.companynerve.com/app/nn7d15ckc9p6xsx0z7sd09w7298fey3s/posts/px767qpf9qhcw6pg21qjm5tsch8k5z4v)
@@ -86,15 +88,15 @@
 ### What you do
 
 1. **Like the post, click Apply, or open an existing proposal.** A new Like immediately opens the same project chooser as Apply. Selecting a project prepares a free draft with the relevant insight. The inline proposal shows a description under the title and keeps the source in the post.
-2. **Generate proposal.** The main button sits in the chat composer. The app reads the current credit limit and displays it beside the action. Starting generation requires pressing that button.
-3. **Update proposal.** Typing changes the same button to **Update proposal**. Submitting uses the displayed credit limit and adds your message to the thread. The existing proposal stays readable while a revision runs.
+2. **Generate proposal.** The main button sits in the chat composer. The app reads the current credit limit for the action. Starting generation requires pressing that button.
+3. **Update proposal.** Typing changes the same button to **Update proposal**. Submitting uses the current credit limit and adds your message to the thread. The existing proposal stays readable while a revision runs.
 4. **Continue to GitHub.** When the plan is ready, the same button offers **Prepare GitHub issue**, then **Create GitHub issue** beside the repository and visibility. After publication it offers the coding brief and the issue link. An observed pull request gets **Open pull request**. A separate coding agent can use the brief to implement the change.
 
 **Desktop** keeps the post readable beside Plan and Chat. **Phone** expands the same controls below the relevant insight with room for the keyboard. In the full reader, the chooser takes the place of the suggested projects while open. Closing the panel restores those projects and returns focus to the initiating control.
 
 ### Chat and model
 
-- Use the **AI Elements Prompt Input** layout with the app's existing **Base UI Field** and Carbon theme. Reuse the current discussion transport, draft recovery, and quote checks. The outgoing message transition respects reduced motion. [AI Elements Prompt Input](https://ui.shadcn.com/docs/ai-elements/aria/prompt-input) · [Base UI Field](https://base-ui.com/react/components/field)
+- Use the **Assistant UI Composer input** with the Carbon theme. Reuse the current discussion transport, draft recovery, and quote checks. Keep the amount off the default composer and make it available on the paid action. The outgoing message transition respects reduced motion. [Assistant UI Composer](https://www.assistant-ui.com/elements/composer)
 - Start with the existing **GLM-5.3 Flash** route. The checked-in quote limits one operation to **3 VibeScroll credits** and **USD 0.02 in provider cost**. The app shows the current quote and actual settlement. Send the relevant evidence and project context, keep revisions short, and generate the full brief when requested. [Current proposal tariff](../../packages/contracts/proposal-loop.ts#L17)
 - Compare Muse Ember on a fixed set of proposal cases if it can match or improve accuracy, latency, and cost. Treat contributor data terms as a separate user decision, especially for private repository context. [Muse Ember](https://vercel.com/ai-gateway/models/meta/muse-ember) · [Meta pricing and Contributor terms](https://dev.meta.ai/docs/pricing-rate-limits)
 
@@ -126,12 +128,14 @@
 - List individual saved posts under Posts. Open the topic tree in Knowledge, even after viewing filtered Posts. Keep intentional filters in Posts URLs and restore the context with browser history.
 - Give each row one post link that covers the media, title, summary and remaining row area. Give the author an independent link. Use row hover and keyboard focus to communicate interactivity. Keep save status available from Work and leave the Posts toolbar for filters.
 - Measure Apply and overlay contrast in their interaction states. Check keyboard focus, touch size, reduced motion, narrow reflow and nested scrolling. Scan the reader, chooser, frame viewer, Posts and Knowledge against WCAG 2.2 AA and record the manual coverage separately. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+- Give text-first posts the same card on the first Home slide and the full reader. Link valid HTTP and HTTPS destinations in the render. Use one compact preview for a standalone source link. Compare the scrollbar and the exact coordinates of the Posts toolbar and first row before, during and after opening each filter.
 
 ### Save
 
 - Open and focus the link immediately. Resolve the current route and permission in the open form. The input and Paste control work during that check. Draft edits take precedence over a delayed clipboard read.
 - Keep one Save action. Once the authorized route is ready, an eligible clipboard link can submit automatically under the account preference. A denied, failed, or stale response preserves the link and offers action where needed.
 - Show confirmation when the save receipt arrives. Refresh the workspace in the background. Use the compact form during public demos too. Remove duplicate link instructions and internal fixture language from the common flow. [Copy review rule](DESIGN-WORKFLOW.md#check-every-visible-label)
+- Put **Import from an export** below Save as a small text action. Open the existing file picker and preview in the same dialog. Return to the single-link field with its draft intact.
 
 ### Acceptance
 

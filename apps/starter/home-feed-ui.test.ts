@@ -5,6 +5,7 @@ import { ProposalArtifact } from "./components/assistant-elements/proposal-artif
 import { PostEngagement } from "./components/post-engagement";
 import { FeedPostCardCore } from "./components/home-feed-post-core";
 import { ProposalArtifactCore } from "./components/assistant-elements/proposal-artifact-core";
+import { PostLinkText, PostTextCard } from "./components/post-text-card";
 import { feedDemoDetails } from "./lib/home-feed-demo";
 
 const backendMock = vi.hoisted(() => ({ query: vi.fn(), backend: vi.fn() }));
@@ -18,6 +19,22 @@ vi.mock("./lib/backend", () => ({
 import { GET } from "./app/api/feed/[id]/route";
 beforeEach(() => backendMock.query.mockResolvedValue(null));
 afterEach(() => vi.resetAllMocks());
+
+it("renders one destination preview for a standalone post link and keeps other safe links inline", () => {
+  const html = renderToStaticMarkup(createElement(PostTextCard, {
+    text: "Icon examples at (https://example.org/wiki/Icons_(software)).\n\nhttps://example.com/draw-icons?v=9\nMore at www.example.net/tools, or review the draft.",
+  }));
+  expect(html).toContain('href="https://example.org/wiki/Icons_(software)"');
+  expect(html).toContain('href="https://www.example.net/tools"');
+  expect(html).toContain(">draw icons</strong>");
+  expect(html.match(/href="https:\/\/example\.com\/draw-icons\?v=9"/g)).toHaveLength(1);
+});
+
+it("leaves credentials, executable schemes and technical filenames as text", () => {
+  const input = "https://name:password@example.org/private javascript:alert(1) claude-skills-founder/commands/pricing-strategy.md";
+  const html = renderToStaticMarkup(createElement(PostLinkText, { text: input }));
+  expect(html).toBe(input);
+});
 
 it("shares the full post scene without leaking website image endpoints into the MCP presentation", () => {
   const detail = feedDemoDetails["feed-demo-0"];

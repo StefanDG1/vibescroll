@@ -270,9 +270,9 @@ dialog:global(.post-settings-drawer[data-drawer-variant="proposal-popup"])::back
   font-size: 0.875rem;
   font-weight: 630;
 }
-.quickAction[data-quick-apply]:hover {
-  color: var(--primary-foreground);
-  background: color-mix(in srgb, var(--primary) 88%, var(--ink));
+.quickAction[data-quick-apply]:is(:hover, :active) {
+  color: #fff;
+  background: #253f80;
 }
 .inlineEditor {
   min-width: 0;

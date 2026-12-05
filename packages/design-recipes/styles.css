@@ -964,7 +964,7 @@ th {
   color: inherit;
   cursor: pointer;
 }
-.evidence-viewer button:hover:not(:disabled) {
+.evidence-viewer footer button:hover:not(:disabled) {
   background: var(--carbon-hover, #38383d);
 }
 .evidence-viewer button:focus-visible {
@@ -993,9 +993,10 @@ th {
   border-color: #9da2ae;
   border-radius: 50%;
 }
-.evidence-viewer-image .evidence-viewer-close:hover {
+.evidence-viewer-image .evidence-viewer-close:is(:hover, :active) {
   color: #fff;
-  background: #343844;
+  background: #35435b;
+  border-color: #b6c3df;
 }
 .evidence-viewer-image .evidence-viewer-close:focus-visible {
   outline: 2px solid #fff;

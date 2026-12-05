@@ -203,7 +203,7 @@ it("cannot drain filtered pages from one sentinel without a new browsing gesture
   observers.at(-1)!([{ isIntersecting: true }]);
   expect(fetch).toHaveBeenCalledTimes(1);
   pending
-    .get("/api/posts/workspace?cursor=cursor-1")!
+    .get("/api/posts/workspace?ready=1&cursor=cursor-1")!
     .resolve({ ok: true, json: async () => page(2, false, "cursor-2") });
   await flush();
   render(view);
@@ -212,14 +212,14 @@ it("cannot drain filtered pages from one sentinel without a new browsing gesture
   events.get("wheel")!({ target: null });
   observers.at(-1)!([{ isIntersecting: true }]);
   expect(fetch).toHaveBeenCalledTimes(2);
-  expect(fetch.mock.calls[1][0]).toBe("/api/posts/workspace?cursor=cursor-2");
+  expect(fetch.mock.calls[1][0]).toBe("/api/posts/workspace?ready=1&cursor=cursor-2");
 });
 
 it("retains the visible post on a page failure and manually retries the same cursor", async () => {
   const { view, fetch, pending, observers } = setup(page(1, true, "cursor-1"));
   let tree = render(view);
   observers.at(-1)!([{ isIntersecting: true }]);
-  pending.get("/api/posts/workspace?cursor=cursor-1")!.reject(Error("Offline"));
+  pending.get("/api/posts/workspace?ready=1&cursor=cursor-1")!.reject(Error("Offline"));
   await flush();
   tree = render(view);
   expect(

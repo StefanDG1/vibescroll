@@ -1373,15 +1373,6 @@ textarea {
 .insight:last-child {
   border: 0;
 }
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: #102a3a80;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
 .capture-modal {
   background: var(--panel);
   border-radius: 12px;
@@ -1574,9 +1565,6 @@ textarea {
   .mobile-nav button.active {
     color: var(--teal);
     font-weight: 700;
-  }
-  .modal-backdrop {
-    padding: 12px;
   }
   .capture-modal {
     padding: 20px;
@@ -2073,7 +2061,6 @@ label {
     transform: rotate(360deg);
   }
 }
-.modal-backdrop,
 dialog.capture-modal::backdrop {
   background: #0009;
 }

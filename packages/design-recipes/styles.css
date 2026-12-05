@@ -943,10 +943,12 @@ th {
 }
 .evidence-viewer[data-animate]::backdrop { animation: evidence-backdrop 175ms ease-out both; }
 .evidence-viewer[data-animate] .evidence-viewer-content { animation: evidence-enter 200ms cubic-bezier(.16, 1, .3, 1) both; }
-.evidence-viewer[data-closing]::backdrop { animation: evidence-backdrop 140ms ease-in reverse both; }
-.evidence-viewer[data-closing] .evidence-viewer-content { animation: evidence-enter 140ms ease-in reverse both; }
+.evidence-viewer[data-closing]::backdrop { animation: evidence-backdrop-exit 140ms ease-in both; }
+.evidence-viewer[data-closing] .evidence-viewer-content { animation: evidence-exit 140ms ease-in both; }
 @keyframes evidence-backdrop { from { opacity: 0; } to { opacity: 1; } }
 @keyframes evidence-enter { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes evidence-backdrop-exit { to { opacity: 0; } }
+@keyframes evidence-exit { to { opacity: 0; transform: translateY(4px) scale(.99); } }
 @media (prefers-reduced-motion: reduce) {
   .evidence-viewer[data-animate]::backdrop,
   .evidence-viewer[data-animate] .evidence-viewer-content { animation: none; }

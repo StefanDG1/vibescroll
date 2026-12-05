@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
 import { X, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useInterfaceMotion } from "./motion-preference";
-type Frame = { id: string; startMs: number };
+type Frame = { id: string; startMs: number; src?: string };
 function onBackdrop(target: EventTarget | null) {
   return target instanceof Element && target.matches(
     ".evidence-viewer, .evidence-viewer-content, .evidence-viewer-image",
@@ -34,6 +34,10 @@ export function EvidenceViewer({
   const [loaded, setLoaded] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const frame = frames[index];
+  const finishClose = () => {
+    window.clearTimeout(closeTimer.current);
+    onClose();
+  };
   const dismissBackdrop = useEffectEvent((event: MouseEvent) => {
     if (pointerOnBackdrop.current && onBackdrop(event.target)) close();
     pointerOnBackdrop.current = false;
@@ -96,7 +100,7 @@ export function EvidenceViewer({
       return;
     }
     setClosing(true);
-    closeTimer.current = window.setTimeout(onClose, 145);
+    closeTimer.current = window.setTimeout(finishClose, 180);
   }
   if (!frame) return null;
   return (
@@ -111,7 +115,10 @@ export function EvidenceViewer({
         close();
       }}
     >
-      <div className="evidence-viewer-content">
+      <div className="evidence-viewer-content" onAnimationEnd={(event) => {
+        if (closing && event.target === event.currentTarget && event.animationName === "evidence-exit")
+          finishClose();
+      }}>
         <header>
           <span>
             {untimed ? "Image" : `${(frame.startMs / 1000).toFixed(1)}s`} ·{" "}
@@ -131,7 +138,7 @@ export function EvidenceViewer({
               )}
               <Image
                 key={frame.id}
-                src={`/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
+                src={frame.src ?? `/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
                 alt={
                   untimed
                     ? `Source image ${index + 1}`

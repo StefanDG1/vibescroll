@@ -1010,7 +1010,7 @@ html:has(.redesigned-shell) {
   display: grid;
   gap: 9px;
   justify-items: start;
-  padding: clamp(24px, 5vw, 44px);
+  padding: clamp(20px, 4vw, 36px);
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--panel);
@@ -1029,6 +1029,7 @@ html:has(.redesigned-shell) {
   margin: 0;
   color: var(--subtle);
 }
+.shared-empty p { max-width: 54ch; }
 .shared-empty a {
   margin-top: 6px;
 }

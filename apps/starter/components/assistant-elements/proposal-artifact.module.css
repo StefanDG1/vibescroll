@@ -203,7 +203,37 @@
   .artifact[data-proposal-popup-artifact] .message[data-message-status] { animation: none; }
 }
 :global([data-motion="off"]) .artifact[data-proposal-popup-artifact] .message[data-message-status] { animation: none; }
-.popupFeedback > h3 { margin: 0 0 10px; font-size: var(--carbon-type-body); }
+.popupFeedback {
+  padding: clamp(12px, 3vw, 18px);
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-panel-radius, 10px);
+  background: var(--soft);
+}
+.popupFeedback > h3 { margin: 0 0 9px; font-size: var(--carbon-type-body); }
+.popupFeedback .feedbackForm > label {
+  color: var(--subtle);
+  font-size: 0.8rem;
+}
+.popupFeedback .feedbackForm textarea {
+  min-height: 82px;
+  background: var(--panel);
+}
+.popupFeedback .feedbackActions { justify-content: flex-end; }
+.popupFeedback .feedbackActions button { display: inline-flex; gap: 7px; align-items: center; }
+.feedbackPrompts { display: flex; flex-wrap: wrap; gap: 6px; }
+.feedbackPrompts button {
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-control-radius, 8px);
+  background: var(--panel);
+  color: var(--teal);
+  text-align: start;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .feedbackPrompts button:hover:enabled { background: var(--carbon-hover, var(--soft)); }
+}
 .avatar {
   width: 29px;
   height: 29px;

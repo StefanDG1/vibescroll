@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Library, UsersRound } from "lucide-react";
 import { ErrorState } from "./assistant-elements/error-state";
 import { PostInsightReader } from "./post-insight-reader";
 import { SharedInsightList, SharedPostRow } from "./shared-post-list";
@@ -32,6 +33,7 @@ export function SharedKnowledge({
   initialDetail,
   initialError,
   catalogHref,
+  privateWorkspace = false,
 }: {
   organizationId: string;
   workspaceName?: string;
@@ -39,6 +41,7 @@ export function SharedKnowledge({
   initialDetail?: SharedDetail;
   initialError?: string;
   catalogHref?: string;
+  privateWorkspace?: boolean;
 }) {
   const [items, setItems] = useState(initial?.items ?? []);
   const [next, setNext] = useState(initial?.next ?? null);
@@ -112,7 +115,7 @@ export function SharedKnowledge({
           action={next && !initialError ? <button type="button" className="button secondary" onClick={() => void page()}>Retry</button> : <Link href={path} prefetch={false}>Return to shared posts</Link>}
         />
       )}
-      {!detail && (
+      {!detail && (Boolean(items.length) || Boolean(next)) && (
         <p className={styles.visibility}>
           Shared with {workspaceName || "this workspace"}.
         </p>
@@ -120,8 +123,13 @@ export function SharedKnowledge({
       {busy && <output className="shared-status">Loading shared posts…</output>}
       {!busy && !error && !items.length && !next && !detail && (
         <div className="shared-empty">
-          <h2>No shared posts yet</h2>
-          <p>{catalogHref ? "Browse shared analyses in the Catalog." : "Posts appear here when someone shares them with this workspace."}</p>
+          <span className={styles.emptyIcon} aria-hidden="true">
+            {catalogHref ? <Library size={22} /> : <UsersRound size={22} />}
+          </span>
+          <h2>{privateWorkspace ? "Explore shared analyses" : "No shared posts yet"}</h2>
+          <p>{privateWorkspace
+            ? "Team shares appear in team workspaces. Open the Catalog to browse shared analyses."
+            : `Posts teammates share with ${workspaceName || "this workspace"} will appear here.`}</p>
           <Link className="button secondary" href={catalogHref ?? (demo ? "/demo?view=posts" : `/app/${organizationId}/posts`)} prefetch={false}>{catalogHref ? "Open Catalog" : "Browse your posts"}</Link>
         </div>
       )}

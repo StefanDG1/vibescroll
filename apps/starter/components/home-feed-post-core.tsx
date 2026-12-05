@@ -779,7 +779,7 @@ export function FeedPostCardCore({
                   preview.evidence
                 )
               ) : item.frame ? (
-                onViewFrame && !demo ? (
+                onViewFrame ? (
                   <button
                     type="button"
                     className={styles.frameAction}

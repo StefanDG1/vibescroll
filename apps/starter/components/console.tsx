@@ -161,6 +161,7 @@ type Initial = {
   compact?: boolean;
   role?: string;
   privateLibrary?: boolean;
+  catalogAvailable?: boolean;
   sharedKnowledge?: { items: any[]; next: string | null };
   selectedSharedKnowledge?: any;
   sharedKnowledgeError?: string;
@@ -1772,7 +1773,7 @@ export function Console({
                   {title}
                 </button>
               ))}
-              {!demo && data.privateLibrary && (
+              {!demo && (data.privateLibrary || data.catalogAvailable) && (
                 <Link href={`/app/${organizationId}/catalog`} className="posts-catalog-link" prefetch={false}>Catalog</Link>
               )}
               {view !== "trends" && (
@@ -1859,7 +1860,8 @@ export function Console({
                   initial={data.sharedKnowledge}
                   initialDetail={data.selectedSharedKnowledge}
                   initialError={data.sharedKnowledgeError}
-                  catalogHref={data.privateLibrary ? `/app/${organizationId}/catalog` : undefined}
+                  privateWorkspace={data.privateLibrary}
+                  catalogHref={data.privateLibrary || data.catalogAvailable ? `/app/${organizationId}/catalog` : undefined}
                 />
               )}
               {view === "improvements" && localSnapshot && (

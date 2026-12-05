@@ -603,9 +603,31 @@ export function ProposalArtifactCore({
             {popup ? <h3>Discuss the plan</h3> : <summary>{isRevision ? "Request a revision" : "Add a note"}</summary>}
             <div className={styles.feedbackForm}>
               <label htmlFor={`${contentId}-feedback`}>{feedbackLabel}</label>
+              {popup && !hasDiscussion && !work.draft && (
+                <div className={styles.feedbackPrompts}>
+                  {(isRevision
+                    ? ["Make the first change smaller", "Add specific acceptance checks"]
+                    : ["Start with the smallest useful change", "Call out risks and how to verify the result"]
+                  ).map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      disabled={work.busy || work.uncertain}
+                      onClick={(event) => {
+                        const field = event.currentTarget.closest(`.${styles.feedbackForm}`)?.querySelector("textarea");
+                        work.updateDraft(prompt);
+                        field?.focus();
+                      }}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              )}
               <textarea id={`${contentId}-feedback`}
                 rows={3}
                 maxLength={4000}
+                placeholder={popup ? "Tell VibeScroll what to change…" : undefined}
                 disabled={work.busy || work.uncertain}
                 value={work.draft}
                 onChange={(event) => work.updateDraft(event.target.value)} />
@@ -624,6 +646,7 @@ export function ProposalArtifactCore({
                     disabled={work.busy || work.uncertain || !work.draft.trim() ||
                       (isRevision && !!generating)}
                     onClick={() => void work.send()}>
+                    <Send size={15} aria-hidden="true" />
                     {feedbackAction}
                   </button>
                 )}

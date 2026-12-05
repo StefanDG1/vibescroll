@@ -27,7 +27,11 @@ export function FeedPostCard(props: ComponentProps<typeof FeedPostCardCore>) {
       />
       {frame && (
         <EvidenceViewer
-          frames={[{ id: frame.id, startMs: frame.timeMs }]}
+          frames={[{
+            id: frame.id,
+            startMs: frame.timeMs,
+            src: props.demo ? `/product/${encodeURIComponent(frame.id)}.webp` : undefined,
+          }]}
           initialId={frame.id}
           onClose={() => setFrame(undefined)}
         />

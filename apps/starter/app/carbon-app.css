@@ -13,6 +13,7 @@
 .redesigned-shell .mobile-nav button[aria-current="page"] {
   box-shadow: inset 0 2px var(--carbon-link);
 }
+.redesigned-shell .mobile-nav button { font-size: 0.72rem; }
 @media (hover: hover) {
   .redesigned-shell .product-rail nav button:hover:not([aria-current="page"]) {
     background: var(--carbon-hover);

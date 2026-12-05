@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-05",
+  "canonicalOrigin": "https://scroll.companynerve.com",
+  "previousWebsiteCommit": "0e0679aeb14721a02100f25558b8d13115ed0db0",
+  "backendCommit": "eb9406f480b22154c63c0137de0c8d33166e6317",
+  "backendCi": "https://github.com/StefanDG1/vibescroll/actions/runs/47542278789",
+  "backendPublication": {
+    "compatibleGuardCases": 13,
+    "components": 14,
+    "tables": 174,
+    "indexes": 392,
+    "populatedSchemaScans": 0,
+    "populatedIndexBackfills": 0
+  },
+  "firstWebsiteCheckpoint": {
+    "commit": "4f808421fce76bb02f4acf83ea24cab9bbbfffa0",
+    "version": "0.1.0-alpha.20261205164537.g4f808421fce7",
+    "deploymentId": "dpl_GMctRkFnMoR8rc5s9z3d67kY58jE",
+    "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47543877837",
+    "buildMachine": "fixed Basic",
+    "buildSeconds": 48,
+    "protectedExactHealth": true,
+    "canonicalExactHealthAndAlias": true,
+    "automaticDomainAssignmentRestored": true
+  },
+  "currentWebsiteCheckpoint": {
+    "commit": "2430ca229986386ade1ecb5dbc14543b704eb90e",
+    "version": "0.1.0-alpha.20261205170321.g2430ca229986",
+    "deploymentId": "dpl_GwBsFuGpzUqvwmziLc3hP7mh8sem",
+    "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47545578653",
+    "buildMachine": "fixed Basic",
+    "buildSeconds": 39,
+    "protectedExactHealth": true,
+    "canonicalExactHealthAndAlias": true,
+    "automaticDomainAssignmentRestored": true,
+    "protectedCases": {
+      "desktopLightPostsOpenContrast": 15.14,
+      "phoneDarkPostsOpenContrast": 14.24,
+      "evidencePopupWidths": [390, 1440],
+      "evidenceOutsideDismissalAndFocusReturn": true
+    }
+  },
+  "signedInChecks": {
+    "historicalDesktopNotificationCallsBefore": 30,
+    "historicalDesktopNotificationCallsAfter": 0,
+    "notificationObservationAfterNavigationSeconds": 32,
+    "notificationDeliveryIntercepted": true,
+    "twoTabNotificationBurst": { "syntheticPosts": 2, "tabs": 2, "desktopSummaries": 1, "realAlerts": 0 },
+    "homeReviewButtonPresent": false,
+    "postsStatusDefault": "Fully analyzed",
+    "postsSortingDefault": "Recently added",
+    "postsDisplayed": 30,
+    "singleSaveLabel": "Save",
+    "pasteControl": true,
+    "catalogFirstPageEntries": 13,
+    "oldSharedPageHasNoReceivedGrants": true,
+    "sharedEmptyStateOpensCatalog": true,
+    "postsLoadingToReady": [
+      { "viewportWidth": 1440, "toolbarAndRowWidthBothStates": 1012, "columnsBothStates": 5, "firstRowVerticalChangePx": 6 },
+      { "viewportWidth": 390, "toolbarAndRowWidthBothStates": 348, "columnsBothStates": 2, "firstRowVerticalChangePx": 7 }
+    ],
+    "savedReelEvidence": {
+      "protectedImageDecoded": true,
+      "width": 540,
+      "height": 960,
+      "outsideDismissed": true,
+      "focusRestored": true
+    },
+    "syntheticClipboardCheck": {
+      "clipboardReads": 1,
+      "captureRequests": 1,
+      "serverWriteIntercepted": true,
+      "confirmation": "Post saved. Analysis requested."
+    }
+  },
+  "verificationScope": {
+    "publicFooterAt390pxHadNoHorizontalOverflow": true,
+    "browserThemeChecks": ["light", "dark"],
+    "scoredVisualSurfaces": 7,
+    "visualScoreBefore": 4.66,
+    "visualScoreAfter": 7.09,
+    "newModelOperations": 0,
+    "newExternalMessages": 0,
+    "exactReelRecovery": "launch-20261205-reel-and-saved-posts-production.json"
+  }
+}

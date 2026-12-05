@@ -20,7 +20,8 @@ it("keeps a late historical inbox load silent even when older notifications are 
 });
 
 it("summarizes distinct post completions and keeps one routine completion in Save activity", () => {
-  expect(desktopNotificationText([post("same"), post("same")])).toBeUndefined();
+  const laterGeneration = { ...post("same"), key: "source:same:1" };
+  expect(desktopNotificationText([post("same"), post("same"), laterGeneration])).toBeUndefined();
   expect(desktopNotificationText([post("one"), post("two"), post("one")])).toBe("2 posts analyzed");
   expect(desktopNotificationText([{ ...post("one"), message: "A source needs attention." }])).toBe("New workspace update");
 });

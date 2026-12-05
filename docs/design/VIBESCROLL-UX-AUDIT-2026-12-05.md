@@ -92,13 +92,30 @@ Integer scores use the same scale across screens. **1** means broken or unusable
 
 | Pass | Observation | Change and check |
 | --- | --- | --- |
-| Desktop alerts | 30 notification calls on Shared posts → Home | The same signed-in production navigation made zero calls, including after a full batching window. Browser delivery was intercepted in both observations. Unit cases cover routine single updates, distinct posts and old entries. A new live burst across two tabs is a separate acceptance check. |
+| Desktop alerts | 30 notification calls on Shared posts → Home | The same signed-in production navigation made zero calls, including after a full batching window. Injecting the same two-post burst in two signed-in tabs produced one “2 posts analyzed” summary. Browser delivery was intercepted. Unit cases cover same-post retries and new analysis versions, distinct posts, actionable notices and old entries. |
 | Readable controls | Light hover fell to 1.02:1 | The production candidate passed pointer hover and keyboard-open contrast in both themes. The light panel measured at least 13.28:1 and the dark panel at least 12.55:1 across the checked local and protected states. |
-| Posts and Save | Wrong-shaped placeholder rows and two capture actions | The loading rows now share the loaded list styles and reserve the filters. Skeleton shimmer starts after 180 ms and follows reduced motion. A signed-in check found one Save action and a Paste control. The real Posts route kept Fully analyzed, Recently added and 30 displayed results. |
+| Posts and Save | Wrong-shaped placeholder rows and two capture actions | The loading rows and toolbar match the loaded width in signed-in production at 390 and 1440 px. The first row moved 7 px on phone and 6 px on desktop. Skeleton shimmer starts after 180 ms and follows reduced motion. A signed-in check found one Save action and a Paste control. A synthetic clipboard and intercepted write triggered one analysis request and a confirmation. The real Posts route kept Fully analyzed, Recently added and 30 displayed results. |
 | Account and footer | Crowded identity label, heavy shadow and separate theme labels | The desktop Account menu stacks the name and workspace and uses a 19% shadow. The footer groups three labelled theme buttons. Its inspected 390 px view had no horizontal overflow. |
-| Evidence motion | Almost opaque viewer and an unreliable outside target | The demo uses the same native dialog as saved evidence. Browser checks loaded a real example image, dismissed the viewer from outside on desktop and phone, returned focus, and confirmed Escape with a 0 ms reduced-motion transition. |
-| Sharing | Empty workspace list while the account could read the Catalog | The separate signed-in Catalog route returned 13 entries on its first page. The follow-up adds the Catalog destination wherever the already-authorized account can browse it. A workspace's received posts remain in the workspace list. |
+| Evidence motion | Almost opaque viewer and an unreliable outside target | The demo uses the same native dialog as saved evidence. Browser checks loaded a real example image, dismissed the viewer from outside on desktop and phone, returned focus, and confirmed Escape with a 0 ms reduced-motion transition. The signed-in canonical Reel reader loaded a protected 540 × 960 frame, dismissed from outside, and returned focus. |
+| Sharing | Empty workspace list while the account could read the Catalog | The separate signed-in Catalog route returned 13 entries on its first page. The follow-up adds a Catalog link on the empty Shared posts view, with the same access check at the Catalog destination. A workspace's received posts remain in the workspace list. |
 | Proposal | Credit estimate, collapsed note and external navigation were competing steps | Discussion and Copy coding brief are in the post dialog. The next local iteration puts the composer on its own surface with editable starters and keeps its existing quote rules. A funded live revision and coding-agent handoff still need acceptance. |
 
 Reference screenshots and browser measurements are stored privately in the checkout under `private/ux-review-20261205`. Synthetic captures are labelled in the filenames and screen. The 28-surface baseline above is retained for comparison. Numerical visual changes are limited to the states examined in the subsequent pass.
+
+## Visual score after the targeted passes
+
+The table uses the same five visual columns from the baseline. Each surface and category carries equal weight. The revised ratings reflect inspected desktop and phone examples, including private live captures and local fixtures for controlled states. A 7 means the surface looks coherent at the examined sizes, with a readable hierarchy and clear selection. Scores of 8 require a strong improvement with remaining edge cases. Complete reliability, accessibility, and model quality still use the full audit.
+
+| Surface | Before | Hierarchy | Light | Dark | Desktop | Phone | After | Remaining visual issue |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Home | 5.8 | 7 | 7 | 7 | 7 | 7 | 7.0 | Sparse posts can leave unused space beside or below the media. |
+| Posts | 5.2 | 7 | 8 | 8 | 7 | 7 | 7.4 | Long generated titles and missing-thumbnail rows still vary in density. |
+| Evidence popup | 3.8 | 8 | 8 | 8 | 7 | 7 | 7.6 | The sample is portrait. Verify very wide images, edge gestures and zoom separately. |
+| Save popup | 4.8 | 8 | 7 | 8 | 7 | 7 | 7.4 | Provider-specific authorization and delayed states add copy to the common path. |
+| Account menu | 4.0 | 7 | 7 | 7 | 7 | 6 | 6.8 | The full phone workspace switch still needs its own sizing review. |
+| Shared posts | 5.2 | 6 | 7 | 7 | 6 | 6 | 6.4 | A real received share and its expired state need side-by-side browser review. |
+| Public footer | 3.8 | 7 | 7 | 7 | 7 | 7 | 7.0 | The legal group remains the tallest on narrow phones. |
+| **Targeted visual mean** | **4.66** | **7.14** | **7.29** | **7.43** | **6.86** | **6.71** | Full-coverage 7/10 remains unverified. |
+
+This is a seven-surface score. The full baseline visual mean is 5.19 across 28 surfaces. The in-post proposal, detailed team roles, account subpages, public route variants, and real-device interaction states require their own before-and-after checks before reporting a revised full-product average.
 

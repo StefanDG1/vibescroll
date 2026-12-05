@@ -1,3 +1,5 @@
+import { notificationSourceId } from "./work-presentation";
+
 export type WorkspaceNotification = {
   _id?: string;
   id?: string;
@@ -19,6 +21,13 @@ export function isRoutinePostUpdate(notification: WorkspaceNotification) {
   );
 }
 
+export function workspaceNotificationKey(notification: WorkspaceNotification) {
+  const source = isRoutinePostUpdate(notification)
+    ? notificationSourceId(notification.key)
+    : undefined;
+  return source ? `post:${source}` : notification.key || notification._id || notification.id;
+}
+
 export function newWorkspaceNotifications(
   notifications: readonly WorkspaceNotification[],
   since: number,
@@ -32,7 +41,7 @@ export function newWorkspaceNotifications(
       time > since &&
       time > now - 60_000 &&
       time <= now &&
-      Boolean(notification.key || notification._id || notification.id)
+      Boolean(workspaceNotificationKey(notification))
     );
   });
 }
@@ -40,7 +49,7 @@ export function newWorkspaceNotifications(
 export function desktopNotificationText(notifications: readonly WorkspaceNotification[]) {
   const distinct = new Map(
     notifications.map((notification) => [
-      notification.key || notification._id || notification.id,
+      workspaceNotificationKey(notification),
       notification,
     ]),
   );

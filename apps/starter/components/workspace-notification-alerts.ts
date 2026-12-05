@@ -5,6 +5,7 @@ import {
   desktopNotificationText,
   newWorkspaceNotifications,
   notificationBatchMs,
+  workspaceNotificationKey,
   type WorkspaceNotification,
 } from "../lib/workspace-notifications";
 
@@ -29,7 +30,7 @@ export function useWorkspaceNotificationAlerts(scope: string | undefined) {
   const notify = useCallback((notifications: WorkspaceNotification[]) => {
     if (!scope || typeof Notification !== "function" || Notification.permission !== "granted" || !navigator.locks) return;
     for (const notification of newWorkspaceNotifications(notifications, since.current, Date.now())) {
-      const key = notification.key || notification._id || notification.id;
+      const key = workspaceNotificationKey(notification);
       if (key) pending.current.set(key, notification);
     }
     if (!pending.current.size || timer.current !== undefined) return;

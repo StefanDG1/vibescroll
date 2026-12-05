@@ -86,7 +86,7 @@ it("applies the saved theme before rendering the public demo controls", async ()
 it("opens the actual source evidence reached from a demo library link", async () => {
   const source = libraryDemoSources[0];
   const html = await renderDemo({ view: "library", source: source._id });
-  expect(html).toContain("product-detail-return");
+  expect(html).not.toContain("product-detail-return");
   expect(html).toContain("Insights");
   expect(html).toContain("post-insight-reader");
   expect(html).toContain(source.summary);

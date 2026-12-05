@@ -28,7 +28,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  OriginalCaption,
   PostMediaCarousel,
   PostOriginals,
 } from "./post-source-media";
@@ -37,7 +36,8 @@ import { InsightCardControl } from "./insight-card-control";
 import { PostInsightStrip } from "./post-insight-strip";
 import { HomePostSlides } from "./home-post-slides";
 import { PostEngagement } from "./post-engagement";
-import { ProjectProposalComposer } from "./project-proposal-composer";
+import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
+import { usePostReaction } from "./use-post-reaction";
 import { FeedTour } from "./feed-tour";
 import { SettingsPanel } from "./settings-panel";
 import { ErrorState } from "./assistant-elements/error-state";
@@ -157,24 +157,12 @@ export function FeedPostCardCore({
   const [expandedPlan, setExpandedPlan] = useState<string | null>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [demoLiked, setDemoLiked] = useState(true);
-  const [likeAnimation, setLikeAnimation] = useState(0);
-  const [pendingLike, setPendingLike] = useState<{
-    scopeKey: string;
-    liked: boolean;
-  } | null>(null);
-  const [likeError, setLikeError] = useState("");
+  const [demoLikeAnimation, setDemoLikeAnimation] = useState(0);
+  const applyRef = useRef<ApplyToPost>(null);
   const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   const interfaceMotion = useInterfaceMotion();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const lastTap = useRef(0);
-  const likeQueue = useRef<{
-    scopeKey: string;
-    desired: boolean;
-  } | null>(null);
-  const latestEngagement = useRef(observedEngagement);
-  useEffect(() => {
-    latestEngagement.current = observedEngagement;
-  }, [observedEngagement]);
   const uid = useId();
   const sourceHref = preview
     ? "/onboarding"
@@ -219,114 +207,15 @@ export function FeedPostCardCore({
       )
       .slice(0, Math.max(0, 3 - proposals.length)) ?? [];
   const engagement = demo ? detail?.engagement : observedEngagement;
-  const displayedLiked =
-    pendingLike && engagement?.scopeKey === pendingLike.scopeKey
-      ? pendingLike.liked
-      : engagement?.liked;
-  const displayedLikes = engagement
-    ? Math.max(
-        0,
-        engagement.likes + Number(displayedLiked) - Number(engagement.liked),
-      )
-    : undefined;
-  async function like(
-    liked = !(likeQueue.current?.desired ?? engagement?.liked),
-    previous = engagement,
-  ) {
-    if (!previous || readOnly) return;
-    const scopeKey = previous.scopeKey;
-    const inFlight = likeQueue.current;
-    if (inFlight && inFlight.scopeKey !== scopeKey) return;
-    const queue = inFlight ?? { scopeKey, desired: liked };
-    queue.desired = liked;
-    if (mode === "browse" && liked) setLikeAnimation((value) => value + 1);
-    setPendingLike({ scopeKey, liked });
-    setLikeError("");
-    if (inFlight) return;
-    likeQueue.current = queue;
-    let confirmed = previous;
-    let recovered = false;
-    try {
-      while (confirmed.liked !== queue.desired) {
-        const target = queue.desired;
-        const args = {
-          organizationId,
-          sourceId: post.id,
-          liked: target,
-          expectedRevision: confirmed.revision,
-          key: crypto.randomUUID(),
-        };
-        try {
-          const result: Pick<
-            FeedEngagement,
-            "scopeKey" | "liked" | "revision"
-          > = await call("setPostLike", args).catch((failure) => {
-            // A timeout leaves the write outcome unknown. Replay the same key
-            // before sending an opposite intent against its revision.
-            if (
-              failure instanceof TypeError ||
-              (failure instanceof Error && failure.name === "TimeoutError")
-            )
-              return call("setPostLike", args);
-            throw failure;
-          });
-          if (
-            result.scopeKey !== scopeKey ||
-            result.revision <= confirmed.revision
-          )
-            throw new Error("The reaction revision changed.");
-          onReaction(result);
-          const observed = latestEngagement.current;
-          confirmed =
-            observed?.scopeKey === scopeKey &&
-            observed.revision > result.revision
-              ? observed
-              : { ...confirmed, ...result };
-        } catch (failure) {
-          const stale =
-            failure instanceof Error &&
-            "code" in failure &&
-            failure.code === "APPROVAL_STALE";
-          if (!stale && queue.desired === target) {
-            if (failure instanceof Error && !("outcome" in failure)) {
-              void call("postEngagementRead", {
-                organizationId,
-                sourceIds: [post.id],
-              })
-                .then(
-                  (items: (FeedEngagement & { sourceId: string })[] | null) => {
-                    const current = items?.find(
-                      (item) => item.sourceId === post.id,
-                    );
-                    if (current?.scopeKey === scopeKey) onReaction(current);
-                  },
-                )
-                .catch(() => {});
-            }
-            throw failure;
-          }
-          const items: (FeedEngagement & { sourceId: string })[] | undefined =
-            await call("postEngagementRead", {
-              organizationId,
-              sourceIds: [post.id],
-            }).catch(() => undefined);
-          const current = items?.find((item) => item.sourceId === post.id);
-          if (!current || current.scopeKey !== scopeKey) throw failure;
-          onReaction(current);
-          confirmed = current;
-          if (current.liked === queue.desired) break;
-          if (recovered) throw failure;
-          recovered = true;
-        }
-      }
-      return confirmed;
-    } catch {
-      setLikeError("Could not save your reaction. Try again.");
-    } finally {
-      likeQueue.current = null;
-      setPendingLike(null);
-    }
-  }
+  const { displayedLiked, displayedLikes, like, likeError, likeAnimation } = usePostReaction({
+    organizationId,
+    sourceId: post.id,
+    engagement,
+    readOnly,
+    call,
+    onReaction,
+    onLikeStarted: mode === "browse" ? () => applyRef.current?.open() : undefined,
+  });
   async function reviewLike() {
     if (demo) {
       const prior = demoLiked;
@@ -350,7 +239,7 @@ export function FeedPostCardCore({
   function likeFromMedia() {
     if (demo && !demoLiked) {
       setDemoLiked(true);
-      setLikeAnimation((value) => value + 1);
+      setDemoLikeAnimation((value) => value + 1);
     }
     else if (engagement && !displayedLiked) void like(true);
   }
@@ -450,12 +339,12 @@ export function FeedPostCardCore({
       }
       requests={engagement?.shares}
       liked={demo ? demoLiked : displayedLiked}
-      animation={mode === "browse" ? likeAnimation : 0}
+      animation={mode === "browse" ? (demo ? demoLikeAnimation : likeAnimation) : 0}
       hideUnavailable={mode === "browse"}
       onLike={
         demo
           ? () => {
-              if (!demoLiked) setLikeAnimation((value) => value + 1);
+              if (!demoLiked) setDemoLikeAnimation((value) => value + 1);
               setDemoLiked(!demoLiked);
             }
           : engagement && !readOnly
@@ -508,6 +397,7 @@ export function FeedPostCardCore({
         localPreview={localPreview}
         quickActionHost={quickApplyHost}
         quickActionOnly={quickApply}
+        applyRef={mode === "browse" ? applyRef : undefined}
         suggestions={detail.suggestions.items}
         disabled={readOnly || demo}
         call={call}
@@ -685,9 +575,7 @@ export function FeedPostCardCore({
         ) : (
           <div className={styles.tagSpace} />
         )}
-        {detail?.caption && mode !== "browse" ? <OriginalCaption caption={detail.caption} /> : null}
         <p className={styles.summary}>{detail?.summary ?? ""}</p>
-        {mode === "browse" && detail?.caption ? <OriginalCaption caption={detail.caption} /> : null}
         {observedState}
         {mode === "browse" && (
           <>

@@ -272,6 +272,41 @@ dialog:global(.post-settings-drawer[data-drawer-variant="proposal-popup"])::back
   color: var(--primary-foreground);
   background: color-mix(in srgb, var(--primary) 88%, var(--ink));
 }
+.inlineEditor {
+  min-width: 0;
+  padding: clamp(8px, 1.7vw, 18px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.inlineEditor[hidden] { display: none; }
+.inlineHeading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.inlineHeading h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.inlineIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+}
+.inlineIcon:hover { background: var(--soft); }
+.inlineIcon:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .quickAction[data-quick-apply]:focus-visible,
 .textAction:focus-visible,
 .rows .tile:focus-visible {

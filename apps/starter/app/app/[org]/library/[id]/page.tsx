@@ -10,7 +10,6 @@ export default async function Page({
     category?: string;
     sort?: string;
     uploaded?: string;
-    from?: string;
   }>;
 }) {
   const { org, id } = await params,
@@ -25,7 +24,6 @@ export default async function Page({
       category={query.category}
       sort={query.sort}
       uploaded={query.uploaded}
-      sourceFromHome={query.from === "home"}
     />
   );
 }

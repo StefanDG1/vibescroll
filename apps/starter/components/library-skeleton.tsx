@@ -10,7 +10,6 @@ export function PostsListPlaceholder() {
         <span className="posts-search-field" />
         <span /><span /><span /><span />
       </div>
-      <div className="posts-list-summary" aria-hidden="true" />
       <LibrarySkeleton kind="posts" rows={5} />
     </section>
   );

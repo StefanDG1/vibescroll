@@ -109,7 +109,7 @@ export function HomeFeed({
     feedNeighbors(readyPosts, currentPostId ?? null),
   );
   const neighbors: string[] = JSON.parse(neighborKey);
-  const liveIds = [...new Set([...neighbors, ...Object.keys(details)])].sort();
+  const liveIds = [...neighbors].sort();
   const base = demo ? "/demo" : `/app/${organizationId}`;
   const clearAccess = useCallback(() => {
     try {
@@ -334,6 +334,18 @@ export function HomeFeed({
     }
   }, [visible, viewerId, organizationId, demo, denied]);
   const visibleDetail = activeId ? details[activeId] : undefined;
+  const hasActiveEngagement = !!currentPostId && !!(engagement[currentPostId] ?? details[currentPostId]?.engagement);
+  const readActiveEngagement = useEffectEvent(async (sourceId: string) => {
+    const items = await call("postEngagementRead", { organizationId, sourceIds: [sourceId] });
+    const incoming = items?.find((item: FeedEngagement & { sourceId: string }) => item.sourceId === sourceId);
+    if (incoming && !denied) setEngagement((current) =>
+      current[sourceId] ? current : { ...current, [sourceId]: incoming });
+  });
+  useEffect(() => {
+    if (!currentPostId || hasActiveEngagement || !visible || demo || denied || localPreview) return;
+    const timer = setTimeout(() => { void readActiveEngagement(currentPostId).catch(() => {}); }, 1000);
+    return () => clearTimeout(timer);
+  }, [currentPostId, hasActiveEngagement, visible, demo, denied, localPreview]);
   useEffect(() => {
     if (
       visible &&
@@ -548,10 +560,12 @@ export function HomeFeed({
       if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
         !(event.target instanceof Element) || event.target.closest("dialog[open]")) return;
       const direction = Math.sign(event.deltaY);
-      const inner = event.target.closest<HTMLElement>("[data-scroll-within-post]");
-      if (inner && inner.scrollHeight > inner.clientHeight &&
-        (direction < 0 ? inner.scrollTop > 1 : inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1))
-        return;
+      for (let inner: Element | null = event.target; inner && inner !== feed; inner = inner.parentElement) {
+        if (!(inner instanceof HTMLElement) || inner.scrollHeight <= inner.clientHeight + 1 ||
+          !/^(auto|scroll|overlay)$/.test(getComputedStyle(inner).overflowY)) continue;
+        if (direction < 0 ? inner.scrollTop > 1 : inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1)
+          return;
+      }
       const active = feed.querySelector('[data-feed-current="true"]');
       const adjacent = direction > 0 ? active?.nextElementSibling : active?.previousElementSibling;
       if (!(adjacent instanceof HTMLElement) || !adjacent.hasAttribute("data-feed-post")) return;

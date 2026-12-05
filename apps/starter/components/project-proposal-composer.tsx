@@ -2,7 +2,7 @@
 import { ProjectMark } from "./project-mark";
 import { projectLabel } from "../lib/home-feed";
 import compact from "./compact-projects.module.css";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
@@ -10,6 +10,7 @@ import {
   ChevronDown,
   FolderInput,
   Plus,
+  X,
 } from "lucide-react";
 import { Button } from "@companynerve/ui";
 import { SettingsPanel } from "./settings-panel";
@@ -28,6 +29,7 @@ import type { saveProjectProposalInput } from "../../../packages/contracts/chat-
 
 type SaveInput = z.infer<typeof saveProjectProposalInput>;
 type Project = { id: string; name: string };
+export type ApplyToPost = { open: () => void };
 
 export function ProjectProposalComposer({
   organizationId,
@@ -51,6 +53,7 @@ export function ProjectProposalComposer({
   localPreview = false,
   quickActionHost,
   quickActionOnly = false,
+  applyRef,
 }: {
   organizationId: string;
   sourceId: string;
@@ -79,6 +82,7 @@ export function ProjectProposalComposer({
   localPreview?: boolean;
   quickActionHost?: HTMLSpanElement | null;
   quickActionOnly?: boolean;
+  applyRef?: Ref<ApplyToPost>;
 }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
@@ -111,14 +115,17 @@ export function ProjectProposalComposer({
   const flight = useRef(false);
   const projectPicker = useRef<HTMLDivElement>(null);
   const draftContext = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const inlineEditor = useRef<HTMLElement>(null);
   const editorId = `${uid}-proposal-editor`;
   const locked = submitting || uncertain || !!savedId;
   const prepareInPost = aiFirst && !localPreview && !!compactProjects;
   useEffect(() => {
     if (!aiFirst || !open) return;
-    const frame = requestAnimationFrame(() =>
-      (choosingProject ? projectPicker : draftContext).current?.focus(),
-    );
+    const frame = requestAnimationFrame(() => {
+      inlineEditor.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      (choosingProject ? projectPicker : draftContext).current?.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(frame);
   }, [aiFirst, open, choosingProject, savedId]);
   function existingPlan(id: string) {
@@ -339,9 +346,11 @@ export function ProjectProposalComposer({
     if (proposal) openDiscussion(proposal);
     else choose(id);
   }
-  function showProjectPicker() {
+  function showProjectPicker(selectOnlyProject = true) {
     if (flight.current) return;
-    if (!uncertain && pickerProjects.length === 1) {
+    if (!open && typeof document !== "undefined" && document.activeElement instanceof HTMLElement)
+      opener.current = document.activeElement;
+    if (selectOnlyProject && !uncertain && pickerProjects.length === 1) {
       const { id } = pickerProjects[0];
       if (!existingPlan(id) || proposalForProject(id)) {
         pickProject(id);
@@ -352,23 +361,31 @@ export function ProjectProposalComposer({
     setChoosingProject(!uncertain);
     setOpen(true);
   }
+  useImperativeHandle(applyRef, () => ({
+    open() {
+      if (disabled) return;
+      if (open) inlineEditor.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      else showProjectPicker(false);
+    },
+  }));
+  function closeInlineEditor() {
+    setOpen(false);
+    (opener.current ?? quickActionHost?.querySelector("button"))?.focus({ preventScroll: true });
+  }
 
-  function projectTile(project: Project, inPicker = false) {
+  function projectTile(project: Project) {
     const existing = existingPlan(project.id);
     const discussion = aiFirst && proposalForProject(project.id);
     const name = projectLabel(project.name);
+    const status = aiFirst && existing
+      ? existing.id === confirmedDraftId ? "Draft saved" : "Proposal on this post"
+      : "";
     const contents = (
       <>
         <ProjectMark name={project.name} />
         <span className={compact.projectName}>
           <strong>{name}</strong>
-          {aiFirst && existing && (
-            <small>
-              {existing.id === confirmedDraftId
-                ? "Draft saved"
-                : "Proposal on this post"}
-            </small>
-          )}
+          {status && <small>{status}</small>}
         </span>
         {aiFirst && (
           <ArrowRight
@@ -385,10 +402,12 @@ export function ProjectProposalComposer({
           <button
             type="button"
             className={compact.tile}
-            aria-label={`Open proposal for ${name}`}
-            aria-haspopup={inPicker ? undefined : "dialog"}
+            aria-description="Open proposal"
             aria-controls={editorId}
-            onClick={() => openDiscussion(discussion)}
+            onClick={(event) => {
+              if (!open) opener.current = event?.currentTarget ?? null;
+              openDiscussion(discussion);
+            }}
           >
             {contents}
           </button>
@@ -396,7 +415,7 @@ export function ProjectProposalComposer({
           <a
             className={compact.tile}
             href={`/app/${organizationId}/proposals/${existing.id}`}
-            aria-label={`Open proposal for ${name}`}
+            aria-description="Open proposal"
           >
             {contents}
           </a>
@@ -404,15 +423,17 @@ export function ProjectProposalComposer({
           <button
             type="button"
             className={compact.tile}
-            aria-label={`Draft proposal for ${name}`}
+            aria-description="Draft proposal"
             disabled={
               disabled ||
               !projects.some((item) => item.id === project.id) ||
               (aiFirst && locked && !savedId && project.id !== projectId)
             }
-            aria-haspopup={aiFirst && !inPicker ? "dialog" : undefined}
             aria-controls={aiFirst ? editorId : undefined}
-            onClick={() => choose(project.id)}
+            onClick={(event) => {
+              if (!open && aiFirst) opener.current = event?.currentTarget ?? null;
+              choose(project.id);
+            }}
           >
             {contents}
           </button>
@@ -442,7 +463,6 @@ export function ProjectProposalComposer({
             <button
               type="button"
               className={compact.tile}
-              aria-haspopup="dialog"
               aria-controls={editorId}
               onClick={() => openDiscussion(proposal)}
             >
@@ -467,9 +487,9 @@ export function ProjectProposalComposer({
             className={compact.quickAction}
             data-quick-apply
             aria-label="Apply to a project"
-            aria-haspopup="dialog"
+            aria-expanded={open}
             aria-controls={editorId}
-            onClick={showProjectPicker}
+            onClick={() => open ? closeInlineEditor() : showProjectPicker()}
           >
             <FolderInput size={16} aria-hidden="true" />
             Apply
@@ -495,9 +515,8 @@ export function ProjectProposalComposer({
                 <button
                   type="button"
                   className={compact.textAction}
-                  aria-haspopup="dialog"
                   aria-controls={editorId}
-                  onClick={showProjectPicker}
+                  onClick={() => showProjectPicker(false)}
                 >
                   All projects <ArrowRight size={14} aria-hidden="true" />
                 </button>
@@ -605,37 +624,29 @@ export function ProjectProposalComposer({
         </>
       )}
       {aiFirst && (
-        <SettingsPanel
-          dialogId={editorId}
-          title={
-            choosingProject
-              ? "Apply to a project"
-              : chatProposal
-                ? "Proposal"
-                : `Draft for ${pickedName}`
-          }
-          triggerLabel="Apply to a project"
-          trigger={false}
-          variant="proposal-popup"
-          open={open}
-          onOpenChange={setOpen}
-          leadingAction={
-            !choosingProject &&
-            !chatProposal &&
-            pickerProjects.length > 1 &&
-            !locked && (
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Change project"
-                title="Change project"
-                onClick={showProjectPicker}
-              >
+        <section
+          id={editorId}
+          ref={inlineEditor}
+          className={compact.inlineEditor}
+          data-inline-proposal
+          aria-labelledby={`${editorId}-title`}
+          hidden={!open}
+        >
+          {open && <>
+          <div className={compact.inlineHeading}>
+            {!choosingProject && pickerProjects.length > 1 && !submitting && !uncertain && (
+              <button type="button" className={compact.inlineIcon} aria-label="Change project"
+                onClick={() => showProjectPicker(false)}>
                 <ArrowLeft size={18} aria-hidden="true" />
               </button>
-            )
-          }
-        >
+            )}
+            <h3 id={`${editorId}-title`}>
+              {choosingProject ? "Choose a project" : chatProposal ? "Proposal" : `Draft for ${pickedName}`}
+            </h3>
+            <button type="button" className={compact.inlineIcon} aria-label="Close proposal" onClick={closeInlineEditor}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
           {choosingProject ? (
             <div className={compact.picker} ref={projectPicker} tabIndex={-1}>
               {pickerProjects.length > 6 && (
@@ -649,9 +660,7 @@ export function ProjectProposalComposer({
               )}
               {matchingProjects.length > 0 ? (
                 <ul className={compact.rows} aria-label="Projects">
-                  {matchingProjects.map((project) =>
-                    projectTile(project, true),
-                  )}
+                  {matchingProjects.map((project) => projectTile(project))}
                 </ul>
               ) : prepareInPost ? (
                 <>
@@ -759,7 +768,8 @@ export function ProjectProposalComposer({
               )}
             </div>
           )}
-        </SettingsPanel>
+          </>}
+        </section>
       )}
       {aiFirst && proposalHistory}
       {!aiFirst && (

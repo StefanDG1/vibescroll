@@ -53,6 +53,7 @@ export function ChoiceSelect({
     if (node) setPortalContainer(node.closest("dialog") ?? undefined);
   }, []);
   const selected = value ?? local;
+  const selectedLabel = options.find((option) => option.value === selected)?.children ?? "Choose";
   return (
     <>
       {name && (
@@ -64,12 +65,10 @@ export function ChoiceSelect({
           id={id}
           disabled={disabled}
           className="choice-trigger"
-          aria-label={ariaLabel}
+          aria-label={ariaLabel && typeof selectedLabel === "string" ? `${ariaLabel}, ${selectedLabel}` : ariaLabel}
           aria-required={required}
         >
-          <span>
-            {options.find((o) => o.value === selected)?.children ?? "Choose"}
-          </span>
+          <span>{selectedLabel}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </Menu.Trigger>
         <Menu.Portal container={portalContainer}>

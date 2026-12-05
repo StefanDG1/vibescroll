@@ -1,12 +1,14 @@
 "use client";
 import { postTopics } from "@/lib/project-suggestions";
-import { ProjectProposalComposer } from "./project-proposal-composer";
+import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
+import { PostEngagement } from "./post-engagement";
+import { usePostReaction } from "./use-post-reaction";
 import { StandaloneProposal } from "./standalone-proposal";
 import { PreparedAnalysisControl } from "./prepared-analysis-control";
-import { OriginalCaption, PostMediaCarousel, PostOriginals } from "./post-source-media";
+import { PostMediaCarousel, PostOriginals } from "./post-source-media";
 import { PostInsightReader } from "./post-insight-reader";
 import { PostInsightStrip } from "./post-insight-strip";
-import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedProposal } from "@/lib/home-feed";
+import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedEngagement, type FeedProposal } from "@/lib/home-feed";
 import { SettingsPanel } from "./settings-panel";
 import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
 import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent, useId } from "react";
@@ -335,7 +337,6 @@ export function Console({
   initialUploaded = "",
   viewerId,
   initialSource = null,
-  sourceFromHome = false,
   demoState = "ready",
   publicEdition,
   publicVersion,
@@ -359,7 +360,6 @@ export function Console({
   initialUploaded?: string;
   viewerId?: string;
   initialSource?: any;
-  sourceFromHome?: boolean;
   demoState?: "ready" | "loading" | "error" | "empty";
   publicEdition?: string;
   publicVersion?: number;
@@ -1368,6 +1368,7 @@ export function Console({
       router.push(`/app/${organizationId}/billing`);
       return;
     }
+    if (v === "library") setLibraryShowsPosts(false);
     const nextFilter = v === "posts" ? filter || defaultPostsStatus : filter;
     const postQuery = {
       q: search,
@@ -1385,7 +1386,7 @@ export function Console({
       track("workspace_viewed", { view: v });
       const query = new URLSearchParams();
       if (v === "home" && homePreview.current) query.set("homeMode", "compact");
-      if (v === "posts" || v === "library") {
+      if (v === "posts") {
         for (const [key, value] of Object.entries(postQuery)) {
           if (value && (key !== "sort" || value !== "newest"))
             query.set(key, value);
@@ -1527,7 +1528,17 @@ export function Console({
     data.sources.length,
   ]);
 
-  function findSource(s: any, section?: "insights") {
+  function postHref(s: any) {
+    if (s.searchHref) {
+      const link = new URL(s.searchHref);
+      return link.pathname + link.search;
+    }
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries({ q: search, state: filter, category, sort, uploaded }))
+      if (value && (key !== "sort" || value !== "newest")) query.set(key, value);
+    return `/app/${organizationId}/posts/${encodeURIComponent(id(s))}${query.size ? `?${query}` : ""}`;
+  }
+  function findSource(s: any) {
     if (!demo) {
       if (showingPosts) {
         try {
@@ -1550,27 +1561,12 @@ export function Console({
       });
     }
     if (s.searchHref && !demo) {
-      const link = new URL(s.searchHref);
-      router.push(link.pathname + link.search);
+      router.push(postHref(s));
       return;
     }
     setSelected(s);
     setView("source");
-    if (!demo) {
-      const query = new URLSearchParams();
-      for (const [key, value] of Object.entries({
-        q: search,
-        state: filter,
-        category,
-        sort,
-        uploaded,
-      }))
-        if (value && (key !== "sort" || value !== "newest"))
-          query.set(key, value);
-      router.push(
-        `/app/${organizationId}/posts/${encodeURIComponent(id(s))}${query.size ? `?${query}` : ""}${section ? "#post-insights" : ""}`,
-      );
-    }
+    if (!demo) router.push(postHref(s));
   }
   const accountView = ["menu", "usage", "runners", "connections", "privacy", "billing"].includes(view);
   const openAccountView = (destination: string) => {
@@ -1710,28 +1706,14 @@ export function Console({
                                 "Review plan")}
                 </h1>
               </div>
-              {selected && (view === "source" || view === "proposal") && (
+              {selected && view === "proposal" && (
                 <button
                   type="button"
                   className="workspace-subpage-back product-detail-return"
-                  onClick={() => {
-                    if (view === "source" && !demo) {
-                      if (sourceFromHome) {
-                        go("home");
-                        return;
-                      }
-                      const origin = getPostsReturnPosition();
-                      if (origin && origin.postId === id(selected) &&
-                          origin.href.startsWith(`/app/${organizationId}/`)) {
-                        router.push(origin.href);
-                        return;
-                      }
-                    }
-                    go(view === "source" ? "posts" : "proposals");
-                  }}
+                  onClick={() => go("proposals")}
                 >
                   <ArrowLeft size={16} aria-hidden="true" />
-                  {view === "source" ? sourceFromHome ? "Home" : "Library" : "Proposals"}
+                  Proposals
                 </button>
               )}
             </div>
@@ -1770,11 +1752,6 @@ export function Console({
               ))}
               {!demo && data.privateLibrary && (
                 <Link href={`/app/${organizationId}/catalog`} className="posts-catalog-link" prefetch={false}>Catalog</Link>
-              )}
-              {view !== "trends" && (
-                <button className="library-activity-link" type="button" onClick={() => go("trends")}>
-                  Save activity
-                </button>
               )}
             </nav>
           )}
@@ -2048,12 +2025,8 @@ export function Console({
                     </div>
                   )}
                   <div className="posts-list-summary">
-                    <output className="posts-result-status">
-                      {!libraryError && libraryLoading && filtered.length
-                        ? "Updating results…"
-                        : filtered.length > 0
-                          ? `${filtered.length} ${filtered.length === 1 ? "post" : "posts"} shown${search.trim() ? " · Ranked by relevance" : ""}`
-                          : ""}
+                    <output className="sr-only">
+                      {!libraryError && libraryLoading && filtered.length ? "Updating results…" : ""}
                     </output>
                     {(search || uploaded || (filter && filter !== (view === "posts" ? defaultPostsStatus : "")) || category || sort !== "newest") && (
                       <button type="button" className="posts-clear-filters" onClick={clearPostsFilters}>Clear filters</button>
@@ -2079,9 +2052,9 @@ export function Console({
                         return (
                           <article key={id(post)} className="library-post-row" data-post-id={id(post)} data-has-thumbnail={hasThumbnail}>
                             {hasThumbnail && (
-                              <button type="button" className="library-post-media" onClick={() => findSource(post)} tabIndex={-1} aria-label={`Open ${title}`}>
+                              <div className="library-post-media">
                                 <SourceThumbnail source={post} demo={demo} />
-                              </button>
+                              </div>
                             )}
                             <div className="library-post-copy">
                               {creator && (
@@ -2099,7 +2072,20 @@ export function Console({
                                       >{creator}</button>}
                                 </div>
                               )}
-                              <h2><button type="button" className="source-hitarea" onClick={() => findSource(post)}>{title}</button></h2>
+                              <h2>{demo ? (
+                                <button type="button" className="source-hitarea" onClick={() => findSource(post)}>{title}</button>
+                              ) : (
+                                <Link
+                                  href={postHref(post)}
+                                  prefetch={false}
+                                  className="source-hitarea"
+                                  onClick={(event) => {
+                                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                    event.preventDefault();
+                                    findSource(post);
+                                  }}
+                                >{title}</Link>
+                              )}</h2>
                               {summary && (search || !repeatsTitle) && <p className="library-post-summary">{matchedExcerpt(summary, search)}</p>}
                               <div className="library-post-meta">
                                 {topic && <span className="library-post-topic">{topic}</span>}
@@ -2112,9 +2098,9 @@ export function Console({
                               </div>
                             </div>
                             {post.insightCount > 0 && (
-                              <button className="library-post-insights" type="button" onClick={() => findSource(post, "insights")}>
+                              <span className="library-post-insights">
                                 {post.insightCount} {post.insightCount === 1 ? "insight" : "insights"}
-                              </button>
+                              </span>
                             )}
                           </article>
                         );
@@ -3676,6 +3662,8 @@ export function SourceDetail({
       revealPostEvidence(anchor);
   }, []);
   const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
+  const applyRef = useRef<ApplyToPost>(null);
+  const [engagement, setEngagement] = useState<FeedEngagement>();
   function openPostSettings(anchor: string) {
     setSettingsAnchor(anchor);
     setPostSettingsOpen(true);
@@ -3699,6 +3687,35 @@ export function SourceDetail({
       ? detail.orderedMedia.post.segments
       : (detail.sharedCloud?.transcript ?? null));
   const sourceId = id(source);
+  const loadEngagement = useEffectEvent(async () => {
+    const items = await strictCall?.("postEngagementRead", { organizationId: org, sourceIds: [sourceId] });
+    return items?.find((item: FeedEngagement & { sourceId: string }) => item.sourceId === sourceId) as FeedEngagement | undefined;
+  });
+  useEffect(() => {
+    if (demo || detail.state !== "ready") return;
+    let active = true;
+    void loadEngagement().then((incoming) => {
+      if (!active || !incoming) return;
+      setEngagement((current) => current?.scopeKey === incoming.scopeKey && current.revision > incoming.revision ? current : incoming);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [demo, detail.state, org, sourceId]);
+  const reaction = usePostReaction({
+    organizationId: org,
+    sourceId,
+    engagement: detail.state === "ready" ? engagement : undefined,
+    readOnly,
+    call: strictCall,
+    onLikeStarted: () => applyRef.current?.open(),
+    onReaction: (update) => setEngagement((current) => {
+      if (!current || current.scopeKey !== update.scopeKey || current.revision > update.revision) return current;
+      return {
+        ...current,
+        ...update,
+        likes: update.likes ?? Math.max(0, current.likes + Number(update.liked) - Number(current.liked)),
+      };
+    }),
+  });
   async function refreshCloudStatus() {
     setCloudRefreshing(true);
     try {
@@ -4896,10 +4913,18 @@ export function SourceDetail({
               ? <PostMediaCarousel key={id(detail)} slides={orderedSlides} original={detail.url} />
               : <SourceThumbnail source={detail} demo={demo} priority />}
             <div className="source-origin-copy">
-              {canCompose && !readOnly && !demo && canSuggestCategories && (
-                <span ref={setQuickApplyHost} />
+              {detail.state === "ready" && !demo && (
+                <PostEngagement
+                  likes={reaction.displayedLikes}
+                  requests={engagement?.shares}
+                  liked={reaction.displayedLiked}
+                  animation={reaction.likeAnimation}
+                  onLike={engagement && !readOnly ? () => void reaction.like() : undefined}
+                  notice={reaction.likeError}
+                  hideUnavailable
+                  action={canCompose && !readOnly && canSuggestCategories ? <span ref={setQuickApplyHost} /> : undefined}
+                />
               )}
-              {detail.preparedService?.post?.text ? <OriginalCaption caption={detail.preparedService.post.text} /> : null}
               {!!displayedCategories?.length && (
                 <ul
                   className="source-reader-categories"
@@ -5233,6 +5258,7 @@ export function SourceDetail({
                 aiFirst={!demo}
                 localPreview={localPreview}
                 quickActionHost={quickApplyHost}
+                applyRef={applyRef}
                 disabled={readOnly || !canSuggestCategories || demo}
                 call={strictCall}
                 onSaved={onRefresh}

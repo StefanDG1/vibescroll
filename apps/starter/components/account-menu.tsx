@@ -77,7 +77,6 @@ export function AccountMenu({
     <Menu.Root>
       <Menu.Trigger
         className={`account-trigger ${active ? "active" : ""}`}
-        aria-label="Account menu"
         aria-current={active ? "page" : undefined}
       >
         <ProfileAvatar
@@ -85,7 +84,7 @@ export function AccountMenu({
           profile={profile ?? (demo ? { firstName: "Demo" } : undefined)}
         />
         <span>Account</span>
-        <ChevronDown size={15} />
+        <ChevronDown size={15} aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content

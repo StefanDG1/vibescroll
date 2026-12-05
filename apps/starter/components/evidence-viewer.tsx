@@ -119,16 +119,10 @@ export function EvidenceViewer({
         if (closing && event.target === event.currentTarget && event.animationName === "evidence-exit")
           finishClose();
       }}>
-        <header>
-          <span>
-            {untimed ? "Image" : `${(frame.startMs / 1000).toFixed(1)}s`} ·{" "}
-            {index + 1} / {frames.length}
-          </span>
-          <button type="button" onClick={close} aria-label="Close image">
-            <X size={22} />
-          </button>
-        </header>
         <div className="evidence-viewer-image">
+          <button className="evidence-viewer-close" type="button" onClick={close} aria-label="Close image">
+            <X size={22} aria-hidden="true" />
+          </button>
           {failed === frame.id ? (
             <p role="alert">This image is unavailable.</p>
           ) : (

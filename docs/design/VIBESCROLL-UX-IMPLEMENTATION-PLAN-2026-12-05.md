@@ -76,7 +76,7 @@
 
 ## 4. Open evidence without leaving the post
 
-- Click a frame to open it in a centered popup with a translucent background. Keep the counter, timestamp, and Close button near the image. Show navigation when there is more than one frame.
+- Click a frame to open it against a translucent background. Put Close inside the upper-right corner of the image. Keep the timestamp tied to its source link and show navigation when there is more than one frame.
 - Click or tap outside the image to dismiss it. Zoom, swipe, and frame controls keep it open. Escape closes it and returns focus to the frame you opened. The post stays at the same scroll position.
 - Use the native dialog for focus and Escape. The current popup opens in **200 ms**, closes in **140 ms**, and uses a **48%** backdrop. Reduced motion removes the transition. Assess PhotoSwipe if larger images need pinch zoom, swipe, or thumbnail-origin transitions. Yet Another React Lightbox is another option with configurable gestures and preload. [Motion exit animation](https://motion.dev/docs/react-animate-presence) · [PhotoSwipe transitions](https://photoswipe.com/opening-or-closing-transition/) · [React Lightbox options](https://yet-another-react-lightbox.com/documentation) · [Accessible dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
 - Verify portrait and landscape media, rapid open and close, image failure, keyboard controls, pointer dismissal, and access to the exact saved evidence version. Keep optional viewer code out of the initial page load. [Saved animation reference](https://scroll.companynerve.com/app/nn7d15ckc9p6xsx0z7sd09w7298fey3s/posts/px767qpf9qhcw6pg21qjm5tsch8k5z4v)
@@ -85,7 +85,7 @@
 
 ### What you do
 
-1. **Click Apply or open the post's existing proposal.** Selecting a project prepares a free draft with the relevant insight. The popup shows a description under the title and keeps the source in view.
+1. **Like the post, click Apply, or open an existing proposal.** A new Like immediately opens the same project chooser as Apply. Selecting a project prepares a free draft with the relevant insight. The inline proposal shows a description under the title and keeps the source in the post.
 2. **Generate proposal.** The main button sits in the chat composer. The app reads the current credit limit and displays it beside the action. Starting generation requires pressing that button.
 3. **Update proposal.** Typing changes the same button to **Update proposal**. Submitting uses the displayed credit limit and adds your message to the thread. The existing proposal stays readable while a revision runs.
 4. **Continue to GitHub.** When the plan is ready, the same button offers **Prepare GitHub issue**, then **Create GitHub issue** beside the repository and visibility. After publication it offers the coding brief and the issue link. An observed pull request gets **Open pull request**. A separate coding agent can use the brief to implement the change.
@@ -115,10 +115,17 @@
 
 - Start every finished post on its source. Use retained media when available. Use a readable source excerpt when no image is available or its request fails. Show the complete description with contained scrolling when the screen needs it.
 - Put one insight on each card following the original. Use a visible edge of the next card, previous and next buttons, position dots and the current position. Keep a cited frame or transcript attached to its own insight. Clicking a frame opens the evidence popup.
-- Scroll vertically to change the whole post with the wheel or a phone swipe. Use the horizontal gesture to read insights. Give narrow phones and short windows their own loading geometry. Allow the description and long insights to scroll when their content exceeds the space available.
-- Keep Apply beside the reaction controls. A Like animates the heart and adds a visible outline to Apply. Press Apply to open the existing project picker and chat. The full reader also uses the filled Apply button.
+- Scroll the deepest vertical panel under the pointer first while it has room in that direction. At its edge, hand off to the next scrollable ancestor and then to the feed. A wheel or a vertical swipe over the post surface changes the whole post. A horizontal gesture changes the insight.
+- Use the same engagement row and filled Apply control on Home and the full reader. A Like animates the heart and opens the project chooser immediately. Use the live reaction service for the current post and its immediate neighbors. Show existing engagement counts when known and keep the meaning of the people count tied to VibeScroll saves.
 - Category links open filtered Posts with **Fully analyzed** and **Recently added** as defaults. Preserve explicit filters even when there are zero matches or the facet count arrives later. Use the matched skeleton while the first result is unknown.
 - Use one icon family and one rail size on desktop. Use an icon tint and a small highlight on phone. Motion runs once on interaction and follows reduced-motion and app preferences. [Lucide Animated](https://lucide-animated.com/)
+
+### Post reader and Library
+
+- Keep the title, summary and category links in the reader, and leave leaving the page to the navigation shell. Put caption citations in Source evidence for readers who open them.
+- List individual saved posts under Posts. Open the topic tree in Knowledge, even after viewing filtered Posts. Keep intentional filters in Posts URLs and restore the context with browser history.
+- Give each row one post link that covers the media, title, summary and remaining row area. Give the author an independent link. Use row hover and keyboard focus to communicate interactivity. Keep save status available from Work and leave the Posts toolbar for filters.
+- Measure Apply and overlay contrast in their interaction states. Check keyboard focus, touch size, reduced motion, narrow reflow and nested scrolling. Scan the reader, chooser, frame viewer, Posts and Knowledge against WCAG 2.2 AA and record the manual coverage separately. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 ### Save
 

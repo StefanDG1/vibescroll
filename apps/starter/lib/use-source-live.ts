@@ -24,7 +24,7 @@ export function usePostsLive(
     withFeedHead ? "feed" : "many",
     JSON.stringify({
       organizationId,
-      sourceIds: [...new Set(sourceIds)].slice(0, 20),
+      sourceIds: [...new Set(sourceIds)].slice(0, withEngagement || withFeedHead ? 3 : 20),
       ...(withEngagement ? { withEngagement: true } : {}),
     }),
     enabled && (withFeedHead || sourceIds.length > 0),

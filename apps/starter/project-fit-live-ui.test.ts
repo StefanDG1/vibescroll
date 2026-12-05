@@ -25,6 +25,9 @@ vi.mock("react", async (original) => ({
   useRef: (initial: any) =>
     (hooks.cells[hooks.index++] ??= { current: initial }),
   useEffectEvent: (callback: any) => callback,
+  useImperativeHandle: (ref: { current: unknown } | undefined, handle: () => unknown) => {
+    if (ref) ref.current = handle();
+  },
   useEffect: (callback: () => unknown) => {
     hooks.effects.push(callback);
   },
@@ -61,6 +64,15 @@ function elements(value: unknown): Node[] {
 function render(view: () => unknown) {
   hooks.index = 0;
   return elements(view());
+}
+function chooseDraft(nodes: Node[], project: string) {
+  const tile = nodes.find((node) =>
+    node.props["aria-description"] === "Draft proposal" &&
+    elements(node.props.children).some((child) =>
+      child.type === "strong" && child.props.children === project,
+    ),
+  );
+  tile!.props.onClick();
 }
 const fit = {
   rubric: "topic-coverage-v1" as const,
@@ -160,9 +172,7 @@ it("keeps each optional direction with its project in the standalone local edito
     compactProjects: projects, suggestions: [], disabled: false, call: vi.fn(), aiFirst: true,
     localPreview: true,
   });
-  const choose = (name: string) => render(view).find(
-    (node) => node.props["aria-label"] === `Draft proposal for ${name}`,
-  )!.props.onClick();
+  const choose = (name: string) => chooseDraft(render(view), name);
   const input = () => render(view).find((node) => node.type === "textarea")!;
 
   choose("Alpha");
@@ -176,7 +186,7 @@ it("keeps each optional direction with its project in the standalone local edito
   expect(input().props.value).toBe("Shorten the report");
 });
 
-it("opens the prepared proposal from a web post after one project selection", async () => {
+it("opens the prepared proposal inside a web post after one project selection", async () => {
   const project = { id: "project-one", name: "One project" };
   const call = vi.fn(async (operation: string) => {
     if (operation === "projectPlanningContext")
@@ -185,14 +195,21 @@ it("opens the prepared proposal from a web post after one project selection", as
       return { proposalId: "new-proposal", version: 1 };
     return undefined;
   });
+  const applyRef = { current: null as { open: () => void } | null };
   const view = () => ProjectProposalComposer({
     organizationId: "workspace", sourceId: "source-one", analysisVersionId: "version-one",
     insight: { id: "insight-one", title: "Test a smaller change", claim: "Keep it easy to test." },
-    projects: [project], compactProjects: [project], suggestions: [], disabled: false, call, aiFirst: true,
+    projects: [project], compactProjects: [project], suggestions: [], disabled: false, call, aiFirst: true, applyRef,
   });
-  render(view).find((node) => node.props["aria-label"] === "Draft proposal for One project")!.props.onClick();
+  render(view);
+  applyRef.current!.open();
+  let editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
+  expect(editor.props.hidden).toBe(false);
+  expect(call).not.toHaveBeenCalled();
+  chooseDraft(elements(editor.props.children), "One project");
   await vi.waitFor(() => {
-    expect(render(view).some((node) => node.props.proposal?.id === "new-proposal" && node.props.popup)).toBe(true);
+    editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
+    expect(elements(editor.props.children).some((node) => node.props.proposal?.id === "new-proposal" && node.props.popup)).toBe(true);
   });
   expect(call.mock.calls.map(([operation]) => operation)).toEqual([
     "projectPlanningContext",

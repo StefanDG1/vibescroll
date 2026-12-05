@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { FeedEngagement } from "@/lib/home-feed";
+import type { FeedEngagement } from "../lib/home-feed";
 
 export type ReactionUpdate = Pick<FeedEngagement, "scopeKey" | "liked" | "revision"> &
   Partial<Pick<FeedEngagement, "likes" | "shares">>;
@@ -51,7 +51,6 @@ export function usePostReaction({
       onLikeStarted?.();
     }
     setPendingLike({ scopeKey, liked });
-    setLikeError("");
     if (inFlight) return;
     likeQueue.current = queue;
     let confirmed = previous;
@@ -61,7 +60,7 @@ export function usePostReaction({
         const target = queue.desired;
         const args = {
           organizationId,
-          sourceId: sourceId,
+          sourceId,
           liked: target,
           expectedRevision: confirmed.revision,
           key: crypto.randomUUID(),

@@ -350,6 +350,7 @@ export function WorkProjects({
   projects: savedProjects = [],
   proposals,
   canCreate = false,
+  showRepositoryIcons = true,
   onOpenProposal,
   onManage,
 }: {
@@ -358,6 +359,7 @@ export function WorkProjects({
   projects?: Project[];
   proposals: Proposal[];
   canCreate?: boolean;
+  showRepositoryIcons?: boolean;
   onOpenProposal?: (id: string) => void;
   onManage: () => void;
 }) {
@@ -407,7 +409,10 @@ export function WorkProjects({
           const connected = !repo.status || repo.status === "connected";
           const identity = (
             <>
-              <ProjectMark name={fullName} />
+              <ProjectMark
+                name={fullName}
+                repositoryId={showRepositoryIcons && connected ? repoId : undefined}
+              />
               <div>
                 {owner && <p>{owner}</p>}
                 <h2>{name}</h2>

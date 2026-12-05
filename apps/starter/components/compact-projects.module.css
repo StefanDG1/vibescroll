@@ -59,6 +59,7 @@ button.tile:disabled {
 .mark img {
   display: block;
   border-radius: 4px;
+  object-fit: contain;
 }
 .disclosure {
   margin-top: 4px;

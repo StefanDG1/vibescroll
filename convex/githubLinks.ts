@@ -140,6 +140,52 @@ export const binding = internalQuery({
     return credential;
   },
 });
+export const faviconTarget = internalQuery({
+  args: { id: v.id("repositories") },
+  returns: v.union(
+    v.null(),
+    v.object({
+      providerId: v.number(),
+      installationId: v.number(),
+      fullName: v.string(),
+    }),
+  ),
+  handler: async (ctx, { id }) => {
+    const repo = await ctx.db.get(id);
+    if (!repo) return null;
+    await access(ctx, repo.organizationId);
+    if (!repo.enabled || repo.status === "access_lost") return null;
+    const binding = await ctx.db
+      .query("githubBindings")
+      .withIndex("by_org", (q) => q.eq("organizationId", repo.organizationId))
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("installationId"), repo.installationId),
+          q.eq(q.field("status"), "connected"),
+        ),
+      )
+      .first();
+    if (
+      !binding?.repositories.some(
+        (item) =>
+          item.id === repo.providerId && item.fullName === repo.fullName,
+      )
+    )
+      return null;
+    const connection = await ctx.db
+      .query("connections")
+      .withIndex("by_provider", (q) =>
+        q.eq("organizationId", repo.organizationId).eq("provider", "github"),
+      )
+      .unique();
+    if (connection?.status !== "connected") return null;
+    return {
+      fullName: repo.fullName,
+      providerId: repo.providerId,
+      installationId: repo.installationId,
+    };
+  },
+});
 export const choices = query({
   args: org,
   handler: async (ctx, a) => {

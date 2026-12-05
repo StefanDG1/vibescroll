@@ -4,6 +4,51 @@ import { api, internal } from "../convex/_generated/api";
 
 afterEach(() => vi.unstubAllEnvs());
 
+it("checks workspace access and the current GitHub binding before fetching a project favicon", async () => {
+  const f = await fixture();
+  const args = { id: f.projectId };
+  await expect(
+    f.t.query(internal.githubLinks.faviconTarget, args),
+  ).rejects.toThrow();
+  await expect(
+    f.assistant.query(internal.githubLinks.faviconTarget, args),
+  ).rejects.toThrow();
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, args),
+  ).resolves.toBeNull();
+  const connection = await f.t.run(async (ctx) => {
+    const now = Date.now();
+    const tenant = { organizationId: f.org, createdAt: now, updatedAt: now };
+    await ctx.db.insert("githubBindings", {
+      ...tenant,
+      githubUserId: 99,
+      installationId: 42,
+      repositories: [{ id: 55, fullName: "owned/synthetic" }],
+      status: "connected",
+    });
+    return ctx.db.insert("connections", {
+      ...tenant,
+      provider: "github",
+      ciphertext: "synthetic-unused",
+      keyVersion: "test",
+      status: "connected",
+    });
+  });
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, args),
+  ).resolves.toEqual({
+    providerId: 55,
+    fullName: "owned/synthetic",
+    installationId: 42,
+  });
+  await f.t.run((ctx) =>
+    ctx.db.patch(connection, { status: "needs_reconnect" }),
+  );
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, args),
+  ).resolves.toBeNull();
+});
+
 it("rejects an oversized selection before changing connections, wallets or scheduling work", async () => {
   const f = await fixture();
   const snapshot = () =>

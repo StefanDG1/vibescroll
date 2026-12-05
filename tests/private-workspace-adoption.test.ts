@@ -59,11 +59,14 @@ it("adopts the reviewed sole-owner workspace in place without changing its conte
     text: "Keep the original text and evidence.",
     rightsAttested: true,
   });
-  const projectId = await owner.mutation(api.projects.save, {
+  const projectId = await t.run((ctx) => ctx.db.insert("projects", {
     organizationId,
     name: "Existing project",
     description: "Keep the project context.",
-  });
+    createdBy: ownerId,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  }));
   const before = await t.run(async (ctx) => ({
     organization: await ctx.db.get(organizationId),
     source: await ctx.db.get(sourceId),

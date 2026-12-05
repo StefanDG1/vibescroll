@@ -1,7 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, CircleUserRound, FolderGit2, House, Library, Plus } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { AppTheme } from "./app-theme";
+import { MotionPreference } from "./motion-preference";
+import { NavigationIcon } from "./navigation-icon";
 import type { ReactNode } from "react";
 import styles from "./workspace-subpage.module.css";
 
@@ -18,26 +20,28 @@ export function WorkspaceFrame({
 }) {
   const base = `/app/${encodeURIComponent(org)}`;
   const destinations = [
-    ["home", "Home", base, House],
-    ["library", "Library", `${base}/posts`, Library],
-    ["save", "Save", `${base}?capture=1`, Plus],
-    ["work", "Work", `${base}/projects`, FolderGit2],
-    ["account", "Account", `${base}/account`, CircleUserRound],
+    ["home", "Home", base, "home"],
+    ["library", "Library", `${base}/posts`, "posts"],
+    ["save", "Save", `${base}?capture=1`, "save"],
+    ["work", "Work", `${base}/projects`, "projects"],
+    ["account", "Account", `${base}/account`, "account"],
   ] as const;
   return (
     <div className={styles.frame}>
       <AppTheme />
+      <MotionPreference />
       <aside className={styles.rail}>
         <Link className={styles.brand} href={base} prefetch={false} aria-label="VibeScroll Home">
           <Image src="/icon.svg" alt="" width={28} height={28} />
         </Link>
-        <nav className={styles.navigation} aria-label="Application">
-          {destinations.map(([section, title, href, Icon]) => (
+        <nav className={styles.navigation} data-workspace-rail aria-label="Application">
+          {destinations.map(([section, title, href, icon]) => (
             <Link key={section} href={href} prefetch={false}
               className={styles.destination}
+              aria-label={title}
               aria-current={section === active ? "page" : undefined}>
-              <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
-              {title}
+              <NavigationIcon name={icon} />
+              <span>{title}</span>
             </Link>
           ))}
         </nav>

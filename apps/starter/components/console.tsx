@@ -1728,7 +1728,7 @@ export function Console({
             onDismiss={() => setNotice("")}
           />
           {["posts", "library", "trends", "shared"].includes(view) && (
-            <nav className="posts-sections" aria-label="Saved posts">
+            <nav className="section-tabs posts-sections" aria-label="Saved posts">
               {[
                 ["posts", "Posts"],
                 ["library", "Knowledge"],

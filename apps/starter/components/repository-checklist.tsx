@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { Button } from "@companynerve/ui";
+import { useRouter } from "next/navigation";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../convex/_generated/api";
 import { ChoiceSelect } from "./choice-select";
@@ -19,6 +20,7 @@ export function RepositoryChecklist({
   call,
   readOnly,
   demo,
+  addOnly = false,
 }: {
   organizationId: string;
   repositories: any[];
@@ -26,11 +28,13 @@ export function RepositoryChecklist({
   call: Call;
   readOnly: boolean;
   demo: boolean;
+  addOnly?: boolean;
 }) {
+  const router = useRouter();
   const [checked, setChecked] = useState(
       new Set(
         repositories
-          .filter((r) => r.enabled && Number.isFinite(r.providerId))
+          .filter((r) => !addOnly && r.enabled && Number.isFinite(r.providerId))
           .map((r) => r.providerId),
       ),
     ),
@@ -49,14 +53,16 @@ export function RepositoryChecklist({
     ),
     [progress, setProgress] = useState<any[]>([]),
     [feedback, setFeedback] = useState<{ message: string; error?: boolean }>();
-  const filtered = choices.filter(
+  const enabledIds = new Set(repositories.filter((repo) => repo.enabled).map((repo) => repo.providerId));
+  const available = addOnly ? choices.filter((repo) => !enabledIds.has(repo.id)) : choices;
+  const filtered = available.filter(
       (r) =>
         r.fullName.toLowerCase().includes(search.toLowerCase()) &&
         (!installation || String(r.installationId) === installation),
     ),
     currentPage = Math.min(page, Math.max(0, Math.ceil(filtered.length / 30) - 1)),
     visible = filtered.slice(currentPage * 30, (currentPage + 1) * 30),
-    selected = choices.filter((r) => checked.has(r.id));
+    selected = available.filter((r) => checked.has(r.id));
   const allVisible = visible.length > 0 && visible.every((repo) => checked.has(repo.id));
   const unavailable = repositories.filter(
     (repo) => repo.enabled && !choices.some((choice) => choice.id === repo.providerId),
@@ -79,17 +85,22 @@ export function RepositoryChecklist({
           installationId: choice.installationId,
           providerId: choice.id,
           fullName: choice.fullName,
-          snapshotPaths: (paths[choice.id] ?? "")
+          snapshotPaths: addOnly ? undefined : (paths[choice.id] ?? "")
             .split(/\r?\n/)
             .map((path) => path.trim())
             .filter(Boolean),
         })),
         draftContext: false,
         maxCredits: 0,
+        append: addOnly || undefined,
       });
       if (!Array.isArray(result)) throw new Error("Access changes were not confirmed. Refresh GitHub access before trying again.");
       setProgress(result);
-      setFeedback({ message: selected.length ? "Repository access saved." : "Repository selection cleared." });
+      if (addOnly && result.every((entry) => entry.state === "ready")) {
+        router.push(`/app/${organizationId}/projects`);
+        return;
+      }
+      setFeedback({ message: addOnly ? "Review the project status below." : selected.length ? "Repository access saved." : "Repository selection cleared." });
     } catch (error) {
       setProgress([]);
       setFeedback({
@@ -101,10 +112,10 @@ export function RepositoryChecklist({
     }
   }
   return (
-    <section className="work-repository-choices">
+    <section className="work-repository-choices" data-repository-picker={addOnly || undefined}>
       <header className="work-repository-heading">
-        <h2>GitHub access</h2>
-        <p>{choices.length ? `${choices.length} authorized repositories` : "Repository access unavailable"}</p>
+        <h2>{addOnly ? "Choose repositories from GitHub" : "GitHub access"}</h2>
+        {!addOnly && <p>{choices.length ? `${choices.length} authorized repositories` : "Repository access unavailable"}</p>}
       </header>
       {!readOnly && (
         <div className="actions work-repository-provider">
@@ -116,7 +127,7 @@ export function RepositoryChecklist({
               Manage GitHub App access
             </a>
             {!demo && (
-              <a href={`/api/github/connect?organizationId=${organizationId}`}>
+              <a href={`/api/github/connect?organizationId=${organizationId}${addOnly ? "&returnTo=project-picker" : ""}`}>
                 Connect GitHub account
               </a>
             )}
@@ -141,7 +152,7 @@ export function RepositoryChecklist({
             </button>
         </div>
       )}
-      {choices.length > 0 ? (
+      {available.length > 0 ? (
         <>
           <div className="work-repository-filter">
             <label className="work-search">
@@ -166,11 +177,11 @@ export function RepositoryChecklist({
               }}
             >
               <option value="">All installations</option>
-              {[...new Set(choices.map((r) => r.installationId))].map((i) => (
+              {[...new Set(available.map((r) => r.installationId))].map((i) => (
                 <option key={i} value={i}>
                   Installation {i} ·{" "}
                   {
-                    choices
+                    available
                       .find((r) => r.installationId === i)
                       ?.fullName.split("/")[0]
                   }
@@ -215,9 +226,10 @@ export function RepositoryChecklist({
                     })
                   }
                 />
-                {r.fullName}
+                {addOnly && <ProjectMark name={r.fullName} />}
+                <span>{r.fullName}</span>
               </label>
-              {checked.has(r.id) && (
+              {!addOnly && checked.has(r.id) && (
                 <details>
                   <summary>
                     Advanced: limit repository coverage
@@ -259,7 +271,7 @@ export function RepositoryChecklist({
           ))}
           </ul>
           {!filtered.length && <p>No repositories match these filters.</p>}
-          {unavailable.map((r) => (
+          {!addOnly && unavailable.map((r) => (
               <p key={r._id}>
                 {r.fullName}: current access is unavailable. Refresh access or
                 save the remaining selection to remove it.
@@ -278,10 +290,12 @@ export function RepositoryChecklist({
           )}
           {!readOnly && (
             <div className="work-repository-save">
-              <p>Saving updates project access. Context drafting is a separate action.</p>
-              <Button type="button" disabled={busy || demo}
+              {!addOnly && <p>Saving updates project access. Context drafting is a separate action.</p>}
+              <Button type="button" disabled={busy || demo || (addOnly && selected.length === 0)}
                 aria-busy={busy} onClick={() => void saveSelection()}>
-                {busy ? "Saving access…" : "Save access"}
+                {addOnly
+                  ? busy ? "Adding projects…" : selected.length > 1 ? `Add ${selected.length} projects` : "Add project"
+                  : busy ? "Saving access…" : "Save access"}
               </Button>
             </div>
           )}
@@ -289,11 +303,14 @@ export function RepositoryChecklist({
       ) : (
         <>
           <p>
-            {repositories.some((repository) => repository.enabled)
+            {addOnly ? choices.length
+              ? "All repositories available from GitHub are already in Work."
+              : "Connect GitHub or update GitHub App access to see your repositories."
+              : repositories.some((repository) => repository.enabled)
               ? "Repository choices are unavailable. You can still review saved project context below."
               : "Link an authorized GitHub account to discover repositories."}
           </p>
-          {!readOnly &&
+          {!addOnly && !readOnly &&
             !demo &&
             repositories.some((repository) => repository.enabled) && (
               <details>
@@ -339,7 +356,7 @@ export function RepositoryChecklist({
             !progress.some((p) => p.repository === r.fullName),
         )
         .map((r) => (
-          <output key={r._id}>
+          <output key={r._id} hidden={addOnly}>
             {r.fullName}: {preparationMessage(r.preparationError)}
           </output>
         ))}

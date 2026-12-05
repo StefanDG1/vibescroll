@@ -480,7 +480,13 @@ export const selectRepositories = action({
     ),
     draftContext: v.boolean(),
     maxCredits: v.number(),
+    append: v.optional(v.boolean()),
   },
+  returns: v.array(v.object({
+    repository: v.string(),
+    state: v.string(),
+    error: v.optional(v.string()),
+  })),
   handler: async (
     ctx,
     a,

@@ -11,11 +11,11 @@ type Project = { _id: string; name: string; description: string };
 const nameLimit = 80;
 const descriptionLimit = 2000;
 
-function ProjectFields({ project }: { project?: Project }) {
+function ProjectFields({ project }: { project: Project }) {
   const { pending } = useFormStatus();
-  const [nameCount, setNameCount] = useState(project?.name.length ?? 0);
+  const [nameCount, setNameCount] = useState(project.name.length);
   const [descriptionCount, setDescriptionCount] = useState(
-    project?.description.length ?? 0,
+    project.description.length,
   );
   return (
     <fieldset className="work-project-fields" disabled={pending}>
@@ -24,7 +24,7 @@ function ProjectFields({ project }: { project?: Project }) {
         <Input
           id="name"
           name="name"
-          defaultValue={project?.name}
+          defaultValue={project.name}
           required
           pattern={"\\s*\\S.*"}
           maxLength={nameLimit}
@@ -42,7 +42,7 @@ function ProjectFields({ project }: { project?: Project }) {
         <Textarea
           id="description"
           name="description"
-          defaultValue={project?.description}
+          defaultValue={project.description}
           maxLength={descriptionLimit}
           rows={5}
           aria-describedby={
@@ -67,22 +67,22 @@ export function ProjectForm({
   project,
 }: {
   organizationId: string;
-  project?: Project;
+  project: Project;
 }) {
   return (
     <div className="work-form">
       <Card>
         <ActionForm
           action={saveProject}
-          label={project ? "Save project" : "Create project"}
-          pendingLabel={project ? "Saving project…" : "Creating project…"}
+          label="Save project"
+          pendingLabel="Saving project…"
         >
           <input type="hidden" name="organizationId" value={organizationId} />
-          {project && <input type="hidden" name="id" value={project._id} />}
+          <input type="hidden" name="id" value={project._id} />
           <ProjectFields project={project} />
         </ActionForm>
       </Card>
-      {project && (
+      {
         <details className="panel">
           <summary>Delete this project</summary>
           <ActionForm
@@ -102,7 +102,7 @@ export function ProjectForm({
             />
           </ActionForm>
         </details>
-      )}
+      }
     </div>
   );
 }

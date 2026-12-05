@@ -6,7 +6,6 @@ import { Button } from "@companynerve/ui";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import {
   ArrowUpRight,
-  Activity,
   Bell,
   CheckCircle2,
   ChevronDown,
@@ -28,11 +27,11 @@ import { listProposalStage, proposalStages, type ProposalStage } from "../lib/pr
 import "./work-screens.css";
 
 const workDestinations = [
-  ["projects", "Projects", FolderGit2],
-  ["proposals", "Proposals", FileText],
-  ["runs", "Tasks", GitPullRequest],
-  ["inbox", "Activity", Activity],
-  ["improvements", "Outcomes", CheckCircle2],
+  ["projects", "Projects"],
+  ["proposals", "Proposals"],
+  ["runs", "Tasks"],
+  ["inbox", "Activity"],
+  ["improvements", "Outcomes"],
 ] as const;
 
 export function isWorkView(view: string) {
@@ -94,10 +93,10 @@ export function WorkNavigation({
 }) {
   return (
     <nav
-      className="work-sections work-primary-navigation"
+      className="section-tabs work-primary-navigation"
       aria-label="Work sections"
     >
-      {workDestinations.map(([key, title, Icon]) => {
+      {workDestinations.map(([key, title]) => {
         const current =
           active === key || (active === "proposal" && key === "proposals");
         const name =
@@ -106,7 +105,6 @@ export function WorkNavigation({
               : title;
         const content = (
           <>
-            <Icon size={16} aria-hidden="true" />
             <span>{title}</span>
             {unread && key === "inbox" && (
               <span className="activity-dot" aria-hidden="true" />
@@ -365,9 +363,9 @@ export function WorkProjects({
 }) {
   const projects = repositories.filter((repo) => repo.enabled);
   const createLink = canCreate ? (
-    <Button asChild variant="outline">
+    <Button asChild>
       <Link href={`/app/${organizationId}/projects/new`} prefetch={false}>
-        <Plus size={16} aria-hidden="true" /> New project
+        <Plus size={16} aria-hidden="true" /> Add project
       </Link>
     </Button>
   ) : null;
@@ -379,10 +377,9 @@ export function WorkProjects({
         description="Choose a GitHub repository to match insights to the work you do."
         action={
           <div className="work-toolbar-actions">
-            <button className="button" type="button" onClick={onManage}>
+            {createLink ?? <button className="button" type="button" onClick={onManage}>
               Manage repositories
-            </button>
-            {createLink}
+            </button>}
           </div>
         }
       />

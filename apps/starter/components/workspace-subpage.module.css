@@ -69,7 +69,7 @@
 }
 @media (max-width: 720px) {
   .frame {
-    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: calc(49px + env(safe-area-inset-bottom));
   }
   .rail {
     inset: auto 0 0;
@@ -87,7 +87,51 @@
     gap: 3px;
   }
   .destination {
-    min-height: 51px;
+    min-height: 44px;
+    position: relative;
+    padding: 0;
+  }
+  .destination > span {
+    display: none;
+  }
+  .destination > svg {
+    position: relative;
+    width: 23px;
+    height: 23px;
+  }
+  .destination:is([aria-current="page"], :hover:not([aria-current])) {
+    background: transparent;
+  }
+  .destination::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 48px;
+    max-width: 100%;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--carbon-hover);
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  .destination[aria-current="page"]::before {
+    background: var(--carbon-selected);
+  }
+  .destination:is([aria-current="page"], :active)::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+  @media (hover: hover) {
+    .destination:hover::before {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-motion="on"]) .destination::before {
+      transition: opacity 140ms ease-out, transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
   }
   .destination:last-child {
     margin: 0;

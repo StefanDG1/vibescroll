@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { convexTest } from "convex-test";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
 import { isPaid } from "../packages/company-config";
 import Stripe from "stripe";
 const modules = import.meta.glob("../convex/**/*.ts");
@@ -32,6 +33,12 @@ async function fixture() {
       name: "Organization B",
     });
   return { t, alice, bob, aliceId, bobId, a, b };
+}
+function legacyProject(t: Awaited<ReturnType<typeof fixture>>["t"], organizationId: Id<"organizations">, createdBy: Id<"users">, name: string) {
+  return t.run((ctx) => ctx.db.insert("projects", {
+    organizationId, createdBy, name, description: "Confidential",
+    createdAt: Date.now(), updatedAt: Date.now(),
+  }));
 }
 describe("actual backend authorization and lifecycle", () => {
   it("pages workspace audit history without crossing the workspace or role boundary", async () => {
@@ -108,12 +115,8 @@ describe("actual backend authorization and lifecycle", () => {
   });
 
   it("denies anonymous and cross-organization reads, writes, exports and direct IDs", async () => {
-    const { t, alice, bob, a, b } = await fixture();
-    const id = await alice.mutation(api.projects.save, {
-      organizationId: a,
-      name: "Private",
-      description: "Confidential",
-    });
+    const { t, alice, bob, aliceId, a, b } = await fixture();
+    const id = await legacyProject(t, a, aliceId, "Private");
     await expect(
       t.query(api.projects.list, { organizationId: a }),
     ).rejects.toThrow();
@@ -220,8 +223,8 @@ describe("actual backend authorization and lifecycle", () => {
       }),
     ).rejects.toThrow();
   });
-  it("enforces project limits atomically under concurrent requests", async () => {
-    const { alice, a } = await fixture();
+  it("rejects manual project creation and still permits edits to legacy projects", async () => {
+    const { t, alice, aliceId, a } = await fixture();
     const results = await Promise.allSettled(
       Array.from({ length: 5 }, (_, i) =>
         alice.mutation(api.projects.save, {
@@ -231,23 +234,19 @@ describe("actual backend authorization and lifecycle", () => {
         }),
       ),
     );
-    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(3);
+    expect(results.every((r) => r.status === "rejected" && String(r.reason).includes("must come from GitHub"))).toBe(true);
     expect(
       await alice.query(api.projects.list, { organizationId: a }),
-    ).toHaveLength(3);
+    ).toEqual([]);
+    const id = await legacyProject(t, a, aliceId, "Old project");
+    await expect(alice.mutation(api.projects.save, {
+      organizationId: a, id, name: "Updated project", description: "",
+    })).resolves.toBe(id);
   });
   it("requires confirmed deletion, locks access immediately, and purges only the selected organization", async () => {
-    const { t, alice, bob, a, b } = await fixture();
-    await alice.mutation(api.projects.save, {
-      organizationId: a,
-      name: "A",
-      description: "",
-    });
-    await bob.mutation(api.projects.save, {
-      organizationId: b,
-      name: "B",
-      description: "",
-    });
+    const { t, alice, bob, aliceId, bobId, a, b } = await fixture();
+    await legacyProject(t, a, aliceId, "A");
+    await legacyProject(t, b, bobId, "B");
     await expect(
       alice.mutation(api.organizations.remove, {
         organizationId: a,

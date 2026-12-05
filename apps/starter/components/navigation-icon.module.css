@@ -4,11 +4,11 @@
 }
 
 .filled,
-:global(button[aria-current="page"]) .icon:has(.filled) .outline {
+:global(:is(button, a)[aria-current="page"]) .icon:has(.filled) .outline {
   opacity: 0;
 }
 
-:global(button[aria-current="page"]) .icon .filled {
+:global(:is(button, a)[aria-current="page"]) .icon .filled {
   opacity: 1;
 }
 
@@ -21,12 +21,12 @@
     animation: nod 200ms ease-out;
   }
 
-  :global(html[data-motion="on"]) :global(.mobile-nav button[aria-current="page"]:not(:focus-visible)) .icon {
+  :global(html[data-motion="on"]) :global(:is(.mobile-nav button, [data-workspace-rail] a)[aria-current="page"]:not(:focus-visible)) .icon {
     animation: select-icon 180ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   @media (hover: hover) {
-    :global(html[data-motion="on"]) :global(:is(.product-rail, .mobile-nav) button:hover:not(:disabled)) .icon {
+    :global(html[data-motion="on"]) :global(:is(.product-rail button, .mobile-nav button, [data-workspace-rail] a):hover:not(:disabled)) .icon {
       animation: nod 200ms ease-out;
     }
     :global(html[data-motion="on"]) :global(:is(.product-rail, .mobile-nav) button:hover:not([aria-current="page"])) .icon[data-navigation-icon="home"] .outline path:last-child {

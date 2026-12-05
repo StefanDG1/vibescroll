@@ -7,9 +7,7 @@
   background: var(--carbon-selected);
   color: var(--carbon-link);
 }
-.redesigned-shell .product-rail nav button[aria-current="page"] {
-  box-shadow: inset 2px 0 var(--carbon-link);
-}
+.redesigned-shell .product-rail nav button[aria-current="page"] { box-shadow: none; }
 .redesigned-shell .mobile-nav > button {
   background: transparent;
   box-shadow: none;
@@ -61,6 +59,7 @@
   grid-template-columns: minmax(12rem, 1fr) repeat(4, minmax(0, 10.5rem));
   gap: var(--carbon-space-2);
   align-items: start;
+  margin-block-end: 12px;
 }
 .redesigned-shell .posts-toolbar :is(.choice-trigger, .posts-search-field) {
   min-height: var(--carbon-control-height);

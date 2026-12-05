@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
       state,
       organizationId,
       onboarding: req.nextUrl.searchParams.get("returnTo") === "onboarding",
+      projectPicker: req.nextUrl.searchParams.get("returnTo") === "project-picker",
     }),
     {
       httpOnly: true,

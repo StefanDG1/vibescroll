@@ -93,7 +93,6 @@ export function FeedPostCardCore({
   skipped = false,
   fullReader = false,
   settingsAction,
-  readerDetails,
   canApply = true,
   requestedInsightId,
 }: {
@@ -149,7 +148,6 @@ export function FeedPostCardCore({
   skipped?: boolean;
   fullReader?: boolean;
   settingsAction?: ReactNode;
-  readerDetails?: ReactNode;
   canApply?: boolean;
   requestedInsightId?: string;
   preview?: {
@@ -365,7 +363,7 @@ export function FeedPostCardCore({
       notice={likeError}
       onSettings={mode ? undefined : () => setSettingsOpen(true)}
       action={quickApply && (
-        <span className={styles.applyHost} data-emphasized={displayedLiked || undefined} ref={setQuickApplyHost} />
+        <span className={styles.applyHost} ref={setQuickApplyHost} />
       )}
     />
   );
@@ -407,7 +405,6 @@ export function FeedPostCardCore({
         aiFirst={mode === "browse" && !demo}
         localPreview={localPreview}
         quickActionHost={quickApplyHost}
-        quickActionOnly={quickApply}
         applyRef={mode === "browse" ? applyRef : undefined}
         suggestions={detail.suggestions.items}
         disabled={readOnly || demo || !canApply}
@@ -584,9 +581,16 @@ export function FeedPostCardCore({
         ) : (
           <div className={styles.tagSpace} />
         )}
-        <p className={styles.summary}><PostLinkText text={detail?.summary ?? ""} /></p>
+        {projectComposer && mode === "browse" && detail?.summary && (
+          <details className={styles.mobileSummary}>
+            <summary>Post summary</summary>
+            <p className={styles.summary}><PostLinkText text={detail.summary} /></p>
+          </details>
+        )}
+        <p className={styles.summary} data-collapse-on-phone={!!projectComposer && mode === "browse" || undefined}>
+          <PostLinkText text={detail?.summary ?? ""} />
+        </p>
         {observedState}
-        {readerDetails}
         {mode === "browse" && (
           <>
             {error && !detail && (

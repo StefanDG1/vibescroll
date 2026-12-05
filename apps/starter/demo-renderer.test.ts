@@ -347,7 +347,7 @@ it("shares the Home card and keeps retained Cloud evidence and automatic project
   expect(html).toContain('id="source-transcript"');
   expect(html).toContain("data-post-carousel");
   expect(html).not.toContain("Open full post");
-  expect(html).toContain('aria-label="Applies to your projects"');
+  expect(html).toContain("Recommended projects");
   expect(html).toContain("frontend");
   expect(html).not.toContain("stale-match");
   expect(html).not.toContain("maximum 10 credits");

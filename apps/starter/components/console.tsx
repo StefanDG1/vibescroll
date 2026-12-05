@@ -10,7 +10,7 @@ import { PostLinkText, PostTextCard } from "./post-text-card";
 import { PostSourceEvidence } from "./post-source-evidence";
 import { PostInsightReader } from "./post-insight-reader";
 import { PostInsightStrip } from "./post-insight-strip";
-import { feedInsightEvidence, orderedFeedMedia, postTopicName, projectLabel, type FeedEngagement, type FeedProposal } from "@/lib/home-feed";
+import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedEngagement, type FeedProposal } from "@/lib/home-feed";
 import { SettingsPanel } from "./settings-panel";
 import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
 import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent, useId } from "react";
@@ -4798,16 +4798,6 @@ export function SourceDetail({
             onRetry={onRefresh}
             settingsAction={settingsAction}
             requestedInsightId={requestedInsightId}
-            readerDetails={feedDetail.suggestions.items.some((project) => project.fit.matched > 0) ? (
-              <section className={feedStyles.readerMatches} aria-label="Applies to your projects">
-                <h2>Applies to your projects</h2>
-                <ul>
-                  {feedDetail.suggestions.items.filter((project) => project.fit.matched > 0).slice(0, 3).map((project) => (
-                    <li key={project.id}>{projectLabel(project.name)}</li>
-                  ))}
-                </ul>
-              </section>
-            ) : undefined}
           />
         </div>
       ) : <PostInsightReader

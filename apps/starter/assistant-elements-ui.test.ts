@@ -1,8 +1,9 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { UsageSummary } from "./components/usage-summary";
 import { CreditMeter } from "./components/assistant-elements/credit-meter";
+import { ProposalArtifactCore } from "./components/assistant-elements/proposal-artifact-core";
 import { ProposalChatComposer } from "./components/assistant-elements/proposal-chat-composer";
 import { ProjectFitBreakdown } from "./components/assistant-elements/project-fit-breakdown";
 import { usageOverview } from "../../packages/billing/usage-overview";
@@ -13,6 +14,39 @@ import {
   ProcessingAccountSummary,
   processingAccountView,
 } from "./components/processing-account-summary";
+
+const proposalFixture = vi.hoisted(() => ({ work: {} as Record<string, unknown> }));
+vi.mock("./lib/use-proposal-work", () => ({ useProposalWork: () => proposalFixture.work }));
+
+it.each([
+  { name: "ready", draft: "", action: "Implement proposal" },
+  { name: "revision", draft: "Change the integration scope", action: "Update proposal" },
+  { name: "issue preview", draft: "", action: "Create tracking issue" },
+  { name: "tracked", draft: "", action: "Open Codex" },
+  { name: "generating", draft: "", action: "Working on your proposal" },
+])("shows the correct next action for a $name proposal", ({ name, draft, action }) => {
+  const issue = { url: "https://github.com/example/project/issues/1" };
+  proposalFixture.work = {
+    current: { version: 2, discussionRevision: 1, contextHash: "context" },
+    snapshot: {
+      version: 2, current: true, discussionRevision: 1, contextHash: "context", generatedVersion: 2,
+      body: { disposition: "relevant", proposedChange: "Use the existing editor.", acceptanceCriteria: ["Keyboard navigation works"] },
+      operation: name === "generating" ? { state: "running" } : undefined,
+      handoff: name === "tracked" ? { publication: issue } : undefined,
+    },
+    draft, messages: [], updateDraft: vi.fn(), quote: { version: 2, discussionRevision: 1, maximumCredits: 3 },
+    issuePreview: name === "issue preview" ? { version: 2, contextHash: "context", visibility: "private", repository: "example/project" } : undefined,
+  };
+  const html = renderToStaticMarkup(createElement(ProposalArtifactCore, {
+    proposal: { id: "proposal", title: "Improve editor", projectId: "project", projectName: "example/project", version: 2, review: "unreviewed", disposition: "relevant", acceptanceCriteria: [] },
+    href: "/app/org/proposals/proposal", presentation: "reader", popup: true, enabled: true,
+  }));
+  expect(html).toContain(action);
+  expect(html).not.toContain("Checking availability");
+  if (name === "issue preview") expect(html).toContain("Private GitHub issue");
+  if (name === "tracked") expect(html).toContain("https://chatgpt.com/codex/cloud");
+  if (name === "generating") expect(html).not.toContain("Generating plan");
+});
 
 it("renders the Assistant UI proposal input beside one primary action", () => {
   const html = renderToStaticMarkup(createElement(ProposalChatComposer, {

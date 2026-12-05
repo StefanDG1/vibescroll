@@ -393,6 +393,7 @@ export function useProposalWork(
     quote,
     quoteExpired: !quote && !!quoteBinding && expiredQuoteBinding === `${proposalId}:${quoteBinding}`,
     issuePreview,
+    cancelIssuePreview: () => setIssuePreview(undefined),
     uncertain,
     retryPending: () =>
       run(async () => {

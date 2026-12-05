@@ -87,12 +87,12 @@ The full reader uses the Home post card. Advanced settings holds raw evidence, a
 
 ### What you do
 
-1. **Like the post, click Apply, or open an existing proposal.** A new Like immediately opens the same project chooser as Apply. Selecting a project prepares a free draft with the relevant insight. The inline proposal shows a description under the title and keeps the source in the post.
+1. **Like the post, click Apply, or open an existing proposal.** The post shows proposals and recommended projects immediately. Like and Apply reveal that same list. Selecting a project prepares a free draft and opens its conversation.
 2. **Generate proposal.** The main button sits in the chat composer. The app reads the current credit limit for the action. Starting generation requires pressing that button.
 3. **Update proposal.** Typing changes the same button to **Update proposal**. Submitting uses the current credit limit and adds your message to the thread. The existing proposal stays readable while a revision runs.
-4. **Continue to GitHub.** When the plan is ready, the same button offers **Prepare GitHub issue**, then **Create GitHub issue** beside the repository and visibility. After publication it offers the coding brief and the issue link. An observed pull request gets **Open pull request**. A separate coding agent can use the brief to implement the change.
+4. **Continue to GitHub.** When the proposal is ready, **Implement proposal** opens the GitHub target review. The same action then confirms **Create tracking issue**. **Open Codex** copies the tracked prompt. An observed pull request gets **Open pull request**. The conversation shows attributable work updates.
 
-**Desktop** keeps the post readable beside Plan and Chat. **Phone** expands the same controls below the relevant insight with room for the keyboard. In the full reader, the chooser takes the place of the suggested projects while open. Closing the panel restores those projects and returns focus to the initiating control.
+**Desktop** keeps the post readable beside Plan and Chat. **Phone** expands the same controls below the relevant insight with room for the keyboard. The existing proposals and project suggestions stay visible while the conversation is open. Pointer selection leaves focus in place. Keyboard activation can move focus to the conversation heading.
 
 ### Chat and model
 

@@ -87,7 +87,7 @@ button.tile:disabled {
 
 .postProjects {
   display: grid;
-  justify-items: start;
+  justify-items: stretch;
   gap: 4px;
   min-width: 0;
 }
@@ -284,32 +284,20 @@ dialog:global(.post-settings-drawer[data-drawer-variant="proposal-popup"])::back
 }
 .inlineEditor[hidden] { display: none; }
 :global(.post-project-choices) .inlineEditor { width: 100%; }
-.inlineHeading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.inlineHeading h3 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
+.conversationTitle {
+  margin: 0 0 6px;
+  color: var(--subtle);
+  font-size: 0.8rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-.inlineIcon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-}
-.inlineIcon:hover { background: var(--soft); }
-.inlineIcon:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.draftError > p { margin: 3px 0; }
+.postProjects .projectChoices { display: grid; gap: 12px; }
+.projectChoices section > h3 { margin: 0 0 4px; font-size: 0.87rem; font-weight: 650; color: var(--ink); }
+.projectChoices section + section { padding-block-start: 10px; border-top: 1px solid var(--line); }
+.projectChoices .rows .tile { min-height: 44px; }
+.projectChoices .rows .tile[aria-current="true"] { background: var(--carbon-selected); }
+.conversationTitle:focus-visible, .projectChoices section > h3:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .quickAction[data-quick-apply]:focus-visible,
 .textAction:focus-visible,
 .rows .tile:focus-visible {

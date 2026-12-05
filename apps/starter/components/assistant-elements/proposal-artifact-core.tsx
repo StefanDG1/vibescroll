@@ -27,6 +27,8 @@ import { useProposalWork } from "../../lib/use-proposal-work";
 import type { ProposalDraftStorage } from "../../lib/proposal-draft-memory";
 import { ErrorState } from "./error-state";
 import { ProposalWorkObservations } from "../proposal-work-observations";
+import { ProposalActivity } from "./proposal-activity";
+import { githubWorkUrl } from "../../lib/proposal-work-observations";
 import { ProposalChatComposer } from "./proposal-chat-composer";
 import { proposalReady, proposalStage, proposalStages } from "../../lib/proposal-stage";
 import styles from "./proposal-artifact.module.css";
@@ -175,11 +177,20 @@ export function ProposalArtifactCore({
   const pullRequest = live?.handoff?.githubPullRequests?.find((entry) => entry.state === "open" || entry.state === "merged");
   const canWriteMessage = writable && !issue && !live?.handoff && !work.uncertain;
   const changing = work.draft.trim().length > 0;
-  const canGenerate = canWriteMessage && (!ready || changing);
+  const needsContext = !!live?.generatedVersion && !ready;
+  const activeGeneration = live?.operation?.state === "queued" || live?.operation?.state === "running";
+  const activePublication = live?.issueOperation?.state === "queued" || live?.issueOperation?.state === "running";
+  const trackedIssue = issue ? githubWorkUrl(issue.url, "issues") : null;
+  const trackedPullRequest = pullRequest ? githubWorkUrl(pullRequest.url, "pull") : null;
+  const codexUrl = "https://chatgpt.com/codex/cloud";
+  const codingPrompt = trackedIssue
+    ? `Implement the work described in ${trackedIssue}. Read the linked VibeScroll proposal, confirm the repository and inspect its current code first. Use the issue's exact handoff instructions, including its closing reference and handoff marker in the PR and the authenticated report_project_outcome call. Report checks, blockers and what actually changed.`
+    : `Continue the saved VibeScroll proposal at ${new URL(href, "https://scroll.companynerve.com").href}. Use the authenticated VibeScroll MCP connection to read the exact proposal and source context. Inspect the selected repository, clarify missing requirements, and record the next useful revision on the same proposal. Review the exact version and its tracked GitHub handoff with me before implementing. Use that handoff to link the PR and report the outcome.`;
+
   const issueScope = currentIssuePreview && `${currentIssuePreview.visibility === "public" ? "Public" : "Private"} GitHub issue · ${currentIssuePreview.repository}`;
   async function copyBrief() {
     try {
-      await navigator.clipboard.writeText(brief);
+      await navigator.clipboard.writeText(popup ? codingPrompt : brief);
       setCopied(true);
       setCopyFailed(false);
     } catch {
@@ -192,25 +203,26 @@ export function ProposalArtifactCore({
     if (live?.operation?.state === "unknown") return { label: "Check proposal status", run: work.refresh };
     if (live?.issueOperation?.errorCode === "BASE_CHANGED")
       return { label: "Review project changes", run: () => window.location.assign(href) };
+    if (activePublication) return { label: "Create tracking issue", disabled: true };
     if (issuePending || live?.issueOperation?.state === "failed") {
       return { label: "Check GitHub status", run: work.retryIssue };
     }
-    if (generating) return { label: "Generating proposal…", run: work.refresh, disabled: true };
-    if (pullRequest) return { label: "Open pull request", run: () => window.open(pullRequest.url, "_blank", "noopener,noreferrer") };
-    if (issue) return copied
-      ? { label: "Open GitHub issue", run: () => window.open(issue.url, "_blank", "noopener,noreferrer") }
-      : { label: "Copy coding brief", run: copyBrief };
-    if (canGenerate || !ready) {
-      return {
-        label: changing ? "Update proposal" : "Generate proposal",
-        run: () => void (currentQuote ? (changing ? work.send(true) : work.generate()) : work.getQuote()),
-        disabled: !writable || (!currentQuote && !work.error && !work.quoteExpired),
-        title: currentQuote && `Uses at most ${currentQuote.maximumCredits} credits`,
-      };
-    }
-    return currentIssuePreview
-      ? { label: "Create GitHub issue", run: work.approve, disabled: !writable }
-      : { label: "Prepare GitHub issue", run: work.previewIssue, disabled: !writable };
+    if (activeGeneration) return { label: "Generate proposal", run: work.refresh, disabled: true };
+    if (trackedPullRequest) return { label: "Open pull request", href: trackedPullRequest };
+    if (trackedIssue) return {
+      label: "Open Codex",
+      href: codexUrl,
+      run: () => void copyBrief(),
+    };
+    if (currentIssuePreview) return { label: "Create tracking issue", run: work.approve, disabled: !writable };
+    if (ready && !changing) return { label: "Implement proposal", run: work.previewIssue, disabled: !writable };
+    if (needsContext && !changing) return { label: "Update proposal", run: work.refresh, disabled: true };
+    return {
+      label: changing && live?.generatedVersion ? "Update proposal" : "Generate proposal",
+      run: () => void (currentQuote ? (changing ? work.send(true) : work.generate()) : work.getQuote()),
+      disabled: !canWriteMessage || (!currentQuote && !work.error && !work.quoteExpired),
+      title: currentQuote && `Uses at most ${currentQuote.maximumCredits} credits`,
+    };
   }
   const popupAction = popup && getPopupAction();
   const score =
@@ -290,7 +302,7 @@ export function ProposalArtifactCore({
             )}
           </button>
         )}
-        {reader ? (
+        {reader ? (!(popup && (activeGeneration || activePublication)) && (
           <span className={styles.status} data-stage={webReader ? stage : undefined}
             data-draft-confirmed={(stage === "draft" && draftConfirmed) || undefined}
             role={stage === "draft" && draftConfirmed ? "status" : undefined}>
@@ -298,7 +310,7 @@ export function ProposalArtifactCore({
               ? "Needs review"
               : proposal.review.replaceAll("_", " ")}
           </span>
-        ) : (
+        )) : (
           ready && <span className={styles.status}>Ready</span>
         )}
         {!reader && !feed && (
@@ -370,7 +382,15 @@ export function ProposalArtifactCore({
           {reader && !popup ? <h2>{proposal.title}</h2>
             : !feed && <h3>{proposal.title}</h3>}
           {popup && popupDescription && <p className={styles.chatDescription}>{popupDescription}</p>}
-          {reader && proposal.currentProblem && proposal.proposedChange && (
+          {popup && (proposal.steps?.length || proposal.acceptanceCriteria.length) ? (
+            <details className={styles.proposalDetails}>
+              <summary>Proposal details</summary>
+              {!!proposal.currentProblem && <p>{proposal.currentProblem}</p>}
+              {!!proposal.steps?.length && <><h4>Steps</h4><ol>{proposal.steps.map((step, index) => <li key={index}>{step.replace(/^\s*(?:\d+[.)]|[-*])\s+/, "")}</li>)}</ol></>}
+              {!!proposal.acceptanceCriteria.length && <><h4>Acceptance checks</h4><ul>{proposal.acceptanceCriteria.map((criterion, index) => <li key={index}>{criterion}</li>)}</ul></>}
+            </details>
+          ) : null}
+          {reader && !popup && proposal.currentProblem && proposal.proposedChange && (
             <section>
               <h3>Goal</h3>
               <p>{proposal.currentProblem}</p>
@@ -393,7 +413,7 @@ export function ProposalArtifactCore({
             !proposal.acceptanceCriteria.length && (
               <p>No proposal details yet.</p>
             )}
-          {((!reader && !feed) || !!proposal.steps?.length) && (
+          {!popup && ((!reader && !feed) || !!proposal.steps?.length) && (
             <section>
               {reader ? <h3>Steps</h3> : <h4>Steps</h4>}
               {proposal.steps?.length ? (
@@ -409,7 +429,7 @@ export function ProposalArtifactCore({
               )}
             </section>
           )}
-          {((!reader && !feed) || proposal.acceptanceCriteria.length > 0) && (
+          {!popup && ((!reader && !feed) || proposal.acceptanceCriteria.length > 0) && (
             <section>
               {reader ? <h3>Acceptance checks</h3> : <h4>Checks</h4>}
               {proposal.acceptanceCriteria.length ? (
@@ -425,7 +445,7 @@ export function ProposalArtifactCore({
           )}
           {!chatOnly && <ProposalWorkObservations handoff={live?.handoff} />}
           {(webReader ? hasDiscussion : (!reader && !feed) || enabled || !!proposal.discussion?.length) && (
-            <div className={styles.discussion} role={popup ? "log" : undefined} aria-label="Plan discussion">
+            <div className={styles.discussion} role={popup ? "log" : undefined} aria-label={popup ? "Proposal conversation" : "Plan discussion"}>
               {messages?.map(
                 (message) => (
                   <div className={styles.message} key={message.id} data-author-role={message.role}>
@@ -569,7 +589,8 @@ export function ProposalArtifactCore({
                 }
               />
             )}
-            {live?.operation && (!webReader || live.operation.state !== "complete") && (
+            {popup && activeGeneration && <ProposalActivity label={live?.operation?.state === "queued" ? "Proposal queued" : "Working on your proposal"} />}
+            {live?.operation && (!popup || !activeGeneration) && (!webReader || live.operation.state !== "complete") && (
               <output className={styles.progress}>
                 {live.operation.state === "queued"
                   ? "Plan queued"
@@ -729,21 +750,37 @@ export function ProposalArtifactCore({
         )}
         {popup && popupAction && enabled ? (
           <>
+            {popup && activePublication && <ProposalActivity label="Creating tracking issue" />}
+            {currentIssuePreview && (
+              <div className={styles.handoffReview}>
+                <strong>{issueScope}</strong>
+                <p>VibeScroll will track the linked issue, pull request, and checks here.</p>
+                <div className={styles.handoffLinks}>
+                  <button type="button" disabled={work.busy} onClick={work.cancelIssuePreview}>Cancel</button>
+                </div>
+              </div>
+            )}
             <ProposalChatComposer
               value={work.draft}
               onChange={work.updateDraft}
-              readOnly={!canWriteMessage}
+              readOnly={!canWriteMessage || !!currentIssuePreview}
               action={{ ...popupAction, busy: work.busy }}
-              status={canGenerate && !currentQuote && !work.error && !work.quoteExpired
-                ? "Checking availability…"
-                : issueScope ?? (issue && !pullRequest
-                  ? "Pass the brief to your coding agent."
-                  : ready && !issue && !live?.handoff
-                    ? "Review the GitHub target before publishing."
-                    : undefined)}
-              placeholder={ready ? "Describe what to change" : "Add a direction for this proposal"}
+              status={copied ? "Prompt copied. Paste it into your Codex task."
+                : needsContext && !changing && !activeGeneration ? "Add the missing details to continue." : undefined}
+              placeholder={needsContext ? "Add missing context…" : ready ? "Suggest a change…" : "Add direction (optional)…"}
             />
-            {copyFailed && <label>Coding brief<textarea readOnly rows={5} value={brief} /></label>}
+            {trackedIssue && <div className={styles.handoffLinks}>
+              <a href={trackedIssue} target="_blank" rel="noreferrer">Tracking issue</a>
+              <button type="button" onClick={() => void copyBrief()}>Copy implementation prompt</button>
+            </div>}
+            {!trackedIssue && writable && !ready && !activeGeneration && !work.uncertain && (
+              <div className={styles.handoffLinks}>
+                <a href={codexUrl} target="_blank" rel="noopener noreferrer" title="Copy draft context and open Codex" onClick={() => void copyBrief()}>
+                  Continue in Codex
+                </a>
+              </div>
+            )}
+            {copyFailed && <label>Codex prompt<textarea readOnly rows={5} value={codingPrompt} /></label>}
           </>
         ) : chatOnly && webReader ? (
           <div className={canReviewPlan || issue ? styles.stageActions : styles.feedFooter}>

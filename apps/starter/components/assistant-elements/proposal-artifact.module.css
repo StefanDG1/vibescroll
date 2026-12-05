@@ -644,12 +644,12 @@
   background: transparent;
 }
 .artifact[data-proposal-popup-artifact] .body {
-  gap: 10px;
+  gap: 14px;
   padding: 10px 0 0;
 }
 .artifact[data-proposal-popup-artifact] .readArea > h3 {
-  margin: 0 0 12px;
-  font-size: clamp(1.125rem, 4vw, 1.35rem);
+  margin: 0 0 8px;
+  font-size: clamp(1.05rem, 3.2vw, 1.25rem);
   line-height: 1.25;
   text-wrap: pretty;
 }
@@ -671,12 +671,18 @@
   bottom: 0;
   z-index: 1;
   min-width: 0;
-  padding: 7px;
+  padding: 5px 6px 6px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--canvas);
+  border-radius: 15px;
+  background: var(--panel);
 }
-.chatComposer:focus-within { border-color: var(--teal); }
+.chatComposer[data-read-only] {
+  position: static;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.chatComposer:has(.chatAction:focus-visible) { border-color: var(--ring); }
 .chatInput {
   display: block;
   box-sizing: border-box;
@@ -684,7 +690,7 @@
   min-height: 2.75rem;
   max-height: 8.5rem;
   field-sizing: content;
-  padding: 10px 11px 5px;
+  padding: 9px 10px;
   border: 0;
   border-radius: 7px;
   resize: none;
@@ -693,7 +699,8 @@
   font: inherit;
   line-height: 1.45;
 }
-.chatInput:focus-visible { outline: none; }
+.chatInput:focus { outline: none; }
+.chatInput:focus-visible { box-shadow: inset 0 0 0 1px var(--line); }
 .chatControls {
   display: flex;
   flex-wrap: wrap;
@@ -714,17 +721,18 @@
   justify-content: center;
   gap: 7px;
   min-height: 44px;
-  padding: 7px 12px;
+  padding: 6px 14px;
   border: 0;
-  border-radius: 7px;
-  background: #2f51ac;
-  color: #fff;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  text-decoration: none;
   font: inherit;
   font-size: .875rem;
   font-weight: 650;
   cursor: pointer;
 }
-.chatControls .chatAction:hover:enabled { background: #253f80; color: #fff; }
+.chatControls .chatAction:hover:not(:disabled) { background: #253f80; color: #fff; text-decoration: none; }
 .chatControls .chatAction:disabled { background: var(--carbon-hover); color: var(--subtle); cursor: default; }
 .chatControls .chatAction:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .chatSpinner { animation: proposal-chat-spin 800ms linear infinite; }
@@ -740,3 +748,40 @@
 @media (max-width: 480px) {
   .chatControls > output { flex-basis: 100%; }
 }
+
+.artifact[data-proposal-popup-artifact] .discussion {
+  gap: 18px;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.artifact[data-proposal-popup-artifact] .message[data-author-role="assistant"] p {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.artifact[data-proposal-popup-artifact] .message[data-author-role="user"] {
+  display: flex;
+  justify-content: flex-end;
+}
+.artifact[data-proposal-popup-artifact] .message[data-author-role="user"] > :first-child { display: none; }
+.artifact[data-proposal-popup-artifact] .message[data-author-role="user"] > div { max-width: min(91%, 46ch); }
+.artifact[data-proposal-popup-artifact] .message[data-author-role="user"] p { margin: 0; padding: 8px 12px; border-radius: 12px 12px 3px 12px; }
+.proposalDetails { margin-top: 10px; }
+.proposalDetails > summary { cursor: pointer; min-height: 32px; align-content: center; font-size: 0.84rem; font-weight: 650; color: var(--subtle); }
+.proposalDetails h4 { margin: 10px 0 5px; }
+.proposalDetails :is(ul,ol) { margin: 0 0 12px; padding-inline-start: 1.25em; font-size: 0.875rem; line-height: 1.55; }
+.handoffReview { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 0.875rem; }
+.handoffReview p { margin: 4px 0 0; color: var(--subtle); }
+.handoffLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: 0.84rem; }
+.handoffLinks button, .handoffLinks a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: transparent; border: 0; color: var(--teal); }
+.activity { display: flex; align-items: center; gap: 10px; min-height: 38px; color: var(--subtle); font-size: 0.84rem; }
+.activityIcons { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--teal); }
+.activityIcons svg { box-sizing: content-box; padding: 4px; background: var(--accent); border-radius: 8px; animation: proposal-activity 1450ms ease-in-out 3; }
+.activityIcons svg:nth-child(2) { animation-delay: 160ms; }
+.activityIcons svg:nth-child(3) { animation-delay: 320ms; }
+@keyframes proposal-activity { 0%, 62%, 100% { opacity: 0.65; transform: translateY(0); } 25% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .activityIcons svg { animation: none; } }
+:global([data-motion="off"]) .activityIcons svg { animation: none; }

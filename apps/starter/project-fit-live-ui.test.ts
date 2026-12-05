@@ -72,7 +72,7 @@ function chooseDraft(nodes: Node[], project: string) {
       child.type === "strong" && child.props.children === project,
     ),
   );
-  tile!.props.onClick();
+  tile!.props.onClick({ detail: 1 });
 }
 const fit = {
   rubric: "topic-coverage-v1" as const,
@@ -164,26 +164,23 @@ it("opens an existing zero-overlap plan with its score and omits unrelated new s
   expect(nodes.some((n) => n.props.children === "Unrelated")).toBe(false);
 });
 
-it("keeps each optional direction with its project in the standalone local editor", () => {
+it("lists existing proposals and new recommendations together before Apply is used", () => {
   const projects = [{ id: "alpha", name: "Alpha" }, { id: "beta", name: "Beta" }];
-  const view = () => ProjectProposalComposer({
+  const proposal = { id: "existing", projectId: "alpha", projectName: "Alpha", title: "Improve imports", version: 1, review: "unreviewed", disposition: "relevant", acceptanceCriteria: [] };
+  const call = vi.fn();
+  const nodes = render(() => ProjectProposalComposer({
     organizationId: "org", sourceId: "source", analysisVersionId: "v1",
-    insight: { id: "i", title: "Title", claim: "Claim" }, projects,
-    compactProjects: projects, suggestions: [], disabled: false, call: vi.fn(), aiFirst: true,
-    localPreview: true,
-  });
-  const choose = (name: string) => chooseDraft(render(view), name);
-  const input = () => render(view).find((node) => node.type === "textarea")!;
-
-  choose("Alpha");
-  input().props.onChange({ target: { value: "Clarify the first import" } });
-  choose("Beta");
-  expect(input().props.value).toBe("");
-  input().props.onChange({ target: { value: "Shorten the report" } });
-  choose("Alpha");
-  expect(input().props.value).toBe("Clarify the first import");
-  choose("Beta");
-  expect(input().props.value).toBe("Shorten the report");
+    insight: { id: "i", title: "Title", claim: "Claim" }, projects, compactProjects: projects,
+    existingProposals: [proposal], suggestions: [{ ...projects[1], topics: ["coding"] }],
+    disabled: false, call, aiFirst: true,
+  }));
+  const shortlist = nodes.find((node) => node.props["data-project-shortlist"] === true)!;
+  expect(shortlist.props.hidden).toBeUndefined();
+  const visible = elements(shortlist.props.children);
+  expect(visible.some((node) => node.props.children === "Improve imports")).toBe(true);
+  expect(visible.some((node) => node.props.children === "Recommended projects")).toBe(true);
+  expect(visible.some((node) => node.props.children === "Beta")).toBe(true);
+  expect(call).not.toHaveBeenCalled();
 });
 
 it("opens the prepared proposal inside a web post after one project selection", async () => {
@@ -201,14 +198,18 @@ it("opens the prepared proposal inside a web post after one project selection", 
     insight: { id: "insight-one", title: "Test a smaller change", claim: "Keep it easy to test." },
     projects: [project], compactProjects: [project], suggestions: [], disabled: false, call, aiFirst: true, applyRef,
   });
-  expect(render(view).find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBe(false);
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  expect(render(view).find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBeUndefined();
   applyRef.current!.open();
   const opened = render(view);
-  expect(opened.find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBe(true);
-  let editor = opened.find((node) => node.props["data-inline-proposal"] === true)!;
-  expect(editor.props.hidden).toBe(false);
+  expect(opened.find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBeUndefined();
+  expect(opened.find((node) => node.props["data-inline-proposal"] === true)?.props.hidden).toBe(true);
   expect(call).not.toHaveBeenCalled();
-  chooseDraft(elements(editor.props.children), "One project");
+  chooseDraft(opened, "One project");
+  let editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
+  expect(editor.props.hidden).toBe(false);
+  expect(elements(editor.props.children).some((node) => node.type === "textarea")).toBe(false);
+  expect(elements(editor.props.children).some((node) => node.props.label === "Preparing proposal")).toBe(true);
   await vi.waitFor(() => {
     editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
     expect(elements(editor.props.children).some((node) => node.props.proposal?.id === "new-proposal" && node.props.popup)).toBe(true);

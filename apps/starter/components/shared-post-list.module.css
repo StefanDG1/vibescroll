@@ -152,3 +152,5 @@
   color: var(--teal);
   background: var(--carbon-selected, var(--soft));
 }
+.emptyActions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.emptySecondary { display: inline-flex; min-height: 44px; align-items: center; color: var(--teal); }

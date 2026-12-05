@@ -130,7 +130,14 @@ export function SharedKnowledge({
           <p>{privateWorkspace
             ? "Team shares appear in team workspaces. Open the Catalog to browse shared analyses."
             : `Posts teammates share with ${workspaceName || "this workspace"} will appear here.`}</p>
-          <Link className="button secondary" href={catalogHref ?? (demo ? "/demo?view=posts" : `/app/${organizationId}/posts`)} prefetch={false}>{catalogHref ? "Open Catalog" : "Browse your posts"}</Link>
+          <div className={styles.emptyActions}>
+            {catalogHref && <Link className="button secondary" href={catalogHref} prefetch={false}>Open Catalog</Link>}
+            {!privateWorkspace && (
+              <Link className={catalogHref ? styles.emptySecondary : "button secondary"} href={demo ? "/demo?view=posts" : `/app/${organizationId}/posts`} prefetch={false}>
+                Browse your posts
+              </Link>
+            )}
+          </div>
         </div>
       )}
       {!!items.length && (

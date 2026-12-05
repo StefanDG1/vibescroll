@@ -90,7 +90,7 @@ import {
   type AccountProfile,
 } from "./account-menu";
 import { KnowledgeLibrary, LibrarySections } from "./knowledge-library";
-import { LibrarySkeleton } from "./library-skeleton";
+import { LibrarySkeleton, PostsListPlaceholder } from "./library-skeleton";
 import { LibraryScan } from "./library-scan";
 import { Improvements } from "./improvements";
 import { NoticeToast } from "./notice-toast";
@@ -161,7 +161,6 @@ type Initial = {
   compact?: boolean;
   role?: string;
   privateLibrary?: boolean;
-  catalogAvailable?: boolean;
   sharedKnowledge?: { items: any[]; next: string | null };
   selectedSharedKnowledge?: any;
   sharedKnowledgeError?: string;
@@ -1773,7 +1772,7 @@ export function Console({
                   {title}
                 </button>
               ))}
-              {!demo && (data.privateLibrary || data.catalogAvailable) && (
+              {!demo && data.privateLibrary && (
                 <Link href={`/app/${organizationId}/catalog`} className="posts-catalog-link" prefetch={false}>Catalog</Link>
               )}
               {view !== "trends" && (
@@ -1837,9 +1836,9 @@ export function Console({
             />
           ) : loadingView ||
             (data.compact && view !== "home" && view !== "menu") ? (
-            isWorkView(view) ? <WorkLoading view={view} /> : (
+            isWorkView(view) ? <WorkLoading view={view} /> : view === "posts" ? <PostsListPlaceholder /> : (
               <section aria-busy="true" className="studio-empty">
-                <LibrarySkeleton kind={view === "posts" ? "posts" : "page"} rows={3} />
+                <LibrarySkeleton kind="page" rows={3} />
               </section>
             )
           ) : (
@@ -1861,7 +1860,7 @@ export function Console({
                   initialDetail={data.selectedSharedKnowledge}
                   initialError={data.sharedKnowledgeError}
                   privateWorkspace={data.privateLibrary}
-                  catalogHref={data.privateLibrary || data.catalogAvailable ? `/app/${organizationId}/catalog` : undefined}
+                  catalogHref={demo ? undefined : `/app/${organizationId}/catalog`}
                 />
               )}
               {view === "improvements" && localSnapshot && (

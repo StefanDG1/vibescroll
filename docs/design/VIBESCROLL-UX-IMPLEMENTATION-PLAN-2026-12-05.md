@@ -1,6 +1,6 @@
 # VibeScroll redesign and production fix plan
 
-**December 5, 2026 · Ready for review.** This plan covers the desktop browser, mobile browser, and public website. The [scored audit](VIBESCROLL-UX-AUDIT-2026-12-05.md) records the current experience and the observed bugs.
+**December 5, 2026.** The first production checkpoint is live. Use the table below to review what changes in each area. The [scored audit](VIBESCROLL-UX-AUDIT-2026-12-05.md) contains the baseline, browser observations, and scores from each pass.
 
 ## The short version
 
@@ -13,7 +13,7 @@
 | **Proposals** | Open a plan, chat about it, apply changes, and copy a coding brief directly from the post. |
 | **Account, sharing, and the website** | A cleaner workspace menu, clearer Personal and Team sharing destinations, readable interaction states, and a compact footer with one theme control. |
 
-**What ships first.** Stop the notification replay in production. Then ship Save and the shared visual fixes, followed by loading and evidence. Review the in-post proposal design before its production release.
+**Release order.** Stop the replay first. Ship Save, shared colors and spacing, and the Posts loading layout. Refine the evidence and proposal interactions in small passes. Use the same visual rubric before and after each pass and target a **7/10 average for visual quality**.
 
 ## 1. Stop the notification flood
 
@@ -40,7 +40,7 @@
 ### The controls
 
 - The panel has one main **Save** button and a clipboard icon inside the link field. It keeps normal keyboard paste and mobile long-press paste. If the browser blocks clipboard access or the clipboard lacks one supported link, the input stays usable for manual entry. The clipboard icon provides a deliberate paste gesture where browsers require one. [Clipboard access and browser permissions](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API)
-- In **Account → Settings → Capture**, **Save clipboard links automatically** starts on. Turn it off to fill the field for review and submit with **Save**. Both settings request analysis for supported media.
+- In **Account → Preferences**, **Save clipboard links automatically** starts on. Turn it off to fill the field for review and submit with **Save**. Both settings request analysis for supported media. Browser clipboard permission still applies.
 - Move bulk import to Save activity. Put engine and connection preferences under Account. If a link needs a funding confirmation, show the cost and wait for confirmation. If the post was saved but analysis is blocked, show the reason and recovery action in Save activity. Metadata-only links follow their existing rules.
 
 ### What we verify
@@ -78,7 +78,7 @@
 
 - Click a frame to open it in a centered popup with a translucent background. Keep the counter, timestamp, and Close button near the image. Show navigation when there is more than one frame.
 - Click or tap outside the image to dismiss it. Zoom, swipe, and frame controls keep it open. Escape closes it and returns focus to the frame you opened. The post stays at the same scroll position.
-- Prototype a roughly **180–220 ms** thumbnail-to-image transition with the existing dialog and Motion. Use a short fade when the thumbnail is unavailable and a reduced-motion variant. Try PhotoSwipe if we need stronger fit, swipe, or zoom support. Yet Another React Lightbox is the alternate. [Motion exit animation](https://motion.dev/docs/react-animate-presence) · [PhotoSwipe transitions](https://photoswipe.com/opening-or-closing-transition/) · [React Lightbox options](https://yet-another-react-lightbox.com/documentation) · [Accessible dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+- Use the native dialog for focus and Escape. The current popup opens in **200 ms**, closes in **140 ms**, and uses a **48%** backdrop. Reduced motion removes the transition. Assess PhotoSwipe if larger images need pinch zoom, swipe, or thumbnail-origin transitions. Yet Another React Lightbox is another option with configurable gestures and preload. [Motion exit animation](https://motion.dev/docs/react-animate-presence) · [PhotoSwipe transitions](https://photoswipe.com/opening-or-closing-transition/) · [React Lightbox options](https://yet-another-react-lightbox.com/documentation) · [Accessible dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
 - Verify portrait and landscape media, rapid open and close, image failure, keyboard controls, pointer dismissal, and access to the exact saved evidence version. Keep optional viewer code out of the initial page load. [Saved animation reference](https://scroll.companynerve.com/app/nn7d15ckc9p6xsx0z7sd09w7298fey3s/posts/px767qpf9qhcw6pg21qjm5tsch8k5z4v)
 
 ## 5. Build and discuss a proposal inside the post
@@ -118,7 +118,7 @@
 | **Loading and evidence** | Compare paired loading and ready screenshots across sizes. Open and dismiss evidence with mouse, touch, and keyboard. Verify focus, scrolling, and reduced motion. |
 | **Proposals and sharing** | Review the in-post preview and a complete coding brief. Confirm proposal versions, quotes, and credit settlement. Test Personal Catalog and Team grants with independent access cases. |
 
-Each checkpoint runs exact CI and dependency checks, uses the protected fixed Basic build for verification, and promotes that same build. Confirm the canonical version after promotion. Record which checks used a live account, a fixture, or a real device. Rescore against the existing audit and target at least **8/10** across the primary journeys, with no critical notification, readability, workspace, or credit regressions.
+Each checkpoint runs exact CI and dependency checks, uses the protected fixed Basic build for verification, and promotes that same build. Confirm the canonical version after promotion. Record which checks used a live account, a fixture, or a real device. Rescore hierarchy, light mode, dark mode, desktop and phone against the baseline. Use the broader audit to track reliability, motion, recovery and unfinished journeys alongside the **7/10** visual target.
 
 ## Engineering notes
 

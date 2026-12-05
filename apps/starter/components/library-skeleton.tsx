@@ -2,6 +2,20 @@
 import { useEffect, useState } from "react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import { useInterfaceMotion } from "./motion-preference";
+
+export function PostsListPlaceholder() {
+  return (
+    <section className="posts-list-placeholder" aria-busy="true">
+      <div className="posts-toolbar posts-toolbar-placeholder" aria-hidden="true">
+        <span className="posts-search-field" />
+        <span /><span /><span /><span />
+      </div>
+      <div className="posts-list-summary" aria-hidden="true" />
+      <LibrarySkeleton kind="posts" rows={5} />
+    </section>
+  );
+}
+
 export function LibrarySkeleton({
   kind = "insights",
   rows = 5,

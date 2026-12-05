@@ -134,10 +134,9 @@ async function workspaceViewData(
     };
   }
   if (view === "shared") {
-    const [organization, sharedKnowledge, catalog] = await Promise.all([
+    const [organization, sharedKnowledge] = await Promise.all([
       c.query(api.organizations.details, { organizationId }),
       c.query(api.knowledgeGrants.shared, { organizationId }),
-      c.query(api.catalogAccess.status, { organizationId }).catch(() => null),
     ]);
     let selectedSharedKnowledge;
     let sharedKnowledgeError;
@@ -162,7 +161,6 @@ async function workspaceViewData(
       role: organization.role,
       workspaceName: organization.name,
       privateLibrary: organization.private,
-      catalogAvailable: Boolean(catalog?.enabled && catalog.available),
       compact: false,
       sources: [],
       repositories: [],
@@ -181,11 +179,10 @@ async function workspaceViewData(
     if (home.ready) return { ...home, recentPosts };
   }
   if (view === "library" || view === "posts") {
-    const [context, categories, aiPreference, catalog, page] = await Promise.all([
+    const [context, categories, aiPreference, page] = await Promise.all([
       c.query(api.product.libraryContext, { organizationId }),
       c.query(api.categories.list, { organizationId }),
       c.query(api.aiPreferences.read, { organizationId }),
-      c.query(api.catalogAccess.status, { organizationId }).catch(() => null),
       seedLibrary && (view === "posts" || search || filter || category || uploaded || sort !== "newest")
         ? loadLibraryPage(c, {
             organizationId,
@@ -203,7 +200,6 @@ async function workspaceViewData(
       compact: false,
       categories,
       aiPreference,
-      catalogAvailable: Boolean(catalog?.enabled && catalog.available),
       sources: page?.items ?? [],
       ...(page ? { libraryNext: page.next } : {}),
       runs: [],

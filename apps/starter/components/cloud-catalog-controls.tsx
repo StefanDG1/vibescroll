@@ -225,6 +225,8 @@ export function CloudCatalogReceipts({
   }>();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  const [withdrawalError, setWithdrawalError] = useState<string | null>(null);
   const load = async (cursor: string | null = null) => {
     setBusy(true);
     setError("");
@@ -255,7 +257,7 @@ export function CloudCatalogReceipts({
   };
   return (
     <details
-      className="panel"
+      className="account-inline-disclosure"
       onToggle={(event) => {
         if (event.currentTarget.open && !result && !busy) void load();
       }}
@@ -266,10 +268,14 @@ export function CloudCatalogReceipts({
         after deleting its personal saved post. Account deletion withdraws its
         remaining contribution authority.
       </p>
-      {busy && <output>Loading contribution receipts...</output>}
+      {busy && <output>Loading contribution receipts…</output>}
       {result?.page.length === 0 && <p>No contributions on this page.</p>}
       {result?.page.map((row) => (
-        <article key={row.id}>
+        <article
+          key={row.id}
+          className="account-receipt-row"
+          aria-busy={withdrawing === row.id}
+        >
           <p>
             {row.canonical ? (
               <a href={row.canonical} target="_blank" rel="noopener noreferrer">
@@ -280,26 +286,66 @@ export function CloudCatalogReceipts({
             )}{" "}
             · {new Date(row.createdAt).toLocaleString()} · {row.state}
           </p>
-          <button
-            className="secondary"
-            disabled={disabled || busy || row.state === "withdrawn"}
-            onClick={async () => {
-              setBusy(true);
-              setError("");
-              try {
-                await call("cloudCatalogWithdraw", { contributionId: row.id });
-                await load();
-              } catch {
-                setError(
-                  "Withdrawal was not confirmed. Refresh these receipts before trying again.",
-                );
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Withdraw contribution
-          </button>
+          {row.state !== "withdrawn" && (
+            <details className="account-inline-disclosure">
+              <summary>Withdraw contribution</summary>
+              <p>
+                Remove your authorization to share this contribution with the
+                catalog.
+              </p>
+              {withdrawalError === row.id ? (
+                <>
+                  <p className="error" role="alert">
+                    Withdrawal could not be confirmed.
+                  </p>
+                  <button
+                    className="secondary"
+                    type="button"
+                    disabled={disabled || busy || !!withdrawing}
+                    onClick={async () => {
+                      await load();
+                      setWithdrawalError(null);
+                    }}
+                  >
+                    Refresh contribution status
+                  </button>
+                </>
+              ) : (
+                <button
+                  className="secondary"
+                  type="button"
+                  disabled={disabled || busy || !!withdrawing}
+                  onClick={async () => {
+                    setWithdrawing(row.id);
+                    try {
+                      await call("cloudCatalogWithdraw", {
+                        contributionId: row.id,
+                      });
+                      setResult(
+                        (current) =>
+                          current && {
+                            ...current,
+                            page: current.page.map((item) =>
+                              item.id === row.id
+                                ? { ...item, state: "withdrawn" }
+                                : item,
+                            ),
+                          },
+                      );
+                    } catch {
+                      setWithdrawalError(row.id);
+                    } finally {
+                      setWithdrawing(null);
+                    }
+                  }}
+                >
+                  {withdrawing === row.id
+                    ? "Withdrawing…"
+                    : "Confirm withdrawal"}
+                </button>
+              )}
+            </details>
+          )}
         </article>
       ))}
       {result && !result.isDone && (
@@ -311,7 +357,19 @@ export function CloudCatalogReceipts({
           Older contributions
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <div>
+          <p role="alert">{error}</p>
+          <button
+            className="secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => void load()}
+          >
+            Retry receipts
+          </button>
+        </div>
+      )}
     </details>
   );
 }

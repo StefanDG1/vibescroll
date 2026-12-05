@@ -10,12 +10,14 @@ export async function GET(
     "Referrer-Policy": "no-referrer",
   };
   try {
-    const cursor = new URL(request.url).searchParams.get("cursor") || undefined;
+    const query = new URL(request.url).searchParams;
+    const cursor = query.get("cursor") || undefined;
     const result = await (
       await backend()
     ).query(api.posts.recent, {
       organizationId: (await params).org as Id<"organizations">,
       cursor,
+      ...(query.get("ready") === "1" ? { readyOnly: true } : {}),
     });
     return Response.json(result, { headers });
   } catch {

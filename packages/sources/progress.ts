@@ -1,7 +1,14 @@
+import { preparationIssueDescription } from "./preparation-issues";
+
 type ProgressSource = {
   generation?: number;
   state?: string;
-  personalMedia?: { version?: string; stage?: string; updatedAt?: number };
+  personalMedia?: {
+    version?: string;
+    stage?: string;
+    updatedAt?: number;
+    issue?: unknown;
+  };
   personalAnalysis?: {
     executor?: string;
     state?: string;
@@ -52,7 +59,20 @@ export function sourceProgress(
         description:
           "This page updates automatically. You can leave and return later.",
       };
-    if (stage === "unknown" || stage === "failed")
+    if (stage === "failed")
+      return {
+        title: "Analysis stopped",
+        busy: false,
+        description:
+          (preparationIssueDescription(source.personalMedia.issue) ??
+            "This attempt ended before saving a new analysis.") +
+          (source.state === "ready"
+            ? " Your current analysis is still available."
+            : " Your post is saved."),
+        action: "analysis",
+        tone: "error",
+      };
+    if (stage === "unknown")
       return {
         title: "Processing needs attention",
         busy: false,
@@ -61,7 +81,7 @@ export function sourceProgress(
             ? "Completion is not confirmed. Your current analysis is still available. Review this attempt before trying again."
             : "Completion is not confirmed. Your post is saved. Review this attempt before trying again.",
         action: "analysis",
-        tone: stage === "failed" ? "error" : "attention",
+        tone: "attention",
       };
   }
   const pending = source.pendingAnalysisAttemptState;

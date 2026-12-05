@@ -1,8 +1,10 @@
 import { backend, api } from "@/lib/backend";
 import { localSnapshotRequest } from "@/lib/local-snapshot-request";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
-import { ArrowUpRight, FileQuestion } from "lucide-react";
+import { FileQuestion } from "lucide-react";
 import { WorkspaceSubpage } from "@/components/workspace-subpage";
+import { PostInsightReader } from "@/components/post-insight-reader";
+import { SharedInsightList } from "@/components/shared-post-list";
 import { neutralCloudAnalysis } from "../../../../../../../packages/contracts/cloud-catalog";
 import Link from "next/link";
 import {
@@ -43,8 +45,11 @@ export default async function Page({
     );
   const analysis = neutralCloudAnalysis.parse(post.analysis);
   const media = new Map<number, PostSlide>();
+  const photoNumbers = new Map<string, number>();
   for (const [index, frame] of post.frames.entries()) {
     const assetIndex = frame.assetIndex ?? index;
+    if (frame.mediaKind === "image" && frame.assetIndex != null)
+      photoNumbers.set(frame.id, frame.assetIndex + 1);
     if (!media.has(assetIndex))
       media.set(assetIndex, {
         id: frame.reference,
@@ -55,6 +60,7 @@ export default async function Page({
   }
   return (
     <WorkspaceSubpage org={org} title={post.title} backTo="catalog">
+      <PostInsightReader sourceAction={null} sourcePreview={<>
       <div className="catalog-post-meta">
         {post.creator ? (
           <Link
@@ -66,10 +72,7 @@ export default async function Page({
         ) : (
           post.authorName && <span>{post.authorName}</span>
         )}
-        <PostOriginals urls={post.originals} />
-        <a href={post.canonical} target="_blank" rel="noreferrer">
-          Original post <ArrowUpRight size={15} aria-hidden="true" />
-        </a>
+        <PostOriginals urls={post.originals.length ? post.originals : [post.canonical]} />
       </div>
       <PostMediaCarousel
         slides={[...media.values()]}
@@ -84,33 +87,19 @@ export default async function Page({
           ))}
         </ul>
       )}
-      <section
-        className="shared-reader"
-        aria-labelledby="catalog-insight-heading"
-      >
-        <h2 id="catalog-insight-heading">Insights</h2>
-        <ul>
-          {analysis.insights.map((insight) => (
-            <li key={insight.id}>
-              <h3>{insight.title}</h3>
-              <p>{insight.claim}</p>
-              {insight.interpretation && <p>{insight.interpretation}</p>}
-              {insight.evidence.length > 0 && (
-                <p className="fine">
-                  Evidence ·{" "}
-                  {insight.evidence
-                    .map((ref) =>
-                      ref.startMs === null
-                        ? ref.id
-                        : `${(ref.startMs / 1000).toFixed(1)}s`,
-                    )
-                    .join(", ")}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      </>}>
+        <SharedInsightList insights={analysis.insights.map((insight) => ({
+          ...insight,
+          evidence: [...new Set(insight.evidence.map((ref) => {
+            if (ref.kind === "image_observation") {
+              const number = photoNumbers.get(ref.id);
+              return number === undefined ? "Cited photo" : `Photo ${number}`;
+            }
+            if (ref.startMs === null) return "Cited excerpt";
+            return `${Math.floor(ref.startMs / 60_000)}:${String(Math.floor(ref.startMs / 1000) % 60).padStart(2, "0")}`;
+          }))],
+        }))} />
+      </PostInsightReader>
     </WorkspaceSubpage>
   );
 }

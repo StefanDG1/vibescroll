@@ -41,6 +41,7 @@ import { PublicSaveContinuation } from "./components/public-save-continuation";
 import { SetupJourney } from "./components/setup-journey";
 import { TaskRuntimePicker } from "./components/task-runtime-picker";
 import { CaptureForm } from "./components/console";
+import { hasUnreadWorkActivity } from "./components/work-screens";
 type Node = ReactElement<Record<string, any>>;
 function render<T>(component: (props: T) => unknown, props: T) {
   hooks.index = 0;
@@ -67,6 +68,21 @@ function button(tree: unknown, name: string) {
   expect(node, `Button ${name}`).toBeDefined();
   return node!;
 }
+it("shows an Activity indicator only for a visible unread update or group", () => {
+  const first = {
+    id: "notification-first",
+    key: "source:first:0",
+    routine: true,
+    createdAt: 1800000000000,
+    read: false,
+  };
+  const repeated = { ...first, id: "notification-repeat", key: "source:first:1" };
+  const distinct = { ...first, id: "notification-next", key: "source:next:0" };
+  expect(hasUnreadWorkActivity([first, repeated])).toBe(false);
+  expect(hasUnreadWorkActivity([first, distinct])).toBe(true);
+  expect(hasUnreadWorkActivity([{ ...first, routine: false }])).toBe(true);
+  expect(hasUnreadWorkActivity([{ ...first, read: true }, { ...distinct, read: true }])).toBe(false);
+});
 async function flush() {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 }
@@ -96,8 +112,8 @@ it.each([11, 12])(
       },
     );
     const call = vi.fn(async (op: string) =>
-      op === "capture"
-        ? "source-paid-one"
+      op === "saveLink"
+        ? { sourceId: "source-paid-one", alreadySaved: false }
         : op === "preparedAnalysisQuote"
           ? { maximumCredits, quoteHash: "reviewed-quote", generation: 0 }
           : { state: "queued" },
@@ -106,12 +122,14 @@ it.each([11, 12])(
       organizationId: "paid-personal",
       call,
       onDone: vi.fn(),
+      onDraftChange: vi.fn(),
       preparedEnabled: true,
       preferredRoute: "cloud",
     };
     const tree = render(CaptureForm, props);
-    const picker = elements(tree).find((n) => n.type === TaskRuntimePicker)!;
-    expect(picker.props.serverAvailable).toBe(true);
+    expect(elements(tree).find((n) => n.props.name === "cloudCredits")?.props.required).toBe(true);
+    expect(text(tree)).toContain("11 credits per source");
+    expect(button(tree, "Save")).toBeDefined();
     await elements(tree)
       .find((n) => n.type === "form")!
       .props.onSubmit({
@@ -120,6 +138,7 @@ it.each([11, 12])(
         nativeEvent: { submitter: null },
       });
     expect(call.mock.calls.map((c) => c[0])).not.toContain("process");
+    expect(props.onDraftChange).toHaveBeenCalledWith(null);
     if (maximumCredits === 11) {
       expect(call).toHaveBeenLastCalledWith("preparedAnalysisStart", {
         sourceId: "source-paid-one",
@@ -128,11 +147,15 @@ it.each([11, 12])(
         quoteHash: "reviewed-quote",
         maximumCredits: 11,
       });
+      const confirmed = render(CaptureForm, props);
+      expect(text(confirmed)).toContain("Analysis requested.");
+      button(confirmed, "Open post").props.onClick();
       expect(props.onDone).toHaveBeenCalledWith("source-paid-one");
     } else {
       expect(call.mock.calls.map((c) => c[0])).not.toContain(
         "preparedAnalysisStart",
       );
+      expect(text(render(CaptureForm, props))).toContain("Review the current processing credit maximum.");
       expect(props.onDone).not.toHaveBeenCalled();
     }
   },

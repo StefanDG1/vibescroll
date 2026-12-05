@@ -2,7 +2,7 @@
 
 The operator requested no OpenAI API key and no purchases. Convex AI Gateway model discovery works, but Qwen free calls returned provider HTTP 429. Liquid did not return a usable complete result. These are recorded failures, not successful analysis.
 
-The existing Cloudflare account showed Workers Free as its current plan on 2026-09-30. A new VibeScroller staging token has only Workers AI Edit on that account. A synthetic Llama 3.3 70B structured-output request passed with a complete JSON response and measured neurons. This uses Cloudflare-hosted inference, without an OpenAI account credential.
+The existing Cloudflare account showed Workers Free as its current plan on 2026-09-30. A new VibeScroll staging token has only Workers AI Edit on that account. A synthetic Llama 3.3 70B structured-output request passed with a complete JSON response and measured neurons. This uses Cloudflare-hosted inference, without an OpenAI account credential.
 
 `MANAGED_INFERENCE_ROUTE` selects one explicit adapter. There is no automatic provider or paid-model fallback. The Cloudflare free route requires a current operator plan verification, expires that evidence after 24 hours, and conservatively reserves at most 5,000 neurons per UTC day for this product. Provider failures keep the inference reservation until usage is reconciled. Customer credit reservations and the EUR 2 trial / EUR 10 overall monthly exposure ceilings remain separate.
 

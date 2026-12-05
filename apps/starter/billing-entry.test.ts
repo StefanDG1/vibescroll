@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
+import { proOffer } from "../../packages/billing/pro-offer";
 const mock = vi.hoisted(() => ({
   mutation: vi.fn(),
   query: vi.fn(),
@@ -11,7 +12,11 @@ vi.mock("next/headers", () => ({
 vi.mock("@/lib/backend", () => ({
   backend: async () => mock,
   api: {
-    organizations: { createPrivate: "personal", ensureDefault: "default" },
+    organizations: {
+      createPrivate: "personal",
+      ensureDefault: "default",
+      details: "workspace",
+    },
     billing: { authorize: "authorize" },
     commerce: { catalogue: "catalogue" },
     product: { usage: "usage" },
@@ -69,17 +74,19 @@ function billingData(
   mock.query.mockImplementation(async (endpoint) =>
     endpoint === "onboarding-status"
       ? { legacy: true, paid: false, progress: null }
-      : endpoint === "authorize"
-        ? { personal: true, billing }
-        : endpoint === "catalogue"
-          ? {
-              proOffer: { configured: true },
-              liveEnabled: true,
-              sandboxEnabled: false,
-              billingCountryRequired: false,
-              countries: [],
-            }
-          : { wallet, pools, entries: [], reservations: [] },
+      : endpoint === "workspace"
+        ? { name: "Private library", private: true, role: "owner" }
+        : endpoint === "authorize"
+          ? { personal: true, billing }
+          : endpoint === "catalogue"
+            ? {
+                proOffer: { ...proOffer, configured: true },
+                liveEnabled: true,
+                sandboxEnabled: false,
+                billingCountryRequired: false,
+                countries: [],
+              }
+            : { wallet, pools, entries: [], reservations: [] },
   );
 }
 it("offers read-only reconciliation rather than a second checkout after an unverified checkout return", async () => {

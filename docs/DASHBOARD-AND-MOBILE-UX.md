@@ -1,6 +1,6 @@
 # Dashboard and mobile interface
 
-Mode: reference. This document defines the V1 interface, not a static mockup.
+Mode: historical reference. This is the original V1 interface proposal. Use the [screen ledger](design/APP-SCREEN-AND-LOADING-LEDGER.md) and [design workflow](design/DESIGN-WORKFLOW.md) for current interface work.
 
 ## Product structure
 

@@ -2,7 +2,7 @@
 .public-site {
   --public-width: 1200px;
   --public-gutter: clamp(18px, 4vw, 48px);
-  --public-radius: 18px;
+  --public-radius: var(--carbon-panel-radius);
   --public-ease: cubic-bezier(0.2, 0.75, 0.22, 1);
   --public-wash: color-mix(in srgb, var(--teal) 7%, var(--canvas));
   --public-line: color-mix(in srgb, var(--line) 82%, var(--ink));
@@ -163,12 +163,14 @@
 .public-footer-body {
   display: grid;
   grid-template-columns: minmax(150px, 1.25fr) repeat(3, minmax(0, 1fr));
-  gap: 24px 36px;
+  gap: 16px 30px;
 }
+.public-site .site-footer { padding-block: clamp(24px, 3vw, 36px); }
 
 .public-site .site-footer nav {
   display: block;
   min-width: 0;
+  margin: 0;
 }
 
 .public-site .site-footer nav h2 {
@@ -185,7 +187,7 @@
 }
 
 .public-site .site-footer nav a {
-  min-height: 40px;
+  min-height: 34px;
   color: var(--muted);
   font-size: 0.875rem;
   text-decoration: none;
@@ -197,7 +199,7 @@
 }
 
 .public-footer-brand p {
-  margin-block: 16px;
+  margin-block: 12px 0;
   color: var(--muted);
 }
 
@@ -208,8 +210,8 @@
   align-items: center;
   gap: 12px 24px;
   border-top: 1px solid var(--line);
-  margin-top: 24px;
-  padding-top: 18px;
+  margin-top: 20px;
+  padding-top: 14px;
 }
 
 .public-footer-settings > div {
@@ -223,6 +225,40 @@
 .public-site .public-footer-settings .atlas-theme {
   margin: 0;
 }
+.public-site .public-footer-settings .atlas-theme {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--carbon-line);
+  border-radius: 10px;
+  background: var(--carbon-panel);
+}
+.public-site .public-footer-settings .atlas-theme button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--carbon-muted);
+}
+.public-site .public-footer-settings .atlas-theme button:hover {
+  background: var(--carbon-hover);
+  color: var(--carbon-text);
+}
+.public-site .public-footer-settings .atlas-theme button[aria-pressed="true"] {
+  background: var(--carbon-selected);
+  color: var(--carbon-link);
+  font-weight: 650;
+}
+.public-site .public-footer-settings .atlas-theme button:focus-visible {
+  outline: 2px solid var(--carbon-link);
+  outline-offset: -2px;
+}
 
 .public-site .scrollshow-home {
   max-width: 100%;
@@ -230,14 +266,14 @@
 
 .public-site .ss-hero {
   max-width: 100%;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
-  gap: clamp(28px, 5vw, 66px);
-  padding-block: clamp(52px, 7vw, 106px);
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 86px);
+  padding-block: clamp(54px, 7vw, 104px);
   text-align: start;
 }
 
 .public-site .ss-hero h1 {
-  max-width: 12ch;
+  max-width: 13ch;
   margin: 0 0 20px;
   font-size: clamp(3rem, 5.4vw, 5.4rem);
   line-height: 0.99;
@@ -585,7 +621,7 @@
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--public-radius);
   overflow-wrap: anywhere;
 }
 
@@ -605,6 +641,11 @@
 .public-list-card p + p {
   margin-top: 9px;
   font-size: 0.86rem;
+}
+.public-list-card > .public-card-meta {
+  margin-bottom: 5px;
+  font-size: 0.78rem;
+  font-weight: 550;
 }
 
 .public-site a.public-list-card:not(.primary):not(.secondary) {
@@ -955,19 +996,18 @@
   min-height: 50svh;
 }
 
+.public-loading-reader {
+  display: grid;
+  gap: 12px;
+}
+
 .public-loading span {
   display: block;
   width: min(68%, 600px);
   height: 0.9rem;
   margin-block: 12px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--teal) 12%, var(--line));
-}
-
-.public-loading > div > span:first-child {
-  width: min(80%, 470px);
-  height: clamp(30px, 6vw, 52px);
-  margin-bottom: 18px;
+  border-radius: var(--carbon-control-radius);
+  background: var(--line);
 }
 
 .public-loading .public-list-card {
@@ -1114,6 +1154,14 @@
 
   .public-footer-brand {
     grid-column: 1 / -1;
+  }
+  .public-site .site-footer .public-footer-body nav:last-child {
+    grid-column: 1 / -1;
+  }
+  .public-site .site-footer .public-footer-body nav:last-child ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
   }
 
   .public-site .site-footer nav a {

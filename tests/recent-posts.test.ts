@@ -134,6 +134,44 @@ it("denies anonymous, other-tenant, MCP and recovery-locked requests", async () 
   ).rejects.toThrow();
 });
 
+it("keeps incomplete posts outside Home and applies upload dates independently of date added", async () => {
+  const { t, owner, org, ids } = await setup();
+  await t.run(async (ctx) => {
+    await ctx.db.patch(ids[40], { state: "failed", publishedAt: 350 });
+    await ctx.db.patch(ids[39], { publishedAt: 250 });
+    await ctx.db.patch(ids[38], { publishedAt: 300 });
+    await ctx.db.patch(ids[37], { publishedAt: 100 });
+    await ctx.db.insert("dashboardCards", {
+      organizationId: org,
+      entityId: ids[40],
+      sourceId: ids[40],
+      kind: "source",
+      title: "Not analyzed",
+      state: "failed",
+      createdAt: 40,
+      updatedAt: 40,
+    });
+  });
+  const home = await owner.query(api.posts.recent, {
+    organizationId: org,
+    readyOnly: true,
+  });
+  expect(home.hasUnanalyzedPosts).toBe(true);
+  expect(home.items.every(({ state }) => state === "ready")).toBe(true);
+  expect(home.items[0].id).toBe(ids[39]);
+  const request = { organizationId: org, state: "ready", publishedAfter: 200 };
+  const recent = await owner.query(api.product.library, {
+    ...request,
+    sort: "newest",
+  });
+  const uploaded = await owner.query(api.product.library, {
+    ...request,
+    sort: "published",
+  });
+  expect(recent.items.map(({ _id }) => _id)).toEqual([ids[39], ids[38]]);
+  expect(uploaded.items.map(({ _id }) => _id)).toEqual([ids[38], ids[39]]);
+});
+
 it("prefers actual native titles only over exact generated placeholders", () => {
   const url = "https://www.instagram.com/reel/Native123/";
   expect(

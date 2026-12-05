@@ -13,6 +13,7 @@ TIKTOK_WEB_VIDEO = {"v16-webapp-prime.tiktok.com", "v19-webapp-prime.tiktok.com"
 TT_FULL = r"/@([A-Za-z0-9_.]{1,40})/(video|photo)/([0-9]{10,25})/?"
 TT_RESOLVED = r"/@([A-Za-z0-9_.]{0,40})/(video|photo)/([0-9]{10,25})/?"
 TT_SHORT = r"/(?:t/)?[A-Za-z0-9]{5,30}/?"
+TT_MOBILE_POST = r"/v/([0-9]{10,25})\.html"
 IG_POST = r"(?:/[A-Za-z0-9_.]{1,30})?/(?:p|reel|reels|tv)/([A-Za-z0-9_-]{5,30})/?"
 IG_SHARE = r"/share/(?:p|reel)/[A-Za-z0-9_-]{5,30}/?"
 IG_EMBED = r"/p/([A-Za-z0-9_-]{5,30})/embed/(?:captioned/)?"
@@ -23,6 +24,10 @@ EMBED_WRAPPER = re.compile(
 
 
 class MissingEmbedManifest(ValueError):
+    pass
+
+
+class MissingAttachmentMedia(ValueError):
     pass
 
 
@@ -81,16 +86,18 @@ def read_page(raw, proxy, embed=False):
         urllib.request.ProxyHandler({"https": proxy}), NoRedirect
     )
     attempted = set()
+    retried = False
     for _ in range(5):
         url = urlsplit(raw)
+        request_url = raw
         if platform == "tiktok" and re.fullmatch(TT_RESOLVED, url.path) and "/photo/" in url.path:
             alias = url._replace(path=url.path.replace("/photo/", "/video/", 1)).geturl()
             if alias not in attempted:
-                raw = alias
-        if raw in attempted:
+                request_url = alias
+        if request_url in attempted:
             raise ValueError("post_redirect_limit")
-        attempted.add(raw)
-        request = urllib.request.Request(raw, headers={
+        attempted.add(request_url)
+        request = urllib.request.Request(request_url, headers={
             "User-Agent": "Mozilla/5.0 (compatible; VibeScroll/1.0; selected-post reader)",
             "Accept-Language": "en-US,en;q=0.9",
             "Accept-Encoding": "identity",
@@ -106,17 +113,42 @@ def read_page(raw, proxy, embed=False):
                 return url.geturl(), data.decode("utf-8", "strict")
         except urllib.error.HTTPError as error:
             with error:
+                # Retry one transient response for the same admitted URL only.
+                # A redirect, a rate limit and an access refusal are not retries.
+                if error.code in (502, 503, 504) and not error.headers.get("Retry-After") and not retried:
+                    retried = True
+                    attempted.remove(request_url)
+                    continue
+                if error.code in (401, 403):
+                    raise ValueError("source_access_denied") from error
+                if error.code in (404, 410):
+                    raise ValueError("source_not_found") from error
+                if error.code == 429:
+                    raise ValueError("source_rate_limited") from error
+                if 500 <= error.code < 600:
+                    raise ValueError("source_transport_unavailable") from error
                 if error.code not in (301, 302, 303, 307, 308):
                     raise ValueError("post_unavailable") from error
                 location = error.headers.get("Location")
             if not location:
                 raise ValueError("post_redirect_invalid") from error
-            target = urljoin(raw, location)
-            target_platform, target_id = reference(target, embed, resolved=True)
+            target = urljoin(request_url, location)
+            try:
+                redirect = secure_url(target, 2048)
+                if platform == "tiktok" and redirect.hostname == "m.tiktok.com":
+                    mobile_post = re.fullmatch(TT_MOBILE_POST, redirect.path)
+                    if not mobile_post:
+                        raise ValueError("unsupported_mobile_post_reference")
+                    target = f"https://www.tiktok.com/@/video/{mobile_post[1]}"
+                target_platform, target_id = reference(target, embed, resolved=True)
+            except ValueError as invalid_redirect:
+                raise ValueError("post_redirect_invalid") from invalid_redirect
             if target_platform != platform or (post_id and post_id != target_id):
                 raise ValueError("post_identity_changed") from error
             post_id = target_id or post_id
             raw = target
+        except (urllib.error.URLError, TimeoutError) as error:
+            raise ValueError("source_transport_unavailable") from error
     raise ValueError("post_redirect_limit")
 
 
@@ -297,7 +329,7 @@ def tiktok(values, canonical):
         item = detail.get("itemInfo", {}).get("itemStruct")
         if detail.get("statusCode") == 0 and isinstance(item, dict) and str(item.get("id")) == post_id:
             rows.append(item)
-    if len(rows) != 1:
+    if not rows or any(row != rows[0] for row in rows[1:]):
         raise ValueError("post_manifest_unavailable")
     item = rows[0]
     author = item["author"]
@@ -306,7 +338,7 @@ def tiktok(values, canonical):
             (handle and author_handle.lower() != handle.lower())):
         raise ValueError("post_author_mismatch")
     if author.get("privateAccount") or item.get("privateItem") or item.get("secret"):
-        raise ValueError("post_unavailable")
+        raise ValueError("source_access_denied")
     if "imagePost" in item:
         images = item["imagePost"]["images"]
         assets = [attachment(image["imageURL"]["urlList"][0], "image", "tiktok") for image in images]
@@ -331,7 +363,9 @@ def instagram(values, post_id, embed=False):
     else:
         item = instagram_page_manifest(values, post_id)
     author = item["owner"]
-    if author.get("is_private") or type(item.get("is_video")) is not bool:
+    if author.get("is_private"):
+        raise ValueError("source_access_denied")
+    if type(item.get("is_video")) is not bool:
         raise ValueError("post_unavailable")
     caption = item["edge_media_to_caption"]["edges"]
     if len(caption) > 1:
@@ -360,7 +394,7 @@ def instagram(values, post_id, embed=False):
         video = node["is_video"]
         asset_url = node.get("video_url" if video else "display_url")
         if not asset_url:
-            raise ValueError("attachment_media_unavailable")
+            raise MissingAttachmentMedia("attachment_media_unavailable")
         assets.append(attachment(asset_url, "video" if video else "image", "instagram"))
     timestamp = item.get("taken_at_timestamp")
     return {"platform": "instagram", "postId": post_id, "authorId": str(author["id"]),
@@ -428,7 +462,7 @@ def acquire_post(raw, proxy, instagram_embed=False):
         final, html = read_page(f"https://www.instagram.com/p/{post_id}/embed/captioned/", proxy, embed=True)
         try:
             return parse_post(source, final, html, embed=True)
-        except MissingEmbedManifest:
+        except (MissingEmbedManifest, MissingAttachmentMedia):
             pass
     final, html = page if page is not None else read_page(raw, proxy)
     return parse_post(raw, final, html)

@@ -28,15 +28,18 @@ import {
   X,
 } from "lucide-react";
 import {
-  OriginalCaption,
   PostMediaCarousel,
   PostOriginals,
 } from "./post-source-media";
 import { useInterfaceMotion } from "./motion-preference";
 import { InsightCardControl } from "./insight-card-control";
 import { PostInsightStrip } from "./post-insight-strip";
+import { HomePostSlides } from "./home-post-slides";
+import { PostLinkText, PostTextCard } from "./post-text-card";
 import { PostEngagement } from "./post-engagement";
-import { ProjectProposalComposer } from "./project-proposal-composer";
+import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
+import type { ProjectMark } from "./project-mark";
+import { usePostReaction } from "./use-post-reaction";
 import { FeedTour } from "./feed-tour";
 import { SettingsPanel } from "./settings-panel";
 import { ErrorState } from "./assistant-elements/error-state";
@@ -67,6 +70,7 @@ export function FeedPostCardCore({
   error,
   organizationId,
   readOnly,
+  localPreview,
   call,
   base,
   onVisible,
@@ -76,6 +80,7 @@ export function FeedPostCardCore({
   renderThumbnail,
   renderImage,
   renderProposal,
+  renderProjectMark,
   onNavigate,
   projectPanel,
   evidence,
@@ -88,6 +93,10 @@ export function FeedPostCardCore({
   onAdvance,
   onViewFrame,
   skipped = false,
+  fullReader = false,
+  settingsAction,
+  canApply = true,
+  requestedInsightId,
 }: {
   post: FeedCardPost;
   detail?: FeedDetail;
@@ -101,6 +110,7 @@ export function FeedPostCardCore({
   error?: string;
   organizationId: string;
   readOnly: boolean;
+  localPreview?: boolean;
   call: (operation: string, args: unknown) => Promise<any>;
   base: string;
   onVisible: () => void;
@@ -112,6 +122,7 @@ export function FeedPostCardCore({
     demo?: boolean;
     priority?: boolean;
     resolve?: (id: string) => string;
+    fallback?: ReactNode;
   }) => ReactNode;
   renderImage?: (props: {
     src: string;
@@ -125,6 +136,7 @@ export function FeedPostCardCore({
   renderProposal?: (
     props: ComponentProps<typeof ProposalArtifactCore>,
   ) => ReactNode;
+  renderProjectMark?: (props: ComponentProps<typeof ProjectMark>) => ReactNode;
   onNavigate?: (url: string) => void;
   projectPanel?: ReactNode;
   evidence?: ReactNode;
@@ -137,6 +149,10 @@ export function FeedPostCardCore({
   onAdvance?: (restore?: () => Promise<boolean>) => void;
   onViewFrame?: (frame: NonNullable<FeedInsight["frame"]>) => void;
   skipped?: boolean;
+  fullReader?: boolean;
+  settingsAction?: ReactNode;
+  canApply?: boolean;
+  requestedInsightId?: string;
   preview?: {
     resolveThumbnail: (id: string, ownerId?: string) => string;
     resolveEvidenceFrame?: (id: string) => string;
@@ -153,28 +169,18 @@ export function FeedPostCardCore({
   const [expandedPlan, setExpandedPlan] = useState<string | null>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [demoLiked, setDemoLiked] = useState(true);
-  const [pendingLike, setPendingLike] = useState<{
-    scopeKey: string;
-    liked: boolean;
-  } | null>(null);
-  const [likeError, setLikeError] = useState("");
+  const [demoLikeAnimation, setDemoLikeAnimation] = useState(0);
+  const applyRef = useRef<ApplyToPost>(null);
+  const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   const interfaceMotion = useInterfaceMotion();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const lastTap = useRef(0);
-  const likeQueue = useRef<{
-    scopeKey: string;
-    desired: boolean;
-  } | null>(null);
-  const latestEngagement = useRef(observedEngagement);
-  useEffect(() => {
-    latestEngagement.current = observedEngagement;
-  }, [observedEngagement]);
   const uid = useId();
   const sourceHref = preview
     ? "/onboarding"
     : demo
       ? `/demo?source=demo-${post.id.endsWith("-1") ? "1" : "0"}`
-      : `${base}/posts/${post.id}`;
+      : `${base}/posts/${post.id}${fullReader ? "" : "?from=home"}`;
   const title = detail?.title ?? post.title;
   const author = detail?.authorName ?? post.authorName ?? "Saved post";
   const slides = detail?.slides ?? [];
@@ -213,113 +219,15 @@ export function FeedPostCardCore({
       )
       .slice(0, Math.max(0, 3 - proposals.length)) ?? [];
   const engagement = demo ? detail?.engagement : observedEngagement;
-  const displayedLiked =
-    pendingLike && engagement?.scopeKey === pendingLike.scopeKey
-      ? pendingLike.liked
-      : engagement?.liked;
-  const displayedLikes = engagement
-    ? Math.max(
-        0,
-        engagement.likes + Number(displayedLiked) - Number(engagement.liked),
-      )
-    : undefined;
-  async function like(
-    liked = !(likeQueue.current?.desired ?? engagement?.liked),
-    previous = engagement,
-  ) {
-    if (!previous || readOnly) return;
-    const scopeKey = previous.scopeKey;
-    const inFlight = likeQueue.current;
-    if (inFlight && inFlight.scopeKey !== scopeKey) return;
-    const queue = inFlight ?? { scopeKey, desired: liked };
-    queue.desired = liked;
-    setPendingLike({ scopeKey, liked });
-    setLikeError("");
-    if (inFlight) return;
-    likeQueue.current = queue;
-    let confirmed = previous;
-    let recovered = false;
-    try {
-      while (confirmed.liked !== queue.desired) {
-        const target = queue.desired;
-        const args = {
-          organizationId,
-          sourceId: post.id,
-          liked: target,
-          expectedRevision: confirmed.revision,
-          key: crypto.randomUUID(),
-        };
-        try {
-          const result: Pick<
-            FeedEngagement,
-            "scopeKey" | "liked" | "revision"
-          > = await call("setPostLike", args).catch((failure) => {
-            // A timeout leaves the write outcome unknown. Replay the same key
-            // before sending an opposite intent against its revision.
-            if (
-              failure instanceof TypeError ||
-              (failure instanceof Error && failure.name === "TimeoutError")
-            )
-              return call("setPostLike", args);
-            throw failure;
-          });
-          if (
-            result.scopeKey !== scopeKey ||
-            result.revision <= confirmed.revision
-          )
-            throw new Error("The reaction revision changed.");
-          onReaction(result);
-          const observed = latestEngagement.current;
-          confirmed =
-            observed?.scopeKey === scopeKey &&
-            observed.revision > result.revision
-              ? observed
-              : { ...confirmed, ...result };
-        } catch (failure) {
-          const stale =
-            failure instanceof Error &&
-            "code" in failure &&
-            failure.code === "APPROVAL_STALE";
-          if (!stale && queue.desired === target) {
-            if (failure instanceof Error && !("outcome" in failure)) {
-              void call("postEngagementRead", {
-                organizationId,
-                sourceIds: [post.id],
-              })
-                .then(
-                  (items: (FeedEngagement & { sourceId: string })[] | null) => {
-                    const current = items?.find(
-                      (item) => item.sourceId === post.id,
-                    );
-                    if (current?.scopeKey === scopeKey) onReaction(current);
-                  },
-                )
-                .catch(() => {});
-            }
-            throw failure;
-          }
-          const items: (FeedEngagement & { sourceId: string })[] | undefined =
-            await call("postEngagementRead", {
-              organizationId,
-              sourceIds: [post.id],
-            }).catch(() => undefined);
-          const current = items?.find((item) => item.sourceId === post.id);
-          if (!current || current.scopeKey !== scopeKey) throw failure;
-          onReaction(current);
-          confirmed = current;
-          if (current.liked === queue.desired) break;
-          if (recovered) throw failure;
-          recovered = true;
-        }
-      }
-      return confirmed;
-    } catch {
-      setLikeError("Could not save your reaction. Try again.");
-    } finally {
-      likeQueue.current = null;
-      setPendingLike(null);
-    }
-  }
+  const { displayedLiked, displayedLikes, like, likeError, likeAnimation } = usePostReaction({
+    organizationId,
+    sourceId: post.id,
+    engagement,
+    readOnly,
+    call,
+    onReaction,
+    onLikeStarted: mode === "browse" ? () => applyRef.current?.open() : undefined,
+  });
   async function reviewLike() {
     if (demo) {
       const prior = demoLiked;
@@ -341,7 +249,10 @@ export function FeedPostCardCore({
     }
   }
   function likeFromMedia() {
-    if (demo) setDemoLiked(true);
+    if (demo && !demoLiked) {
+      setDemoLiked(true);
+      setDemoLikeAnimation((value) => value + 1);
+    }
     else if (engagement && !displayedLiked) void like(true);
   }
   function pointerDown(event: PointerEvent<HTMLElement>) {
@@ -367,8 +278,6 @@ export function FeedPostCardCore({
       if (mode === "review") {
         if (x < 0) onAdvance?.();
         else void reviewLike();
-      } else if (mode === "browse" && x > 0) {
-        scrollTo(`${uid}-insights`);
       }
       return;
     }
@@ -389,9 +298,10 @@ export function FeedPostCardCore({
     if (mode === "snap") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) reportVisible();
+        if (entry.isIntersecting && (mode !== "browse" || entry.intersectionRatio >= 0.6))
+          reportVisible();
       },
-      { rootMargin: "-10% 0px -55% 0px" },
+      mode === "browse" ? { threshold: 0.6 } : { rootMargin: "-10% 0px -55% 0px" },
     );
     observer.observe(article.current);
     return () => observer.disconnect();
@@ -421,6 +331,9 @@ export function FeedPostCardCore({
   const thumbnailResolver = preview
     ? (id: string) => preview.resolveThumbnail(id, post.id)
     : undefined;
+  const quickApply =
+    mode === "browse" && !demo && !preview && !readOnly && canApply &&
+    projectPanel === undefined && Boolean(detail?.projects.length && insight && analysisVersionId);
   const reactions = preview ? (
     <button
       type="button"
@@ -438,15 +351,23 @@ export function FeedPostCardCore({
       }
       requests={engagement?.shares}
       liked={demo ? demoLiked : displayedLiked}
+      animation={mode === "browse" ? (demo ? demoLikeAnimation : likeAnimation) : 0}
+      hideUnavailable={mode === "browse"}
       onLike={
         demo
-          ? () => setDemoLiked((value) => !value)
+          ? () => {
+              if (!demoLiked) setDemoLikeAnimation((value) => value + 1);
+              setDemoLiked(!demoLiked);
+            }
           : engagement && !readOnly
             ? () => void like()
             : undefined
       }
       notice={likeError}
       onSettings={mode ? undefined : () => setSettingsOpen(true)}
+      action={quickApply && (
+        <span className={styles.applyHost} ref={setQuickApplyHost} />
+      )}
     />
   );
   const next = nextPost ? (
@@ -471,7 +392,87 @@ export function FeedPostCardCore({
   ) : (
     <div className={styles.nextEnd}>{endLabel}</div>
   );
-  const sourceSection = (
+  const projectComposer =
+    mode && detail?.projects.length && insight && analysisVersionId ? (
+      <ProjectProposalComposer
+        key={`${post.id}:${analysisVersionId}`}
+        organizationId={organizationId}
+        sourceId={post.id}
+        analysisVersionId={analysisVersionId}
+        insight={{ ...insight, title: insight.title ?? insight.claim }}
+        insights={insights}
+        sourceTitle={title}
+        projects={detail.projects}
+        compactProjects={allProjects}
+        existingProposals={proposals}
+        aiFirst={mode === "browse" && !demo}
+        localPreview={localPreview}
+        showRepositoryIcons={!!renderProjectMark && !demo && !localPreview}
+        quickActionHost={quickApplyHost}
+        applyRef={mode === "browse" ? applyRef : undefined}
+        suggestions={detail.suggestions.items}
+        disabled={readOnly || demo || !canApply}
+        call={call}
+        onSaved={onRetry}
+        onPreferencesChange={onRetry}
+      />
+    ) : null;
+  const displayPoster = mode === "browse" && candidates.length === 0 && slides.length > 0
+    ? [slides[0].id]
+    : candidates;
+  const fallbackText = (
+    <PostTextCard text={detail?.caption || detail?.summary || title} embedded />
+  );
+  const poster = (
+    <div
+      className={styles.poster}
+      data-post-media
+      data-has-poster={demo || displayPoster.length > 0}
+      data-media-kind={post.kind}
+    >
+      {demo ? (
+        <ImageView
+          render={renderImage}
+          src={post.id.endsWith("-1") ? "/product/setup-poster.png" : "/product/overview-poster.png"}
+          alt="VibeScroll walkthrough"
+          fill
+          sizes="(max-width:720px) 100vw, 680px"
+          className={styles.demoPoster}
+        />
+      ) : showCarousel && mode !== "browse" ? (
+        <PostMediaCarousel key={post.id} slides={slides} original={detail?.url} />
+      ) : mode === "browse" && !displayPoster.length ? (
+        fallbackText
+      ) : (
+        <Thumbnail
+          render={renderThumbnail}
+          candidates={displayPoster}
+          kind={post.kind}
+          priority={Boolean(preview || (mode && current))}
+          resolve={thumbnailResolver}
+          fallback={mode === "browse" ? fallbackText : undefined}
+        />
+      )}
+      {showPlayControl && isVideo && (detail?.url || displayPoster.length > 0 || demo) &&
+        (detail?.url ? (
+          <a className={styles.play} href={detail.url} target="_blank" rel="noopener noreferrer"
+            aria-label="Watch original post">
+            <Play size={28} fill="currentColor" aria-hidden="true" />
+          </a>
+        ) : (
+          <span className={styles.play} aria-hidden="true">
+            <Play size={28} fill="currentColor" />
+          </span>
+        ))}
+      {detail?.durationMs != null && detail.durationMs > 0 && !showCarousel && (
+        <span className={styles.duration}>
+          {Math.floor(detail.durationMs / 60000)}:
+          {String(Math.floor(detail.durationMs / 1000) % 60).padStart(2, "0")}
+        </span>
+      )}
+    </div>
+  );
+  const sourceSection = () => (
     <section
       className={styles.source}
       data-feed-column="source"
@@ -501,6 +502,7 @@ export function FeedPostCardCore({
         {detail?.url ? (
           <PostOriginals urls={detail.originalLinks ?? [detail.url]} />
         ) : null}
+        {settingsAction}
         {!mode && !demo && !preview && showTour && <FeedTour />}
         {!mode && (
           <button
@@ -512,85 +514,96 @@ export function FeedPostCardCore({
           </button>
         )}
       </div>
-      <div
-        className={styles.poster}
-        data-post-media
-        data-has-poster={demo || candidates.length > 0}
-        data-media-kind={post.kind}
-      >
-        {demo ? (
-          <ImageView
-            render={renderImage}
-            src={
-              post.id.endsWith("-1")
-                ? "/product/setup-poster.png"
-                : "/product/overview-poster.png"
-            }
-            alt="Synthetic VibeScroll walkthrough"
-            fill
-            sizes="(max-width:720px) 100vw, 340px"
-            className={styles.demoPoster}
-          />
-        ) : showCarousel ? (
-          <PostMediaCarousel
-            key={post.id}
-            slides={slides}
-            original={detail?.url}
-          />
-        ) : (
-          <Thumbnail
-            render={renderThumbnail}
-            candidates={candidates}
-            kind={post.kind}
-            priority={Boolean(preview || (mode && current))}
-            resolve={thumbnailResolver}
-          />
-        )}
-        {showPlayControl &&
-          isVideo &&
-          (detail?.url ? (
-            <a
-              className={styles.play}
-              href={detail.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Watch original post"
-            >
-              <Play size={28} fill="currentColor" aria-hidden="true" />
-            </a>
-          ) : (
-            <span className={styles.play} title="Example poster">
-              <Play size={28} fill="currentColor" aria-hidden="true" />
-            </span>
-          ))}
-        {detail?.durationMs != null &&
-          detail.durationMs > 0 &&
-          !showCarousel && (
-            <span className={styles.duration}>
-              {Math.floor(detail.durationMs / 60000)}:
-              {String(Math.floor(detail.durationMs / 1000) % 60).padStart(
-                2,
-                "0",
-              )}
-            </span>
-          )}
-      </div>
-      <div className={styles.sourceCopy}>
-        <h2 id={`feed-title-${post.id}`} tabIndex={-1}>
-          {title}
-        </h2>
+      {mode === "browse" ? (
+        <HomePostSlides
+          requestedInsightId={requestedInsightId}
+          insights={insights.map((item) => ({
+            id: item.id,
+            card: (
+              <div className={styles.insightSlide} data-insight-id={item.id} data-scroll-within-post>
+                {item.frame && (
+                  <button
+                    className={styles.slideFrame}
+                    type="button"
+                    aria-label="View source frame"
+                    onClick={() => item.frame && onViewFrame?.(item.frame)}
+                  >
+                    {demo ? (
+                      <ImageView
+                        render={renderImage}
+                        src={`/product/${item.frame.id}.webp`}
+                        alt=""
+                        fill
+                        sizes="(max-width:720px) 100vw, 620px"
+                        className={styles.demoInsightFrame}
+                      />
+                    ) : (
+                      <Thumbnail
+                        render={renderThumbnail}
+                        candidates={[item.frame.id]}
+                        kind="upload"
+                        resolve={preview?.resolveEvidenceFrame}
+                      />
+                    )}
+                    <span><ImageIcon size={15} aria-hidden="true" /> Source frame</span>
+                  </button>
+                )}
+                <div className={styles.slideCopy}>
+                  <h3>{item.title ?? item.claim}</h3>
+                  {item.title && item.title !== item.claim && <p>{item.claim}</p>}
+                  {!item.frame && item.hasTranscript && (
+                    <a href={`${sourceHref}#source-transcript`}>View transcript</a>
+                  )}
+                </div>
+              </div>
+            ),
+          }))}
+        >
+          {poster}
+        </HomePostSlides>
+      ) : poster}
+      {mode === "browse" && (preview || engagement || quickApply) && (
+        <div className={styles.browseReactions}>{reactions}</div>
+      )}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard. */}
+      <div className={styles.sourceCopy} tabIndex={mode === "browse" ? 0 : undefined} data-scroll-within-post={mode === "browse" || undefined}>
+        <div className={styles.sourceCopyInner}>
+        {fullReader ? <h1 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h1> :
+          <h2 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h2>}
         {topics.length ? (
-          <ul className={styles.tags} aria-label="Topics">
-            {topics.slice(0, 4).map((topic) => (
-              <li key={topic}>{postTopicName(topic)}</li>
+          <ul className={styles.tags} aria-label="Categories">
+            {topics.slice(0, fullReader ? 6 : 4).map((topic) => (
+              <li key={topic}>
+                {mode === "browse" ? (
+                  <a href={`${demo ? "/demo?view=posts&" : `${base}/posts?`}category=${encodeURIComponent(topic)}`}>
+                    {postTopicName(topic)}
+                  </a>
+                ) : postTopicName(topic)}
+              </li>
             ))}
           </ul>
         ) : (
           <div className={styles.tagSpace} />
         )}
-        {detail?.caption ? <OriginalCaption caption={detail.caption} /> : null}
-        <p className={styles.summary}>{detail?.summary ?? ""}</p>
+        {projectComposer && mode === "browse" && detail?.summary && (
+          <details className={styles.mobileSummary}>
+            <summary>Post summary</summary>
+            <p className={styles.summary}><PostLinkText text={detail.summary} /></p>
+          </details>
+        )}
+        <p className={styles.summary} data-collapse-on-phone={!!projectComposer && mode === "browse" || undefined}>
+          <PostLinkText text={detail?.summary ?? ""} />
+        </p>
         {observedState}
+        {mode === "browse" && (
+          <>
+            {error && !detail && (
+              <ErrorState title="Post unavailable" detail={error} onRetry={onRetry} />
+            )}
+            {plansSection}
+          </>
+        )}
+        </div>
         {mode === "review" ? (
           <div className={styles.reviewActions}>
             <button
@@ -612,9 +625,7 @@ export function FeedPostCardCore({
             </button>
             {likeError && <p role="alert">{likeError}</p>}
           </div>
-        ) : (
-          reactions
-        )}
+        ) : mode !== "browse" && (preview || engagement) && reactions}
         {mode === "snap" && (
           <button
             type="button"
@@ -707,11 +718,11 @@ export function FeedPostCardCore({
         ) : mode && insights.length ? (
           <PostInsightStrip
             insights={insights}
-            desktopList={mode === "browse"}
-            selected={selected === null ? undefined : expandedInsight?.id}
+            selected={expandedInsight?.id}
             onSelect={(id) => {
-              if (selected !== id) preview?.onProof?.("insight");
-              setSelected(selected === id ? "closed" : id);
+              const isOpen = expandedInsight?.id === id;
+              if (!isOpen) preview?.onProof?.("insight");
+              setSelected(isOpen ? "closed" : id);
             }}
             renderFrame={(id) =>
               demo ? (
@@ -747,7 +758,7 @@ export function FeedPostCardCore({
                   preview.evidence
                 )
               ) : item.frame ? (
-                onViewFrame && !demo ? (
+                onViewFrame ? (
                   <button
                     type="button"
                     className={styles.frameAction}
@@ -866,7 +877,7 @@ export function FeedPostCardCore({
         </div>
       )}
       <div className={styles.sectionHeading}>
-        <h2>Apply to a project</h2>
+        {mode !== "browse" && <h2>Apply to a project</h2>}
         {!mode && (
           <SettingsPanel
             title="Project options"
@@ -904,33 +915,13 @@ export function FeedPostCardCore({
           <FeedSkeleton label="Project plans load with this post" />
         ) : mode ? (
           <>
-            {insight && analysisVersionId && detail.projects.length > 0 ? (
-              <ProjectProposalComposer
-                key={`${post.id}:${analysisVersionId}`}
-                organizationId={organizationId}
-                sourceId={post.id}
-                analysisVersionId={analysisVersionId}
-                insight={{ ...insight, title: insight.title ?? insight.claim }}
-                insights={insights}
-                sourceTitle={title}
-                projects={detail.projects}
-                compactProjects={allProjects}
-                existingProposals={proposals}
-                aiFirst={mode === "browse" && !demo}
-                suggestions={detail.suggestions.items}
-                disabled={readOnly || demo}
-                call={call}
-                onSaved={onRetry}
-                onPreferencesChange={onRetry}
-              />
-            ) : (
-              <a href={demo ? "/demo?view=projects" : `${base}/projects`}>
+            {projectComposer ?? <a href={demo ? "/demo?view=projects" : `${base}/projects`}>
                 {allProjects.length ? "Manage projects" : "Connect a project"}
-              </a>
-            )}
-            <h3>Proposals</h3>
-            {proposals.length ? (
-              proposals.map((proposal) => (
+              </a>}
+            {proposals.length > 0 && !(mode === "browse" && !demo && projectComposer) && (
+              <>
+                <h3>Proposals</h3>
+                {proposals.map((proposal) => (
                 <Artifact
                   render={renderProposal}
                   key={proposal.id}
@@ -950,16 +941,12 @@ export function FeedPostCardCore({
                       : `${base}/proposals/${proposal.id}`
                   }
                 />
-              ))
-            ) : (
-              <p>No proposals yet.</p>
+                ))}
+              </>
             )}
-            <div className={styles.postActions}>
+            {!fullReader && <div className={styles.postActions}>
               <a href={sourceHref}>Open full post</a>
-              <button type="button" onClick={() => setSettingsOpen(true)}>
-                <Settings2 size={16} aria-hidden="true" /> Advanced settings
-              </button>
-            </div>
+            </div>}
           </>
         ) : (
           <>
@@ -992,7 +979,10 @@ export function FeedPostCardCore({
               recommendations.map((project) => (
                 <div className={styles.draftOption} key={project.id}>
                   <span className={styles.draftIcon}>
-                    {projectLabel(project.name) === "VibeScroll" ? (
+                    {renderProjectMark?.({
+                      name: project.name,
+                      repositoryId: !demo && !localPreview ? project.id : undefined,
+                    }) ?? (projectLabel(project.name) === "VibeScroll" ? (
                       <ImageView
                         render={renderImage}
                         src="/icon.svg"
@@ -1002,7 +992,7 @@ export function FeedPostCardCore({
                       />
                     ) : (
                       <FolderGit2 size={21} aria-hidden="true" />
-                    )}
+                    ))}
                   </span>
                   <ProjectProposalComposer
                     key={`${post.id}:${analysisVersionId}:${project.id}`}
@@ -1021,7 +1011,8 @@ export function FeedPostCardCore({
                     suggestions={[
                       { ...project, name: projectLabel(project.name) },
                     ]}
-                    disabled={readOnly || demo}
+                    disabled={readOnly || demo || !canApply}
+                    showRepositoryIcons={!!renderProjectMark && !demo && !localPreview}
                     call={call}
                     onSaved={onRetry}
                     onPreferencesChange={onRetry}
@@ -1072,7 +1063,7 @@ export function FeedPostCardCore({
     >
       <div className={styles.columns} data-feed-columns>
         <div className={styles.readingPane} data-feed-reading-pane>
-          {sourceSection}
+          {sourceSection()}
           {!mode && insightsSection}
         </div>
         {mode === "snap" ? (
@@ -1113,7 +1104,7 @@ export function FeedPostCardCore({
               {plansSection}
             </div>
           </dialog>
-        ) : mode ? (
+        ) : mode === "browse" ? null : mode ? (
           <div className={styles.modeDetails}>
             {insightsSection}
             {plansSection}
@@ -1122,7 +1113,7 @@ export function FeedPostCardCore({
           plansSection
         )}
       </div>
-      <SettingsPanel
+      {!mode && <SettingsPanel
         title="Post settings"
         triggerLabel="Post settings"
         variant="post"
@@ -1167,7 +1158,7 @@ export function FeedPostCardCore({
             )}
           </div>
         </section>
-      </SettingsPanel>
+      </SettingsPanel>}
     </article>
   );
 }
@@ -1178,6 +1169,7 @@ type ThumbnailProps = {
   demo?: boolean;
   priority?: boolean;
   resolve?: (id: string) => string;
+  fallback?: ReactNode;
 };
 function Thumbnail({
   render,

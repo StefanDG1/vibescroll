@@ -1,5 +1,9 @@
 # Foundational document change log
 
+## December 1 product name
+
+Use VibeScroll for the product across current copy, docs, and integrations. The name describes the same service and offer. [Decision](../adr/254-vibescroll-name.md)
+
 ## November 26 Save popup
 
 The owner removes the title and processing checkbox from Save, replaces arrow menus with direct choices and requests cleaner spacing. Metadata and ordinary analysis supply the title without an additional charge. This simplifies an existing task; it changes no audience, offer, prices or measured outcome. [Decision](../adr/249-link-first-save-dialog.md).

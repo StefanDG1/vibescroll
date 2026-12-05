@@ -40,7 +40,27 @@ async function setup() {
     other = await b.mutation(api.organizations.create, { name: "B" });
   return { t, a, b, org, other };
 }
-describe("VibeScroller product boundaries", () => {
+describe("VibeScroll product boundaries", () => {
+  it("reports an already saved link through the same scoped capture without creating another post", async () => {
+    const { a, b, org } = await setup();
+    const url = "https://github.com/example/demo-library";
+    const first = await a.mutation(api.product.saveLink, {
+      organizationId: org,
+      key: "save-link-receipt-first",
+      url,
+    });
+    expect(first.alreadySaved).toBe(false);
+    await expect(a.mutation(api.product.saveLink, {
+      organizationId: org,
+      key: "save-link-receipt-again",
+      url,
+    })).resolves.toEqual({ sourceId: first.sourceId, alreadySaved: true });
+    await expect(b.mutation(api.product.saveLink, {
+      organizationId: org,
+      key: "outside-workspace-save",
+      url,
+    })).rejects.toThrow();
+  });
   it("requires fresh owner authentication, binds customer requests to credential revisions and preserves managed runs on AI revocation", async () => {
     const model = {
       id: "synthetic-model",

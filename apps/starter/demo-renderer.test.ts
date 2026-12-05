@@ -34,7 +34,7 @@ function saveButtons(html: string) {
     (match) => match[2].replace(/<[^>]*>/g, "").trim() === "Save",
   );
 }
-it("renders a reachable Save entry in the synthetic demo without mislabelling it viewer access", () => {
+it("renders a reachable Save entry with no synthetic-data or viewer-access banner", () => {
   const html = renderToStaticMarkup(
     createElement(Console, {
       initial,
@@ -46,7 +46,8 @@ it("renders a reachable Save entry in the synthetic demo without mislabelling it
   const buttons = saveButtons(html);
   expect(buttons.length).toBeGreaterThan(0);
   expect(buttons.some((match) => !match[1].includes("disabled"))).toBe(true);
-  expect(html).toContain("Synthetic data only");
+  expect(html).not.toContain("Synthetic data only");
+  expect(html).not.toContain("demo-banner");
   expect(html).not.toContain("Viewer access.");
 });
 it("preserves viewer read-only Save restrictions in an actual workspace", () => {
@@ -61,6 +62,7 @@ it("preserves viewer read-only Save restrictions in an actual workspace", () => 
   expect(buttons.length).toBeGreaterThan(0);
   expect(buttons.every((match) => match[1].includes("disabled"))).toBe(true);
   expect(html).toContain("Viewer access.");
+  expect(html).toContain("workspace-access-notice");
 });
 
 async function renderDemo(params: {
@@ -74,10 +76,17 @@ async function renderDemo(params: {
   );
 }
 
+it("applies the saved theme before rendering the public demo controls", async () => {
+  const html = await renderDemo({ view: "posts" });
+  const preference = html.indexOf("vibescroll-theme");
+  expect(preference).toBeGreaterThanOrEqual(0);
+  expect(preference).toBeLessThan(html.indexOf("atlas-shell"));
+});
+
 it("opens the actual source evidence reached from a demo library link", async () => {
   const source = libraryDemoSources[0];
   const html = await renderDemo({ view: "library", source: source._id });
-  expect(html).toContain("Back to posts");
+  expect(html).not.toContain("product-detail-return");
   expect(html).toContain("Insights");
   expect(html).toContain("post-insight-reader");
   expect(html).toContain(source.summary);
@@ -86,7 +95,7 @@ it("opens the actual source evidence reached from a demo library link", async ()
 it("leaves an unknown source on the ordinary demo library", async () => {
   const html = await renderDemo({ view: "library", source: "unknown-source" });
   expect(html).not.toContain("post-insight-reader");
-  expect(html).not.toContain("Back to posts");
+  expect(html).not.toContain("product-detail-return");
   expect(html).toContain("<h1>Knowledge</h1>");
 });
 
@@ -99,7 +108,7 @@ it.each(["loading", "error", "empty"])(
       uiState,
     });
     expect(html).not.toContain("post-insight-reader");
-    expect(html).not.toContain("Back to posts");
+    expect(html).not.toContain("product-detail-return");
     if (uiState === "loading") expect(html).toContain('aria-busy="true"');
     if (uiState === "error")
       expect(html).toContain("Synthetic request failure.");
@@ -117,7 +126,7 @@ it("opens the demo Connections view without granting assistant access", async ()
 it("opens the exact existing issue draft targeted by a project proposal link", async () => {
   const draft = libraryDemoDrafts[0];
   const html = await renderDemo({ view: "projects", proposal: draft._id });
-  expect(html).toContain("Explore project evidence");
+  expect(html).toContain("Project evidence");
   expect(html).toContain(
     '<details class="knowledge-result" open=""><summary><span>' + draft.title,
   );
@@ -168,7 +177,8 @@ it.each([
     expect(html).toContain("Original &lt;source&gt; passage");
     expect(html).toContain("Current user correction: Corrected source passage");
     expect(html).toContain("Inspect the original passage");
-    expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls=/);
+    expect(html).toMatch(/aria-expanded="true"[^>]*aria-controls=/);
+    expect(html).not.toContain("Select an insight to read its details.");
     expect(html).not.toContain("user note Â· 0.0s");
   },
 );
@@ -230,13 +240,15 @@ it.each([true, false])(
     } else expect(panel).toContain("Original transcript is unavailable.");
   },
 );
-it("renders retained Cloud screenshots and timestamps while excluding older local frames", () => {
+it("shares the Home card and keeps retained Cloud evidence and automatic project matches available", () => {
   const source = {
     ...libraryDemoSources[0],
     _id: "synthetic-cloud-source",
     kind: "url",
     state: "ready",
     generation: 2,
+    analysisVersion: { id: "current" },
+    categoryKeys: ["coding"],
     rightsAttested: true,
     originalMediaEvidence: [
       { kind: "frame", id: "old-local-frame", startMs: 0, endMs: 0 },
@@ -322,7 +334,8 @@ it("renders retained Cloud screenshots and timestamps while excluding older loca
       demo: false,
       readOnly: true,
       org: { _id: "synthetic-org" },
-      repos: [],
+      repos: [{ _id: "project", fullName: "example/frontend", enabled: true, confirmed: true, status: "connected", profile: "Purpose: Build a TypeScript web application." }],
+      projectSuggestions: { versionId: "previous", items: [{ id: "stale", name: "example/stale-match", fit: { matched: 1 } }] },
       devices: [],
       call: vi.fn(),
       strictCall: vi.fn(),
@@ -332,5 +345,10 @@ it("renders retained Cloud screenshots and timestamps while excluding older loca
   expect(html).toContain("12.0");
   expect(html).not.toContain("/api/evidence/old-local-frame");
   expect(html).toContain('id="source-transcript"');
-  expect(html).toContain("0:12");
+  expect(html).toContain("data-post-carousel");
+  expect(html).not.toContain("Open full post");
+  expect(html).toContain("Recommended projects");
+  expect(html).toContain("frontend");
+  expect(html).not.toContain("stale-match");
+  expect(html).not.toContain("maximum 10 credits");
 });

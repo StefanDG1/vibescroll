@@ -30,6 +30,25 @@ export function searchTerms(text: string) {
   ];
 }
 
+export function oneEditSearchWord(word: string, candidate: string) {
+  if (word.length < 5 || Math.abs(word.length - candidate.length) > 1)
+    return false;
+  const [short, long] = word.length > candidate.length
+    ? [candidate, word]
+    : [word, candidate];
+  let first = 0;
+  while (first < short.length && short[first] === long[first]) first++;
+  if (short.length < long.length)
+    return short.slice(first) === long.slice(first + 1);
+  if (first === short.length) return false;
+  if (short.slice(first + 1) === long.slice(first + 1)) return true;
+  return (
+    short[first] === long[first + 1] &&
+    short[first + 1] === long[first] &&
+    short.slice(first + 2) === long.slice(first + 2)
+  );
+}
+
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export function phrasePattern(phrase: string) {

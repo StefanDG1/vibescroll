@@ -29,6 +29,7 @@ export function useProposalWork(
   transport: "web" | "mcp" = "web",
   draftStorage?: ProposalDraftStorage,
   quoteFirstDraft = false,
+  quoteGeneratedPlan = true,
 ) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>();
   const [error, setError] = useState("");
@@ -38,6 +39,7 @@ export function useProposalWork(
   const [outgoing, setOutgoing] = useState<OutgoingMessage>();
   const [uncertain, setUncertain] = useState(false);
   const [quote, setQuote] = useState<any>();
+  const [expiredQuoteBinding, setExpiredQuoteBinding] = useState("");
   const [issuePreview, setIssuePreview] = useState<any>();
   const [older, setOlder] = useState<any[]>([]);
   const [olderCursor, setOlderCursor] = useState<string | null>();
@@ -202,8 +204,9 @@ export function useProposalWork(
     : "";
   const autoQuote =
     enabled &&
-    !!snapshot && (quoteFirstDraft || !!snapshot.generatedVersion) &&
+    !!snapshot && (quoteFirstDraft || (quoteGeneratedPlan && !!snapshot.generatedVersion)) &&
     !!snapshot.current &&
+    !snapshot.handoff &&
     !["queued", "running", "unknown"].includes(snapshot.operation?.state ?? "");
   useEffect(() => {
     if (!autoQuote) return;
@@ -224,6 +227,17 @@ export function useProposalWork(
       current = false;
     };
   }, [autoQuote, quoteBinding, proposalId]);
+  useEffect(() => {
+    if (typeof quote?.expiresAt !== "number") return;
+    const timer = setTimeout(
+      () => {
+        setQuote((current: unknown) => current === quote ? undefined : current);
+        setExpiredQuoteBinding(`${proposalId}:${quote.version}:${quote.discussionRevision}`);
+      },
+      Math.max(0, quote.expiresAt - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [proposalId, quote]);
   function updateDraft(text: string) {
     setDraft(text);
     setOutgoing((message) => message?.status === "failed" && message.text !== text.trim()
@@ -377,7 +391,9 @@ export function useProposalWork(
     outgoing: visibleOutgoing,
     updateDraft,
     quote,
+    quoteExpired: !quote && !!quoteBinding && expiredQuoteBinding === `${proposalId}:${quoteBinding}`,
     issuePreview,
+    cancelIssuePreview: () => setIssuePreview(undefined),
     uncertain,
     retryPending: () =>
       run(async () => {
@@ -397,10 +413,10 @@ export function useProposalWork(
       ).values(),
     ].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)),
     refresh: () => run(refresh),
-    send: () =>
+    send: (reviseWithAi = false) =>
       run(async () => {
         if (!snapshot || !draft.trim()) return;
-        const paidReply = !!snapshot.generatedVersion;
+        const paidReply = reviseWithAi || !!snapshot.generatedVersion;
         if (paidReply && !quote)
           throw Error("Wait for the current reply quote or refresh this plan.");
         const operation = paidReply ? "proposalReply" : "proposalComment";

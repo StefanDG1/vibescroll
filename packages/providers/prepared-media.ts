@@ -20,6 +20,8 @@ import {
   usesOrderedPostPreparation,
 } from "../social/prepared-post";
 import { isInstagramSharePath } from "../social/identity.mjs";
+import { reportedPreparationIssue } from "../sources/preparation-issues";
+import { prepareHostedTools } from "./preparation-startup";
 import {
   preparedDownloader as downloader,
   readPreparedDownloader,
@@ -69,23 +71,26 @@ export async function prepareHostedEvidence(
     "Use a bounded media duration.",
   );
   // The trusted controller verifies the pinned public tool before sending it to an isolated job.
-  const tool = await readPreparedDownloader();
-  times.toolReady = Date.now();
-  const parserResponse = await fetch(parser.url, {
-    signal: AbortSignal.timeout(10000),
-    redirect: "error",
-  });
-  ensure(
-    parserResponse.ok,
-    "SETUP_REQUIRED",
-    "The pinned caption parser is unavailable.",
-  );
-  const parserBytes = await readResponseBytes(parserResponse, 4 * 1024 * 1024);
-  ensure(
-    createHash("sha256").update(parserBytes).digest("hex") === parser.sha256,
-    "POLICY_BLOCKED",
-    "Caption parser bytes changed.",
-  );
+  const [tool, parserBytes] = await prepareHostedTools(async () => {
+    const tool = await readPreparedDownloader();
+    times.toolReady = Date.now();
+    const response = await fetch(parser.url, {
+      signal: AbortSignal.timeout(10000),
+      redirect: "error",
+    });
+    ensure(
+      response.ok,
+      "SETUP_REQUIRED",
+      "The pinned caption parser is unavailable.",
+    );
+    const bytes = await readResponseBytes(response, 4 * 1024 * 1024);
+    ensure(
+      createHash("sha256").update(bytes).digest("hex") === parser.sha256,
+      "POLICY_BLOCKED",
+      "Caption parser bytes changed.",
+    );
+    return [tool, bytes] as const;
+  }, callbacks.failed);
   times.toolsReady = Date.now();
   const sandbox = await createJobSandbox("acquisition", 120, policy.domains);
   times.created = Date.now();
@@ -93,12 +98,14 @@ export async function prepareHostedEvidence(
   let succeeded = false;
   let phase = "write_files";
   let failure: Record<string, unknown> | null = null;
+  let issue: ReturnType<typeof reportedPreparationIssue>;
   const command = async (script: string, timeoutMs: number) => {
     const result = await sandbox.commands.run(script, {
       user: "user",
       cwd: "/home/user/media",
       timeoutMs,
     });
+    if (result.exitCode !== 0) issue = reportedPreparationIssue(result.stdout);
     ensure(
       result.exitCode === 0,
       "SOURCE_UNAVAILABLE",
@@ -328,6 +335,7 @@ export async function prepareHostedEvidence(
     // Retain only bounded classifications, never provider messages, URLs or stderr.
     failure = {
       phase,
+      ...(issue ? { issue } : {}),
       code:
         error instanceof PolicyError ? error.code : "PROVIDER_REQUEST_FAILED",
       errorType:

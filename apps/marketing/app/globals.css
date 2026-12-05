@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@companynerve/design-recipes/styles.css";
+@import "../../../packages/ui/carbon.css";
 @source "../**/*.{ts,tsx}";
 
 .operator-details {
@@ -23,35 +24,22 @@
 }
 
 .marketing-site[data-website-kind="product"] {
-  --background: #f7f8f6;
-  --foreground: #18201c;
-  --card: #fff;
-  --border: #dce5df;
-  --muted: #edf3ee;
-  --muted-foreground: #485750;
-  --primary: #23634f;
-  --primary-foreground: #fff;
-  --brand-ink: #18201c;
-  --ring: #23634f;
+  --background: var(--carbon-canvas);
+  --foreground: var(--carbon-text);
+  --card: var(--carbon-panel);
+  --border: var(--carbon-line);
+  --muted: var(--carbon-hover);
+  --muted-foreground: var(--carbon-muted);
+  --primary: var(--carbon-action);
+  --primary-foreground: var(--carbon-on-action);
+  --brand-ink: var(--carbon-text);
+  --ring: var(--carbon-link);
+  --radius: var(--carbon-control-radius);
+  font-family: var(--carbon-font);
   background: var(--background);
   color: var(--foreground);
+  color-scheme: light dark;
   min-height: 100svh;
-}
-
-@media (prefers-color-scheme: dark) {
-  .marketing-site[data-website-kind="product"] {
-    --background: #141816;
-    --foreground: #eef3f0;
-    --card: #1d2420;
-    --border: #37443d;
-    --muted: #24302a;
-    --muted-foreground: #bdc9c1;
-    --primary: #a6e0c7;
-    --primary-foreground: #142019;
-    --brand-ink: #eef3f0;
-    --ring: #a6e0c7;
-    color-scheme: dark;
-  }
 }
 
 .marketing-site .topbar {
@@ -109,14 +97,20 @@
   padding: clamp(16px, 3vw, 27px);
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 20px;
-  box-shadow: 0 18px 46px color-mix(in srgb, var(--foreground) 8%, transparent);
+  border-radius: var(--carbon-panel-radius);
 }
 
 .marketing-result figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 14px;
   color: var(--muted-foreground);
   margin-bottom: 12px;
   font-size: 0.85rem;
+}
+.marketing-result figcaption strong {
+  color: var(--foreground);
 }
 
 .marketing-result ol {
@@ -139,9 +133,9 @@
   width: 40px;
   height: 40px;
   flex: none;
-  color: var(--primary);
-  background: var(--muted);
-  border-radius: 10px;
+  color: var(--carbon-link);
+  background: var(--carbon-selected);
+  border-radius: var(--carbon-control-radius);
 }
 
 .marketing-result strong {
@@ -152,6 +146,18 @@
 .marketing-result li p {
   font-size: 0.9rem;
   margin: 3px 0 0;
+}
+.marketing-result-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--carbon-control-height);
+  color: var(--carbon-link);
+  font-size: 0.875rem;
+  text-underline-offset: 3px;
+}
+.marketing-result-link:hover {
+  text-decoration: underline;
 }
 
 .product-marketing #included {
@@ -201,7 +207,7 @@
   padding: 20px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--carbon-panel-radius);
 }
 
 .marketing-guide-list a strong {

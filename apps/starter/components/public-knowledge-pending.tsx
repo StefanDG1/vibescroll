@@ -3,9 +3,11 @@ import { LibraryBig } from "lucide-react";
 export function PublicKnowledgePending({
   unavailable = false,
   retryHref,
+  resource = "Public collections",
 }: {
   unavailable?: boolean;
   retryHref?: string;
+  resource?: "Public collections" | "This collection" | "This edition";
 }) {
   return (
     <section className="public-state-card">
@@ -14,21 +16,24 @@ export function PublicKnowledgePending({
       </span>
       <h2>
         {unavailable
-          ? "Public collections could not load"
-          : "Public collections are currently unavailable"}
+          ? `${resource} could not load`
+          : `${resource} ${resource === "Public collections" ? "are" : "is"} currently unavailable`}
       </h2>
       <p>
         {unavailable
-          ? "You can try the page again or explore how a source and its evidence are presented in the example."
+          ? "Try loading the page again, or open the example to see a source and its evidence."
           : "The example shows a saved source, its evidence and a project decision."}
       </p>
       <div className="public-actions">
         {unavailable && retryHref && (
-          <a href={retryHref} className="secondary">
+          <a href={retryHref} className="primary">
             Try again
           </a>
         )}
-        <Link href="/example" className="primary">
+        <Link
+          href="/example"
+          className={retryHref && unavailable ? "secondary" : "primary"}
+        >
           Explore the example
         </Link>
       </div>

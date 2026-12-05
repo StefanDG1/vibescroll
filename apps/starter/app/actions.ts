@@ -209,10 +209,12 @@ export async function setCatalogBrowsing(_: FormState, d: FormData) {
 }
 export async function saveProject(_: FormState, d: FormData) {
   return run(async () => {
+    const projectId = val(d, "id");
+    if (!projectId) return { error: "New projects must come from GitHub." };
     const c = await backend();
     const id = await c.mutation(api.projects.save, {
       organizationId: org(d),
-      id: val(d, "id") ? (val(d, "id") as Id<"projects">) : undefined,
+      id: projectId as Id<"projects">,
       name: val(d, "name"),
       description: val(d, "description"),
     });

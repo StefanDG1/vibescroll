@@ -1,6 +1,8 @@
 import type { readAuthorizedInstagramPost } from "../social/creator-feed";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { reportedPreparationIssue } from "../sources/preparation-issues";
+import { prepareHostedTools } from "./preparation-startup";
 import { acquisitionPolicy } from "../media/acquisition";
 import {
   preparedPostCanonicalMatches,
@@ -98,37 +100,43 @@ export async function prepareHostedXPost(
   const startedAt = Date.now(),
     times: Record<string, number> = {};
   // Only these hash-pinned pure wheels enter the VM. No install hooks execute.
-  const wheels = await Promise.all(
-    (x ? tools.wheels : []).map(async (wheel) => {
-      const response = await fetch(wheel.url, {
-        redirect: "error",
-        signal: AbortSignal.timeout(15000),
-      });
-      ensure(
-        response.ok,
-        "SETUP_REQUIRED",
-        "The pinned X retrieval tool is unavailable.",
-      );
-      const bytes = await readResponseBytes(response, 4 * 1024 * 1024);
-      ensure(
-        hash(bytes) === wheel.sha256,
-        "POLICY_BLOCKED",
-        "X retrieval tool bytes changed.",
-      );
-      return bytes;
-    }),
+  const wheels = await prepareHostedTools(
+    () =>
+      Promise.all(
+        (x ? tools.wheels : []).map(async (wheel) => {
+          const response = await fetch(wheel.url, {
+            redirect: "error",
+            signal: AbortSignal.timeout(15000),
+          });
+          ensure(
+            response.ok,
+            "SETUP_REQUIRED",
+            "The pinned X retrieval tool is unavailable.",
+          );
+          const bytes = await readResponseBytes(response, 4 * 1024 * 1024);
+          ensure(
+            hash(bytes) === wheel.sha256,
+            "POLICY_BLOCKED",
+            "X retrieval tool bytes changed.",
+          );
+          return bytes;
+        }),
+      ),
+    callbacks.failed,
   );
   times.toolsReady = Date.now();
   const sandbox = await createJobSandbox("acquisition", 240, policy.domains);
   let stopped = false,
     phase = "setup";
   let failure: Record<string, unknown> | null = null;
+  let issue: ReturnType<typeof reportedPreparationIssue>;
   const run = async (script: string, timeoutMs: number) => {
     const result = await sandbox.commands.run(script, {
       user: "user",
       cwd: "/home/user/media",
       timeoutMs,
     });
+    if (result.exitCode !== 0) issue = reportedPreparationIssue(result.stdout);
     ensure(
       result.exitCode === 0,
       "SOURCE_UNAVAILABLE",
@@ -425,6 +433,7 @@ export async function prepareHostedXPost(
   } catch (error) {
     failure = {
       phase,
+      ...(issue ? { issue } : {}),
       code:
         error instanceof PolicyError ? error.code : "POST_PREPARATION_FAILED",
     };

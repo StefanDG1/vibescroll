@@ -20,7 +20,7 @@ Mode: reference. Product: VibeScroller. Release: V1. Specification: 1.0.0.
 
 ## Product purpose
 
-VibeScroller helps a person apply useful information faster than the person can watch and save it. A user shares content, sees what it says, sees whether it matters to a selected project, and chooses whether to implement a supported change.
+VibeScroll helps a person apply useful information faster than the person can watch and save it. A user shares content, sees what it says, sees whether it matters to a selected project, and chooses whether to implement a supported change.
 
 The product is a mobile-friendly web application. The dashboard must make the connection between a source and a shipped change visible. It must also show that some sources were unhelpful, unsupported, duplicated, already implemented, or not yet reviewed.
 
@@ -38,7 +38,7 @@ V1 is public-source under MIT for authored code. A single user-operated personal
 
 A user signs in, creates a workspace, connects GitHub, selects repositories, and reviews the generated business profiles. The user can also use the library before connecting GitHub.
 
-The user shares a URL through the web inbox, the Android share sheet where supported, or Telegram. Uploads and bulk link imports provide a fallback. VibeScroller checks whether it can lawfully and technically access the media. An unavailable source shows an actionable failure, not an invented summary.
+The user shares a URL through the web inbox, the Android share sheet where supported, or Telegram. Uploads and bulk link imports provide a fallback. VibeScroll checks whether it can lawfully and technically access the media. An unavailable source shows an actionable failure, not an invented summary.
 
 The processing pipeline extracts a transcript and selected timestamped frames. It stores a short summary and distinct main points with evidence. It groups duplicates and evaluates plausible project matches. A project card explains the current implementation, the proposed improvement, the evidence, expected benefit as a hypothesis, risks, and reasons to reject it.
 

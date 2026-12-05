@@ -1,5 +1,5 @@
 import type { QueryCtx } from "../_generated/server";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { assistantGrant } from "./assistantPrincipal";
 import { ensure, containsSecret } from "../../packages/policy";
 import { snapshotScopeCurrent } from "../../packages/repositories/scope";
@@ -8,7 +8,13 @@ export async function currentPlanningProject(
   organizationId: Id<"organizations">,
   id: Id<"repositories">,
 ) {
-  const repository = await ctx.db.get(id);
+  return requireCurrentPlanningProject(await ctx.db.get(id), organizationId);
+}
+
+export function requireCurrentPlanningProject(
+  repository: Doc<"repositories"> | null,
+  organizationId: Id<"organizations">,
+) {
   ensure(
     repository &&
       repository.organizationId === organizationId &&

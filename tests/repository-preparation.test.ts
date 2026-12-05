@@ -108,4 +108,24 @@ it("routes legacy connection through bounded preparation and records each failur
   expect(
     vi.mocked(snapshot).mock.calls.find((call) => call[1] === 55)?.[4],
   ).toEqual(["src"]);
+
+  const extra = { installationId: 42, providerId: 57, fullName: "owned/new" };
+  const addition = { organizationId, choices: [extra], append: true, draftContext: false, maxCredits: 0 };
+  await expect(a.action(api.integrations.selectRepositories, addition)).rejects.toThrow("authorized");
+  await t.mutation(internal.githubLinks.save, {
+    organizationId, githubUserId: 7,
+    installations: [{ installationId: 42, repositories: [
+      { id: 55, fullName: "owned/first" }, { id: 56, fullName: "owned/large" },
+      { id: 57, fullName: "owned/new" },
+    ] }],
+  });
+  vi.mocked(snapshot).mockClear();
+  await expect(a.action(api.integrations.selectRepositories, addition)).resolves.toEqual([
+    { repository: "owned/new", state: "ready" },
+  ]);
+  await expect(a.action(api.integrations.selectRepositories, addition)).resolves.toEqual([]);
+  expect(vi.mocked(snapshot).mock.calls.map((call) => call[1])).toEqual([57]);
+  const appended = await a.query(api.product.repositories, { organizationId });
+  expect(appended.find((repo) => repo.providerId === 55)).toEqual(projects.find((repo) => repo.providerId === 55));
+  expect(appended.find((repo) => repo.providerId === 56)).toEqual(projects.find((repo) => repo.providerId === 56));
 });

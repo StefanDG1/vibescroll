@@ -2,11 +2,11 @@
 
 R171–R172 design review · November 13, 2026 · Implementation authorized in R173
 
-The [November 16 implementation and scores](APP-UI-REVIEW-2026-11-16.md) record the current Browse-only design and responsive website. The original screen proposals remain below for context.
+The [November 16 implementation and scores](APP-UI-REVIEW-2026-11-16.md) record the current Browse-only design and responsive website. The original proposals below are historical. The three-option Home proposal was superseded by Browse. Use the [design workflow](DESIGN-WORKFLOW.md) for the next design review.
 
 The local review board is at `outputs/app-overview-2026-11-13/index.html` in this checkout. It includes mobile and desktop wireframes for 23 screen families and 158 selectable states, 29 image boards, and linked navigation paths. Review the entire screen or a specific state. Home and its detail panel record decisions separately for each option. The [route and interaction ledger](APP-SCREEN-AND-LOADING-LEDGER.md) tracks each website route, critical overlay, and loading treatment. The [production comparison plan](HOME-COMPARISON-AND-WORKSPACE-ENTRY.md) defines the three Home options, workspace navigation, and release checks. These documents are the handoff for the next design review. See the [implementation and review](WEBSITE-REDESIGN-REVIEW.md) for the verified checkpoint and remaining coverage.
 
-## Decisions to review
+## November 13 options retained for reference
 
 | Decision | Proposed default | Approval |
 | --- | --- | --- |

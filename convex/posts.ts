@@ -24,12 +24,14 @@ export const recent = query({
   args: {
     organizationId: v.id("organizations"),
     cursor: v.optional(v.string()),
+    readyOnly: v.optional(v.boolean()),
   },
   returns: v.object({
     items: v.array(postMetadata),
     next: v.union(v.string(), v.null()),
+    hasUnanalyzedPosts: v.optional(v.boolean()),
   }),
-  handler: async (ctx, { organizationId, cursor }) => {
+  handler: async (ctx, { organizationId, cursor, readyOnly }) => {
     ctx = knowledgeReadContext(ctx);
     await access(ctx, organizationId);
     ensure(
@@ -37,17 +39,40 @@ export const recent = query({
       "INVALID_INPUT",
       "Invalid posts cursor.",
     );
-    const result = await ctx.db
+    const sources = ctx.db
       .query("sources")
       .withIndex("by_org_created", (q) =>
         q.eq("organizationId", organizationId),
       )
-      .order("desc")
-      .paginate({
-        numItems: 20,
-        cursor: cursor ?? null,
-        maximumBytesRead: 4 * 1024 * 1024,
-      });
+      .order("desc");
+    const result = await (
+      readyOnly
+        ? sources.filter((q) => q.eq(q.field("state"), "ready"))
+        : sources
+    ).paginate({
+      numItems: 20,
+      cursor: cursor ?? null,
+      maximumRowsRead: 120,
+      maximumBytesRead: 4 * 1024 * 1024,
+    });
+    const pending =
+      readyOnly && !cursor
+        ? await Promise.all(
+            ["saved", "needs_upload", "queued", "processing", "failed"].map(
+              (state) =>
+                ctx.db
+                  .query("dashboardCards")
+                  .withIndex("by_org_kind_state", (q) =>
+                    q
+                      .eq("organizationId", organizationId)
+                      .eq("kind", "source")
+                      .eq("state", state),
+                  )
+                  .order("desc")
+                  .take(3),
+            ),
+          )
+        : undefined;
     // Filter this bounded page, never scan ahead to fill hidden/deleted rows.
     return {
       items: await Promise.all(
@@ -86,6 +111,16 @@ export const recent = query({
           }),
       ),
       next: result.isDone ? null : result.continueCursor,
+      ...(pending
+        ? {
+            hasUnanalyzedPosts: pending.some((rows) =>
+              rows.some(
+                (row) =>
+                  row.sourceId && sourceRetained(row.sourceRetentionUntil),
+              ),
+            ),
+          }
+        : {}),
     };
   },
 });

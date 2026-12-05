@@ -8,7 +8,7 @@ The [November 14 Home scorecard](HOME-UI-SCORECARD.md) supersedes the ratings be
 
 ## Home comparison
 
-The three modes share the feed, post header, insight rail, projects, proposal composer, and full post link. Browse is the temporary fallback when no mode is specified. The candidate accepts the comparison links `?mode=review`, `?mode=browse`, and `?mode=snap`. The permanent default is open for review.
+The [November 16 review](APP-UI-REVIEW-2026-11-16.md) superseded this three-mode experiment with Browse. The three historical modes share the feed, post header, insight rail, projects, proposal composer, and full post link. Browse is the temporary fallback when no mode is specified. The candidate accepts the comparison links `?mode=review`, `?mode=browse`, and `?mode=snap`. The permanent default is open for review.
 
 Scores are design judgments from browser review at 390 × 844 and 1440 × 960. Each category is equally weighted. A 10 means the primary task is clear, short, and recoverable in that category. A 5 means the task remains possible with meaningful friction.
 

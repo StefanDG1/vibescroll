@@ -21,9 +21,13 @@ Read the relevant records for the task. Their dated checkpoints explain the deci
 
 ## Design and implementation
 
-Reuse VibeScroll's components and tokens. For an audit, use Impeccable when available. Use Frontend Design when a surface needs a visual direction and Emil Design Engineering when motion or gestures are central. Pick the skill that addresses the main decision and add another when it answers a distinct question. Use the [core journey checks](docs/design/APP-SCREEN-AND-LOADING-LEDGER.md#verify-the-core-journeys) to judge the result.
+Use the current [design guidelines](DESIGN.md), [owner preferences](docs/design/DESIGN-TASTE.md), and [design workflow](docs/design/DESIGN-WORKFLOW.md). Existing routes and dated reviews provide evidence. Use the latest owner choice and product contracts to resolve differences.
 
-For new or substantially rebuilt assistant UI, prefer suitable assistant-ui components where they fit. Check the component's dependencies and license. See the [model component plan](docs/strategy/MODEL-CATALOGUE-AND-CREDIT-BANDS.md) and [assistant UI catalogue review](docs/design/ASSISTANT-UI-CATALOGUE-REVIEW-2026-10-30.md).
+Use the [Carbon upgrade plan](docs/design/CARBON-UPGRADE-PLAN.md) for the full web UI implementation order, issue inventory and route checks.
+
+For visual options, reference study or recording taste, use [VibeScroll design taste](.agents/skills/vibescroll-design-taste/SKILL.md). For audits and verification, use [VibeScroll UI review](.agents/skills/vibescroll-ui-review/SKILL.md). Unslop covers copy and component skills support implementation. External aesthetics, generated token sets and mechanical detectors are references. Apply the [core journey checks](docs/design/APP-SCREEN-AND-LOADING-LEDGER.md#verify-the-core-journeys) to the actual browser result.
+
+For new or substantially rebuilt assistant UI, define the user-visible states and their next actions first. Prefer suitable assistant-ui components where they fit that workflow. Check the component's dependencies and license. See the [model component plan](docs/strategy/MODEL-CATALOGUE-AND-CREDIT-BANDS.md) and [assistant UI catalogue review](docs/design/ASSISTANT-UI-CATALOGUE-REVIEW-2026-10-30.md).
 
 Build a web application first. Every library, proposal, approval, billing, and status workflow must work in a mobile browser. Installation of a desktop application is not a prerequisite. The optional runner exists only to execute authorized tasks on a paired computer.
 
@@ -76,6 +80,8 @@ The owner expects the complete package to work without further product-design qu
 Follow [the versioning policy](docs/VERSIONING.md). Main updates receive deterministic immutable alpha tags bound to the exact commit. Publish a GitHub prerelease only after required CI passes for that commit. Preserve the build version in the account menu. A tag or successful build does not close external release gates.
 
 ## Use the current hosting and execution decision
+
+Routine releases are delegated without a cumulative engineering spending cap. The December 5 owner decision supersedes every earlier cumulative engineering allowance, including R155. Use current provider funding for material spending and the scheduled Convex usage monitor for ongoing usage. [Publishing procedure](docs/operations/CONTINUE-VIBESCROLL.md#publish-a-compatible-checkpoint)
 
 Use fixed Basic Vercel build machines and normal queued builds, as requested October 3, 2026. Do not enable elastic/Standard machines or on-demand build concurrency without a new owner instruction. Follow [ADR 033](docs/adr/033-basic-builds-and-documentation-skips.md): documentation-only updates may skip deployment, but application/policy changes and uncertain baselines must build. Avoid redundant deployments and preserve the exact deployed version.
 

@@ -684,14 +684,26 @@ it("allows a viewer to read authorized planning context but never to create a pr
   expect(await f.t.run((ctx) => ctx.db.query("proposals").take(1))).toEqual([]);
 });
 
-it("saves and replays the full twenty-insight website context without truncating its binding", async () => {
+it.each(["original", "retained"])("saves and replays the full twenty-insight %s website context", async (format) => {
   const f = await webPrepared();
+  const insights = Array.from({ length: 20 }, (_, index) => ({
+    ...f.output.insights[0],
+    id: `complete-${index}`,
+  }));
+  const { evidenceHash, revisionHash } = f.webContext.source;
   const output = {
-    ...f.output,
-    insights: Array.from({ length: 20 }, (_, index) => ({
-      ...f.output.insights[0],
-      id: `complete-${index}`,
-    })),
+    ...(format === "retained"
+      ? {
+          schemaVersion: "analysis-version-output-v1",
+          sourceId: f.sourceId,
+          attemptId: "retained-analysis-attempt",
+          evidenceHash,
+          postRevisionHash: revisionHash,
+          summary: f.output.summary,
+          warnings: f.output.warnings,
+        }
+      : f.output),
+    insights,
   };
   const outputHash = await socialHash(canonicalJson(output));
   await f.t.run((ctx) => ctx.db.patch(f.versionId, { output, outputHash }));

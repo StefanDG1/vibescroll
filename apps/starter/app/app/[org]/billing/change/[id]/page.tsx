@@ -1,4 +1,5 @@
 import { backend, api } from "@/lib/backend";
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import {
   AccountPageFrame,
@@ -16,6 +17,10 @@ const date = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "UTC",
 });
+
+function quoteExpired(expiresAt: number) {
+  return expiresAt <= Date.now();
+}
 
 export default async function Page({
   params,
@@ -45,12 +50,21 @@ export default async function Page({
   ).query(api.billingChanges.quote, { id: id as Id<"billingChanges"> });
   if (q.organizationId !== org) notFound();
   const upgrade = q.tier === "pro";
+  const expired = q.state === "quoted" && quoteExpired(q.expiresAt);
   return (
     <AccountPageFrame title="Review plan change" back={back}>
       <AccountSection
         title={`${q.tier === "pro" ? "Pro" : "Starter"} · ${q.interval}`}
         icon={ReceiptText}
-        trailing={<AccountStatus>{q.state}</AccountStatus>}
+        trailing={
+          <AccountStatus tone={expired ? "attention" : "neutral"}>
+            {expired
+              ? "Expired"
+              : q.state === "quoted"
+                ? "Ready for review"
+                : q.state.replaceAll("_", " ")}
+          </AccountStatus>
+        }
       >
         <dl className="account-quote">
           <div>
@@ -80,9 +94,21 @@ export default async function Page({
           Approval applies to this plan change. Task funding remains a separate
           choice.
         </p>
-        {q.state === "quoted" && (
+        {expired && (
+          <div className="account-actions">
+            <p>
+              This quote expired. Return to Billing to review your current
+              options.
+            </p>
+            <Link href={back.href} prefetch={false}>
+              Open Billing
+            </Link>
+          </div>
+        )}
+        {q.state === "quoted" && !expired && (
           <ActionForm
             action={applyV1Change}
+            pendingLabel="Applying plan change…"
             label={
               upgrade
                 ? "Approve this total and upgrade"

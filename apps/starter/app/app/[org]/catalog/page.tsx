@@ -2,8 +2,7 @@ import { backend, api } from "@/lib/backend";
 import { localSnapshotRequest } from "@/lib/local-snapshot-request";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
-import { PostThumbnail } from "@/components/post-thumbnail";
+import { SharedPostRow } from "@/components/shared-post-list";
 import { WorkspaceSubpage } from "@/components/workspace-subpage";
 
 export const dynamic = "force-dynamic";
@@ -27,40 +26,31 @@ export default async function Page({
       : null;
   })();
   return (
-    <WorkspaceSubpage org={org} title="Shared library" backTo="posts">
+    <WorkspaceSubpage org={org} title="Shared catalog" backTo="posts">
       {!page ? (
         <section className="shared-empty">
-          <BookOpen size={23} strokeWidth={1.65} aria-hidden="true" />
-          <h2>Full-library browsing is unavailable</h2>
-          <p>Check the shared library setting for this workspace.</p>
+          <h2>Catalog access is unavailable</h2>
+          <p>Check catalog access in workspace settings.</p>
           <Link className="button secondary" href={`/app/${org}/settings`} prefetch={false}>
             Open settings
           </Link>
         </section>
       ) : (
         <>
-          <p className="muted">You can browse without saving posts or using analysis credits.</p>
-          <ul className="catalog-posts">
+          <p className="muted">Shared catalog posts available to this workspace.</p>
+          <ul className="m-0 list-none p-0" aria-label="Catalog posts">
             {page.items.map((post) => (
-              <li key={post.familyId}>
-                <Link href={`/app/${org}/catalog/${post.familyId}`} prefetch={false}>
-                  <PostThumbnail
-                    kind="url"
-                    candidates={post.thumbnailReference ? [post.thumbnailReference] : []}
-                  />
-                  <span className="catalog-post-copy">
-                    <strong>{post.title}</strong>
-                    {post.authorName && <span>{post.authorName}</span>}
-                    <small>
-                      {post.insightCount} {post.insightCount === 1 ? "insight" : "insights"}
-                      {post.durationSeconds === null ? "" : ` · ${Math.round(post.durationSeconds)} sec`}
-                    </small>
-                  </span>
-                </Link>
-              </li>
+              <SharedPostRow
+                key={post.familyId}
+                href={`/app/${org}/catalog/${post.familyId}`}
+                title={post.title}
+                byline={post.authorName}
+                detail={`${post.insightCount} ${post.insightCount === 1 ? "insight" : "insights"}${post.durationSeconds === null ? "" : ` · ${Math.round(post.durationSeconds)} sec`}`}
+                thumbnail={post.thumbnailReference}
+              />
             ))}
           </ul>
-          {!page.items.length && <p className="muted">No available posts in this part of the library.</p>}
+          {!page.items.length && <p className="muted">No readable posts on this page.</p>}
           {page.next && (
             <Link className="button secondary" href={`/app/${org}/catalog?cursor=${encodeURIComponent(page.next)}`} prefetch={false}>
               Next page

@@ -14,6 +14,7 @@ export async function GET(
       filter: q.get("state") ?? "",
       category: q.get("category") ?? "",
       sort: q.get("sort") ?? "newest",
+      uploaded: q.get("uploaded") ?? undefined,
       sourceId: q.get("sourceId") ?? undefined,
       proposalId: q.get("proposalId") ?? undefined,
       sharedSourceId: q.get("sharedSourceId") ?? undefined,

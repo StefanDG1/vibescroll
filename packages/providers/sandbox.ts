@@ -498,10 +498,12 @@ rm -f /vercel/sandbox/vibe-public-proxy.py /vercel/sandbox/vibe-public-bridge.py
 nohup python3 /root/vibe-public-proxy.py >/root/vibe-public-proxy.log 2>&1 < /dev/null &
 python3 - <<'PY'
 import pathlib,time,stat
+p=pathlib.Path('/run/vibe-public.sock')
 for _ in range(100):
- p=pathlib.Path('/run/vibe-public.sock')
  if p.exists():
-  s=p.stat(); assert stat.S_ISSOCK(s.st_mode) and s.st_uid==0 and s.st_gid==1001 and stat.S_IMODE(s.st_mode)==0o660; break
+  s=p.stat()
+  if stat.S_ISSOCK(s.st_mode) and s.st_uid==0 and s.st_gid==1001 and stat.S_IMODE(s.st_mode)==0o660:
+   break
  time.sleep(.02)
 else: raise RuntimeError('broker unavailable')
 PY`,

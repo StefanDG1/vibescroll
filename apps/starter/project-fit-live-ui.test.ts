@@ -25,6 +25,9 @@ vi.mock("react", async (original) => ({
   useRef: (initial: any) =>
     (hooks.cells[hooks.index++] ??= { current: initial }),
   useEffectEvent: (callback: any) => callback,
+  useImperativeHandle: (ref: { current: unknown } | undefined, handle: () => unknown) => {
+    if (ref) ref.current = handle();
+  },
   useEffect: (callback: () => unknown) => {
     hooks.effects.push(callback);
   },
@@ -61,6 +64,15 @@ function elements(value: unknown): Node[] {
 function render(view: () => unknown) {
   hooks.index = 0;
   return elements(view());
+}
+function chooseDraft(nodes: Node[], project: string) {
+  const tile = nodes.find((node) =>
+    node.props["aria-describedby"]?.endsWith("-draft-description") &&
+    elements(node.props.children).some((child) =>
+      child.type === "strong" && child.props.children === project,
+    ),
+  );
+  tile!.props.onClick({ detail: 1 });
 }
 const fit = {
   rubric: "topic-coverage-v1" as const,
@@ -152,6 +164,62 @@ it("opens an existing zero-overlap plan with its score and omits unrelated new s
   expect(nodes.some((n) => n.props.children === "Unrelated")).toBe(false);
 });
 
+it("lists existing proposals and new recommendations together before Apply is used", () => {
+  const projects = [{ id: "alpha", name: "Alpha" }, { id: "beta", name: "Beta" }];
+  const proposal = { id: "existing", projectId: "alpha", projectName: "Alpha", title: "Improve imports", version: 1, review: "unreviewed", disposition: "relevant", acceptanceCriteria: [] };
+  const call = vi.fn();
+  const nodes = render(() => ProjectProposalComposer({
+    organizationId: "org", sourceId: "source", analysisVersionId: "v1",
+    insight: { id: "i", title: "Title", claim: "Claim" }, projects, compactProjects: projects,
+    existingProposals: [proposal], suggestions: [{ ...projects[1], topics: ["coding"] }],
+    disabled: false, call, aiFirst: true,
+  }));
+  const shortlist = nodes.find((node) => node.props["data-project-shortlist"] === true)!;
+  expect(shortlist.props.hidden).toBeUndefined();
+  const visible = elements(shortlist.props.children);
+  expect(visible.some((node) => node.props.children === "Improve imports")).toBe(true);
+  expect(visible.some((node) => node.props.children === "Recommended projects")).toBe(true);
+  expect(visible.some((node) => node.props.children === "Beta")).toBe(true);
+  expect(call).not.toHaveBeenCalled();
+});
+
+it("opens the prepared proposal inside a web post after one project selection", async () => {
+  const project = { id: "project-one", name: "One project" };
+  const call = vi.fn(async (operation: string) => {
+    if (operation === "projectPlanningContext")
+      return { contextHash: "a".repeat(64), source: { insights: [{ id: "insight-one" }] } };
+    if (operation === "projectProposalSave")
+      return { proposalId: "new-proposal", version: 1 };
+    return undefined;
+  });
+  const applyRef = { current: null as { open: () => void } | null };
+  const view = () => ProjectProposalComposer({
+    organizationId: "workspace", sourceId: "source-one", analysisVersionId: "version-one",
+    insight: { id: "insight-one", title: "Test a smaller change", claim: "Keep it easy to test." },
+    projects: [project], compactProjects: [project], suggestions: [], disabled: false, call, aiFirst: true, applyRef,
+  });
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  expect(render(view).find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBeUndefined();
+  applyRef.current!.open();
+  const opened = render(view);
+  expect(opened.find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBeUndefined();
+  expect(opened.find((node) => node.props["data-inline-proposal"] === true)?.props.hidden).toBe(true);
+  expect(call).not.toHaveBeenCalled();
+  chooseDraft(opened, "One project");
+  let editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
+  expect(editor.props.hidden).toBe(false);
+  expect(elements(editor.props.children).some((node) => node.type === "textarea")).toBe(false);
+  expect(elements(editor.props.children).some((node) => node.props.label === "Preparing proposal")).toBe(true);
+  await vi.waitFor(() => {
+    editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
+    expect(elements(editor.props.children).some((node) => node.props.proposal?.id === "new-proposal" && node.props.popup)).toBe(true);
+  });
+  expect(call.mock.calls.map(([operation]) => operation)).toEqual([
+    "projectPlanningContext",
+    "projectProposalSave",
+  ]);
+});
+
 it.each([false, true])(
   "does not let an older HTTP Trends read overwrite a live update or denial: denial=%s",
   async (denied) => {
@@ -169,6 +237,7 @@ it.each([false, true])(
     render(() => TrendsDashboard({ organizationId: "org", call }));
     const cleanups = hooks.effects.splice(0).map((effect) => effect());
     const current = {
+      enabled: true,
       sample: { posts: 7, maximumPosts: 12 },
       totals: { windowLikes: 1, windowSaves: 0, limited: false },
       creators: [],
@@ -183,7 +252,7 @@ it.each([false, true])(
     const nodes = render(() =>
       TrendsDashboard({ organizationId: "org", call }),
     );
-    expect(nodes.some((n) => n.props.title === "Trends unavailable")).toBe(
+    expect(nodes.some((n) => n.props.title === "Save activity unavailable")).toBe(
       denied,
     );
     expect(

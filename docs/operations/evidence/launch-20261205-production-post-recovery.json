@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-05",
+  "canonicalOrigin": "https://scroll.companynerve.com",
+  "websiteCommit": "89d2c0a8b280dc12c8ea835c63f93edccd72e264",
+  "productionStatusReadUtc": "2026-12-05T19:46:11.596Z",
+  "inventory": {
+    "scope": "All four workspaces owned by the signed-in account",
+    "savedPosts": 317,
+    "initialReadyWithReadableSummaryAndInsights": 296,
+    "finalReadyWithReadableSummaryAndInsights": 305,
+    "finalUnfinished": 12
+  },
+  "recovery": {
+    "firstAnalysesReady": 4,
+    "settledWorkerFailuresRetriedToReady": 4,
+    "settledSourceFailureRepeated": 1,
+    "expiredUnclaimedRequestsReconciledAndRetriedToReady": 1,
+    "sameSavedSourcesAndGenerationsPreserved": true,
+    "retainedEvidenceRetryChargedCredits": 0,
+    "settledPreparationCreditsCharged": 8,
+    "availableCreditsAfterward": 289,
+    "expiredReservedCreditsPreserved": 12,
+    "existingUnknownProviderHoldOnReconciledRunPreserved": true,
+    "newPurchases": 0,
+    "newDeployments": 0
+  },
+  "readerVerification": {
+    "selectedVersionsMatchFeedAndHistory": 9,
+    "postsWithTranscriptAndFrames": 9,
+    "insights": 24,
+    "retainedFrames": 72,
+    "sampledJpegsDecodedAndDimensionsMatched": 9,
+    "transcriptAndFrameTimestampsWithinBounds": true
+  },
+  "remaining": {
+    "sourceUnavailable": 7,
+    "workerPolicyBlocked": 1,
+    "unresolvedTranscriptionDispatch": 1,
+    "unresolvedWorkerStartup": 1,
+    "legacyYouTubeAwaitingUpload": 2
+  },
+  "sharedCatalog": {
+    "listedWithInsights": 65,
+    "recoveredPrivateAnalysesWithFailedPublication": 9,
+    "storageLimitBytes": 20000000,
+    "storageMeterBytes": 19903551,
+    "remainingBytes": 96449,
+    "sampledFrameSetsExceedingRemainingAllowance": 8
+  }
+}

@@ -157,6 +157,7 @@ const operations = {
   confirmProfile: ["mutation", api.profiles.confirmDraft],
   saveProfileDraft: ["mutation", api.profiles.saveDraft],
   capture: ["mutation", api.product.capture],
+  saveLink: ["mutation", api.product.saveLink],
   captureWorkCloud: ["mutation", api.workCloudSaves.capture],
   analyzeSavedWorkCloud: ["mutation", api.workCloudSaves.analyzeSaved],
   retrySavedWorkCloud: ["mutation", api.workCloudSaves.retrySaved],

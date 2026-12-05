@@ -73,13 +73,13 @@ Scroll is the friendly guide associated with that promise. Avoid shame about scr
 
 ### Foundation changes and implementation follow-through
 
-Read and update [Research](foundational/VibeScroller_Foundational_Research.md), [Avatar](foundational/VibeScroller_Foundational_Avatar.md), [Offer](foundational/VibeScroller_Foundational_Offer.md) and [Beliefs](foundational/VibeScroller_Foundational_Beliefs.md) together under the [copy and idea process](foundational/COPY-AND-IDEAS.md). Preserve cited dissent and unresolved evidence.
+Read and update [Research](foundational/VibeScroll_Foundational_Research.md), [Avatar](foundational/VibeScroll_Foundational_Avatar.md), [Offer](foundational/VibeScroll_Foundational_Offer.md) and [Beliefs](foundational/VibeScroll_Foundational_Beliefs.md) together under the [copy and idea process](foundational/COPY-AND-IDEAS.md). Preserve cited dissent and unresolved evidence.
 
 F014 records the product direction; F015 refines persuasive design and copy in all four briefs and their change log. Their earlier dated observations remain historical evidence. Implementation must reconcile enabled customer-facing copy with the new brief; recording the direction does not enable a feature or execute the rename.
 
 | Existing brief                                | Update required                                                                                               |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| VibeScroller name and selected motto          | VibeScroll name; proposed useful-scrolling language; update links safely                                      |
+| VibeScroll name and selected motto          | VibeScroll name; proposed useful-scrolling language; update links safely                                      |
 | Developer/technical founder as primary avatar | Project owner using AI, including a non-coding owner; technical users remain a segment                        |
 | Saved content against a repository            | Keep that concrete outcome; add personal organization and portable assistant retrieval as supporting value    |
 | Quiet neutral console                         | Friendly character-led dashboard with fewer competing controls                                                |

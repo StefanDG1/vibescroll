@@ -25,7 +25,7 @@ export function NoticeToast({
   const Icon =
     kind === "error" ? AlertCircle : kind === "success" ? CheckCircle2 : Info;
   return (
-    <div className="toast-region" aria-label="Updates">
+    <div className="toast-region">
       {message && (
         <div
           className={`notice-toast notice-toast-${kind}`}

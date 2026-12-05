@@ -122,6 +122,86 @@ class OrderedPublicPost(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unsupported_post_reference'):
             social.reference(bare_photo)
 
+    def test_tiktok_short_redirect_from_legacy_mobile_video_proves_the_full_url(self):
+        short = 'https://vm.tiktok.com/ABCdef123/'
+        mobile = f'https://m.tiktok.com/v/{POST}.html?share=fixture'
+        desktop = f'https://www.tiktok.com/@/video/{POST}'
+        item = {'id': POST, 'author': {'id': '12345', 'uniqueId': 'Author'},
+                'desc': 'Exact caption', 'createTime': 1700000000,
+                'video': {'playAddr': 'https://a.tiktokcdn.com/clip.mp4'}}
+        data = {'__DEFAULT_SCOPE__': {'webapp.video-detail': {
+            'statusCode': 0, 'itemInfo': {'itemStruct': item},
+        }}}
+        html = '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">' + json.dumps(data) + '</script>'
+        redirect = social.urllib.error.HTTPError(short, 302, 'Redirect', {'Location': mobile}, None)
+        body = BytesIO(html.encode())
+        body.status = 200
+        body.headers = SimpleNamespace(get_content_type=lambda: 'text/html')
+        opener = SimpleNamespace(open=Mock(side_effect=[redirect, body]))
+        with patch.object(social.urllib.request, 'build_opener', return_value=opener):
+            post = social.acquire_post(short, 'test-proxy')
+        self.assertEqual(post['canonical'], f'https://www.tiktok.com/@author/video/{POST}')
+        self.assertEqual([c.args[0].full_url for c in opener.open.call_args_list], [short, desktop])
+        with self.assertRaisesRegex(ValueError, 'unsupported_post_reference'):
+            social.reference(mobile)
+
+    def test_tiktok_mobile_redirect_cannot_replace_the_post_or_link_to_another_page(self):
+        full = f'https://www.tiktok.com/@author/video/{POST}'
+        for target, reason in (
+            ('https://m.tiktok.com/v/9876543210987654321.html', 'post_identity_changed'),
+            (f'https://m.tiktok.com/share/{POST}', 'post_redirect_invalid'),
+            (f'https://lookalike.example/v/{POST}.html', 'post_redirect_invalid'),
+        ):
+            redirect = social.urllib.error.HTTPError(full, 302, 'Redirect', {'Location': target}, None)
+            opener = SimpleNamespace(open=Mock(side_effect=redirect))
+            with self.subTest(target=target), patch.object(social.urllib.request, 'build_opener', return_value=opener):
+                with self.assertRaisesRegex(ValueError, reason):
+                    social.read_page(full, 'test-proxy')
+            self.assertEqual(opener.open.call_count, 1)
+
+    def test_transient_retry_keeps_the_same_resolved_photo_identity(self):
+        short = 'https://vm.tiktok.com/ABCdef123/'
+        photo = f'https://www.tiktok.com/@author/photo/{POST}'
+        alias = photo.replace('/photo/', '/video/')
+        redirect = social.urllib.error.HTTPError(short, 302, 'Redirect', {'Location': photo}, None)
+        transient = social.urllib.error.HTTPError(alias, 503, 'Unavailable', {}, None)
+        body = BytesIO(b'<html>post</html>')
+        body.status = 200
+        body.headers = SimpleNamespace(get_content_type=lambda: 'text/html')
+        opener = SimpleNamespace(open=Mock(side_effect=[redirect, transient, body]))
+        with patch.object(social.urllib.request, 'build_opener', return_value=opener):
+            self.assertEqual(social.read_page(short, 'test-proxy'), (photo, '<html>post</html>'))
+        self.assertEqual([c.args[0].full_url for c in opener.open.call_args_list], [short, alias, alias])
+
+    def test_access_denial_and_retry_after_do_not_repeat_requests(self):
+        for status, headers, code in (
+            (403, {}, 'source_access_denied'),
+            (404, {}, 'source_not_found'),
+            (429, {}, 'source_rate_limited'),
+            (503, {'Retry-After': '60'}, 'source_transport_unavailable'),
+        ):
+            error = social.urllib.error.HTTPError(self.url, status, 'Failed', headers, None)
+            opener = SimpleNamespace(open=Mock(side_effect=error))
+            with self.subTest(status=status), patch.object(social.urllib.request, 'build_opener', return_value=opener):
+                with self.assertRaisesRegex(ValueError, code):
+                    social.read_page(self.url, 'test-proxy')
+                self.assertEqual(opener.open.call_count, 1)
+
+    def test_tiktok_accepts_identical_repeated_manifests_but_rejects_conflicts(self):
+        item = {'id': POST, 'author': {'id': '12345', 'uniqueId': 'author'},
+                'desc': 'Exact caption', 'createTime': 1700000000,
+                'video': {'playAddr': 'https://a.tiktokcdn.com/clip.mp4'}}
+
+        def block(value):
+            return {'__DEFAULT_SCOPE__': {'webapp.video-detail': {
+                'statusCode': 0, 'itemInfo': {'itemStruct': value},
+            }}}
+
+        canonical = f'https://www.tiktok.com/@author/video/{POST}'
+        self.assertEqual(social.tiktok([block(item), block(dict(item))], canonical)['text'], 'Exact caption')
+        with self.assertRaisesRegex(ValueError, 'post_manifest_unavailable'):
+            social.tiktok([block(item), block(dict(item, desc='Conflicting caption'))], canonical)
+
     def test_tiktok_video_requires_a_reviewed_web_cdn_host_and_path(self):
         url = 'https://v16-webapp-prime.tiktok.com/video/tos/eu1a/assetid/?x=example'
         self.assertEqual(social.media_url(url, 'tiktok'), url)
@@ -148,6 +228,27 @@ class OrderedPublicPost(unittest.TestCase):
             self.assertEqual([a['kind'] for a in result['assets']], ['image', 'video'] if mixed else ['image'])
             if mixed:
                 self.assertTrue(result['assets'][1]['url'].endswith('/clip.mp4'))
+
+    def test_instagram_can_recover_missing_embed_media_from_exact_complete_post_page(self):
+        incomplete = self.instagram_post()
+        del incomplete['edge_sidecar_to_children']['edges'][1]['node']['video_url']
+        complete = self.instagram_post()
+
+        def page(item):
+            return '<script type="application/json">' + json.dumps({'shortcode_media': item}) + '</script>'
+
+        embed = (self.embed_url, self.instagram_embed(incomplete))
+        with patch.object(social, 'read_page', side_effect=[embed, (self.url, page(complete))]) as read:
+            result = social.acquire_post(self.url, 'test-proxy', instagram_embed=True)
+        self.assertEqual(result['provider'], 'public_page')
+        self.assertEqual([asset['kind'] for asset in result['assets']], ['image', 'video'])
+        self.assertEqual([call.args[0] for call in read.call_args_list], [self.embed_url, self.url])
+
+        with patch.object(social, 'read_page', side_effect=[
+            embed, (self.url.replace('ABCdef1', 'WrongID'), page(complete)),
+        ]):
+            with self.assertRaisesRegex(ValueError, 'post_identity_mismatch'):
+                social.acquire_post(self.url, 'test-proxy', instagram_embed=True)
 
     def test_instagram_share_checks_redirected_shortcode_before_looking_up_embed(self):
         short = 'https://www.instagram.com/share/reel/StoryToken/'
@@ -307,6 +408,25 @@ class SelectedPost(unittest.TestCase):
         bad = self.gallery(1); bad.pop()
         with self.assertRaisesRegex(ValueError, 'incomplete'):
             worker.gallery_result(bad, POST)
+
+    def test_x_article_cover_and_inline_images_preserve_source_order_and_count(self):
+        records = self.gallery(3)
+        records[0][1]['article'] = {
+            'title': 'A complete article',
+            'html': '<p>Opening &amp; examples</p><p>More <strong>details</strong><br>Closing</p><script>hidden</script>',
+        }
+        for index, kind in enumerate(('article:cover', 'article:image', 'article:image'), 1):
+            records[index][1] = f'https://pbs.twimg.com/media/article-{index}.jpg'
+            records[index][-1]['type'] = kind
+        result = worker.gallery_result(records, POST)
+        self.assertEqual(result['text'], 'A complete article\n\nOpening & examples\n\nMore details\n\nClosing')
+        self.assertEqual([x['kind'] for x in result['assets']], ['image', 'image', 'image'])
+        self.assertEqual([x['url'] for x in result['assets']], [x[1] for x in records[1:]])
+        with self.assertRaisesRegex(ValueError, 'incomplete_attachment_manifest'):
+            worker.gallery_result(records[:-1], POST)
+        records[1][-1]['type'] = 'article:other'
+        with self.assertRaisesRegex(ValueError, 'unsupported_attachment_type'):
+            worker.gallery_result(records, POST)
 
     def test_fallback_preserves_order_and_highest_mp4(self):
         media = {'all': [{'type': 'photo', 'url': 'https://pbs.twimg.com/media/1.png'},

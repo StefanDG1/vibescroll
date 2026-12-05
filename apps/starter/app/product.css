@@ -1,25 +1,35 @@
 :root,
 .dark {
   color-scheme: dark;
-  --ink: #f4f4f4;
-  --canvas: #101010;
-  --panel: #191919;
-  --teal: #f4f4f4;
-  --line: #333333;
-  --subtle: #a8a8a8;
-  --background: #101010;
-  --foreground: #f4f4f4;
-  --card: #191919;
-  --muted: #262626;
-  --muted-foreground: #a8a8a8;
-  --primary: #f4f4f4;
-  --primary-foreground: #101010;
-  --border: #333333;
-  --ring: #c4c4c4;
+  --ink: var(--carbon-text);
+  --canvas: var(--carbon-canvas);
+  --panel: var(--carbon-panel);
+  --teal: var(--carbon-link);
+  --line: var(--carbon-line);
+  --subtle: var(--carbon-muted);
+  --background: var(--carbon-canvas);
+  --foreground: var(--carbon-text);
+  --card: var(--carbon-panel);
+  --muted: var(--carbon-hover);
+  --muted-foreground: var(--carbon-muted);
+  --primary: var(--carbon-action);
+  --primary-foreground: var(--carbon-on-action);
+  --border: var(--carbon-line);
+  --ring: var(--carbon-link);
   --destructive: #b4233c;
-  --soft: #262626;
-  --accent: #87dfc1;
-  --accent-ink: #10251e;
+  --soft: var(--carbon-hover);
+  --accent: var(--carbon-selected);
+  --accent-ink: var(--carbon-link);
+  --amber: var(--carbon-warning);
+}
+
+:root[data-app-theme="light"] {
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-app-theme]) {
+    color-scheme: light;
+  }
 }
 
 .knowledge-map-toggle {
@@ -999,9 +1009,9 @@ summary {
   font-size: 0.77rem;
   margin: 3px 0 0;
 }
-.demo-banner {
+.workspace-access-notice {
   background: var(--soft);
-  color: var(--ink);
+  color: var(--subtle);
   margin: 0;
   padding: 10px 40px;
   font-size: 0.78rem;
@@ -1363,15 +1373,6 @@ textarea {
 .insight:last-child {
   border: 0;
 }
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: #102a3a80;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
 .capture-modal {
   background: var(--panel);
   border-radius: 12px;
@@ -1471,7 +1472,7 @@ textarea {
   .product-main {
     padding: 24px 16px 105px;
   }
-  .demo-banner {
+  .workspace-access-notice {
     padding: 10px 18px;
     font-size: 0.73rem;
   }
@@ -1565,9 +1566,6 @@ textarea {
     color: var(--teal);
     font-weight: 700;
   }
-  .modal-backdrop {
-    padding: 12px;
-  }
   .capture-modal {
     padding: 20px;
   }
@@ -1607,8 +1605,8 @@ output.notice {
 
 /* Dark product world. Sidebar, content and controls share one neutral palette. */
 ::selection {
-  background: #505050;
-  color: #fff;
+  background: var(--carbon-selected);
+  color: var(--carbon-text);
 }
 :root {
   scrollbar-color: #505050 #151515;
@@ -1751,17 +1749,24 @@ button:disabled {
 }
 .account-trigger:hover,
 .account-trigger[data-state="open"] {
-  background: #2c2c2c;
+  background: var(--carbon-hover);
+  color: var(--carbon-text);
+}
+.account-trigger[data-state="open"] {
+  background: var(--carbon-selected);
+  color: var(--carbon-link);
 }
 .account-menu {
-  min-width: 235px;
-  background: #252525;
+  width: min(16rem, calc(100vw - 24px));
+  background: var(--carbon-panel);
+  border: 1px solid var(--carbon-line);
   padding: 6px;
-  border-radius: 14px;
-  box-shadow: 0 12px 32px #0006;
+  border-radius: var(--carbon-panel-radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 19%);
   z-index: 200;
   color: var(--ink);
   animation: menu-enter 120ms ease-out;
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
 }
 .menu-item {
   display: flex;
@@ -1777,22 +1782,26 @@ button:disabled {
   color: var(--ink);
 }
 .menu-item[data-highlighted] {
-  background: #383838;
+  background: var(--carbon-hover);
+  color: var(--carbon-text);
 }
 .menu-separator {
   height: 1px;
-  background: #454545;
+  background: var(--carbon-line);
   margin: 5px 8px;
 }
 @keyframes menu-enter {
   from {
-    clip-path: inset(0 0 8% 0);
-    opacity: 0.8;
+    transform: translateY(3px) scale(.985);
+    opacity: .6;
   }
   to {
-    clip-path: inset(0);
+    transform: none;
     opacity: 1;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-menu { animation: none; }
 }
 .icon-button {
   width: 44px;
@@ -2052,7 +2061,6 @@ label {
     transform: rotate(360deg);
   }
 }
-.modal-backdrop,
 dialog.capture-modal::backdrop {
   background: #0009;
 }
@@ -2068,10 +2076,6 @@ dialog.capture-modal::backdrop {
   padding: 0;
   min-height: 44px;
   font-size: 13px;
-}
-.demo-banner {
-  background: #242424;
-  color: #c6c6c6;
 }
 #cc-main {
   color-scheme: dark;

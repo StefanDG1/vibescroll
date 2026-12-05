@@ -12,6 +12,8 @@ Mode: how-to. Start with the [current state summary](CURRENT-STATE.md#start-here
 
 ## Prepare the design review
 
+Use the [design workflow](../design/DESIGN-WORKFLOW.md) and [confirmed preferences](../design/DESIGN-TASTE.md) for comparison, owner feedback and the first implementation slice.
+
 1. Open the current app and choose the affected [core journeys](../design/APP-SCREEN-AND-LOADING-LEDGER.md#verify-the-core-journeys). Use the [private production snapshot](../local-development.md#review-the-redesign-with-a-private-snapshot) for realistic content and controlled fixtures for latency, failure, missing media, and access changes. Reuse the snapshot while it covers the task. When saved VibeScroll research informs a decision, link the exact post beside that decision.
 2. Compare alternatives on the same posts and tasks. Use generated boards for visual direction and a working preview for gestures, focus, loading, and recovery. Put a phone-accessible preview link or approved shareable captures first in the review. Keep private workspace content in authorized previews and artifacts.
 3. When work is parallel, agree which files each agent owns and give shared components one owner. Integrate the related changes before reviewing the complete journey. Fit the number of variants and screens to the time available and carry forward any unreviewed work.
@@ -56,7 +58,7 @@ Mode: how-to. Start with the [current state summary](CURRENT-STATE.md#start-here
 
 1. At the start of a release task, check the audit with `node scripts/audit-dependencies.mjs`, the browser and viewport controls, and access to an authorized signed-in test session if the affected path needs one. Surface any missing session early. Continue with the checks that can run.
 2. Freeze the exact clean candidate and actual serving baseline. Verify required CI for that commit. Preserve fixed Basic/normal queue and unchanged billing/provider gates. For backend changes, prepare deterministic manifests offline. Review actual schema, index, component, auth and cron impact under the existing compatible guard. Stop if the predicted work requires an unreviewed populated scan or backfill.
-3. Reserve the bounded release batch in the private ledger. Use current usage/headroom and reporting lag. Do not re-ask for a delegated routine release count.
+3. Use current provider funding and usage when a release entails material spending. Record actual releases and open provider reservations in the private ledger. The owner removed the cumulative engineering spending cap on December 5. Routine releases are delegated and the scheduled Convex monitor covers ongoing usage.
 4. Publish once through the current reviewed official transport. Preserve request/finish journals. Reconcile an ambiguous result before any retry.
 5. Build the website only when application/policy changes require it. Stage without canonical domain promotion, verify exact health and relevant routes, then promote the same build. Restore normal domain assignment.
 6. Verify canonical health and the affected user journeys. Record public and signed-in checks separately and check MCP status when the release affects it or the release plan calls for it. Update the current state, requirement acceptance and dated receipt together. Keep detailed earlier failures intact.

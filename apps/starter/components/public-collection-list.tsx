@@ -23,7 +23,7 @@ export function PublicCollectionList({
           href={`/collections/${collection.slug}`}
           key={collection.slug}
         >
-          <p className="fine">{collection.topic}</p>
+          <p className="public-card-meta">{collection.topic}</p>
           <h2>{collection.title}</h2>
           <p>{collection.description}</p>
           <p>

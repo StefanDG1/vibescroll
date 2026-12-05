@@ -4,7 +4,7 @@ The [October 11 comprehensive follow-up audit](convex-cost-audit-20261011.md) re
 
 ## October 11 recovery and restore release
 
-The authenticated September 26 to October 26 usage breakdown now shows 47.38 GB for VibeScroller, including 4.58 GB for production `knowledge.recoverPage` and 7.63 GB for preview `recovery.applyMarkers`. The October 7 team invoice charges $9.02 for database I/O of $10.60; the current $2.20 draft includes $1.76 more database I/O. Draft amounts can change. These totals include earlier usage and do not measure this candidate's savings.
+The authenticated September 26 to October 26 usage breakdown now shows 47.38 GB for VibeScroll, including 4.58 GB for production `knowledge.recoverPage` and 7.63 GB for preview `recovery.applyMarkers`. The October 7 team invoice charges $9.02 for database I/O of $10.60; the current $2.20 draft includes $1.76 more database I/O. Draft amounts can change. These totals include earlier usage and do not measure this candidate's savings.
 
 [ADR104](../adr/104-active-recovery-and-scoped-restore-reads.md) replaces full-history recovery with state/time index pages, scopes redaction to affected assets/runs, and reuses evidence source reads within one query. All three additive indexes and compatible functions deployed successfully to production `bold-lemur-667` from application `553099dd3dace3f2938036ee5f3cae92f9766572`. No data migration or financial-hold cleanup was required. Existing frontend contracts are unchanged.
 
@@ -20,7 +20,7 @@ Mode: reference. Observed October 6, 2026. Production changes and data migration
 
 The existing authenticated [team usage page](https://dashboard.convex.dev/t/stefan-gheorghiu/settings/usage) was inspected through the normal browser UI. Its billing period was September 26 through October 26, 2026. Values are rounded and include usage accumulated so far.
 
-| Resource         | Team total                     | VibeScroller breakdown                  |
+| Resource         | Team total                     | VibeScroll breakdown                  |
 | ---------------- | ------------------------------ | --------------------------------------- |
 | Function calls   | 1M included plus 78K           | 892K across deployments                 |
 | Database I/O     | 1 GB included plus 30.54 GB    | 30.95 GB                                |
@@ -34,7 +34,7 @@ The existing authenticated [team usage page](https://dashboard.convex.dev/t/stef
 
 These are team allowances. Optimizing this repository does not change other projects, the configured spending limit, historical usage, or external AI/storage invoices. Billing dollar totals and the exact spending cap were not independently established.
 
-| VibeScroller production function                 | Observed usage                                  | Cause and change                                                                                                                                                                            |
+| VibeScroll production function                 | Observed usage                                  | Cause and change                                                                                                                                                                            |
 | ------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `issues.list`                                    | 14.32 GB database I/O                           | Hidden-section polling and repeated reads of large repository records. Load Issues on demand; separate cached code from metadata. Existing evidence/currentness/redaction checks remain.    |
 | `assets.registerEvidence`                        | 4.95 GB database I/O                            | Every frame scanned all retained workspace assets. Replace recurring scans with atomic stored-byte accounting; reuse identical evidence retries.                                            |
@@ -46,7 +46,7 @@ These are team allowances. Optimizing this repository does not change other proj
 | `accounts.syncUser`                              | 120K calls                                      | Paired with each bootstrap. Stop unchanged profile writes and unnecessary provider refreshes.                                                                                               |
 | `personalAnalysis.dispatch` and its HTTP handler | 38K calls each                                  | An idle runner polled every ten seconds and announced every thirty seconds. Idle polling becomes thirty seconds, catalogue announcement five minutes; active heartbeat timing is preserved. |
 
-The first three I/O functions account for about 77% of VibeScroller's reported I/O. They are the highest priority. Actual savings depend on workload and the deployed code; no percentage reduction in the invoice has been measured.
+The first three I/O functions account for about 77% of VibeScroll's reported I/O. They are the highest priority. Actual savings depend on workload and the deployed code; no percentage reduction in the invoice has been measured.
 
 ## Expected effect and tradeoffs
 
@@ -67,14 +67,14 @@ An idle device can take up to thirty seconds plus network time to claim newly ap
 - Large documents: transcripts, source analyses, proposal bodies/plans, execution events and historical evaluations still affect document reads and indexes. This pass separates the measured repository-cache dependency and removes unused shell scans. If source documents dominate after deployment, split analysis/transcripts from lightweight source metadata with atomic revision updates and full deletion/currentness regression coverage. Do not truncate user evidence to make a bill smaller.
 - Pagination and scans: list endpoints use bounded pages, but filtered pages and several internal/export/revocation collections can still read many full records. Workspace exports intentionally read content. Large future histories need bounded maintenance and list projections, not silent loss of records or false totals.
 - Reactive UX: authenticated subscriptions to lightweight visible-view/progress queries are a possible next step. First measure these changes; subscribing to large whole-workspace queries can reintroduce frequent expensive reruns. Convex's [best practices](https://docs.convex.dev/understanding/best-practices) describe dependency invalidation and query caching.
-- Development deployments: VibeScroller's development breakdown included 0.49239 GB-hours for `reconciliation.customer` and 0.29544 GB-hours for PR reconciliation. The empty-work dispatcher helps deployments without work; real development subscriptions/PRs still reconcile. Other projects' cron behavior was not changed.
+- Development deployments: VibeScroll's development breakdown included 0.49239 GB-hours for `reconciliation.customer` and 0.29544 GB-hours for PR reconciliation. The empty-work dispatcher helps deployments without work; real development subscriptions/PRs still reconcile. Other projects' cron behavior was not changed.
 - Retries and duplicate work: evidence registration now reuses the same object. Existing source deduplication, credit reservations, generations, unknown-cost holds and separately approved publication remain authoritative. A provider timeout is not permission to retry a paid operation or publish twice.
-- Backups, data exports, deployment counts and logs: these contribute usage but did not lead the observed VibeScroller I/O ranking. Keep retention and recovery. Temporary repository content remains excluded from ordinary user content exports and included in complete database backups. The new table is cleared by repository quarantine, revocation, retention and workspace purge.
+- Backups, data exports, deployment counts and logs: these contribute usage but did not lead the observed VibeScroll I/O ranking. Keep retention and recovery. Temporary repository content remains excluded from ordinary user content exports and included in complete database backups. The new table is cleared by repository quarantine, revocation, retention and workspace purge.
 
 ## Deployment and measurement
 
 1. Review the current branch diff and passing local evidence. Main release/versioning and any outstanding exact-base issue publication remain separate. No live deployment, billing limit change or immutable release is claimed here.
-2. Deploy the compatible Convex backend to the verified VibeScroller deployment. Keep legacy fields optional/readable and the new helpers enabled. The old frontend can still call the existing APIs, but frontend polling/bootstrap savings require its new build.
+2. Deploy the compatible Convex backend to the verified VibeScroll deployment. Keep legacy fields optional/readable and the new helpers enabled. The old frontend can still call the existing APIs, but frontend polling/bootstrap savings require its new build.
 3. Run internal `usageMaintenance:initializeStorage` for the current workspace. It is idempotent. Compare its bytes with the sum of asset records that are not marked deleted. Do not reset the counter while uploads/deletions are active.
 4. Run internal `usageMaintenance:compactRepositories` with empty arguments. It moves one repository per transaction and schedules the next page. Re-running skips already compacted repositories. It makes no model call and preserves repository SHA/profile/selection versions and timestamps.
 5. Verify actual topic detail, Ideas/Issues pages, source detail, confirmed profile, plan generation/currentness and a permitted evidence registration on the matching deployment. Check foreign-workspace denial, stale evidence and deletion redaction. These staging/production checks remain pending.

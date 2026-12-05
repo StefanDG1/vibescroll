@@ -18,6 +18,7 @@ export function ChoiceSelect({
   required,
   name,
   id,
+  modal = true,
   "aria-label": ariaLabel,
 }: {
   value?: string;
@@ -28,6 +29,7 @@ export function ChoiceSelect({
   required?: boolean;
   name?: string;
   id?: string;
+  modal?: boolean;
   "aria-label"?: string;
 }) {
   const options = Children.toArray(children)
@@ -53,23 +55,22 @@ export function ChoiceSelect({
     if (node) setPortalContainer(node.closest("dialog") ?? undefined);
   }, []);
   const selected = value ?? local;
+  const selectedLabel = options.find((option) => option.value === selected)?.children ?? "Choose";
   return (
     <>
       {name && (
         <input type="hidden" name={name} value={selected} disabled={disabled} />
       )}
-      <Menu.Root>
+      <Menu.Root modal={modal}>
         <Menu.Trigger
           ref={bindTrigger}
           id={id}
           disabled={disabled}
           className="choice-trigger"
-          aria-label={ariaLabel}
+          aria-label={ariaLabel && typeof selectedLabel === "string" ? `${ariaLabel}, ${selectedLabel}` : ariaLabel}
           aria-required={required}
         >
-          <span>
-            {options.find((o) => o.value === selected)?.children ?? "Choose"}
-          </span>
+          <span>{selectedLabel}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </Menu.Trigger>
         <Menu.Portal container={portalContainer}>

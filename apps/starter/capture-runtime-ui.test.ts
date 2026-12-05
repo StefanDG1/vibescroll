@@ -36,7 +36,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 it.each(["save_only", "cloud", undefined])(
-  "preserves the saved %s route without falling back to local processing",
+  "keeps one Save action without falling back to local processing for %s",
   async (preferredRoute) => {
     const call = vi.fn(async (_operation: string) => "saved-source");
     hooks.index = 0;
@@ -49,12 +49,11 @@ it.each(["save_only", "cloud", undefined])(
       call,
       onDone: vi.fn(),
     });
-    const picker = elements(tree).find(
-      (node) => node.type === TaskRuntimePicker,
-    )!;
-    expect(picker.props.value).toBe(
-      preferredRoute === "cloud" ? "cloud" : undefined,
+    expect(elements(tree).some((node) => node.type === TaskRuntimePicker)).toBe(false);
+    const actions = elements(tree).filter(
+      (node) => node.type === "button" && node.props.type !== "button",
     );
+    expect(actions.map((node) => node.props.children)).toEqual(["Save"]);
     vi.stubGlobal("crypto", { randomUUID: () => "synthetic-save" });
     vi.stubGlobal(
       "FormData",
@@ -74,7 +73,7 @@ it.each(["save_only", "cloud", undefined])(
       currentTarget: { reset() {} },
     });
     expect(call.mock.calls.map(([operation]) => operation)).toEqual([
-      "capture",
+      "saveLink",
     ]);
   },
 );

@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CreditCard, Gauge, Wallet } from "lucide-react";
+import { CreditCard, Gauge, ReceiptText, Wallet } from "lucide-react";
 import { backend, api } from "@/lib/backend";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { ActionForm } from "@/components/action-form";
 import { ChoiceSelect } from "@/components/choice-select";
 import { ProOfferSummary } from "@/components/pro-offer-summary";
-import { CreditMeter } from "@/components/assistant-elements/credit-meter";
 import { ErrorState } from "@/components/assistant-elements/error-state";
 import { usageOverview } from "../../../../../../packages/billing/usage-overview";
 import { billingRecovery } from "@/lib/processing-recovery";
@@ -16,6 +15,7 @@ import {
   AccountStatus,
 } from "@/components/account-layout";
 import { localSnapshotRequest } from "@/lib/local-snapshot-request";
+import { RefreshAccountSection } from "@/components/refresh-account-section";
 import { CheckoutReturnMeasurement } from "@/components/onboarding-milestone";
 import {
   startV1Checkout,
@@ -66,13 +66,55 @@ export default async function Page({
     );
   }
   const onboarding = await c.query(api.onboarding.status, {});
-  if (!onboarding.legacy && (await searchParams)?.checkout === "complete")
+  const returned = (await searchParams)?.checkout === "complete";
+  if (!onboarding.legacy && returned)
     redirect("/onboarding/resume?checkout=complete");
-  const [auth, catalogue, usage] = await Promise.all([
+  const workspace = await c.query(api.organizations.details, {
+    organizationId,
+  });
+  if (workspace.role !== "owner") {
+    return (
+      <AccountPageFrame
+        title="Billing"
+        description={workspace.name}
+        back={back}
+      >
+        <AccountSection
+          title="Workspace billing"
+          icon={CreditCard}
+          description="A workspace owner can manage its billing. Your personal Pro plan and credits are managed separately."
+        >
+          <Link prefetch={false} href="/app?view=billing&tier=pro">
+            Open personal billing
+          </Link>
+        </AccountSection>
+      </AccountPageFrame>
+    );
+  }
+  const details = await Promise.all([
     c.query(api.billing.authorize, { organizationId }),
     c.query(api.commerce.catalogue, {}),
     c.query(api.product.usage, { organizationId }),
-  ]);
+  ]).catch(() => null);
+  if (!details) {
+    return (
+      <AccountPageFrame title="Billing" back={back}>
+        <AccountSection
+          title="Billing details unavailable"
+          icon={CreditCard}
+          description="Refresh this page to check your current plan and payment status."
+        >
+          <div className="account-actions">
+            <RefreshAccountSection label="Refresh billing" />
+            <Link prefetch={false} href={`/app/${org}/usage`}>
+              View usage
+            </Link>
+          </div>
+        </AccountSection>
+      </AccountPageFrame>
+    );
+  }
+  const [auth, catalogue, usage] = details;
   const offerReady =
     catalogue.proOffer.configured &&
     (catalogue.sandboxEnabled || catalogue.liveEnabled);
@@ -80,7 +122,6 @@ export default async function Page({
     auth.billing?.subscriptionId &&
     !["free", "canceled", "incomplete_expired"].includes(auth.billing.status),
   );
-  const returned = (await searchParams)?.checkout === "complete";
   const recovery = billingRecovery({
     billing: auth.billing,
     wallet: usage.wallet,
@@ -89,81 +130,126 @@ export default async function Page({
   });
   const overview = usageOverview(usage);
   const tier = usage.wallet?.tier;
+  const planTitle = tier
+    ? `${tier.charAt(0).toUpperCase()}${tier.slice(1)}`
+    : "Unavailable";
+  const periodEnd = auth.billing?.periodEnd;
+  const amount = new Intl.NumberFormat("en", {
+    style: "currency",
+    currency: catalogue.proOffer.currency.toUpperCase(),
+    currencyDisplay: "code",
+  });
+  const price = (amountCents: number) => amount.format(amountCents / 100);
   return (
     <AccountPageFrame
       title="Billing"
-      description="Manage your subscription and processing credits."
+      description={auth.personal ? "Personal subscription" : workspace.name}
       back={back}
     >
       {!onboarding.legacy && <CheckoutReturnMeasurement completed={returned} />}
       <AccountSection
-        title="Credit balance"
+        title="Current plan"
         icon={Gauge}
-        description={
-          tier
-            ? `${tier.charAt(0).toUpperCase()}${tier.slice(1)} plan`
-            : undefined
-        }
         trailing={
           <AccountStatus
-            tone={auth.billing?.status === "active" ? "positive" : "neutral"}
+            tone={
+              recovery
+                ? "attention"
+                : auth.billing?.status === "active"
+                  ? "positive"
+                  : "neutral"
+            }
           >
-            {auth.billing?.status.replaceAll("_", " ") ?? "No subscription"}
+            {recovery?.title ??
+              auth.billing?.status.replaceAll("_", " ") ??
+              "No subscription"}
           </AccountStatus>
         }
       >
-        {overview && (
-          <CreditMeter
-            used={overview.activeSpent}
-            reserved={overview.activeReserved}
-            available={overview.available}
-          />
-        )}
-        {!overview && <p>Allowance details are unavailable.</p>}
-        {recovery && (
-          <ErrorState
-            title={recovery.title}
-            detail={recovery.detail}
-            tone="attention"
-            action={
-              <ActionForm
-                action={refreshBilling}
-                label="Reconcile payment and credits"
-              >
-                <input type="hidden" name="organizationId" value={org} />
-              </ActionForm>
-            }
-          />
-        )}
+        <dl className="account-quote">
+          <div>
+            <dt>Plan</dt>
+            <dd>{planTitle}</dd>
+          </div>
+          {hasSubscription && periodEnd && periodEnd > 0 ? (
+            <div>
+              <dt>Current period ends</dt>
+              <dd>
+                <time dateTime={new Date(periodEnd).toISOString()}>
+                  {new Intl.DateTimeFormat("en", {
+                    dateStyle: "long",
+                    timeZone: "UTC",
+                  }).format(periodEnd)}
+                </time>
+              </dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Available credits</dt>
+            <dd>
+              {overview
+                ? new Intl.NumberFormat("en").format(overview.available)
+                : "Unavailable"}
+            </dd>
+          </div>
+        </dl>
         <Link prefetch={false} href={`/app/${org}/usage`}>
           View credit activity
         </Link>
       </AccountSection>
+      {recovery && (
+        <ErrorState
+          title={recovery.title}
+          detail={recovery.detail}
+          tone="attention"
+          action={
+            <ActionForm
+              action={refreshBilling}
+              label="Refresh payment status"
+              pendingLabel="Checking payment…"
+            >
+              <input type="hidden" name="organizationId" value={org} />
+            </ActionForm>
+          }
+        />
+      )}
       {auth.billing?.subscriptionId && (
         <AccountSection
-          title="Subscription"
+          title="Payment details and invoices"
           icon={CreditCard}
-          description="Open the billing portal for provider records and payment details."
+          description="View provider-confirmed prices, payment methods and invoices in the billing portal."
         >
           <div className="account-actions">
-            <ActionForm action={billingPortal} label="Open billing portal">
+            <ActionForm
+              action={billingPortal}
+              label="Open billing portal"
+              pendingLabel="Opening billing portal…"
+            >
               <input type="hidden" name="organizationId" value={org} />
             </ActionForm>
             {!recovery && (
               <ActionForm
                 action={refreshBilling}
-                label="Reconcile provider status"
+                label="Refresh payment status"
+                pendingLabel="Checking payment…"
               >
                 <input type="hidden" name="organizationId" value={org} />
               </ActionForm>
             )}
           </div>
-          <details className="account-disclosure">
-            <summary>Cancel renewal</summary>
-            <p>Cancellation preserves access through the paid period.</p>
+        </AccountSection>
+      )}
+      {hasSubscription && (
+        <AccountSection
+          title="Plan changes"
+          description="Cancel renewal when you want your paid plan to end after the current period."
+        >
+          <details className="account-inline-disclosure">
+            <summary>Cancel Pro renewal</summary>
             <ActionForm
               action={cancelV1Subscription}
               label="Cancel renewal at period end"
+              pendingLabel="Canceling renewal…"
             >
               <input type="hidden" name="organizationId" value={org} />
             </ActionForm>
@@ -180,6 +266,7 @@ export default async function Page({
           {offerReady && auth.personal && !recovery ? (
             <ActionForm
               action={startV1Checkout}
+              pendingLabel="Opening checkout…"
               label={
                 catalogue.liveEnabled
                   ? "Continue to checkout"
@@ -196,9 +283,16 @@ export default async function Page({
                   aria-label="Renewal"
                   defaultValue="monthly"
                 >
-                  <option value="weekly">Every seven days</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="annual">Annual with monthly credits</option>
+                  <option value="weekly">
+                    {price(catalogue.proOffer.weekly.amountCents)} every 7 days
+                  </option>
+                  <option value="monthly">
+                    {price(catalogue.proOffer.monthly.amountCents)} per month
+                  </option>
+                  <option value="annual">
+                    {price(catalogue.proOffer.annual.amountCents)} per year,
+                    credits monthly
+                  </option>
                 </ChoiceSelect>
               </label>
               {catalogue.billingCountryRequired && (
@@ -268,6 +362,7 @@ export default async function Page({
           >
             <ActionForm
               action={buyV1Credits}
+              pendingLabel="Opening credit checkout…"
               label={
                 catalogue.liveEnabled
                   ? "Buy processing credits"
@@ -323,20 +418,26 @@ export default async function Page({
           </AccountSection>
         )}
       {auth.billing?.subscriptionId && (
-        <details className="account-disclosure">
-          <summary>Request a refund review</summary>
-          <p>
-            Weekly renewals can qualify for review. The form does not waive
-            statutory consumer rights.
-          </p>
-          <ActionForm action={requestV1Refund} label="Request refund review">
-            <input type="hidden" name="organizationId" value={org} />
-            <label>
-              Your invoice ID
-              <input name="invoiceId" required placeholder="in_..." />
-            </label>
-          </ActionForm>
-        </details>
+        <AccountSection title="Refund requests" icon={ReceiptText}>
+          <details className="account-inline-disclosure">
+            <summary>Request a refund review</summary>
+            <p>
+              Weekly renewals can qualify for review. The form does not waive
+              statutory consumer rights.
+            </p>
+            <ActionForm
+              action={requestV1Refund}
+              label="Request refund review"
+              pendingLabel="Submitting request…"
+            >
+              <input type="hidden" name="organizationId" value={org} />
+              <label>
+                Your invoice ID
+                <input name="invoiceId" required placeholder="in_..." />
+              </label>
+            </ActionForm>
+          </details>
+        </AccountSection>
       )}
       <details className="account-disclosure">
         <summary>Credit expiry and reservations</summary>

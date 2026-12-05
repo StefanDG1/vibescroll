@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { BrandMark } from "@companynerve/ui";
 import {
   ArrowLeft,
   ArrowRight,
@@ -105,6 +106,7 @@ export function OnboardingShell({
       <AppTheme />
       <header className={styles.top}>
         <Link href="/" className={styles.brand}>
+          <BrandMark />
           VibeScroll
         </Link>
         <Link
@@ -124,11 +126,15 @@ export function Onboarding({
   initialDraft,
   notice,
   exampleFirst = false,
+  incomingLink,
+  startWithLink = false,
 }: {
   authenticated?: boolean;
   initialDraft?: OnboardingDraft;
   notice?: string;
   exampleFirst?: boolean;
+  incomingLink?: string;
+  startWithLink?: boolean;
 }) {
   const stored = useSyncExternalStore(subscribe, readStorage, () => unhydrated);
   const restored = useMemo(() => restoreOnboarding(stored), [stored]);
@@ -141,6 +147,7 @@ export function Onboarding({
   }>();
   const step =
     navigation?.step ??
+    (startWithLink ? "own_link" : null) ??
     (exampleFirst ? "feed" : restored?.step) ??
     (initialDraft ? "summary" : "welcome");
   const history = navigation?.history ?? restored?.history ?? emptyHistory;
@@ -358,7 +365,7 @@ export function Onboarding({
                 Get started <ArrowRight size={17} aria-hidden="true" />
               </button>
               <p className={styles.footnote}>
-                Answer four quick questions to find your example.{" "}
+                Four questions help us find a relevant example for you.{" "}
                 <Link href="/pricing">See Pro plans</Link>
               </p>
             </div>
@@ -382,7 +389,7 @@ export function Onboarding({
                 max={4}
                 value={quizIndex + 1}
               />
-              <span>{quizIndex + 1} / 4</span>
+              <span aria-hidden="true">Question {quizIndex + 1} of 4</span>
             </div>
             <h1 ref={heading} tabIndex={-1}>
               {title}
@@ -445,13 +452,16 @@ export function Onboarding({
                   })}
                 </div>
                 {!filteredTopics.length && topicQuery.trim().length >= 2 && (
-                  <button
-                    className={styles.secondary}
-                    type="button"
-                    onClick={() => patch({ customTopic: topicQuery.trim() })}
-                  >
-                    Use {topicQuery.trim()}
-                  </button>
+                  <div className={styles.topicEmpty}>
+                    <output>No topics match your search.</output>
+                    <button
+                      className={styles.secondary}
+                      type="button"
+                      onClick={() => patch({ customTopic: topicQuery.trim() })}
+                    >
+                      Use “{topicQuery.trim()}” as my topic
+                    </button>
+                  </div>
                 )}
                 <button
                   type="button"
@@ -624,7 +634,7 @@ export function Onboarding({
               onSubmit={(event) => {
                 event.preventDefault();
                 const parsed = onboardingSourceUrl.safeParse(
-                  (link ?? draft.pendingUrl ?? "").trim(),
+                  (link ?? incomingLink ?? draft.pendingUrl ?? "").trim(),
                 );
                 if (!parsed.success) {
                   setError(
@@ -649,7 +659,7 @@ export function Onboarding({
                   maxLength={2048}
                   aria-invalid={!!error}
                   aria-describedby={error ? "onboarding-link-error" : undefined}
-                  value={link ?? draft.pendingUrl ?? ""}
+                  value={link ?? incomingLink ?? draft.pendingUrl ?? ""}
                   onChange={(event) => {
                     setLink(event.target.value);
                     setError("");

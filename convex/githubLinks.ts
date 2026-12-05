@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { access, limit } from "./lib";
 import { digest } from "./product";
 import { ensure } from "../packages/policy";
+import { repositoryFaviconArgs } from "./lib/repositoryFaviconArgs";
 const org = { organizationId: v.id("organizations") };
 export const begin = mutation({
   args: org,
@@ -138,6 +139,57 @@ export const binding = internalQuery({
       "Reconnect GitHub before using this repository.",
     );
     return credential;
+  },
+});
+export const faviconTarget = internalQuery({
+  args: repositoryFaviconArgs,
+  returns: v.union(
+    v.null(),
+    v.object({
+      providerId: v.number(),
+      installationId: v.number(),
+      fullName: v.string(),
+    }),
+  ),
+  handler: async (ctx, { id, choice }) => {
+    if (!!id === !!choice) return null;
+    const repo = id ? await ctx.db.get(id) : null;
+    const target = choice ?? repo;
+    if (!target || (repo && (!repo.enabled || repo.status === "access_lost")))
+      return null;
+    await access(
+      ctx,
+      target.organizationId,
+      choice ? ["owner", "admin"] : undefined,
+      !!choice,
+    );
+    const binding = await ctx.db
+      .query("githubBindings")
+      .withIndex("by_org", (q) => q.eq("organizationId", target.organizationId))
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("installationId"), target.installationId),
+          q.eq(q.field("status"), "connected"),
+        ),
+      )
+      .first();
+    const authorized = binding?.repositories.find(
+      (item) => item.id === target.providerId,
+    );
+    if (!authorized || (repo && authorized.fullName !== repo.fullName))
+      return null;
+    const connection = await ctx.db
+      .query("connections")
+      .withIndex("by_provider", (q) =>
+        q.eq("organizationId", target.organizationId).eq("provider", "github"),
+      )
+      .unique();
+    if (connection?.status !== "connected") return null;
+    return {
+      fullName: authorized.fullName,
+      providerId: target.providerId,
+      installationId: target.installationId,
+    };
   },
 });
 export const choices = query({

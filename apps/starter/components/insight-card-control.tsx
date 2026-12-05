@@ -49,6 +49,7 @@ export function InsightCardControl({
   expanded,
   disclosure = "chevron",
   hasBadge,
+  leading,
   children,
   ...button
 }: {
@@ -58,6 +59,7 @@ export function InsightCardControl({
   expanded: boolean;
   disclosure?: keyof typeof indicators;
   hasBadge?: boolean;
+  leading?: ReactNode;
   children?: ReactNode;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const Icon = icons[icon];
@@ -71,13 +73,13 @@ export function InsightCardControl({
         data-has-bubble={!!hasBadge}
         {...button}
       >
-        <span
+        {leading ?? <span
           className="hybrid-insight-icon"
           data-icon={icon}
           data-tone={Object.keys(icons).indexOf(icon) % 4}
         >
           <Icon aria-hidden="true" />
-        </span>
+        </span>}
         <span className="hybrid-insight-copy">
           <strong title={title}>{title}</strong>
           {subtitle && (

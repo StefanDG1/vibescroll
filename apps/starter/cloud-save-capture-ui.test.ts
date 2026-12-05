@@ -35,12 +35,27 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+it("keeps one Save submit and makes the export import a separate mode", () => {
+  const call = vi.fn();
+  const props = { organizationId: "workspace", call, onDone: vi.fn() };
+  let tree = CaptureForm(props);
+  const controls = elements(tree);
+  expect(controls.filter((node) => node.type === "button" && node.props.className === "primary")).toHaveLength(1);
+  const open = controls.find((node) => node.props.children === "Import from an export");
+  expect(open?.props.type).toBe("button");
+  open?.props.onClick();
+  hooks.index = 0;
+  tree = CaptureForm(props);
+  expect(elements(tree).some((node) => node.type === "input" && node.props.type === "file")).toBe(true);
+  expect(elements(tree).some((node) => node.props.name === "url")).toBe(false);
+  expect(call).not.toHaveBeenCalled();
+});
 it.each(
-  ["work_cloud", undefined, null].flatMap((preferredRoute) =>
+  ["work_cloud", "save_only", undefined, null].flatMap((preferredRoute) =>
     [true, false].map((available) => ({ preferredRoute, available })),
   ),
 )(
-  "uses configured Cloud with preference=$preferredRoute only when ready=$available and never falls back",
+  "uses configured Cloud with preference=$preferredRoute when ready=$available and never switches processing providers",
   async ({ preferredRoute, available }) => {
     const call = vi.fn(async () => ({
       sourceId: "saved-source",
@@ -82,9 +97,7 @@ it.each(
         (n) => n.props.type === "checkbox" && n.props.checked !== undefined,
       ),
     ).toBe(false);
-    expect(
-      elements(tree).find((n) => n.type === TaskRuntimePicker)!.props.value,
-    ).toBe("work_cloud");
+    expect(elements(tree).some((n) => n.type === TaskRuntimePicker)).toBe(false);
     await tree.props.onSubmit({ preventDefault() {}, currentTarget: {} });
     if (available) {
       expect(call).toHaveBeenCalledExactlyOnceWith(
@@ -96,20 +109,22 @@ it.each(
           rightsAttested: true,
         }),
       );
-      expect(done).toHaveBeenCalledExactlyOnceWith("saved-source", true);
     } else {
-      expect(call).not.toHaveBeenCalled();
-      expect(done).not.toHaveBeenCalled();
+      expect(call).toHaveBeenCalledExactlyOnceWith("saveLink", expect.objectContaining({ url: "https://www.instagram.com/reel/Example/" }));
     }
+    expect(done).not.toHaveBeenCalled();
+    hooks.index = 0;
+    expect(elements(CaptureForm(props)).some((n) => n.type === "output" && elements(n.props.children).some((n) => n.props.children === "Post saved"))).toBe(true);
   },
 );
 it.each([
   { preferredRoute: "local", expected: "local" },
   { preferredRoute: "cloud", expected: "cloud" },
-  { preferredRoute: "save_only", expected: undefined },
+  { preferredRoute: "save_only", expected: "work_cloud" },
 ])("preserves an explicit selected route: %j", (selection) => {
   const tree = CaptureForm({
     organizationId: "workspace",
+    initialKind: "import",
     personalEnabled: true,
     cloudEnabled: true,
     workCloud: { available: true, configured: true },
@@ -121,20 +136,21 @@ it.each([
     elements(tree).find((node) => node.type === TaskRuntimePicker)!.props.value,
   ).toBe(selection.expected);
 });
-it("offers links and link imports as the only Save modes", () => {
+it("keeps one Save button and a clipboard action in single-post capture", () => {
   const tree = CaptureForm({
     organizationId: "workspace",
     call: vi.fn(),
     onDone: vi.fn(),
   });
-  const modes = elements(tree).find(
-    (node) => node.props["aria-label"] === "Save mode",
-  );
   expect(
-    elements(modes)
-      .filter((node) => node.type === "button")
-      .map((node) => node.props.children),
-  ).toEqual(["Post link", "Import saved links"]);
+    elements(tree).some((node) => node.type === "input" && node.props.name === "url"),
+  ).toBe(true);
+  const importer = elements(tree).find((node) =>
+    node.type === "button" && node.props.children === "Import saved links",
+  );
+  expect(importer).toBeUndefined();
+  expect(elements(tree).some((n) => n.props["aria-label"] === "Paste post link")).toBe(true);
+  expect(elements(tree).filter((n) => n.type === "button" && !n.props.type).map((n) => n.props.children)).toEqual(["Save"]);
   expect(
     elements(tree).some(
       (node) =>
@@ -146,10 +162,27 @@ it("offers links and link imports as the only Save modes", () => {
   ).toBe(false);
 });
 
-it("allows an explicit Save only without starting Cloud or requiring its monitor setup", async () => {
-  const call = vi.fn(async () => "saved-only"),
-    done = vi.fn(),
-    close = vi.fn();
+it("renders an editable link and one Save while capture options are pending", async () => {
+  const call = vi.fn();
+  const tree = CaptureForm({
+    organizationId: "workspace",
+    preparing: true,
+    call,
+    onDone: vi.fn(),
+  });
+  const nodes = elements(tree);
+  expect(nodes.find((node) => node.props.name === "url")?.props.disabled).toBeUndefined();
+  expect(nodes.find((node) => node.props.children === "Save")?.props.disabled).toBe(true);
+  expect(nodes.some((node) => /synthetic demo source|title and preview|Use the original post link/i.test(
+    typeof node.props.children === "string" ? node.props.children : "",
+  ))).toBe(false);
+  await tree.props.onSubmit({ preventDefault() {}, currentTarget: {} });
+  expect(call).not.toHaveBeenCalled();
+});
+
+it("keeps a saved link when the existing Cloud monitor is unavailable", async () => {
+  const call = vi.fn(async () => ({ sourceId: "saved-only", alreadySaved: false })),
+    done = vi.fn();
   vi.stubGlobal("crypto", { randomUUID: () => "synthetic-save-only" });
   vi.stubGlobal(
     "FormData",
@@ -161,26 +194,24 @@ it("allows an explicit Save only without starting Cloud or requiring its monitor
       }
     },
   );
-  const tree = CaptureForm({
+  const props = {
     organizationId: "workspace",
     preferredRoute: "work_cloud",
     workCloud: { configured: true, available: false },
     call,
     onDone: done,
-    onSetupNavigate: close,
-  });
-  const picker = elements(tree).find((n) => n.type === TaskRuntimePicker)!;
-  picker.props.onSetupNavigate();
-  expect(close).toHaveBeenCalledOnce();
+  };
+  const tree = CaptureForm(props);
   await tree.props.onSubmit({
     preventDefault() {},
     currentTarget: {},
-    nativeEvent: { submitter: { getAttribute: () => "saveOnly" } },
   });
   expect(call).toHaveBeenCalledExactlyOnceWith(
-    "capture",
-    expect.objectContaining({ kind: "url", rightsAttested: true }),
+    "saveLink",
+    expect.objectContaining({ url: "https://www.instagram.com/reel/Example/" }),
   );
+  hooks.index = 0;
+  elements(CaptureForm(props)).find((n) => n.props.children === "Open post")?.props.onClick();
   expect(done).toHaveBeenCalledExactlyOnceWith("saved-only");
 });
 

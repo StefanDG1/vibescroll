@@ -1,53 +1,31 @@
 @import "../../../packages/reader/controls.css";
 
-/* The app uses the same quiet surfaces in light and dark mode. Public pages keep their recipe. */
-:root[data-app-theme="light"] {
-  --canvas: #f7f8f6;
-  --panel: #ffffff;
-  --quiet-rail: #f1f3ef;
-  --ink: #17211d;
-  --subtle: #536159;
-  --line: #dce2dc;
-  --background: #f7f8f6;
-  --foreground: #17211d;
-  --card: #ffffff;
-  --muted: #eef1ed;
-  --muted-foreground: #536159;
-  --primary: #1d5b49;
-  --primary-foreground: #ffffff;
-  --border: #dce2dc;
-  --ring: #2c735a;
-  --soft: #eef1ed;
-  --accent: #dbece2;
-  --accent-ink: #1d5b49;
-  --teal: #23634f;
-  --brand-ink: #17211d;
-}
-:root[data-app-theme="dark"] {
-  --canvas: #141816;
-  --panel: #1c221f;
-  --quiet-rail: #111512;
-  --ink: #edf3ee;
-  --subtle: #b2c0b6;
-  --line: #344039;
-  --background: #141816;
-  --foreground: #edf3ee;
-  --card: #1c221f;
-  --muted: #252e28;
-  --muted-foreground: #b2c0b6;
-  --primary: #a6e0c7;
-  --primary-foreground: #112b20;
-  --border: #344039;
-  --ring: #98d1b7;
-  --soft: #252e28;
-  --accent: #293d33;
-  --accent-ink: #b6e4cf;
-  --teal: #a6e0c7;
-  --brand-ink: #edf3ee;
+/* Keep the existing shared component API bound to the workspace palette. */
+:root[data-app-theme] {
+  --canvas: var(--carbon-canvas);
+  --panel: var(--carbon-panel);
+  --quiet-rail: var(--carbon-rail);
+  --ink: var(--carbon-text);
+  --subtle: var(--carbon-muted);
+  --line: var(--carbon-line);
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --muted: var(--carbon-hover);
+  --muted-foreground: var(--subtle);
+  --primary: var(--carbon-action);
+  --primary-foreground: var(--carbon-on-action);
+  --border: var(--line);
+  --ring: var(--carbon-link);
+  --soft: var(--carbon-hover);
+  --accent: var(--carbon-selected);
+  --accent-ink: var(--carbon-link);
+  --teal: var(--carbon-link);
+  --brand-ink: var(--ink);
 }
 .quiet-shell {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --radius: 0.75rem;
+  font-family: var(--carbon-font);
+  --radius: var(--carbon-control-radius);
 }
 .quiet-shell .product-rail {
   width: 236px;
@@ -73,8 +51,8 @@
   font-weight: 450;
 }
 .quiet-shell .product-rail nav button.active {
-  color: var(--ink);
-  background: var(--muted);
+  color: var(--accent-ink);
+  background: var(--accent);
   font-weight: 600;
 }
 .quiet-shell .rail-bottom {
@@ -424,10 +402,6 @@
 .quiet-shell.feed-view .page-heading {
   display: none;
 }
-.quiet-shell.feed-view .product-rail {
-  width: 78px;
-  padding: 18px 8px;
-}
 .quiet-shell.feed-view .rail-brand {
   padding: 0;
   margin-bottom: 28px;
@@ -441,43 +415,6 @@
 .quiet-shell.feed-view .workspace-label {
   display: none;
 }
-.quiet-shell.feed-view .product-rail nav button {
-  flex-direction: column;
-  gap: 7px;
-  padding: 12px 4px;
-  font-size: 11px;
-}
-.quiet-shell.feed-view .product-rail nav button.active {
-  color: var(--teal);
-  background: color-mix(in srgb, var(--teal) 10%, var(--panel));
-}
-.quiet-shell.feed-view .rail-bottom {
-  padding: 12px 0 0;
-}
-.quiet-shell.feed-view .account-trigger {
-  flex-direction: column;
-  gap: 7px;
-  font-size: 11px;
-  padding: 8px 0;
-}
-.quiet-shell.feed-view .account-trigger > svg {
-  display: none;
-}
-.quiet-shell.feed-demo .demo-banner {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-html:has(.feed-view) {
-  scroll-snap-type: y proximity;
-  scroll-behavior: smooth;
-}
 @media (max-width: 1099px) {
   .quiet-shell.feed-view .product-main {
     padding: 0;
@@ -489,11 +426,5 @@ html:has(.feed-view) {
   }
   .quiet-shell.feed-view .product-main {
     padding-bottom: 80px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:has(.feed-view) {
-    scroll-behavior: auto;
   }
 }

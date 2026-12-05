@@ -5,6 +5,7 @@ import { withAuth } from "@workos-inc/authkit-nextjs";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { backend, api } from "@/lib/backend";
+import { uploadDateFilter } from "@/lib/post-list-filters";
 const onboardingStatus = cache(async () =>
   (await backend()).query(api.onboarding.status, {}),
 );
@@ -16,6 +17,7 @@ export async function ProductPage({
   filter = "",
   category = "",
   sort = "newest",
+  uploaded = "",
   sourceId,
   proposalId,
   compactHome = false,
@@ -32,6 +34,7 @@ export async function ProductPage({
   filter?: string;
   category?: string;
   sort?: string;
+  uploaded?: string;
   sourceId?: string;
   proposalId?: string;
   compactHome?: boolean;
@@ -61,9 +64,11 @@ export async function ProductPage({
     filter,
     category,
     sort,
+    uploaded: uploadDateFilter(uploaded),
     sourceId,
     proposalId,
     compactHome,
+    seedLibrary: true,
     sharedSourceId,
     sharedGrantId,
   });
@@ -103,6 +108,8 @@ export async function ProductPage({
       initialFilter={filter}
       initialCategory={category}
       initialSort={sort}
+      initialUploaded={uploadDateFilter(uploaded)}
+      viewerId={localSnapshot ? "local-preview" : user?.id}
       organizationId={org}
       initialView={view}
       readOnly={initial.role === "viewer"}

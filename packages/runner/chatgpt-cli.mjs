@@ -27,7 +27,7 @@ try {
       if (!selected) throw new Error("CHATGPT_MODEL_UNAVAILABLE");
       const response = await client.respond({
         model: selected,
-        input: "Reply with exactly: VibeScroller connection works.",
+        input: "Reply with exactly: VibeScroll connection works.",
       });
       result = {
         completed: true,

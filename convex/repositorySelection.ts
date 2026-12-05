@@ -75,6 +75,7 @@ export const save = mutation({
     choices: v.array(choice),
     draftContext: v.boolean(),
     maxCredits: v.number(),
+    append: v.optional(v.boolean()),
   },
   handler: async (ctx, a) => {
     const { actor } = await writeAccess(ctx, a.organizationId, [
@@ -87,14 +88,8 @@ export const save = mutation({
       "Select projects in batches of at most 1,000. Existing connections are preserved.",
     );
     await limit(ctx, `repo-selection:${a.organizationId}`, 10);
-    const entitlement = await wallet(ctx, a.organizationId);
-    const repositoryLimit = repositoryAllowance(
-      entitlement.tier,
-      actor.subject,
-    );
     ensure(
-      (repositoryLimit === null || a.choices.length <= repositoryLimit) &&
-        new Set(a.choices.map((r) => r.providerId)).size === a.choices.length,
+      new Set(a.choices.map((r) => r.providerId)).size === a.choices.length,
       "REPOSITORY_LIMIT",
       "Choose repositories within the existing allowance.",
     );
@@ -140,8 +135,19 @@ export const save = mutation({
       "BATCH_LIMIT",
       "This bulk selection needs a project batch review. Existing connections are preserved.",
     );
+    const enabled = new Set(
+      a.append ? old.filter((r) => r.enabled).map((r) => r.providerId) : [],
+    );
+    const selectedCount = new Set([...enabled, ...a.choices.map((r) => r.providerId)]).size;
+    const entitlement = await wallet(ctx, a.organizationId);
+    const repositoryLimit = repositoryAllowance(entitlement.tier, actor.subject);
+    ensure(
+      repositoryLimit === null || selectedCount <= repositoryLimit,
+      "REPOSITORY_LIMIT",
+      "Choose repositories within the existing allowance.",
+    );
     // Validate every requested scope before changing selection or starting provider work.
-    const choices = a.choices.map((c) => ({
+    const choices = a.choices.filter((c) => !enabled.has(c.providerId)).map((c) => ({
       ...c,
       snapshotPaths: snapshotPaths(
         c.snapshotPaths ??
@@ -150,7 +156,7 @@ export const save = mutation({
       ),
     }));
     const draftCount = a.draftContext
-      ? a.choices.filter(
+      ? choices.filter(
           (c) => !old.find((r) => r.providerId === c.providerId)?.confirmed,
         ).length
       : 0;
@@ -160,8 +166,9 @@ export const save = mutation({
       "Review the snapshot/context batch quote. Confirmed profiles are preserved.",
     );
     const result = [];
-    for (const r of old)
-      if (!a.choices.some((c) => c.providerId === r.providerId)) {
+    if (!a.append) {
+      for (const r of old) {
+        if (a.choices.some((c) => c.providerId === r.providerId)) continue;
         await ctx.db.patch(r._id, {
           enabled: false,
           selectionVersion: (r.selectionVersion ?? 0) + 1,
@@ -173,6 +180,7 @@ export const save = mutation({
           { repositoryId: r._id, cursor: null },
         );
       }
+    }
     for (const c of choices) {
       const previous = old.find((r) => r.providerId === c.providerId);
       const selectionVersion = (previous?.selectionVersion ?? 0) + 1;

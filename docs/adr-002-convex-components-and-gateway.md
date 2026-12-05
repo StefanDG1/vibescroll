@@ -6,7 +6,7 @@ The operator requested a free hosted model through Convex where possible, deferr
 
 Use the official gateway HTTP API with `getServiceToken("ai-gateway")` from `convex/server`. The exported Convex 1.45 already supports cloud tokens; update both backend and frontend to pinned 1.46 for current local-deployment support. This preserves the selected stack. Tokens stay inside actions and never enter application tables, browser responses, or sandboxes.
 
-VibeScroller service allowance credits can fund a selected hosted gateway route. A gateway does not turn a third-party ChatGPT subscription into hosted API rights. Each customer's optional local Codex subscription session remains on their paired computer through official app-server.
+VibeScroll service allowance credits can fund a selected hosted gateway route. A gateway does not turn a third-party ChatGPT subscription into hosted API rights. Each customer's optional local Codex subscription session remains on their paired computer through official app-server.
 
 ## Components selected
 

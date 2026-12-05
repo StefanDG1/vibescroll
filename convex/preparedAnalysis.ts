@@ -51,6 +51,7 @@ import { requireProCatalogAccess } from "./lib/catalogEntitlement";
 import { sourceRetained } from "./lib/sourceAuthority";
 import { openAiRunAuthority, reserveOpenAiGeneration } from "./lib/openAiGrant";
 import { stopPreparedAttempt } from "./lib/preparedLifecycle";
+import { preparationIssue } from "../packages/sources/preparation-issues";
 
 const policySchema = z.strictObject({
   id: z.string().min(8).max(80),
@@ -1281,17 +1282,21 @@ export const fail = internalMutation({
   returns: v.null(),
   handler: async (ctx, { runId, code }) => {
     const c = await current(ctx, runId);
-    if (!["ready", "unknown"].includes(c.run.state)) {
+    if (!["ready", "failed", "unknown"].includes(c.run.state)) {
       const safeCode =
         code && /^[A-Z_]{3,60}$/.test(code)
           ? code
           : "PREPARATION_OUTCOME_UNCONFIRMED";
       // Returned, rejected ASR is a known failed preparation, not a still-running
       // analysis. Its financial hold/receipt remains until actual reconciliation.
+      const report = c.run.receipt?.preparation_failure;
       const stoppedPreparation =
         c.run.receipt?.admission &&
         (c.run.state === "queued" ||
-          c.run.receipt.preparation_failure?.stopAcknowledged === true) &&
+          report?.stopAcknowledged === true ||
+          (c.run.state === "starting" &&
+            report?.phase === "tool_setup" &&
+            report.sandboxCreationSkipped === true)) &&
         !c.run.evidenceId &&
         !c.run.attemptId &&
         !c.run.receipt.analysis &&
@@ -1324,6 +1329,7 @@ export const fail = internalMutation({
           failure: { code: safeCode, stage: c.run.state, at: Date.now() },
         },
       });
+      const issue = preparationIssue(report?.issue ?? report?.failure?.issue);
       await ctx.db.patch(c.source._id, {
         personalMedia: {
           ...c.source.personalMedia,
@@ -1332,6 +1338,7 @@ export const fail = internalMutation({
           stage: state,
           executor: c.run.executor,
           updatedAt: Date.now(),
+          ...(issue ? { issue } : {}),
         },
       });
       if (state === "failed")
@@ -1763,6 +1770,7 @@ function liveMetadata(source: Doc<"sources">) {
             executor: source.personalMedia.executor,
             updatedAt: source.personalMedia.updatedAt,
             versionId: source.personalMedia.versionId ?? null,
+            issue: preparationIssue(source.personalMedia.issue) ?? null,
           }
         : null,
     pendingAnalysisAttemptId: source.pendingAnalysisAttemptId ?? null,

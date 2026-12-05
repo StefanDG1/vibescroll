@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FolderGit2, Check } from "lucide-react";
+import { ProjectMark } from "@/components/project-mark";
 import { backend, api } from "@/lib/backend";
 import { OnboardingShell } from "@/components/onboarding";
 import { OnboardingProposal } from "@/components/onboarding-proposal";
@@ -84,7 +85,11 @@ export default async function Page() {
         ) : !repository || repository.status !== "connected" ? (
           <>
             <p className={styles.status}>
-              <FolderGit2 size={18} /> {selected.fullName}
+              <ProjectMark
+                name={selected.fullName}
+                choice={{ organizationId, installationId: selected.installationId, providerId: selected.id }}
+              />
+              {selected.fullName}
             </p>
             <p className={styles.subtle}>
               Prepare the repository so the plan can reference its actual code.

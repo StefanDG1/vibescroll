@@ -1,6 +1,8 @@
 # Home comparison and workspace entry
 
-R172 · November 13, 2026 · Design and release plan
+R172 · November 13, 2026 · Historical comparison plan
+
+The [November 16 Browse decision](APP-UI-REVIEW-2026-11-16.md) superseded the three-option rollout below. The alternatives explain the original comparison.
 
 Build all three Home options on mobile and desktop in the approved implementation phase. Release them together to production for the owner's comparison. Keep the permanent default open until the owner has tried all three. See the [screen and loading ledger](APP-SCREEN-AND-LOADING-LEDGER.md) for the rest of the website.
 

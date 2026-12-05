@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FolderGit2, Check, ArrowRight } from "lucide-react";
+import { ProjectMark } from "@/components/project-mark";
 import { backend, api } from "@/lib/backend";
 import { signedOnboardingDraft } from "@/lib/onboarding-server";
 import { Onboarding, OnboardingShell } from "@/components/onboarding";
@@ -195,7 +196,7 @@ export default async function Page({
                   </p>
                   <a
                     className={styles.primary}
-                    href="https://github.com/apps/vibescroller/installations/new"
+                    href="https://github.com/apps/vibescroll/installations/new"
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -248,7 +249,11 @@ export default async function Page({
         />
         {status.progress?.repository && (
           <p className={styles.footnote}>
-            <FolderGit2 size={14} /> {status.progress.repository.fullName} is
+            <ProjectMark name={status.progress.repository.fullName} choice={{
+              organizationId,
+              installationId: status.progress.repository.installationId,
+              providerId: status.progress.repository.id,
+            }} /> {status.progress.repository.fullName} is
             selected.{" "}
             <Link href="/onboarding/resume?edit=github">Change project</Link>
           </p>

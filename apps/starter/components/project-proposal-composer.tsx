@@ -1,12 +1,18 @@
 "use client";
 import { ProjectMark } from "./project-mark";
-import { projectLabel } from "../lib/home-feed";
+import { postTopicName, projectLabel } from "../lib/home-feed";
 import compact from "./compact-projects.module.css";
-import { useId, useRef, useState } from "react";
-import { ArrowRight, Plus, Sparkles } from "lucide-react";
+import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { createPortal } from "react-dom";
+import {
+  ArrowRight,
+  FolderInput,
+  Plus,
+} from "lucide-react";
 import { Button } from "@companynerve/ui";
 import { SettingsPanel } from "./settings-panel";
 import { ProposalArtifactCore } from "./assistant-elements/proposal-artifact-core";
+import { ProposalActivity } from "./assistant-elements/proposal-activity";
 import type { FeedProposal } from "../lib/home-feed";
 import { ProjectFitBreakdown } from "./assistant-elements/project-fit-breakdown";
 import type {
@@ -20,6 +26,8 @@ import type { saveProjectProposalInput } from "../../../packages/contracts/chat-
 
 type SaveInput = z.infer<typeof saveProjectProposalInput>;
 type Project = { id: string; name: string };
+export type ApplyToPost = { open: () => void };
+
 export function ProjectProposalComposer({
   organizationId,
   sourceId,
@@ -39,6 +47,10 @@ export function ProjectProposalComposer({
   onPreferencesChange,
   initialGoal = "",
   aiFirst = false,
+  localPreview = false,
+  showRepositoryIcons = false,
+  quickActionHost,
+  applyRef,
 }: {
   organizationId: string;
   sourceId: string;
@@ -64,6 +76,10 @@ export function ProjectProposalComposer({
   onPreferencesChange?: () => void;
   initialGoal?: string;
   aiFirst?: boolean;
+  localPreview?: boolean;
+  showRepositoryIcons?: boolean;
+  quickActionHost?: HTMLSpanElement | null;
+  applyRef?: Ref<ApplyToPost>;
 }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
@@ -74,27 +90,52 @@ export function ProjectProposalComposer({
   const [title, setTitle] = useState(
     (sourceTitle ?? insight.title).slice(0, 160),
   );
-  const [goal, setGoal] = useState(initialGoal);
+  const [customGoal, setGoal] = useState(initialGoal);
+  const goal = customGoal;
   const [change, setChange] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const [savedId, setSavedId] = useState<string>();
   const [chatProposal, setChatProposal] = useState<FeedProposal>();
+  const [confirmedDraftId, setConfirmedDraftId] = useState<string>();
   const pickedProject = projects.find((project) => project.id === projectId);
-  const pickedName = pickedProject
-    ? projectLabel(pickedProject.name)
-    : "your project";
+  const pickedName = projectLabel(
+    chatProposal?.projectName ?? pickedProject?.name ?? "your project",
+  );
   const [continuing, setContinuing] = useState(false);
   const [continued, setContinued] = useState(false);
   const pending = useRef<SaveInput | null>(null);
   const flight = useRef(false);
+  const projectChoices = useRef<HTMLDivElement>(null);
+  const projectChoicesHeading = useRef<HTMLHeadingElement>(null);
+  const inlineEditor = useRef<HTMLElement>(null);
+  const editorHeading = useRef<HTMLHeadingElement>(null);
+  const editorId = `${uid}-proposal-editor`;
   const locked = submitting || uncertain || !!savedId;
+
+  function revealEditor(keyboard: boolean) {
+    requestAnimationFrame(() => {
+      inlineEditor.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      if (keyboard) editorHeading.current?.focus({ preventScroll: true });
+    });
+  }
+  function revealProjects(keyboard = false) {
+    const target = projectChoices.current ?? inlineEditor.current;
+    target?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (keyboard) projectChoicesHeading.current?.focus({ preventScroll: true });
+  }
   function existingPlan(id: string) {
+    if (chatProposal?.projectId === id) return chatProposal;
     const history = suggestions.find((item) => item.id === id)?.history;
-    return history
-      ? history.samePost.find((plan) => plan.current && plan.review !== "rejected")
-      : existingProposals?.find((plan) => plan.projectId === id && plan.review !== "rejected");
+    return (
+      history?.samePost.find(
+        (plan) => plan.current && plan.review !== "rejected",
+      ) ??
+      existingProposals?.find(
+        (plan) => plan.projectId === id && plan.review !== "rejected",
+      )
+    );
   }
   const visibleSuggestions = suggestions
     .filter(
@@ -118,19 +159,41 @@ export function ProjectProposalComposer({
         ),
     )
     .slice(0, 3);
-  function choose(id: string) {
+  function choose(id: string, keyboard = false) {
+    if (flight.current || (uncertain && id !== projectId)) return;
+    if (id !== projectId) setError("");
     if (aiFirst && savedId && id !== projectId) {
       setChatProposal(undefined);
       setSavedId(undefined);
-      setGoal(initialGoal);
       pending.current = null;
     }
     if (!locked || (aiFirst && savedId)) setProjectId(id);
     setOpen(true);
+    if (aiFirst) {
+      revealEditor(keyboard);
+      const selectedProject = projects.find((project) => project.id === id);
+      if (selectedProject && id !== chatProposal?.projectId && !localPreview)
+        void save(undefined, selectedProject);
+    }
   }
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    if (flight.current || disabled || savedId) return;
+  function openDiscussion(proposal: FeedProposal, keyboard = false) {
+    if (flight.current || (uncertain && !savedId)) return;
+    if (savedId !== proposal.id) {
+      setProjectId(proposal.projectId);
+      setChatProposal(proposal);
+      setSavedId(proposal.id);
+      setGoal(initialGoal);
+      setError("");
+      pending.current = null;
+    }
+    setOpen(true);
+    revealEditor(keyboard);
+  }
+  async function save(event?: React.FormEvent, selectedProject = pickedProject) {
+    event?.preventDefault();
+    const selectedId = selectedProject?.id ?? projectId;
+    if (flight.current || disabled || (savedId && selectedId === projectId)) return;
+    const selectedGoal = aiFirst ? initialGoal : goal;
     if (!aiFirst && !pending.current && (!title.trim() || !goal.trim())) {
       setError("Add a title and a goal for this proposal.");
       return;
@@ -142,7 +205,7 @@ export function ProjectProposalComposer({
       if (!pending.current) {
         const context = await call("projectPlanningContext", {
           sourceId,
-          projectId,
+          projectId: selectedId,
           analysisVersionId,
         });
         // Resolve the complete, authorized version on the server. A compact
@@ -152,13 +215,13 @@ export function ProjectProposalComposer({
         );
         pending.current = await projectProposalDraft({
           sourceId,
-          projectId,
+          projectId: selectedId,
           analysisVersionId,
           insightIds,
           contextHash: context.contextHash,
           title: aiFirst ? insight.title.slice(0, 160) : title,
           goal: aiFirst
-            ? goal.trim() ||
+            ? selectedGoal.trim() ||
               "Find a useful, feasible improvement for this project using the attached post insights."
             : goal,
           change: aiFirst ? "" : change,
@@ -167,12 +230,13 @@ export function ProjectProposalComposer({
       const result = await call("projectProposalSave", pending.current);
       if (!result?.proposalId) throw Error("Save was not confirmed.");
       setSavedId(result.proposalId);
-      if (aiFirst && pickedProject) {
+      if (aiFirst && selectedProject) {
+        setConfirmedDraftId(result.proposalId);
         setChatProposal({
           ...pending.current.body,
           id: result.proposalId,
-          projectId,
-          projectName: pickedProject.name,
+          projectId: selectedId,
+          projectName: selectedProject.name,
           version: result.version ?? 1,
           review: "unreviewed",
           currentProblem: pending.current.body.currentProblem ?? undefined,
@@ -229,57 +293,56 @@ export function ProjectProposalComposer({
       setContinuing(false);
     }
   }
-  const recommendedProjects = compactProjects ? suggestions
-    .filter((project) =>
-      projects.some((item) => item.id === project.id) &&
-      (project.fit?.matched ?? project.topics.length) > 0 &&
-      !existingPlan(project.id))
-    .slice(0, 3) : [];
-  const leadingProjects = recommendedProjects.length
+  const recommendedProjects = compactProjects
+    ? suggestions
+        .filter(
+          (project) =>
+            projects.some((item) => item.id === project.id) &&
+            (project.fit?.matched ?? project.topics.length) > 0 &&
+            !existingPlan(project.id),
+        )
+        .slice(0, 3)
+    : [];
+  const recommendationsOnly = recommendedProjects.length > 0;
+  const leadingProjects = recommendationsOnly ? recommendedProjects : (compactProjects?.slice(0, 3) ?? []);
+  const listedProposals = aiFirst ? (existingProposals ?? []) : [];
+  const postRecommendations = recommendationsOnly
     ? recommendedProjects
-    : (compactProjects?.slice(0, 3) ?? []);
-  const moreProjects =
-    compactProjects?.filter(
-      (project) => !leadingProjects.some((item) => item.id === project.id),
-    ) ?? [];
+    : projects.filter((project) => !existingPlan(project.id)).slice(0, 3);
+  const moreProjects = compactProjects?.filter((project) => aiFirst
+    ? projects.some((candidate) => candidate.id === project.id) &&
+      !existingPlan(project.id) && !postRecommendations.some((candidate) => candidate.id === project.id)
+    : !leadingProjects.some((candidate) => candidate.id === project.id)
+  ) ?? [];
+  useImperativeHandle(applyRef, () => ({ open: revealProjects }));
 
   function projectTile(project: Project) {
     const existing = existingPlan(project.id);
-    const discussion = aiFirst && existingProposals?.find(
-      (proposal) => proposal.id === existing?.id,
-    );
     const name = projectLabel(project.name);
+    const topics = aiFirst ? suggestions.find((suggestion) => suggestion.id === project.id)?.topics : undefined;
     const contents = (
       <>
-        <ProjectMark name={project.name} />
-        <span>{name}</span>
+        <ProjectMark name={project.name} repositoryId={showRepositoryIcons ? project.id : undefined} />
+        <span className={compact.projectName}>
+          <strong>{name}</strong>
+          {!!topics?.length && <small>{topics.slice(0, 2).map((topic) => postTopicName(topic)).join(" · ")}</small>}
+        </span>
+        {aiFirst && (
+          <Plus
+            className={compact.tileArrow}
+            size={16}
+            aria-hidden="true"
+          />
+        )}
       </>
     );
     return (
       <li key={project.id}>
-        {discussion ? (
-          <button
-            type="button"
-            className={compact.tile}
-            aria-label={`Open proposal for ${name}`}
-            onClick={() => {
-              if (flight.current || (uncertain && !savedId)) return;
-              setProjectId(project.id);
-              setChatProposal(discussion);
-              setSavedId(discussion.id);
-              setGoal(initialGoal);
-              setError("");
-              pending.current = null;
-              setOpen(true);
-            }}
-          >
-            {contents}
-          </button>
-        ) : existing ? (
+        {existing ? (
           <a
             className={compact.tile}
             href={`/app/${organizationId}/proposals/${existing.id}`}
-            aria-label={`Open proposal for ${name}`}
+            aria-describedby={`${editorId}-open-description`}
           >
             {contents}
           </a>
@@ -287,11 +350,14 @@ export function ProjectProposalComposer({
           <button
             type="button"
             className={compact.tile}
-            aria-label={`Draft proposal for ${name}`}
+            aria-describedby={`${editorId}-draft-description`}
             disabled={
-              disabled || !projects.some((item) => item.id === project.id)
+              disabled ||
+              !projects.some((item) => item.id === project.id) ||
+              (aiFirst && locked && !savedId && project.id !== projectId)
             }
-            onClick={() => choose(project.id)}
+            aria-controls={aiFirst ? editorId : undefined}
+            onClick={(event) => choose(project.id, event.detail === 0)}
           >
             {contents}
           </button>
@@ -300,34 +366,82 @@ export function ProjectProposalComposer({
     );
   }
 
+  const projectAlternatives = moreProjects.length > 0 && (
+    <details className={compact.disclosure}>
+      <summary>
+        <Plus size={16} aria-hidden="true" />
+        {recommendationsOnly ? "Your other projects" : "More projects"} (
+        {moreProjects.length})
+      </summary>
+      <ul className={compact.list}>
+        {moreProjects.map((project) => projectTile(project))}
+      </ul>
+    </details>
+  );
   return (
-    <div className="insight-project-suggestions">
-      {compactProjects ? (
-        <>
-          {recommendedProjects.length > 0 && (
-            <p className={compact.caption}>Recommended projects</p>
-          )}
-          <ul
-            className={compact.list}
-            aria-label={
-              recommendedProjects.length ? "Recommended projects" : "Your projects"
-            }
+    <div
+      className={`insight-project-suggestions${aiFirst ? ` ${compact.postProjects}` : ""}`}
+      data-project-section={aiFirst || undefined}
+    >
+      <span id={`${editorId}-open-description`} hidden>Open proposal</span>
+      <span id={`${editorId}-draft-description`} hidden>Draft proposal</span>
+      {aiFirst &&
+        quickActionHost &&
+        !disabled &&
+        createPortal(
+          <button
+            type="button"
+            className={compact.quickAction}
+            data-quick-apply
+            aria-label="Apply to a project"
+            aria-controls={`${uid}-project-choices`}
+            onClick={(event) => revealProjects(event.detail === 0)}
           >
-            {leadingProjects.map(projectTile)}
-          </ul>
-          {moreProjects.length > 0 && (
-            <details className={compact.disclosure}>
-              <summary>
-                <Plus size={16} aria-hidden="true" />
-                {recommendedProjects.length
-                  ? "Your other projects"
-                  : "More projects"}{" "}
-                ({moreProjects.length})
-              </summary>
-              <ul className={compact.list}>{moreProjects.map(projectTile)}</ul>
-            </details>
+            <FolderInput size={16} aria-hidden="true" />
+            Apply
+          </button>,
+          quickActionHost,
+        )}
+      {aiFirst && compactProjects ? (
+        <div ref={projectChoices} id={`${uid}-project-choices`} className={compact.projectChoices} data-project-shortlist>
+          {listedProposals.length > 0 && (
+            <section aria-labelledby={`${uid}-proposals`}>
+              <h3 ref={projectChoicesHeading} tabIndex={-1} id={`${uid}-proposals`}>Proposals</h3>
+              <ul className={compact.rows}>
+                {listedProposals.map((proposal) => (
+                  <li key={proposal.id}>
+                    <button className={compact.tile} type="button" aria-controls={editorId}
+                      aria-current={proposal.id === chatProposal?.id || undefined}
+                      disabled={submitting || uncertain}
+                      onClick={(event) => openDiscussion(proposal, event.detail === 0)}>
+                      <ProjectMark name={proposal.projectName} repositoryId={showRepositoryIcons ? proposal.projectId : undefined} />
+                      <span className={compact.projectName}>
+                        <strong>{proposal.title}</strong>
+                        <small>{projectLabel(proposal.projectName)}</small>
+                      </span>
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-        </>
+          {(postRecommendations.length > 0 || moreProjects.length > 0) && (
+            <section aria-labelledby={`${uid}-recommendations`}>
+              <h3 ref={listedProposals.length ? undefined : projectChoicesHeading} tabIndex={-1} id={`${uid}-recommendations`}>
+                {recommendationsOnly ? "Recommended projects" : "Apply to a project"}
+              </h3>
+              <ul className={compact.rows}>{postRecommendations.map(projectTile)}</ul>
+              {projectAlternatives}
+            </section>
+          )}
+        </div>
+      ) : compactProjects ? (
+        <div className={compact.projectChoices}>
+          {recommendationsOnly && <p className={compact.caption}>Recommended projects</p>}
+          <ul className={compact.list}>{leadingProjects.map(projectTile)}</ul>
+          {projectAlternatives}
+        </div>
       ) : (
         <>
           {visibleSuggestions.length > 0 && (
@@ -428,33 +542,52 @@ export function ProjectProposalComposer({
           )}
         </>
       )}
-      <SettingsPanel
-        title={aiFirst ? "Proposal chat" : "Create proposal"}
-        triggerLabel="Create proposal"
-        variant={aiFirst ? "proposal" : undefined}
-        trigger={false}
-        open={open}
-        onOpenChange={setOpen}
-      >
-        {aiFirst && !chatProposal && (
-          <div className={compact.assistantIntro}>
-            <span className={compact.assistantMark}>
-              <Sparkles size={20} aria-hidden="true" />
-            </span>
-            <div>
-              <h3>Draft with AI for {pickedName}</h3>
-              <p>
-                Find a practical change using this post and the project’s
-                context.
-              </p>
+      {aiFirst && (
+        <section id={editorId} ref={inlineEditor} className={compact.inlineEditor}
+          hidden={!open} data-inline-proposal aria-labelledby={`${editorId}-title`}>
+          {open && <>
+          <h3 className={compact.conversationTitle} id={`${editorId}-title`} ref={editorHeading} tabIndex={-1}>
+            {pickedName}
+          </h3>
+          {chatProposal ? (
+            <ProposalArtifactCore
+              key={chatProposal.id}
+              presentation="reader"
+              popup
+              draftConfirmed={chatProposal.id === confirmedDraftId}
+              localPreview={localPreview}
+              proposal={chatProposal}
+              enabled={!localPreview}
+              readOnly={disabled}
+              href={`/app/${organizationId}/proposals/${chatProposal.id}`}
+              sourceHref={`/app/${organizationId}/posts/${sourceId}`}
+              call={call}
+            />
+          ) : localPreview ? (
+            <p>Open your workspace to start a proposal.</p>
+          ) : error ? (
+            <div className={compact.draftError}>
+              <p role="alert">{error}</p>
+              <button type="button" className={compact.textAction} onClick={() => void save()}>
+                {uncertain ? "Check draft save" : "Retry draft"}
+              </button>
             </div>
-          </div>
-        )}
-        {!chatProposal && (
+          ) : (
+            <ProposalActivity label="Preparing proposal" />
+          )}
+          </>}
+        </section>
+      )}
+      {!aiFirst && (
+        <SettingsPanel
+          title="Proposal"
+          triggerLabel="Create proposal"
+          trigger={false}
+          open={open}
+          onOpenChange={setOpen}
+        >
           <details className="proposal-source-claim">
-            <summary>
-              {aiFirst ? "Insights included" : "All post insights included"}
-            </summary>
+            <summary>All post insights included</summary>
             <ul>
               {contextInsights.map((item) => (
                 <li key={item.id}>
@@ -464,148 +597,108 @@ export function ProjectProposalComposer({
               ))}
             </ul>
           </details>
-        )}
-        {aiFirst && chatProposal ? (
-          <ProposalArtifactCore
-            key={chatProposal.id}
-            presentation="reader"
-            chatOnly
-            proposal={chatProposal}
-            enabled={open}
-            readOnly={disabled}
-            href={`/app/${organizationId}/proposals/${chatProposal.id}`}
-            call={call}
-          />
-        ) : aiFirst ? (
-          <form className={compact.assistantForm} onSubmit={save}>
-            <label htmlFor={`${uid}-direction`}>
-              What should the AI focus on? <small>Optional</small>
-            </label>
-            <textarea
-              id={`${uid}-direction`}
-              value={goal}
-              onChange={(e) => setGoal(e.target.value)}
-              maxLength={2000}
-              disabled={locked}
-              rows={3}
-              placeholder="Suggest a small change we could ship this week"
-            />
-            {error && <p role="alert">{error}</p>}
-            <Button
-              type="submit"
-              aria-busy={submitting}
-              disabled={disabled || submitting || !projectId}
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              {uncertain
-                ? "Retry opening chat"
-                : submitting
-                  ? "Opening chat…"
-                  : "Start AI draft"}
-            </Button>
-            <small>You’ll see the credit limit before generation starts.</small>
-          </form>
-        ) : savedId ? (
-          <section aria-live="polite">
-            <h3>Proposal saved</h3>
-            <p>Continue refining it in ChatGPT, Codex or VibeScroll.</p>
-            {onContinue && (
-              <Button
-                type="button"
+          {savedId ? (
+            <section aria-live="polite">
+              <h3>Proposal saved</h3>
+              <p>Continue refining it in ChatGPT, Codex or VibeScroll.</p>
+              {onContinue && (
+                <Button
+                  type="button"
+                  className="button"
+                  disabled={continuing || continued}
+                  aria-busy={continuing}
+                  onClick={() => {
+                    void continueInChat();
+                  }}
+                >
+                  {continued
+                    ? "Sent to chat"
+                    : continuing
+                      ? "Sending…"
+                      : "Continue in chat"}
+                </Button>
+              )}
+              {error && <p role="alert">{error}</p>}
+              <a
                 className="button"
-                disabled={continuing || continued}
-                aria-busy={continuing}
-                onClick={() => {
-                  void continueInChat();
-                }}
+                href={`${onNavigate ? "https://scroll.companynerve.com" : ""}/app/${organizationId}/proposals/${savedId}`}
+                onClick={onNavigate ? navigate : undefined}
               >
-                {continued
-                  ? "Sent to chat"
-                  : continuing
-                    ? "Sending…"
-                    : "Continue in chat"}
-              </Button>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <a
-              className="button"
-              href={`${onNavigate ? "https://scroll.companynerve.com" : ""}/app/${organizationId}/proposals/${savedId}`}
-              onClick={onNavigate ? navigate : undefined}
-            >
-              Open proposal <ArrowRight size={16} aria-hidden="true" />
-            </a>
-          </section>
-        ) : (
-          <form className="proposal-composer" onSubmit={save}>
-            {projects.length > 1 && (
-              <label htmlFor={`${uid}-project`}>Project</label>
-            )}
-            {projects.length === 1 ? (
-              <p className="muted">{projects[0].name}</p>
-            ) : (
-              <select
-                id={`${uid}-project`}
-                value={projectId}
-                disabled={locked}
-                onChange={(e) => setProjectId(e.target.value)}
-                required
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            )}
+                Open proposal <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </section>
+          ) : (
+            <form className="proposal-composer" onSubmit={save}>
+              {projects.length > 1 && (
+                <label htmlFor={`${uid}-project`}>Project</label>
+              )}
+              {projects.length === 1 ? (
+                <p className="muted">{projects[0].name}</p>
+              ) : (
+                <select
+                  id={`${uid}-project`}
+                  value={projectId}
+                  disabled={locked}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  required
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              )}
 
-            <label htmlFor={`${uid}-title`}>Title</label>
-            <input
-              id={`${uid}-title`}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={160}
-              required
-              disabled={locked}
-            />
-            <label htmlFor={`${uid}-goal`}>
-              What would you like to improve?
-            </label>
-            <textarea
-              id={`${uid}-goal`}
-              value={goal}
-              onChange={(e) => setGoal(e.target.value)}
-              maxLength={2000}
-              required
-              disabled={locked}
-              rows={4}
-            />
-            <label htmlFor={`${uid}-change`}>
-              Proposed change <span className="muted">Optional</span>
-            </label>
-            <textarea
-              id={`${uid}-change`}
-              value={change}
-              onChange={(e) => setChange(e.target.value)}
-              maxLength={4000}
-              disabled={locked}
-              rows={4}
-            />
-            <p className="fine">
-              Saves a draft with all post insights. No analysis credits or
-              implementation start here.
-            </p>
-            {error && <p role="alert">{error}</p>}
-            <Button
-              type="submit"
-              className="button"
-              aria-busy={submitting}
-              disabled={disabled || submitting || !projectId}
-            >
-              {uncertain ? "Retry save" : "Save proposal"}
-            </Button>
-          </form>
-        )}
-      </SettingsPanel>
+              <label htmlFor={`${uid}-title`}>Title</label>
+              <input
+                id={`${uid}-title`}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={160}
+                required
+                disabled={locked}
+              />
+              <label htmlFor={`${uid}-goal`}>
+                What would you like to improve?
+              </label>
+              <textarea
+                id={`${uid}-goal`}
+                value={goal}
+                onChange={(e) => setGoal(e.target.value)}
+                maxLength={2000}
+                required
+                disabled={locked}
+                rows={4}
+              />
+              <label htmlFor={`${uid}-change`}>
+                Proposed change <span className="muted">Optional</span>
+              </label>
+              <textarea
+                id={`${uid}-change`}
+                value={change}
+                onChange={(e) => setChange(e.target.value)}
+                maxLength={4000}
+                disabled={locked}
+                rows={4}
+              />
+              <p className="fine">
+                Saves a draft with all post insights. No analysis credits or
+                implementation start here.
+              </p>
+              {error && <p role="alert">{error}</p>}
+              <Button
+                type="submit"
+                className="button"
+                aria-busy={submitting}
+                disabled={disabled || submitting || !projectId}
+              >
+                {uncertain ? "Retry save" : "Save proposal"}
+              </Button>
+            </form>
+          )}
+        </SettingsPanel>
+      )}
     </div>
   );
 }

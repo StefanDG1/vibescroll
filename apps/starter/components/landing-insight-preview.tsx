@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, ArrowUpRight, Quote } from "lucide-react";
+import { Bookmark, ArrowUpRight, FolderGit2 } from "lucide-react";
 import { useId, useState } from "react";
 import { InsightCardControl } from "./insight-card-control";
 import styles from "./landing-insight-preview.module.css";
@@ -28,32 +28,33 @@ export function LandingInsightPreview() {
   return (
     <figure
       className={styles.preview}
-      aria-label="Saved post to insights example"
+      aria-label="Saved post to project example"
     >
       <figcaption className={styles.caption}>
-        <Bookmark size={17} aria-hidden="true" />
-        <span>From a saved post</span>
+        <span>From post to proposal</span>
         <small>Synthetic example</small>
       </figcaption>
       <div className={styles.source}>
-        <p className={styles.stage}>Source passage</p>
         <div className={styles.post}>
-          <Quote size={22} aria-hidden="true" />
-          <blockquote>
-            Show an editable example before asking someone to connect a project.
-            Let them explore or start fresh.
-          </blockquote>
+          <span className={styles.sourceIcon}>
+            <Bookmark size={18} aria-hidden="true" />
+          </span>
+          <div>
+            <p className={styles.stage}>Saved post</p>
+            <blockquote>
+              “Show an editable example before asking someone to connect a
+              project.”
+            </blockquote>
+          </div>
         </div>
       </div>
-      <div className={styles.insights}>
-        <p className={styles.stage}>Insights</p>
+      <div className={styles.insights} aria-label="Example insights">
         {insights.map((insight, index) => (
           <div className={styles.card} key={insight.title}>
             <InsightCardControl
               title={insight.title}
               icon={insight.icon}
               expanded={expanded === index}
-              disclosure="plus"
               aria-controls={`${id}-insight-${index}`}
               onClick={() => setExpanded(expanded === index ? null : index)}
             >
@@ -67,8 +68,19 @@ export function LandingInsightPreview() {
             </InsightCardControl>
           </div>
         ))}
-        <Link className={styles.example} href="/example">
-          Open the full example <ArrowUpRight size={16} aria-hidden="true" />
+      </div>
+      <div className={styles.project}>
+        <FolderGit2 size={19} aria-hidden="true" />
+        <div>
+          <p className={styles.stage}>Project proposal</p>
+          <strong>Try an editable example in Demo Planner</strong>
+        </div>
+        <Link
+          className={styles.example}
+          href="/example"
+          aria-label="Review the full example project proposal"
+        >
+          Review <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       </div>
     </figure>

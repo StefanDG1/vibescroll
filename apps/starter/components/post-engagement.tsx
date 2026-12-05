@@ -1,4 +1,5 @@
 "use client";
+import { useId, type ReactNode } from "react";
 import { Heart, MoreVertical, Users } from "lucide-react";
 import styles from "./post-engagement.module.css";
 
@@ -10,6 +11,9 @@ export function PostEngagement({
   onLike,
   onSettings,
   notice = "",
+  action,
+  animation = 0,
+  hideUnavailable = false,
 }: {
   likes?: number;
   requests?: number;
@@ -17,7 +21,11 @@ export function PostEngagement({
   onLike?: () => void;
   onSettings?: () => void;
   notice?: string;
+  action?: ReactNode;
+  animation?: number;
+  hideUnavailable?: boolean;
 }) {
+  const likeCountId = useId();
   return (
     <>
       <div className={styles.row} data-slot="post-engagement">
@@ -27,30 +35,29 @@ export function PostEngagement({
         >
           <button
             type="button"
-            aria-label={liked ? "Unlike post" : "Like post"}
+            aria-label="Like post"
+            aria-describedby={likeCountId}
             aria-pressed={liked}
             disabled={!onLike}
             onClick={onLike}
           >
             <Heart
+              key={animation}
               size={25}
               fill={liked ? "currentColor" : "none"}
               className={liked ? styles.liked : undefined}
+              data-like-animation={animation > 0 && liked || undefined}
               aria-hidden="true"
             />
-            <span
-              aria-label={
-                likes === undefined
-                  ? "Like total unavailable"
-                  : `${likes} likes`
-              }
-            >
-              {likes ?? "—"}
-            </span>
           </button>
+          <span aria-hidden="true">{likes ?? (hideUnavailable ? null : "—")}</span>
+          <span id={likeCountId} hidden>
+            {likes === undefined ? "Like total unavailable" : likes === 1 ? "1 like" : `${likes} likes`}
+          </span>
         </span>
-        <span className={styles.separator} aria-hidden="true" />
-        <span className={styles.requests}>
+        {(!hideUnavailable || requests !== undefined) && <>
+          <span className={styles.separator} aria-hidden="true" />
+          <span className={styles.requests}>
           <Users size={24} aria-hidden="true" />
           <span className="sr-only">
             {requests === undefined
@@ -60,7 +67,9 @@ export function PostEngagement({
                 : requests + " people have requested this post"}
           </span>
           <span aria-hidden="true">{requests ?? "—"}</span>
-        </span>
+          </span>
+        </>}
+        {action}
         {onSettings && (
           <button
             type="button"

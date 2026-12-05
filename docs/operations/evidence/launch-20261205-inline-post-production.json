@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-05",
+  "canonicalOrigin": "https://scroll.companynerve.com",
+  "previousWebsiteCommit": "282502c8a601fe400a5a4e19e8d73d90b38835bc",
+  "backendCommit": "eb9406f480b22154c63c0137de0c8d33166e6317",
+  "firstInlineCheckpoint": {
+    "commit": "f55b714c965dd4acb76f843a71b9e252acb0f125",
+    "version": "0.1.0-alpha.20261205190619.gf55b714c965d",
+    "deploymentId": "dpl_FsBtNAC7fEu8PeTYm8aFnYfKY1U5",
+    "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47557634663",
+    "buildSeconds": 57,
+    "canonicalExactHealthAndAlias": true
+  },
+  "website": {
+    "commit": "89d2c0a8b280dc12c8ea835c63f93edccd72e264",
+    "version": "0.1.0-alpha.20261205191730.g89d2c0a8b280",
+    "deploymentId": "dpl_BK6DWSs4zhmKPvEcDxnyE4GrxyRe",
+    "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47558741156",
+    "buildMachine": "fixed Basic",
+    "buildSeconds": 44,
+    "protectedExactHealth": true,
+    "protectedDemoWidths": [
+      1440,
+      390
+    ],
+    "sameBuildPromoted": true,
+    "canonicalExactHealthAndAlias": true,
+    "automaticDomainAssignmentRestored": true
+  },
+  "signedInAcceptance": {
+    "desktopDarkWidth": 1440,
+    "phoneLightWidth": 390,
+    "homeLikeOpensProjectPickerInPost": true,
+    "directReaderLikeOpensProjectPickerInPost": true,
+    "reactionWritesIntercepted": true,
+    "reportedPosts": [
+      {
+        "likes": 1,
+        "distinctVibeScrollSaves": 1
+      },
+      {
+        "likes": 0,
+        "distinctVibeScrollSaves": 1
+      },
+      {
+        "likes": 1,
+        "distinctVibeScrollSaves": 1
+      }
+    ],
+    "existingProposalShowsDescription": true,
+    "generateAndUpdateUseSameButton": true,
+    "shortlistGivesWayToEditor": true,
+    "closingRestoresInvokingProjectRowFocus": true,
+    "frameCloseInsideImage": true,
+    "frameTimestampAndIndexAbsent": true,
+    "escapeRestoresEvidenceTriggerFocus": true,
+    "postRowEdgeOpensPost": true,
+    "independentAuthorControl": true,
+    "postsAndKnowledgeOpenDifferentViews": true,
+    "noSaveActivityOrSummaryCountOnPosts": true,
+    "noSyntheticBannerInCheckedDemo": true,
+    "newModelOperations": 0,
+    "newGithubWrites": 0,
+    "actualReactionWrites": 0
+  },
+  "localInteractionAndAccessibility": {
+    "widths": [
+      320,
+      390,
+      1440
+    ],
+    "minimumApplyTextContrastToOne": {
+      "light": 7.26,
+      "dark": 9.18
+    },
+    "applyMinimumTargetCssPx": [
+      85,
+      44
+    ],
+    "frameCloseTargetCssPx": [
+      48,
+      48
+    ],
+    "automatedWcagTaggedScans": 18,
+    "automatedFindings": 0,
+    "nativeAccessibilityTreeLikePressedAndCount": true,
+    "controlledInnerWheelPx": 108,
+    "advanceAtInnerEdge": true,
+    "emulatedVerticalPhoneSwipe": true,
+    "visualSampleMean": 7.5
+  }
+}

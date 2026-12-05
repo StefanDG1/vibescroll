@@ -1,0 +1,84 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: min(60dvh, 30rem);
+  padding: clamp(16px, 4vw, 40px);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--subtle) transparent;
+  border-radius: var(--carbon-panel-radius, 10px);
+  background: var(--canvas);
+  color: var(--ink);
+}
+.card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
+.card[data-embedded] {
+  position: absolute;
+  inset: 0;
+  max-height: none;
+  border-radius: 0;
+}
+.card:not([data-embedded]) {
+  min-height: min(11rem, 45dvh);
+  border: 1px solid var(--line);
+  padding: clamp(16px, 2.1vw, 25px);
+}
+.card:not([data-embedded]) .copy {
+  font-size: 1rem;
+}
+.copy {
+  width: min(100%, 56ch);
+  align-self: center;
+  margin-block: auto;
+  color: var(--ink);
+  font-size: clamp(1rem, 1.65vw, 1.24rem);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.link {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+}
+.preview {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 14px 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-panel-radius, 10px);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.925rem;
+  text-decoration: none;
+}
+.preview > span {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.preview small {
+  color: var(--subtle);
+}
+.preview > svg {
+  flex: none;
+  color: var(--teal);
+}
+.preview:hover {
+  background: var(--carbon-hover);
+  border-color: var(--teal);
+}
+.preview:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}

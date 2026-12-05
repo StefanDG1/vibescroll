@@ -1,4 +1,5 @@
 import { visibleOriginals } from "./lib/creatorLinks";
+import { notificationPreview } from "./lib/notificationPreview";
 import { platformPostKey } from "../packages/sources/post-identity";
 import {
   readAdminProcessingAllowance,
@@ -22,6 +23,7 @@ import { notifyVideoLinkSaved } from "./lib/assistantEvents";
 import { recordPostSave } from "./lib/postEngagement";
 import { savedCloudRoute } from "./lib/workCloudSave";
 import { preparedServiceConfiguration } from "./lib/preparedServicePolicy";
+import { preparedRunCanRetry } from "./lib/preparedLifecycle";
 import { privateCloudMediaIdentity } from "../packages/social/contracts";
 import { workCloudSourceEligible } from "./lib/workCloudSourceAccess";
 import { currentOrderedSource } from "./lib/workCloudMediaSource";
@@ -31,6 +33,7 @@ import {
 } from "./lib/personalAccess";
 import { presentAnalysis } from "../packages/insights/presentation";
 import { classifySourceUrl } from "../packages/sources/classify";
+import { defaultLinkTitle } from "../packages/sources/display";
 import { validateEvidenceRegistry } from "../packages/sources/evidence";
 import { sourcePolicyCurrent } from "./lib/sourcePolicy";
 import { retainedSourceRevision, sourceRetained } from "./lib/sourceAuthority";
@@ -84,6 +87,8 @@ import {
   acquisitionManifest,
   acquisitionPolicy,
 } from "../packages/media/acquisition";
+import { readProjectRecommendations } from "./projectRecommendations";
+
 const org = { organizationId: v.id("organizations") };
 export async function wallet(
   ctx: MutationCtx,
@@ -440,7 +445,7 @@ export const libraryContext = query({
         }),
       ),
       proposals: current,
-      notifications: notifications.map(({ _id, read }) => ({ _id, read })),
+      notifications: notifications.map(notificationPreview),
     };
   },
 });
@@ -450,6 +455,7 @@ export const library = query({
     state: v.optional(v.string()),
     category: v.optional(v.string()),
     sort: v.optional(v.string()),
+    publishedAfter: v.optional(v.number()),
     cursor: v.optional(v.string()),
   },
   handler: async (ctx, a) => {
@@ -514,7 +520,12 @@ export const library = query({
             .eq("categoryKey", a.category!),
         )
         .order(direction)
-        .paginate({ numItems: 30, cursor: a.cursor ?? null });
+        .paginate({
+          numItems: 30,
+          cursor: a.cursor ?? null,
+          maximumRowsRead: 150,
+          maximumBytesRead: 6 * 1024 * 1024,
+        });
       const sources = await Promise.all(
         links.page.map((link) => ctx.db.get(link.sourceId)),
       );
@@ -541,25 +552,41 @@ export const library = query({
         .withIndex(index, (q) => q.eq("organizationId", a.organizationId))
         .order(direction)
         .filter((q) =>
-          sourceState
-            ? q.eq(q.field("state"), sourceState)
-            : notAnalyzed
-              ? q.and(
-                  q.neq(q.field("state"), "ready"),
-                  q.neq(q.field("state"), "deleted"),
-                )
-              : inProgress
-                ? q.or(
-                    q.eq(q.field("state"), "queued"),
-                    q.eq(q.field("state"), "processing"),
+          q.and(
+            sourceState
+              ? q.eq(q.field("state"), sourceState)
+              : notAnalyzed
+                ? q.and(
+                    q.neq(q.field("state"), "ready"),
+                    q.neq(q.field("state"), "deleted"),
                   )
-                : q.neq(q.field("state"), "deleted"),
+                : inProgress
+                  ? q.or(
+                      q.eq(q.field("state"), "queued"),
+                      q.eq(q.field("state"), "processing"),
+                    )
+                  : q.neq(q.field("state"), "deleted"),
+            ...(a.publishedAfter === undefined
+              ? []
+              : [q.gte(q.field("publishedAt"), a.publishedAfter)]),
+          ),
         )
-        .paginate({ numItems: 30, cursor: a.cursor ?? null });
+        .paginate({
+          numItems: 30,
+          cursor: a.cursor ?? null,
+          maximumRowsRead: 150,
+          maximumBytesRead: 6 * 1024 * 1024,
+        });
     }
     const page = [];
     for (const source of result.page) {
       if (!source || (sourceState && source.state !== sourceState)) continue;
+      if (
+        a.publishedAfter !== undefined &&
+        (source.publishedAt === undefined ||
+          source.publishedAt < a.publishedAfter)
+      )
+        continue;
       if (
         source.sourceRetentionUntil &&
         source.sourceRetentionUntil <= Date.now()
@@ -625,8 +652,9 @@ export const detail = query({
   args: {
     id: v.id("sources"),
     organizationId: v.optional(v.id("organizations")),
+    includePostProjects: v.optional(v.boolean()),
   },
-  handler: async (ctx, { id, organizationId }) => {
+  handler: async (ctx, { id, organizationId, includePostProjects }) => {
     ctx = knowledgeReadContext(ctx);
     const s = await ctx.db.get(id);
     if (
@@ -721,11 +749,25 @@ export const detail = query({
     } catch {
       /* Other source routes keep their own setup. */
     }
-    const workCloudRetryEligible = cloudSourceEligible && cloudRetryEligible(s);
     const serverPrepared =
       cloudSourceEligible &&
       !!preparedServiceConfiguration(reader.actor.subject)
         ?.automaticOwnSubscriptionPreparation;
+    const preparedRunId =
+      serverPrepared &&
+      s.personalMedia?.version === "service-preparation-progress-v1" &&
+      ["failed", "unknown"].includes(s.personalMedia.stage) &&
+      typeof s.personalMedia.runId === "string"
+        ? ctx.db.normalizeId("mediaPreparations", s.personalMedia.runId)
+        : null;
+    const preparedRun = preparedRunId ? await ctx.db.get(preparedRunId) : null;
+    const preparedRetry =
+      preparedRun?.actor === reader.actor._id &&
+      preparedRun.sourceId === s._id &&
+      preparedRun.generation === s.generation &&
+      (await preparedRunCanRetry(ctx, preparedRun));
+    const workCloudRetryEligible =
+      cloudSourceEligible && (cloudRetryEligible(s) || preparedRetry);
     const automaticRoute =
       cloudSourceEligible && automaticVideoSupported
         ? await savedCloudRoute(
@@ -740,7 +782,32 @@ export const detail = query({
     const automaticGrant = automaticRoute?.grantId
       ? await ctx.db.get(automaticRoute.grantId)
       : null;
+    const postProjects = includePostProjects
+      ? {
+          repositories: repositories.map(
+            ({ _id, fullName, enabled, confirmed, status, profile }) => ({
+              _id,
+              fullName,
+              enabled,
+              confirmed,
+              status,
+              profile,
+            }),
+          ),
+          suggestions:
+            s.state === "ready"
+              ? await readProjectRecommendations(
+                  ctx,
+                  s,
+                  reader.actor._id,
+                  selected,
+                  repositories,
+                ).catch(() => null)
+              : null,
+        }
+      : undefined;
     return {
+      ...(postProjects ? { postProjects } : {}),
       ...s,
       ...(s.creator?.contentKey
         ? { originalLinks: await visibleOriginals(ctx, s) }
@@ -941,6 +1008,23 @@ export const capture = mutation({
   },
   handler: (ctx, a) => captureOne(ctx, a),
 });
+export const saveLink = mutation({
+  args: { ...org, key: v.string(), url: v.string() },
+  returns: v.object({ sourceId: v.id("sources"), alreadySaved: v.boolean() }),
+  handler: async (ctx, args) => {
+    const actor = await access(ctx, args.organizationId, ["owner", "admin", "member"]);
+    let alreadySaved = false;
+    const sourceId = await captureAuthorized(ctx, {
+      ...args,
+      kind: "url",
+      title: defaultLinkTitle,
+      rightsAttested: true,
+    }, actor, false, false, false, () => {
+      alreadySaved = true;
+    });
+    return { sourceId, alreadySaved };
+  },
+});
 export async function captureOne(
   ctx: MutationCtx,
   a: {
@@ -971,6 +1055,7 @@ export async function captureAuthorized(
   bulk = false,
   suppressPreview = false,
   suppressSavedEvent = false,
+  onExisting?: () => void,
 ) {
   ensure(
     actor.organization._id === a.organizationId,
@@ -987,6 +1072,10 @@ export async function captureAuthorized(
     if (!bulk)
       await recordPostSave(ctx, (await ctx.db.get(id))!, actor.actor._id);
     return id;
+  };
+  const existing = (id: Id<"sources">) => {
+    onExisting?.();
+    return saved(id);
   };
   ensure(
     process.env.DISABLE_CAPTURE !== "true",
@@ -1020,10 +1109,10 @@ export async function captureAuthorized(
     .unique();
   if (old && old.state !== "deleted") {
     if (a.kind === "url" && (await attachCloudCache(ctx, old, actor.actor._id)))
-      return saved(old._id);
+      return existing(old._id);
     if (!bulk && !suppressSavedEvent && a.kind === "url")
       await notifyVideoLinkSaved(ctx, old, actor.actor._id);
-    return saved(old._id);
+    return existing(old._id);
   }
   const classified = a.kind === "url" ? classifySourceUrl(a.url ?? "") : null;
   let canonical =
@@ -1090,10 +1179,10 @@ export async function captureAuthorized(
       .unique());
   if (dup && dup.state !== "deleted") {
     if (a.kind === "url" && (await attachCloudCache(ctx, dup, actor.actor._id)))
-      return saved(dup._id);
+      return existing(dup._id);
     if (!bulk && !suppressSavedEvent && a.kind === "url")
       await notifyVideoLinkSaved(ctx, dup, actor.actor._id);
-    return saved(dup._id);
+    return existing(dup._id);
   }
   const w = await wallet(ctx, a.organizationId);
   let counts = await ctx.db
@@ -2266,7 +2355,10 @@ export const proposals = query({
       .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
       .order("desc")
       .take(100);
-    const permitted = [];
+    type OperationState = Doc<"proposalOperations">["state"];
+    const permitted: (Doc<"proposals"> & {
+      workStatus?: { operationState?: OperationState; issueState?: OperationState };
+    })[] = [];
     for (const p of rows) {
       if (
         isChatProposalDetail(p.detail) &&
@@ -2278,7 +2370,28 @@ export const proposals = query({
         !(await referencesCurrent(ctx, p.organizationId, p.references))
       )
         continue;
-      permitted.push(p);
+      if (!isChatProposalDetail(p.detail) || !p.detail.work) {
+        permitted.push(p);
+        continue;
+      }
+      const readState = async (id: string | undefined, kind: string) => {
+        const operationId = id && ctx.db.normalizeId("proposalOperations", id);
+        const operation = operationId ? await ctx.db.get(operationId) : null;
+        if (operation?.proposalId === p._id &&
+          operation.organizationId === a.organizationId && operation.kind === kind)
+          return operation.state;
+      };
+      const [operationState, issueState] = await Promise.all([
+        readState(p.detail.work.pendingOperationId, "generation"),
+        readState(p.detail.work.issueOperationId, "issue"),
+      ]);
+      permitted.push({
+        ...p,
+        workStatus: {
+          ...(operationState ? { operationState } : {}),
+          ...(issueState ? { issueState } : {}),
+        },
+      });
     }
     return permitted;
   },

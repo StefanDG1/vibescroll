@@ -1,14 +1,19 @@
 "use client";
 import { postTopics } from "@/lib/project-suggestions";
-import { ProjectProposalComposer } from "./project-proposal-composer";
+import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
+import { PostEngagement } from "./post-engagement";
+import { usePostReaction } from "./use-post-reaction";
 import { StandaloneProposal } from "./standalone-proposal";
 import { PreparedAnalysisControl } from "./prepared-analysis-control";
-import { OriginalCaption, PostMediaCarousel, PostOriginals } from "./post-source-media";
+import { PostMediaCarousel, PostOriginals } from "./post-source-media";
+import { PostLinkText, PostTextCard } from "./post-text-card";
+import { PostSourceEvidence } from "./post-source-evidence";
 import { PostInsightReader } from "./post-insight-reader";
 import { PostInsightStrip } from "./post-insight-strip";
-import { feedInsightEvidence, orderedFeedMedia, postTopicName } from "@/lib/home-feed";
+import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedEngagement, type FeedProposal } from "@/lib/home-feed";
 import { SettingsPanel } from "./settings-panel";
-import { useState, useEffect, useRef, useEffectEvent, useId } from "react";
+import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
+import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent, useId } from "react";
 import { useRouter } from "next/navigation";
 import {
   redirectForAuthentication,
@@ -21,6 +26,8 @@ import {
   postDisplayTitle,
   defaultLinkTitle,
 } from "../../../packages/sources/display";
+import { classifySourceUrl } from "../../../packages/sources/classify";
+import { clipboardPostLink, clipboardSaveEnabled, cloudAcceptsLink } from "../lib/clipboard-capture";
 import { socialCitation } from "../../../packages/social/analysis";
 import {
   WorkCloudText,
@@ -30,7 +37,7 @@ import {
 import { AccountConnections } from "./account-connections";
 import { AccountComputers } from "./account-computers";
 import { AccountOverview } from "./account-overview";
-import { AccountBack, AccountSection } from "./account-layout";
+import { AccountBack } from "./account-layout";
 import {
   RecordedWorkOutcomes,
   WorkActivity,
@@ -40,6 +47,7 @@ import {
   WorkProposals,
   WorkStatus,
   WorkTasks,
+  hasUnreadWorkActivity,
   isWorkView,
 } from "./work-screens";
 import { workDate } from "../lib/work-presentation";
@@ -74,10 +82,13 @@ import {
   CreditCard,
   Loader2,
   Check,
+  Clipboard,
   ChevronDown,
   ExternalLink,
   Search,
+  Settings2,
   X,
+  ArrowLeft,
 } from "lucide-react";
 import {
   AccountMenu,
@@ -85,16 +96,22 @@ import {
   type AccountProfile,
 } from "./account-menu";
 import { KnowledgeLibrary, LibrarySections } from "./knowledge-library";
-import { CategoryDirectory } from "./category-directory";
-import { LibrarySkeleton } from "./library-skeleton";
+import { LibrarySkeleton, PostsListPlaceholder } from "./library-skeleton";
 import { LibraryScan } from "./library-scan";
-import { SubscriptionTrials } from "./subscription-trials";
 import { Improvements } from "./improvements";
 import { NoticeToast } from "./notice-toast";
 import { TeamKnowledgeSharing } from "./team-knowledge-sharing";
 import { SharedKnowledge } from "./shared-knowledge";
 import { PrivateLibrary } from "./private-library";
+import { FeedPostCard } from "./home-feed-post";
+import feedStyles from "./home-feed.module.css";
+import { toFeedDetail } from "@/lib/feed-detail";
 import { HomeFeed } from "./home-feed";
+import { NavigationIcon } from "./navigation-icon";
+import { AnimatedNavigation } from "./animated-navigation";
+import { useWorkspaceNotificationAlerts } from "./workspace-notification-alerts";
+import { defaultPostsStatus, publishedAfterFor, uploadDateFilter } from "@/lib/post-list-filters";
+import { rememberSeenPost } from "@/lib/feed-continuity";
 import { PostThumbnail } from "./post-thumbnail";
 import { postThumbnailCandidates } from "../../../packages/sources/thumbnail";
 import { motion } from "motion/react";
@@ -102,26 +119,20 @@ import { useInterfaceMotion } from "./motion-preference";
 import { mobileNavigationGroup } from "@/lib/mobile-navigation";
 import { clearLibraryPlaces } from "@/lib/library-place";
 import { workspaceReadDenied } from "@/lib/workspace-access";
-import {
-  libraryPageAfterContext,
-  sourceCoverageLabel,
-} from "@/lib/library-sources";
+import { libraryPageAfterContext } from "@/lib/library-sources";
 import { ProposalTrail } from "./proposal-trail";
 import { ProposalWorkObservations } from "./proposal-work-observations";
 import { AppTheme } from "./app-theme";
-import { MotionPreference } from "./motion-preference";
 import { downloadText } from "@/lib/download";
 import { RepositoryChecklist, BusinessContext } from "./repository-checklist";
 import { PlanEditor } from "./plan-editor";
 import { ChoiceSelect } from "./choice-select";
+import { PostCategoryPicker } from "./post-category-picker";
 import { policyRelease } from "../../../packages/policy/publication";
 import { EvidenceViewer } from "./evidence-viewer";
 import { AnalysisReview } from "./analysis-review";
 import { AnalysisHistory } from "./analysis-history";
-import {
-  CloudCatalogContribution,
-  CloudCatalogReceipts,
-} from "./cloud-catalog-controls";
+import { CloudCatalogContribution } from "./cloud-catalog-controls";
 import { TaskRuntimePicker } from "./task-runtime-picker";
 import { SourceAcquisitionPanel } from "./source-acquisition-panel";
 import { SourceProgressPanel } from "./source-progress";
@@ -139,7 +150,8 @@ import {
   cloudExecutionEstimate,
 } from "../../../packages/plans/execution-quote";
 import { reviewedPlan } from "../../../packages/plans/editor";
-import { CookieSettings, rejectAnalytics } from "./consent";
+import { rejectAnalytics } from "./consent";
+import { AccountPrivacy } from "./account-privacy";
 import { track } from "@/lib/analytics";
 import {
   productAnalyticsEvent,
@@ -282,6 +294,14 @@ function SourceThumbnail({
     />
   );
 }
+function matchedExcerpt(excerpt: string, query: string) {
+  const words = [...new Set((query.match(/[\p{L}\p{N}]+/gu) ?? [])
+    .map((word) => word.toLowerCase())
+    .filter((word) => word.length >= 3))].slice(0, 10);
+  if (!words.length) return excerpt;
+  const parts = excerpt.split(new RegExp(`(${words.join("|")})`, "giu"));
+  return parts.map((part, index) => index % 2 ? <mark key={index}>{part}</mark> : part);
+}
 
 const postsReturnKey = "vibescroll:posts-return";
 type PostsReturnPosition = {
@@ -289,7 +309,6 @@ type PostsReturnPosition = {
   top: number;
   postId: string;
   shown: number;
-  restoreFocus: boolean;
   recordedAt: number;
 };
 
@@ -322,6 +341,8 @@ export function Console({
   initialFilter = "",
   initialCategory = "",
   initialSort = "newest",
+  initialUploaded = "",
+  viewerId,
   initialSource = null,
   demoState = "ready",
   publicEdition,
@@ -343,6 +364,8 @@ export function Console({
   initialFilter?: string;
   initialCategory?: string;
   initialSort?: string;
+  initialUploaded?: string;
+  viewerId?: string;
   initialSource?: any;
   demoState?: "ready" | "loading" | "error" | "empty";
   publicEdition?: string;
@@ -353,7 +376,12 @@ export function Console({
   const [journey] = useState(() => createJourneyMeasurements(track));
   const captureOrigin = useRef<HTMLElement | null>(null);
   const captureDraft = useRef<string | null>(null);
-  const [capturePreparing, setCapturePreparing] = useState(false);
+  const captureStart = useRef<"url" | "import">("url");
+  const captureGeneration = useRef({ value: 0 });
+  const [captureOffer, setCaptureOffer] = useState("");
+  const [captureOptions, setCaptureOptions] = useState<Pick<Initial, "devices" | "aiPreference">>();
+  const [captureOptionsError, setCaptureOptionsError] = useState("");
+  const [captureRetry, setCaptureRetry] = useState(0);
   const router = useRouter(),
     [data, setData] = useState(initial),
     [view, setView] = useState(
@@ -363,20 +391,16 @@ export function Console({
           ? "proposals"
           : initialView,
     ),
-    [librarySection, setLibrarySection] = useState<
-      "topics" | "posts" | "ideas" | "issues"
-    >(
-      demoState !== "ready" && demo
-        ? "posts"
-        : initialSearch || initialFilter || initialCategory
-          ? "posts"
-          : "topics",
+    [libraryShowsPosts, setLibraryShowsPosts] = useState(
+      (demo && demoState !== "ready") ||
+        Boolean(initialSearch || initialFilter || initialCategory || initialUploaded || initialSort !== "newest"),
     ),
     [selected, setSelected] = useState<any>(initialSource),
     [search, setSearch] = useState(initialSearch),
     [filter, setFilter] = useState(initialFilter),
     [category, setCategory] = useState(initialCategory),
     [sort, setSort] = useState(initialSort),
+    [uploaded, setUploaded] = useState(initialUploaded),
     [notice, setNotice] = useState(""),
     [noticeKind, setNoticeKind] = useState<"info" | "success" | "error">(
       "info",
@@ -386,7 +410,8 @@ export function Console({
     [viewError, setViewError] = useState(false),
     [libraryLoading, setLibraryLoading] = useState(
       (demo && demoState === "loading") ||
-        (!demo && (initial.compact || initial.workspaceSlice === "library")),
+        (!demo && initial.libraryNext === undefined &&
+          (initial.compact || initial.workspaceSlice === "library")),
     ),
     [libraryError, setLibraryError] = useState(
       demo && demoState === "error"
@@ -406,18 +431,37 @@ export function Console({
   const firstView = useRef(true);
   const loadedView = useRef(view);
   const visitedViews = useRef(new Map<string, Initial>());
-  const seenNotifications = useRef(new Set(initial.notifications.map(id)));
+  const { notify, clearAlerts } = useWorkspaceNotificationAlerts(
+    viewerId && !demo && !localSnapshot ? `${viewerId}:${organizationId}` : undefined,
+  );
   const captureDialog = useRef<HTMLDialogElement>(null);
+  const captureBackdrop = useDialogBackdrop(() => setCaptureOpen(false));
   const [sharedDraft, setSharedDraft] = useState(initialSharedDraft);
-  const [analysisSettingsOpen, setAnalysisSettingsOpen] = useState(false);
   const libraryRequest = useRef(0);
   const expandedLibrary = useRef(false);
   const libraryAbort = useRef<AbortController | null>(null);
+  const postsEnd = useRef<HTMLDivElement>(null);
+  const automaticPage = useRef<{ query: string; top: number; count: number; prefill: number } | null>(null);
+  const [pagingError, setPagingError] = useState(false);
   const libraryPage = useRef<{
     query: string;
     sources: Initial["sources"];
     libraryNext: Initial["libraryNext"];
-  } | null>(null);
+  } | null>(
+    initial.libraryNext === undefined
+      ? null
+      : {
+          query: new URLSearchParams({
+            q: initialSearch,
+            state: initialFilter,
+            category: initialCategory,
+            sort: initialSort,
+            uploaded: initialUploaded,
+          }).toString(),
+          sources: initial.sources,
+          libraryNext: initial.libraryNext,
+        },
+  );
   const refreshFlight = useRef<Promise<Initial | undefined> | null>(null);
   const recordReturn = useEffectEvent((hiddenAt: number) => {
     const destination = view === "proposals" ? "plans" : view;
@@ -448,11 +492,13 @@ export function Console({
     return () => document.removeEventListener("visibilitychange", changed);
   }, [demo, organizationId]);
   const showingPosts =
-    view === "posts" || (view === "library" && librarySection === "posts");
+    view === "posts" || (view === "library" && libraryShowsPosts);
   const libraryQuery = new URLSearchParams({
-    q: search, state: filter, category, sort,
+    q: search, state: filter, category, sort, uploaded,
   }).toString();
   const hasLibraryPage = libraryPage.current?.query === libraryQuery;
+  const awaitingFirstLibraryPage =
+    demo ? libraryLoading : !hasLibraryPage && !libraryError;
   function updatePostsQuery(key: string, value: string) {
     const url = new URL(location.href);
     if (value) url.searchParams.set(key, value);
@@ -461,11 +507,12 @@ export function Console({
   }
   function clearPostsFilters() {
     setSearch("");
-    setFilter("");
+    setFilter(view === "posts" ? defaultPostsStatus : "");
     setCategory("");
     setSort("newest");
+    setUploaded("");
     const url = new URL(location.href);
-    for (const key of ["q", "state", "category", "sort"])
+    for (const key of ["q", "state", "category", "sort", "uploaded"])
       url.searchParams.delete(key);
     history.replaceState(null, "", url);
   }
@@ -474,7 +521,13 @@ export function Console({
       setLibraryError("");
       return;
     }
-    if (append && !data.libraryNext) return;
+    if (
+      append &&
+      (!data.libraryNext ||
+        libraryAbort.current ||
+        libraryPage.current?.query !== libraryQuery)
+    )
+      return;
     expandedLibrary.current = append;
     const generation = ++libraryRequest.current;
     libraryAbort.current?.abort();
@@ -482,6 +535,7 @@ export function Console({
     libraryAbort.current = abort;
     setLibraryLoading(true);
     setLibraryError("");
+    setPagingError(false);
     try {
       const q = new URLSearchParams(libraryQuery);
       if (append && data.libraryNext) q.set("cursor", data.libraryNext);
@@ -498,18 +552,22 @@ export function Console({
       const result = await response.json();
       if (generation !== libraryRequest.current) return;
       const previous = libraryPage.current;
+      const sources = append && previous?.query === libraryQuery
+        ? previous.sources
+        : [];
+      const existing = new Set(sources.map(id));
       const nextPage = {
         query: libraryQuery,
-        sources: append && previous?.query === libraryQuery
-          ? [
-              ...previous.sources,
-              ...result.items.filter(
-                (item: any) =>
-                  !previous.sources.some((old) => id(old) === id(item)),
-              ),
-            ]
-          : result.items,
-        libraryNext: result.next,
+        sources: [
+          ...sources,
+          ...result.items.filter((item: any) => {
+            const key = id(item);
+            if (existing.has(key)) return false;
+            existing.add(key);
+            return true;
+          }),
+        ],
+        libraryNext: result.next !== data.libraryNext || !append ? result.next : null,
       };
       libraryPage.current = nextPage;
       setData((current) => ({
@@ -518,29 +576,38 @@ export function Console({
         libraryNext: nextPage.libraryNext,
       }));
     } catch (error) {
-      if (!abort.signal.aborted && generation === libraryRequest.current)
+      if (!abort.signal.aborted && generation === libraryRequest.current) {
+        setPagingError(append);
         setLibraryError(
           error instanceof Error
             ? error.message
             : "Your library could not be loaded.",
         );
+      }
     } finally {
+      if (libraryAbort.current === abort) libraryAbort.current = null;
       if (generation === libraryRequest.current) setLibraryLoading(false);
     }
   }
   const loadLibraryFromEffect = useEffectEvent(() => loadLibrary());
   useEffect(() => {
     if (demo || !showingPosts) return;
-    if (expandedLibrary.current && libraryPage.current?.query === libraryQuery)
-      return;
+    const alreadyLoaded = libraryPage.current?.query === libraryQuery;
     const timeout = setTimeout(() => {
-      loadLibraryFromEffect().catch(() =>
-        setNotice("Library search is unavailable. Try again."),
-      );
-    }, 250);
+      if (alreadyLoaded) {
+        if (libraryAbort.current) return;
+        setLibraryLoading(false);
+        setLibraryError("");
+        setPagingError(false);
+        return;
+      }
+      void loadLibraryFromEffect();
+    }, alreadyLoaded ? 0 : 160);
     return () => {
       clearTimeout(timeout);
-      libraryAbort.current?.abort();
+      const request = libraryAbort.current;
+      libraryAbort.current = null;
+      request?.abort();
       // oxlint-disable-next-line react-hooks/exhaustive-deps -- Invalidate this asynchronous request generation on cleanup.
       libraryRequest.current++;
     };
@@ -551,6 +618,45 @@ export function Console({
     showingPosts,
     libraryQuery,
   ]);
+  const appendPosts = useEffectEvent(() => void loadLibrary(true));
+  useEffect(() => {
+    const sentinel = postsEnd.current;
+    if (demo || !showingPosts || !sentinel || !data.libraryNext ||
+        !hasLibraryPage || libraryLoading || libraryError) return;
+    let lastY = window.scrollY;
+    const tryNextPage = (initial = false) => {
+      const top = window.scrollY;
+      const previous = automaticPage.current?.query === libraryQuery
+        ? automaticPage.current
+        : null;
+      const count = data.sources.length;
+      const prefill = previous?.count === count ? previous.prefill : 0;
+      const fitsViewport = document.documentElement.scrollHeight <= window.innerHeight + 2;
+      const scrolledBeforeHydration = initial && !previous && top > 0;
+      if (initial
+        ? !scrolledBeforeHydration && (prefill >= 2 || (!fitsViewport && count >= 5))
+        : top <= lastY) {
+        lastY = top;
+        return;
+      }
+      lastY = top;
+      if (!initial && previous && top - previous.top < 60) return;
+      const bounds = sentinel.getBoundingClientRect();
+      if (bounds.top > window.innerHeight + 420 || bounds.bottom < 0) return;
+      automaticPage.current = { query: libraryQuery, top, count, prefill: prefill + Number(initial) };
+      appendPosts();
+    };
+    tryNextPage(true);
+    const onScroll = () => tryNextPage();
+    const onResize = () => tryNextPage(true);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [demo, showingPosts, data.libraryNext, data.sources.length, hasLibraryPage,
+    libraryLoading, libraryError, libraryQuery]);
   useEffect(() => {
     const currentUrl = new URL(window.location.href);
     const github = currentUrl.searchParams.get("github");
@@ -570,25 +676,28 @@ export function Console({
       window.history.replaceState(null, "", url);
     }
   }, [demo]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!captureOpen) return;
     const previous = captureOrigin.current;
+    const generation = captureGeneration.current;
     const dialog = captureDialog.current;
-    dialog?.showModal();
+    if (!dialog) return;
+    const dismiss = () => setCaptureOpen(false);
+    const openState = new MutationObserver(() => {
+      if (!dialog.open) dismiss();
+    });
+    openState.observe(dialog, { attributeFilter: ["open"] });
+    dialog.showModal();
     const controls = () =>
       [
         ...(dialog?.querySelectorAll<HTMLElement>(
           'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]',
         ) ?? []),
       ].filter((element) => element.getClientRects().length);
-    controls()[0]?.focus();
+    const linkInput = dialog?.querySelector<HTMLInputElement>('input[name="url"]');
+    (linkInput ?? controls()[0])?.focus();
     function keyboard(event: KeyboardEvent) {
-      if (event.defaultPrevented) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setCaptureOpen(false);
-      }
-      if (event.key !== "Tab") return;
+      if (!dialog?.open || event.defaultPrevented || event.key !== "Tab") return;
       const items = controls(),
         first = items[0],
         last = items.at(-1);
@@ -601,9 +710,13 @@ export function Console({
       }
     }
     document.addEventListener("keydown", keyboard);
+    window.addEventListener("popstate", dismiss);
     return () => {
       document.removeEventListener("keydown", keyboard);
-      dialog?.close();
+      window.removeEventListener("popstate", dismiss);
+      openState.disconnect();
+      generation.value++;
+      if (dialog?.open) dialog.close();
       const available = (element: HTMLElement | null) =>
         captureAccess.current &&
         element?.isConnected &&
@@ -624,14 +737,6 @@ export function Console({
   function applyData(next: Initial, requestView = view) {
     captureAccess.current = true;
     setAccessAvailable(true);
-    if (next.workspaceSlice === "capture") {
-      setData((current) => ({
-        ...current,
-        devices: next.devices,
-        aiPreference: next.aiPreference,
-      }));
-      return;
-    }
     if (next.workspaceSlice === "library") {
       loadedView.current = requestView;
       setData((current) => ({
@@ -683,24 +788,8 @@ export function Console({
     });
     notify(next.notifications);
   }
-  function notify(notifications: Initial["notifications"]) {
-    for (const notification of notifications) {
-      if (
-        !seenNotifications.current.has(id(notification)) &&
-        "Notification" in window &&
-        Notification.permission === "granted"
-      ) {
-        new Notification("VibeScroll has an update", {
-          body: "Open your private inbox to review it.",
-          tag: id(notification),
-          icon: "/brand/icon-192.png",
-          badge: "/brand/notification-badge.png",
-        });
-      }
-      seenNotifications.current.add(id(notification));
-    }
-  }
   function clearAccess() {
+    clearAlerts();
     journey.clear();
     captureAccess.current = false;
     captureOrigin.current = null;
@@ -755,6 +844,7 @@ export function Console({
       state: filter,
       category,
       sort,
+      uploaded,
     });
     if (view === "source" && selected) query.set("sourceId", id(selected));
     if (homePreview.current) query.set("homeMode", "compact");
@@ -807,49 +897,68 @@ export function Console({
     }
     if (!demo) void refreshView();
   }, [view, demo]);
-  async function openCapture() {
-    if ((readOnly && !demo) || !captureAccess.current || capturePreparing) return;
-    // Preparing the form can disable Save and move focus to the page body.
-    // Retain the actual opener before starting that asynchronous refresh.
+  function openCapture(kind: "url" | "import" = "url", readClipboard = true) {
+    if ((readOnly && !demo) || !captureAccess.current || captureOpen) return;
     captureOrigin.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    const origin = captureOrigin.current;
-    const forgetOrigin = () => {
-      if (captureOrigin.current === origin) captureOrigin.current = null;
-    };
-    const generation = viewGeneration.current;
-    if (!demo) {
-      setCapturePreparing(true);
-      try {
-        if (!captureAccess.current || generation !== viewGeneration.current) {
-          forgetOrigin();
-          return;
-        }
-        const next = await refreshWorkspace("capture");
-        if (!captureAccess.current || generation !== viewGeneration.current) {
-          forgetOrigin();
-          return;
-        }
-        if (!next || next.workspaceSlice !== "capture")
-          throw new Error("Capture options could not be loaded. Try again.");
-        if (next.role === "viewer")
-          throw new Error("Your workspace role allows reading posts only.");
-        setCaptureOpen(true);
-      } catch (error) {
-        forgetOrigin();
-        setNoticeKind("error");
-        setNotice(
-          error instanceof Error
-            ? error.message
-            : "Capture options could not be loaded.",
-        );
-      } finally {
-        setCapturePreparing(false);
-      }
-    } else setCaptureOpen(true);
+    const generation = ++captureGeneration.current.value;
+    captureStart.current = kind;
+    setCaptureOptions(undefined);
+    setCaptureOptionsError("");
+    setCaptureOffer("");
+    setNotice("");
+    setCaptureOpen(true);
+    if (!demo && kind === "url" && readClipboard && !localSnapshot && !captureDraft.current && !sharedDraft) {
+      void clipboardPostLink(true).then((clipboard) => {
+        if (captureGeneration.current.value === generation && captureAccess.current && clipboard)
+          setCaptureOffer(clipboard);
+      });
+    }
   }
+  const captureAccessLost = useEffectEvent(clearAccess);
+  useEffect(() => {
+    if (!captureOpen || demo) return;
+    const read = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(`/api/workspace/${organizationId}?view=capture`, {
+          cache: "no-store",
+          signal: AbortSignal.any([read.signal, AbortSignal.timeout(8000)]),
+        });
+        if (read.signal.aborted) return;
+        if (workspaceReadDenied(response)) {
+          captureAccessLost();
+          return;
+        }
+        if (!response.ok || !response.headers.get("content-type")?.includes("application/json"))
+          throw new Error("Could not check analysis settings. Try again.");
+        const next: Initial = await response.json();
+        if (read.signal.aborted) return;
+        if (next.workspaceSlice !== "capture")
+          throw new Error("Could not check analysis settings. Try again.");
+        if (next.role === "viewer") {
+          setCaptureOptionsError("Your workspace role allows reading posts only.");
+          return;
+        }
+        setCaptureOptions({ devices: next.devices, aiPreference: next.aiPreference });
+      } catch {
+        if (!read.signal.aborted)
+          setCaptureOptionsError("Could not check analysis settings. Try again.");
+      }
+    })();
+    return () => read.abort();
+  }, [captureOpen, demo, organizationId, captureRetry]);
+  const openCaptureFromLink = useEffectEvent(() => void openCapture("url", false));
+  useEffect(() => {
+    if (view !== "home" || demo || !accessAvailable || typeof location === "undefined") return;
+    const url = new URL(location.href);
+    if (url.searchParams.get("capture") !== "1") return;
+    url.searchParams.delete("capture");
+    history.replaceState(history.state, "", url);
+    openCaptureFromLink();
+  }, [accessAvailable, demo, view]);
   async function openProposal(proposalId: string) {
     if (demo) {
       setSelected(data.proposals.find((p) => id(p) === proposalId));
@@ -1115,6 +1224,10 @@ export function Console({
       const event = productAnalyticsEvent(operation, args, body.result);
       if (!demo && event && operation !== "editPlan")
         track(event.event, event.properties);
+      if (operation === "captureWorkCloud" || operation === "saveLink") {
+        void refreshData().catch(() => {});
+        return body.result;
+      }
       if (!demo && operation === "editPlan")
         journey.planRetained(
           `${args.id}:${args.version}:${JSON.stringify(args.plan)}`.slice(
@@ -1266,7 +1379,17 @@ export function Console({
       router.push(`/app/${organizationId}/billing`);
       return;
     }
-    prepareNavigation(v);
+    if (v === "library") setLibraryShowsPosts(false);
+    const nextFilter = v === "posts" ? filter || defaultPostsStatus : filter;
+    const postQuery = {
+      q: search,
+      state: nextFilter,
+      category,
+      sort,
+      uploaded,
+    };
+    prepareNavigation(v, new URLSearchParams(postQuery).toString());
+    if (v === "posts") setFilter(nextFilter);
     if (view === "home" && v !== view) homeScroll.current = window.scrollY;
     setView(v);
     setSelected(null);
@@ -1274,13 +1397,8 @@ export function Console({
       track("workspace_viewed", { view: v });
       const query = new URLSearchParams();
       if (v === "home" && homePreview.current) query.set("homeMode", "compact");
-      if (v === "posts" || v === "library") {
-        for (const [key, value] of Object.entries({
-          q: search,
-          state: filter,
-          category,
-          sort,
-        })) {
+      if (v === "posts") {
+        for (const [key, value] of Object.entries(postQuery)) {
           if (value && (key !== "sort" || value !== "newest"))
             query.set(key, value);
         }
@@ -1322,22 +1440,24 @@ export function Console({
         const query = new URLSearchParams(location.search);
         if (target === "posts" || target === "library") {
           setSearch(query.get("q") ?? "");
-          setFilter(query.get("state") ?? "");
+          setFilter(query.get("state") || (target === "posts" ? defaultPostsStatus : ""));
           setCategory(query.get("category") ?? "");
           setSort(query.get("sort") ?? "newest");
-          if (
-            target === "library" &&
-            ["q", "state", "category"].some((key) => Boolean(query.get(key)))
-          )
-            setLibrarySection("posts");
+          setUploaded(uploadDateFilter(query.get("uploaded")));
+          if (target === "library")
+            setLibraryShowsPosts(
+              ["q", "state", "category", "uploaded"].some((key) => Boolean(query.get(key))) ||
+                (query.has("sort") && query.get("sort") !== "newest"),
+            );
         }
         const destination = target === "account" ? "menu" : target;
         if (destination !== view) {
           prepareHistoryNavigation(destination, new URLSearchParams({
             q: query.get("q") ?? "",
-            state: query.get("state") ?? "",
+            state: query.get("state") || (target === "posts" ? defaultPostsStatus : ""),
             category: query.get("category") ?? "",
             sort: query.get("sort") ?? "newest",
+            uploaded: uploadDateFilter(query.get("uploaded")),
           }).toString());
           setView(destination);
         }
@@ -1352,6 +1472,14 @@ export function Console({
       window.removeEventListener("popstate", recover);
     };
   }, [demo, organizationId, view]);
+  const minimumUploadDate = publishedAfterFor(uploaded);
+  useEffect(() => {
+    if (view === "source" && !demo && viewerId && selected?.state === "ready")
+      rememberSeenPost(viewerId, organizationId, {
+        id: id(selected),
+        generation: selected.generation ?? 0,
+      });
+  }, [demo, organizationId, selected, view, viewerId]);
   const filtered = !demo
     ? data.sources
     : data.sources.filter(
@@ -1368,7 +1496,11 @@ export function Console({
               .toLowerCase()
               .includes(search.toLowerCase())) &&
           (!category || s.categoryKeys?.includes(category)) &&
+          (minimumUploadDate === undefined || (s.publishedAt ?? 0) >= minimumUploadDate) &&
           (!filter ||
+            filter === "all" ||
+            (filter === "not_analyzed" && s.state !== "ready") ||
+            (filter === "in_progress" && ["queued", "processing"].includes(s.state)) ||
             s.state === filter ||
             s.matches?.some((m: any) => m.disposition === filter)),
       );
@@ -1390,7 +1522,7 @@ export function Console({
         return;
       }
       window.scrollTo({ top: position.top, behavior: "instant" });
-      if (position.restoreFocus) target.focus({ preventScroll: true });
+      target.focus({ preventScroll: true });
       try {
         sessionStorage.removeItem(postsReturnKey);
       } catch {
@@ -1407,6 +1539,16 @@ export function Console({
     data.sources.length,
   ]);
 
+  function postHref(s: any) {
+    if (s.searchHref) {
+      const link = new URL(s.searchHref);
+      return link.pathname + link.search;
+    }
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries({ q: search, state: filter, category, sort, uploaded }))
+      if (value && (key !== "sort" || value !== "newest")) query.set(key, value);
+    return `/app/${organizationId}/posts/${encodeURIComponent(id(s))}${query.size ? `?${query}` : ""}`;
+  }
   function findSource(s: any) {
     if (!demo) {
       if (showingPosts) {
@@ -1416,9 +1558,6 @@ export function Console({
             top: window.scrollY,
             postId: id(s),
             shown: data.sources.length,
-            restoreFocus:
-              document.activeElement?.matches(".source-hitarea:focus-visible") ??
-              false,
             recordedAt: Date.now(),
           };
           sessionStorage.setItem(postsReturnKey, JSON.stringify(position));
@@ -1433,26 +1572,12 @@ export function Console({
       });
     }
     if (s.searchHref && !demo) {
-      const link = new URL(s.searchHref);
-      router.push(link.pathname + link.search);
+      router.push(postHref(s));
       return;
     }
     setSelected(s);
     setView("source");
-    if (!demo) {
-      const query = new URLSearchParams();
-      for (const [key, value] of Object.entries({
-        q: search,
-        state: filter,
-        category,
-        sort,
-      }))
-        if (value && (key !== "sort" || value !== "newest"))
-          query.set(key, value);
-      router.push(
-        `/app/${organizationId}/posts/${encodeURIComponent(id(s))}${query.size ? `?${query}` : ""}`,
-      );
-    }
+    if (!demo) router.push(postHref(s));
   }
   const accountView = ["menu", "usage", "runners", "connections", "privacy", "billing"].includes(view);
   const openAccountView = (destination: string) => {
@@ -1465,11 +1590,11 @@ export function Console({
   const nav = [
     ["home", "Home", Home],
     ["posts", "Posts", Library],
-    ["trends", "Trends", Gauge],
+    ["trends", "Save activity", Gauge],
     ["save", "Save", Plus],
     ["library", "Knowledge", Video],
     ["projects", "Work", GitBranch],
-    ["improvements", "Improvements", FileCheck2],
+    ["improvements", "Outcomes", FileCheck2],
     ["inbox", "Activity", Inbox],
     ["runs", "Runs & PRs", GitPullRequest],
     ["proposals", "Proposals", FileEdit],
@@ -1504,12 +1629,12 @@ export function Console({
         >
           <Image src="/icon.svg" alt="" width={30} height={30} />
         </Link>
-        <nav aria-label="Application">
+        <AnimatedNavigation aria-label="Application">
           {nav
             .filter(([key]) =>
               ["home", "posts", "save", "projects"].includes(key),
             )
-            .map(([key, title, Icon]) => (
+            .map(([key, title]) => (
               <button
                 type="button"
                 key={key}
@@ -1529,22 +1654,19 @@ export function Console({
                 }
                 disabled={
                   key === "save" &&
-                  ((readOnly && !demo) || busy || capturePreparing || !accessAvailable)
+                  ((readOnly && !demo) || !accessAvailable)
                 }
-                aria-busy={key === "save" && capturePreparing ? true : undefined}
                 onClick={() => (key === "save" ? void openCapture() : go(key))}
               >
-                {key === "save" && capturePreparing ? (
-                  <Loader2 className="spinner" size={19} aria-hidden="true" />
-                ) : (
-                  <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-                )}
-                {title}
+                <NavigationIcon name={key} />
+                {key === "posts" ? "Library" : title}
               </button>
             ))}
-        </nav>
+        </AnimatedNavigation>
         <div className="rail-bottom">
           <AccountMenu
+            organizationId={organizationId}
+            workspace={data.workspaceName}
             go={go}
             demo={demo}
             profile={profile}
@@ -1554,15 +1676,9 @@ export function Console({
       </aside>
       <div className="product-body">
         {readOnly && !demo && (
-          <p className="demo-banner">
+          <p className="workspace-access-notice">
             Viewer access. You can read this workspace. Captures, edits,
             approvals, execution and billing changes require another role.
-          </p>
-        )}
-        {demo && (
-          <p className="demo-banner">
-            Synthetic data only. No real videos, customer repositories, measured
-            benefits or live execution.
           </p>
         )}
         <main id="main" className="product-main" data-app-view={view}>
@@ -1596,26 +1712,18 @@ export function Console({
                           : view === "runs"
                             ? "Tasks"
                             : view === "shared"
-                              ? "Shared knowledge"
+                              ? "Shared posts"
                               : (nav.find((n) => n[0] === view)?.[1] ??
                                 "Review plan")}
                 </h1>
               </div>
-              {selected && (
-                <Button
-                  busy={busy}
-                  onClick={() => go(view === "source" ? "posts" : "proposals")}
-                >
-                  {view === "source" ? "Back to posts" : "Back to proposals"}
-                </Button>
-              )}
             </div>
           )}
           {isWorkView(view) && (
             <WorkNavigation
               organizationId={organizationId}
               active={view}
-              unread={data.notifications.some((notification) => !notification.read)}
+              unread={hasUnreadWorkActivity(data.notifications)}
               onNavigate={go}
             />
           )}
@@ -1625,13 +1733,13 @@ export function Console({
             onDismiss={() => setNotice("")}
           />
           {["posts", "library", "trends", "shared"].includes(view) && (
-            <nav className="posts-sections" aria-label="Saved posts">
+            <nav className="section-tabs posts-sections" aria-label="Saved posts">
               {[
                 ["posts", "Posts"],
                 ["library", "Knowledge"],
-                ["trends", "Trends"],
+                ...(view === "trends" ? [["trends", "Save activity"]] : []),
                 ...(!data.privateLibrary && !demo || view === "shared"
-                  ? [["shared", "Shared"]]
+                  ? [["shared", "Shared posts"]]
                   : []),
               ].map(([destination, title]) => (
                 <button
@@ -1643,6 +1751,9 @@ export function Console({
                   {title}
                 </button>
               ))}
+              {!demo && data.privateLibrary && (
+                <Link href={`/app/${organizationId}/catalog`} className="posts-catalog-link" prefetch={false}>Catalog</Link>
+              )}
             </nav>
           )}
           {accessAvailable && visitedHome && !loadingView && view === "home" && !demo && publicEdition && publicVersion && (
@@ -1659,10 +1770,12 @@ export function Console({
               <HomeFeed
                 key={organizationId}
                 organizationId={organizationId}
+                viewerId={viewerId}
                 initialPage={home.recentPosts}
                 visible={view === "home"}
                 demo={demo}
                 readOnly={readOnly}
+                localPreview={localSnapshot}
                 call={strictCall}
                 onSave={() => void openCapture()}
                 onPosts={() => go("posts")}
@@ -1697,9 +1810,9 @@ export function Console({
             />
           ) : loadingView ||
             (data.compact && view !== "home" && view !== "menu") ? (
-            isWorkView(view) ? <WorkLoading view={view} /> : (
+            isWorkView(view) ? <WorkLoading view={view} /> : view === "posts" ? <PostsListPlaceholder /> : (
               <section aria-busy="true" className="studio-empty">
-                <LibrarySkeleton kind={view === "posts" ? "posts" : "page"} rows={3} />
+                <LibrarySkeleton kind="page" rows={3} />
               </section>
             )
           ) : (
@@ -1716,9 +1829,12 @@ export function Console({
                 <SharedKnowledge
                   key={`${organizationId}:${JSON.stringify([data.sharedKnowledge, data.selectedSharedKnowledge, data.sharedKnowledgeError])}`}
                   organizationId={organizationId}
+                  workspaceName={data.workspaceName}
                   initial={data.sharedKnowledge}
                   initialDetail={data.selectedSharedKnowledge}
                   initialError={data.sharedKnowledgeError}
+                  privateWorkspace={data.privateLibrary}
+                  catalogHref={demo ? undefined : `/app/${organizationId}/catalog`}
                 />
               )}
               {view === "improvements" && localSnapshot && (
@@ -1768,6 +1884,7 @@ export function Console({
                     organizationId={organizationId}
                     recent={data.recentPosts}
                     onSave={() => void openCapture()}
+                    onImport={readOnly ? undefined : () => void openCapture("import", false)}
                   />
                   {!localSnapshot && (
                     <TrendsDashboard
@@ -1778,77 +1895,20 @@ export function Console({
                   )}
                 </>
               )}
-              {view === "library" && (
-                <>
-                  <details
-                    className="library-secondary"
-                    open={librarySection !== "topics"}
-                  >
-                    <summary>Library tools</summary>
-                    <a
-                      href="/help/organize-your-library"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Library and filing help
-                    </a>
-                    {!localSnapshot && (
-                      <LibrarySections
-                        active={librarySection}
-                        onSelect={setLibrarySection}
-                        posts
-                      />
-                    )}
-                  </details>
-                  <details
-                    className="library-analysis-settings"
-                    hidden={librarySection !== "posts"}
-                    onToggle={(event) =>
-                      setAnalysisSettingsOpen(event.currentTarget.open)
-                    }
-                  >
-                    <summary>Analyze saved posts</summary>
-                    <SubscriptionTrials
-                      key={`trials:${organizationId}`}
-                      organizationId={organizationId}
-                      call={call}
-                      readOnly={readOnly}
-                      enabled={
-                        !demo &&
-                        librarySection === "posts" &&
-                        analysisSettingsOpen &&
-                        !!data.aiPreference?.personalAlphaEnabled
-                      }
-                    />
-                  </details>
-                  <div
-                    className="library-knowledge-container"
-                    hidden={librarySection === "posts"}
-                  >
-                    {librarySection === "topics" && (
-                      <CategoryDirectory
-                        key={`categories:${organizationId}`}
-                        organizationId={organizationId}
-                        categories={data.categories ?? []}
-                      />
-                    )}
-                    {!localSnapshot && (
-                      <KnowledgeLibrary
-                        enabled={librarySection !== "posts"}
-                        section={
-                          librarySection === "posts" ? "topics" : librarySection
-                        }
-                        key={organizationId}
-                        organizationId={organizationId}
-                        repositories={data.repositories}
-                        readOnly={readOnly}
-                        demo={demo}
-                        call={call}
-                        onOpenImprovements={() => go("improvements")}
-                      />
-                    )}
-                  </div>
-                </>
+              {view === "library" && !showingPosts && (
+                <div className="library-knowledge-container">
+                  <KnowledgeLibrary
+                    enabled
+                    section="topics"
+                    key={organizationId}
+                    organizationId={organizationId}
+                    repositories={data.repositories}
+                    readOnly={readOnly || localSnapshot}
+                    demo={demo}
+                    call={localSnapshot ? undefined : call}
+                    onOpenImprovements={() => go("improvements")}
+                  />
+                </div>
               )}
               {view === "home" && (
                 <>
@@ -1879,7 +1939,7 @@ export function Console({
               {showingPosts && (
                 <>
                   <search
-                    className="library-tools"
+                    className="posts-toolbar"
                     aria-label="Search and filter posts"
                   >
                     <div className="posts-search-field">
@@ -1908,264 +1968,180 @@ export function Console({
                         </button>
                       )}
                     </div>
-                    <label>
-                      <span className="sr-only">Filter sources</span>
+                    <PostCategoryPicker
+                      categories={data.categories ?? []}
+                      value={category}
+                      onChange={(value) => {
+                        setCategory(value);
+                        updatePostsQuery("category", value);
+                      }}
+                    />
+                    <ChoiceSelect
+                      modal={false}
+                      aria-label="Analysis status"
+                      value={filter || "all"}
+                      onValueChange={(value) => {
+                        setFilter(value);
+                        updatePostsQuery("state", value);
+                      }}
+                    >
+                      <option value="ready">Fully analyzed</option>
+                      <option value="all">All posts</option>
+                      <option value="not_analyzed">Without analysis</option>
+                      <option value="in_progress">In progress</option>
+                      <option value="failed">Needs attention</option>
+                    </ChoiceSelect>
+                    <ChoiceSelect
+                      modal={false}
+                      aria-label="Original upload date"
+                      value={uploaded || "any"}
+                      onValueChange={(value) => {
+                        const next = uploadDateFilter(value);
+                        setUploaded(next);
+                        updatePostsQuery("uploaded", next);
+                      }}
+                    >
+                      <option value="any">Any upload date</option>
+                      <option value="7">Past 7 days</option>
+                      <option value="30">Past 30 days</option>
+                      <option value="365">Past year</option>
+                    </ChoiceSelect>
+                    {!search.trim() && (
                       <ChoiceSelect
-                        aria-label="Filter sources"
-                        value={filter}
-                        onValueChange={(value) => {
-                          setFilter(value);
-                          updatePostsQuery("state", value);
-                        }}
-                      >
-                        <option value="">All posts</option>
-                        <option value="ready">Analyzed</option>
-                        <option value="not_analyzed">Not analyzed</option>
-                        <option value="in_progress">Processing</option>
-                        {[
-                          "failed",
-                          "needs_upload",
-                          "no_fit",
-                          "already_implemented",
-                          "unsupported_claim",
-                          "needs_context",
-                        ].map((s) => (
-                          <option key={s} value={s}>
-                            {label(s)}
-                          </option>
-                        ))}
-                      </ChoiceSelect>
-                    </label>
-                    <label>
-                      <span className="sr-only">Category</span>
-                      <ChoiceSelect
-                        aria-label="Category"
-                        value={category}
-                        onValueChange={(value) => {
-                          setCategory(value);
-                          updatePostsQuery("category", value);
-                        }}
-                      >
-                        <option value="">All categories</option>
-                        {(data.categories ?? [])
-                          .filter((c) => c.count > 0)
-                          .sort(
-                            (a, b) =>
-                              Number(b.level === "collection") -
-                                Number(a.level === "collection") ||
-                              a.name.localeCompare(b.name),
-                          )
-                          .map((c) => (
-                            <option
-                              key={c.key}
-                              value={c.key}
-                              data-group={
-                                c.level === "collection"
-                                  ? "Collections"
-                                  : "Topics"
-                              }
-                            >
-                              {c.name} ({c.count})
-                            </option>
-                          ))}
-                      </ChoiceSelect>
-                    </label>
-                    <label>
-                      <span className="sr-only">Sort sources</span>
-                      <ChoiceSelect
-                        aria-label="Sort sources"
-                        value={search ? "relevance" : sort}
-                        disabled={Boolean(search)}
+                        modal={false}
+                        aria-label="Sort posts"
+                        value={["oldest", "published"].includes(sort) ? sort : "newest"}
                         onValueChange={(value) => {
                           setSort(value);
                           updatePostsQuery("sort", value === "newest" ? "" : value);
                         }}
                       >
-                        {search && (
-                          <option value="relevance">Most relevant</option>
-                        )}
-                        <option value="newest">Added to app · newest</option>
-                        <option value="oldest">Added to app · oldest</option>
-                        <option value="saved">
-                          Saved on platform · newest
-                        </option>
-                        <option value="published">
-                          Post published · newest
-                        </option>
-                        <option value="updated">Recently updated</option>
-                        <option value="title">Title A-Z</option>
+                        <option value="newest">Recently added</option>
+                        <option value="oldest">Oldest added</option>
+                        <option value="published">Recently uploaded</option>
                       </ChoiceSelect>
-                    </label>
-                    {(search || filter || category || sort !== "newest") && (
-                      <Button busy={busy} onClick={clearPostsFilters}>
-                        Reset filters
-                      </Button>
                     )}
                   </search>
-                  {sort === "published" && !search && (
-                    <p className="fine">
-                      Posts with an unavailable publication date appear last.
-                    </p>
-                  )}
-                  {libraryError && (
-                    <div className="panel error" role="alert">
-                      {libraryError}
-                      <Button
-                        busy={libraryLoading}
-                        onClick={() => loadLibrary()}
-                      >
-                        Retry
-                      </Button>
+                  {libraryError && !pagingError && (
+                    <div className="post-list-error" role="alert">
+                      <p>{libraryError}</p>
+                      <Button busy={libraryLoading} onClick={() => void loadLibrary()}>Try again</Button>
                     </div>
                   )}
-                  {!libraryError && (
-                    <output className="posts-result-status">
-                      {libraryLoading && (filtered.length || hasLibraryPage)
-                        ? "Updating results…"
-                        : filtered.length
-                          ? `${filtered.length} ${filtered.length === 1 ? "post shown" : "posts shown"}`
-                          : ""}
+                  <div className="posts-list-summary">
+                    <output className="sr-only">
+                      {!libraryError && libraryLoading && filtered.length ? "Updating results…" : ""}
                     </output>
-                  )}
-                  <div className="source-list" aria-busy={libraryLoading}>
-                    {libraryLoading && !filtered.length && !hasLibraryPage ? (
+                    {(search || uploaded || (filter && filter !== (view === "posts" ? defaultPostsStatus : "")) || category || sort !== "newest") && (
+                      <button type="button" className="posts-clear-filters" onClick={clearPostsFilters}>Clear filters</button>
+                    )}
+                  </div>
+                  <div className="source-list" aria-busy={libraryLoading || awaitingFirstLibraryPage}>
+                    {awaitingFirstLibraryPage && !filtered.length ? (
                       <LibrarySkeleton kind="posts" rows={5} />
                     ) : filtered.length ? (
-                      filtered.map((s) => (
-                        <article
-                          key={id(s)}
-                          className="source-card"
-                          data-post-id={id(s)}
-                        >
-                          <button
-                            type="button"
-                            className="source-hitarea"
-                            onClick={() => findSource(s)}
-                            aria-label={`Open ${s.title}`}
-                          />
-                          <SourceThumbnail source={s} demo={demo} />
-                          <div className="source-card-body">
-                            <h2>{postDisplayTitle(s)}</h2>
-                            <div className="source-card-meta">
-                              {s.linkPreview?.authorName && (
-                                <span>{s.linkPreview.authorName}</span>
+                      filtered.map((post) => {
+                        const creator = post.linkPreview?.authorName ?? post.authorName;
+                        const creatorKey = post.creator?.generation === post.generation ? post.creator?.key : undefined;
+                        const title = postDisplayTitle(post);
+                        const topic = post.categoryNames?.[0] ?? (post.categoryKeys?.[0] ? postTopicName(post.categoryKeys[0]) : post.tags?.[0]);
+                        const summary = post.searchMatch?.excerpt || post.summary;
+                        const repeatsTitle = summary?.startsWith(title.replace(/…$/, ""));
+                        const preparation = ["queued", "processing"].includes(post.state);
+                        const pending = preparation ? "Analysis in progress" :
+                          post.state === "failed" ? "Analysis needs attention" :
+                          post.state === "needs_upload" ? "Source unavailable" :
+                          ["saved", "uploaded"].includes(post.state) ? "Saved for later" : null;
+                        const previewCandidates = post.state === "needs_upload" ? [] : postThumbnailCandidates(post);
+                        return (
+                          <article key={id(post)} className="library-post-row" data-post-id={id(post)}>
+                            <div className="library-post-media" aria-hidden="true">
+                              <PostThumbnail candidates={previewCandidates} kind={post.kind} demo={demo} fallbackWhileLoading={false}
+                                fallback={<span className="library-post-no-preview">
+                                  {post.kind === "text" || (post.state === "ready" && !previewCandidates.length && post.preparedService?.post?.text) ? "Text post" : "No preview"}
+                                </span>}
+                              />
+                            </div>
+                            <div className="library-post-copy">
+                              {creator && (
+                                <div className="library-post-creator">
+                                  {creatorKey && !demo
+                                    ? <Link href={`/app/${organizationId}/creators/${encodeURIComponent(creatorKey)}`} prefetch={false}>{creator}</Link>
+                                    : <button
+                                        type="button"
+                                        aria-label={`Search saved posts for ${creator}`}
+                                        onClick={() => {
+                                          setSearch(creator);
+                                          if (!demo) updatePostsQuery("q", creator);
+                                          window.scrollTo({ top: 0, behavior: "instant" });
+                                        }}
+                                      >{creator}</button>}
+                                </div>
                               )}
-                              <span className="coverage">
-                                {sourceCoverageLabel(s.coverage)}
+                              <h2>{demo ? (
+                                <button type="button" className="source-hitarea" onClick={() => findSource(post)}>{title}</button>
+                              ) : (
+                                <Link
+                                  href={postHref(post)}
+                                  prefetch={false}
+                                  className="source-hitarea"
+                                  onClick={(event) => {
+                                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                    event.preventDefault();
+                                    findSource(post);
+                                  }}
+                                >{title}</Link>
+                              )}</h2>
+                              {summary && (search || !repeatsTitle) && <p className="library-post-summary">{matchedExcerpt(summary, search)}</p>}
+                              <div className="library-post-meta">
+                                {topic && <span className="library-post-topic">{topic}</span>}
+                                {post.createdAt && (
+                                  <time dateTime={new Date(post.createdAt).toISOString()}>
+                                    Added {calendarDate.format(post.createdAt)}
+                                  </time>
+                                )}
+                                {pending && !demo && <span className="library-post-state" data-state={post.state}>{pending}</span>}
+                              </div>
+                            </div>
+                            {post.insightCount > 0 && (
+                              <span className="library-post-insights">
+                                {post.insightCount} {post.insightCount === 1 ? "insight" : "insights"}
                               </span>
-                              {!demo && s.state !== "ready" && (
-                                <span className="source-state">
-                                  {label(s.state ?? "ready")}
-                                </span>
-                              )}
-                            </div>
-                            <p>
-                              {s.summary ??
-                                (s.state === "needs_upload"
-                                  ? "Source media has not been retrieved. Open the post for details."
-                                  : ["processing", "queued"].includes(s.state)
-                                    ? "Transcribing and analyzing your source…"
-                                    : s.state === "failed"
-                                      ? "Analysis stopped. Open for details."
-                                      : "Ready for analysis.")}
-                            </p>
-                            <div className="row wrap source-card-details">
-                              {s.createdAt && (
-                                <time
-                                  className="fine"
-                                  dateTime={new Date(s.createdAt).toISOString()}
-                                >
-                                  Added {calendarDate.format(s.createdAt)}
-                                </time>
-                              )}
-                              {sort === "published" && (
-                                <span className="fine">
-                                  {s.publishedAt
-                                    ? `Published ${calendarDate.format(s.publishedAt)}`
-                                    : "Publication date unavailable"}
-                                </span>
-                              )}
-                              {sort === "saved" && (
-                                <span className="fine">
-                                  {s.originalSavedAt
-                                    ? `Saved ${calendarDate.format(s.originalSavedAt)}`
-                                    : "Save date unavailable"}
-                                </span>
-                              )}
-                              {s.insightCount > 0 && (
-                                <span className="tag">
-                                  {s.insightCount} insights
-                                </span>
-                              )}
-                              {s.matches?.map((m: any) => (
-                                <span className="status" key={m.repositoryId}>
-                                  {label(m.disposition)}
-                                </span>
-                              ))}
-                              {(s.categoryNames?.length ? s.categoryNames : s.categoryKeys?.map(postTopicName) ?? s.tags)
-                                ?.slice(0, 4)
-                                .map((t: string) => (
-                                  <span className="tag" key={t}>
-                                    {label(t)}
-                                  </span>
-                                ))}
-                              {s.pullRequests?.length > 0 && (
-                                <span className="tag">
-                                  {
-                                    s.pullRequests.filter(
-                                      (p: any) => p.mergedAt,
-                                    ).length
-                                  }{" "}
-                                  merged PR ·{" "}
-                                  {
-                                    s.pullRequests.filter(
-                                      (p: any) => p.state === "open",
-                                    ).length
-                                  }{" "}
-                                  open
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </article>
-                      ))
-                    ) : (
+                            )}
+                          </article>
+                        );
+                      })
+                    ) : !libraryError && (
                       <div className="empty">
                         <h2>
                           {search || filter || category
-                            ? "No matches on this page"
-                            : "Your library starts here."}
+                            ? data.libraryNext ? "No matches in results so far" : "No matching posts"
+                            : "Your library is empty"}
                         </h2>
                         <p>
                           {search || filter || category
-                            ? data.libraryNext
-                              ? "Continue loading to check more sources, or clear the filters."
-                              : "Clear the filters to see your saved sources."
-                            : "Save a supported post link."}
+                            ? "Try a shorter query or change the category."
+                            : "Save a post link to find it here later."}
                         </p>
-                        <Button
-                          busy={busy}
-                          primary
-                          onClick={() =>
-                            search || filter || category
-                              ? clearPostsFilters()
-                              : void openCapture()
-                          }
-                        >
-                          {search || filter || category
-                            ? "Clear filters"
-                            : "Add source"}
-                        </Button>
+                        {!(search || filter || category) && (
+                          <Button busy={busy} primary onClick={() => void openCapture()}>Save a post</Button>
+                        )}
                       </div>
                     )}
                   </div>
                   {!demo && data.libraryNext && (
-                    <Button
-                      busy={libraryLoading}
-                      onClick={() => void loadLibrary(true)}
-                    >
-                      Load more sources
-                    </Button>
+                    <div ref={postsEnd} className="posts-list-tail">
+                      {pagingError ? (
+                        <div className="post-list-error" role="alert">
+                          <p>More posts could not load.</p>
+                          <Button busy={libraryLoading} onClick={() => void loadLibrary(true)}>Retry loading more posts</Button>
+                        </div>
+                      ) : libraryLoading && filtered.length ? (
+                        <output>Loading more posts…</output>
+                      ) : (
+                        <button className="posts-keyboard-more" type="button" onClick={() => void loadLibrary(true)}>Load next page</button>
+                      )}
+                    </div>
                   )}
                 </>
               )}
@@ -2182,6 +2158,7 @@ export function Console({
                   canSuggestCategories={canSuggestCategories}
                   canRepairEvidence={canRepairEvidence}
                   demo={demo}
+                  localPreview={localSnapshot}
                   org={organizationId}
                   repos={data.repositories}
                   projectSuggestions={data.projectSuggestions}
@@ -2198,10 +2175,6 @@ export function Console({
                     void refreshWorkspace().catch(() => setViewError(true));
                   }}
                   journey={journey}
-                  onProposal={(p: any) => {
-                    setSelected(p);
-                    setView("proposal");
-                  }}
                 />
               )}
               {view === "source" && !selected && (
@@ -2217,6 +2190,7 @@ export function Console({
                     repositories={data.repositories}
                     projects={data.projects}
                     proposals={data.proposals}
+                    showRepositoryIcons={!demo && !localSnapshot}
                     canCreate={!readOnly && !demo && ["owner", "admin"].includes(data.role ?? "")}
                     onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
                     onManage={() => {
@@ -2229,9 +2203,8 @@ export function Console({
                   <details
                     id="work-project-settings"
                     className="panel atlas-project-settings work-project-settings"
-                    open={!data.repositories.some((r) => r.enabled)}
                   >
-                    <summary>Project connections and context</summary>
+                    <summary>Manage repositories</summary>
                     <RepositoryChecklist
                       key={`selection:${organizationId}`}
                       organizationId={organizationId}
@@ -2242,7 +2215,7 @@ export function Console({
                       demo={demo}
                     />
                     {data.repositories.length > 0 && (
-                      <section className="work-context-list" aria-label="Saved project context">
+                      <section id="work-project-context" className="work-context-list" aria-label="Saved project context">
                         <h2>Project context</h2>
                         {data.repositories.map((r) => (
                           <BusinessContext
@@ -2250,32 +2223,11 @@ export function Console({
                             repo={r}
                             call={call}
                             readOnly={readOnly || demo || localSnapshot}
+                            showRepositoryIcon={!demo && !localSnapshot}
                           />
                         ))}
                       </section>
                     )}
-                  </details>
-                  <details
-                    className="panel"
-                    onToggle={(event) =>
-                      setProjectScanOpen(event.currentTarget.open)
-                    }
-                  >
-                    <summary>Find proposals across saved insights</summary>
-                    <LibraryScan
-                      enabled={projectScanOpen}
-                      key={`scan:${organizationId}`}
-                      organizationId={organizationId}
-                      repositories={data.repositories}
-                      devices={data.devices ?? []}
-                      call={call}
-                      readOnly={readOnly}
-                      demo={demo}
-                      onOpenIssues={() => {
-                        setProjectEvidenceSection("issues");
-                        setProjectEvidenceOpen(true);
-                      }}
-                    />
                   </details>
                   <details
                     className="panel"
@@ -2284,7 +2236,7 @@ export function Console({
                       setProjectEvidenceOpen(event.currentTarget.open)
                     }
                   >
-                    <summary>Explore project evidence</summary>
+                    <summary>Project evidence</summary>
                     <LibrarySections
                       active={projectEvidenceSection}
                       onSelect={(section) => {
@@ -2305,29 +2257,37 @@ export function Console({
                       onOpenImprovements={() => go("improvements")}
                     />
                   </details>
-                  {demo && (
-                    <div className="panel">
-                      <h2>Demo Planner</h2>
-                      <p>
-                        Purpose: help people organize a small project. Audience:
-                        first-time planners. Goal: a clear first useful result.
-                        Non-goal: changing account or payment logic.
-                      </p>
-                      <span className="status">
-                        Synthetic confirmed profile
-                      </span>
-                    </div>
-                  )}
                 </>
               )}
               {view === "proposals" && (
-                <WorkProposals
-                  organizationId={organizationId}
-                  proposals={data.proposals}
-                  repositories={data.repositories}
-                  onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
-                  onOpenPosts={() => go("posts")}
-                />
+                <>
+                  <WorkProposals
+                    organizationId={organizationId}
+                    proposals={data.proposals}
+                    repositories={data.repositories}
+                    showRepositoryIcons={!demo && !localSnapshot}
+                    onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
+                    onOpenPosts={() => go("posts")}
+                  />
+                  <details className="panel" onToggle={(event) => setProjectScanOpen(event.currentTarget.open)}>
+                    <summary>Find proposals in saved insights</summary>
+                    <LibraryScan
+                      enabled={projectScanOpen}
+                      key={`scan:${organizationId}`}
+                      organizationId={organizationId}
+                      repositories={data.repositories}
+                      devices={data.devices ?? []}
+                      call={call}
+                      readOnly={readOnly}
+                      demo={demo}
+                      onOpenIssues={() => {
+                        setProjectEvidenceSection("issues");
+                        setProjectEvidenceOpen(true);
+                        go("projects");
+                      }}
+                    />
+                  </details>
+                </>
               )}
               {view === "proposal" && selected && (
                 <StandaloneProposal
@@ -2576,7 +2536,7 @@ export function Console({
                                   busy={busy}
                                   onClick={() => {
                                     downloadText(
-                                      "vibescroller-plan.json",
+                                      "vibescroll-plan.json",
                                       planText,
                                       "application/json",
                                     );
@@ -2639,49 +2599,7 @@ export function Console({
                   onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
                   onConnections={() => go("connections")}
                   onProposals={() => go("proposals")}
-                  settings={
-                    <details className="panel activity-settings">
-                    <summary>Notification settings</summary>
-                    <Button
-                      busy={busy}
-                      onClick={async () => {
-                        if (!("Notification" in window)) {
-                          setNotice(
-                            "This browser does not support desktop notifications. Use the inbox.",
-                          );
-                          return;
-                        }
-                        const result = await Notification.requestPermission();
-                        setNotice(
-                          result === "granted"
-                            ? "Browser notifications allowed. Delivery still requires an open application or a configured push service."
-                            : "Browser notifications remain off. The inbox is available.",
-                        );
-                      }}
-                    >
-                      Enable browser notification permission
-                    </Button>
-                    <CookieSettings className="secondary" />
-                    <Button
-                      busy={busy}
-                      onClick={() =>
-                        call("preferences", {
-                          organizationId,
-                          email: true,
-                          telegram: false,
-                          analytics: false,
-                          legalVersion: policyRelease.id,
-                        })
-                      }
-                    >
-                      Request email notifications
-                    </Button>
-                    <p>
-                      Email stays unavailable until a verified sender is
-                      connected.
-                    </p>
-                  </details>
-                  }
+
                 />
               )}
               {view === "usage" && (
@@ -2717,6 +2635,7 @@ export function Console({
                   busy={busy}
                   call={call}
                   openProjects={() => go("projects")}
+                  openComputers={() => go("runners")}
                 />
               )}
               {view === "runners" && (
@@ -2738,60 +2657,14 @@ export function Console({
                 />
               )}
               {view === "privacy" && (
-                <div className="account-content">
-                  <AccountSection
-                    title="Your data"
-                    icon={ShieldCheck}
-                    description="Sources, summaries and project context belong to your workspace. Original media expires under your workspace retention policy."
-                  >
-                    <div className="account-actions">
-                      {!localSnapshot && <a className="secondary" href={`/app/${organizationId}/content-export`}>
-                        Export workspace content
-                      </a>}
-                      <Link prefetch={false} className="secondary" href={`/account?workspace=${organizationId}`}>
-                        Account data and deletion
-                      </Link>
-                      {data.role === "owner" && (
-                        <Link prefetch={false} className="secondary" href={`/app/${organizationId}/settings`}>
-                          Workspace settings
-                        </Link>
-                      )}
-                    </div>
-                  </AccountSection>
-                  <div className="account-grid">
-                    <AccountSection title="Cookies and notifications">
-                      <div className="account-actions">
-                        <CookieSettings className="secondary" />
-                        {!localSnapshot && (
-                          <Button
-                            busy={busy}
-                            disabled={readOnly}
-                            onClick={() => call("preferences", {
-                              organizationId,
-                              email: false,
-                              telegram: false,
-                              analytics: false,
-                              legalVersion: policyRelease.id,
-                            })}
-                          >
-                            Turn off optional notifications and analytics
-                          </Button>
-                        )}
-                      </div>
-                    </AccountSection>
-                    <AccountSection title="Accessibility">
-                      <MotionPreference control />
-                    </AccountSection>
-                  </div>
-                  {!demo && !localSnapshot && (
-                    <CloudCatalogReceipts
-                      key={organizationId}
-                      organizationId={organizationId}
-                      disabled={readOnly || busy}
-                      call={(operation, args) => call(operation, args, true)}
-                    />
-                  )}
-                </div>
+                <AccountPrivacy
+                  org={organizationId}
+                  role={data.role}
+                  preview={localSnapshot}
+                  demo={demo}
+                  disabled={readOnly || busy}
+                  call={(operation, args) => call(operation, args, true)}
+                />
               )}
               {view === "billing" && (
                 <div className="account-content">
@@ -2805,6 +2678,7 @@ export function Console({
               )}
               {view === "menu" && (
                 <AccountOverview
+                  viewerId={viewerId}
                   avatar={
                     <ProfileAvatar
                       profile={
@@ -2823,14 +2697,59 @@ export function Console({
                   privateLibrary={data.privateLibrary}
                   demo={demo}
                   go={openAccountView}
+                  notificationSettings={
+                    <details className="account-inline-disclosure">
+                    <summary>Notifications</summary>
+                    <Button
+                      busy={busy}
+                      onClick={async () => {
+                        if (!("Notification" in window)) {
+                          setNotice(
+                            "This browser does not support desktop notifications. Use the inbox.",
+                          );
+                          return;
+                        }
+                        const result = await Notification.requestPermission();
+                        setNotice(
+                          result === "granted"
+                            ? "Browser notifications allowed. Delivery still requires an open application or a configured push service."
+                            : "Browser notifications remain off. The inbox is available.",
+                        );
+                      }}
+                    >
+                      Enable browser notification permission
+                    </Button>
+
+                    <Button
+                      busy={busy}
+                      onClick={() =>
+                        call("preferences", {
+                          organizationId,
+                          email: true,
+                          telegram: false,
+                          analytics: false,
+                          legalVersion: policyRelease.id,
+                        })
+                      }
+                    >
+                      Request email notifications
+                    </Button>
+                    <p>
+                      Email stays unavailable until a verified sender is
+                      connected.
+                    </p>
+                  </details>
+                  }
                 />
               )}
             </>
           )}
         </main>
-        <nav className="mobile-nav" aria-label="Mobile navigation">
-          {nav.slice(0, 2).map(([key, title, Icon]) => (
+        <AnimatedNavigation className="mobile-nav" aria-label="Mobile navigation">
+          {nav.slice(0, 2).map(([key, title]) => (
             <button
+              type="button"
+              aria-label={key === "posts" ? "Library" : title}
               className={
                 mobileNavigationGroup(view) ===
                 (key === "posts" ? "library" : key)
@@ -2846,27 +2765,24 @@ export function Console({
               key={key}
               onClick={() => go(key)}
             >
-              <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
-              {title}
+              <NavigationIcon name={key} />
             </button>
           ))}
           <button
             type="button"
             className="mobile-save"
-            disabled={(readOnly && !demo) || busy || capturePreparing || !accessAvailable}
-            aria-busy={capturePreparing || undefined}
+            aria-label="Save"
+            aria-haspopup="dialog"
+            disabled={(readOnly && !demo) || !accessAvailable}
             onClick={() => {
               void openCapture();
             }}
           >
-            {capturePreparing ? (
-              <Loader2 className="spinner" size={20} aria-hidden="true" />
-            ) : (
-              <Plus size={20} aria-hidden="true" />
-            )}
-            <span>Save</span>
+            <NavigationIcon name="save" />
           </button>
           <button
+            type="button"
+            aria-label="Work"
             aria-current={
               mobileNavigationGroup(view) === "projects" ? "page" : undefined
             }
@@ -2875,8 +2791,7 @@ export function Console({
             }
             onClick={() => go("projects")}
           >
-            <GitBranch size={20} aria-hidden="true" />
-            Work
+            <NavigationIcon name="projects" />
           </button>
           <AccountMenu
             go={go}
@@ -2885,67 +2800,80 @@ export function Console({
             mobile
             active={mobileNavigationGroup(view) === "account"}
           />
-        </nav>
+        </AnimatedNavigation>
       </div>
       {captureOpen && (
-        <div className="modal-backdrop">
-          <motion.dialog
-            initial={
-              interfaceMotion && pointerInput.current
-                ? { opacity: 0, y: 8 }
-                : false
-            }
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: interfaceMotion ? 0.18 : 0 }}
-            ref={captureDialog}
-            aria-labelledby="capture-title"
-            className="capture-modal"
-          >
-            <div className="capture-heading">
-              <h2 id="capture-title">Save a post</h2>
-              <button
-                type="button"
-                className="asset-icon-button"
-                aria-label="Close save dialog"
-                onClick={() => setCaptureOpen(false)}
-              >
-                <X size={21} aria-hidden="true" />
-              </button>
-            </div>
-            {noticeKind === "error" && notice && (
-              <ErrorState title="Save needs attention" detail={notice} />
-            )}
-            <CaptureForm
-              devices={data.devices ?? []}
-              personalEnabled={data.aiPreference?.personalAlphaEnabled}
-              linkAnalysisEnabled={data.aiPreference?.linkAnalysisEnabled}
-              cloudEnabled={data.aiPreference?.cloudAnalysisEnabled}
-              preparedEnabled={data.aiPreference?.preparedAnalysisEnabled}
-              preferredRoute={data.aiPreference?.processingRoute}
-              workCloud={data.aiPreference?.workCloud}
-              onSetupNavigate={() => setCaptureOpen(false)}
-              sharedDraft={captureDraft.current ?? sharedDraft}
-              onDraftChange={(url: string) => {
-                captureDraft.current = url;
-              }}
-              demo={demo}
-              organizationId={organizationId}
-              call={call}
-              onDone={(sourceId?: string) => {
-                setCaptureOpen(false);
-                setSharedDraft("");
-                captureDraft.current = null;
-                if (sourceId)
-                  findSource({
-                    _id: sourceId,
-                    title: "Saved post",
-                    state: "processing",
-                    coverage: "metadata_only",
-                  });
-              }}
-            />
-          </motion.dialog>
-        </div>
+        <motion.dialog
+          initial={
+            interfaceMotion && pointerInput.current
+            ? { opacity: 0.88, y: 3 }
+              : false
+          }
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: interfaceMotion ? 0.13 : 0 }}
+          ref={captureDialog}
+          aria-labelledby="capture-title"
+          className="capture-modal"
+          {...captureBackdrop}
+          onCancel={(event) => {
+            event.preventDefault();
+            setCaptureOpen(false);
+          }}
+        >
+          <div className="capture-heading">
+            <h2 id="capture-title">Save a post</h2>
+            <button
+              type="button"
+              className="asset-icon-button"
+              aria-label="Close save dialog"
+              onClick={() => setCaptureOpen(false)}
+            >
+              <X size={21} aria-hidden="true" />
+            </button>
+          </div>
+          {noticeKind === "error" && notice && (
+            <ErrorState title="Save needs attention" detail={notice} />
+          )}
+          <CaptureForm
+            initialKind={captureStart.current}
+            clipboardOffer={captureOffer}
+            automaticClipboard={Boolean(viewerId && !localSnapshot && clipboardSaveEnabled(viewerId))}
+            preparing={!demo && !captureOptions && !captureOptionsError}
+            optionsError={captureOptionsError}
+            onRetryOptions={() => {
+              setCaptureOptionsError("");
+              setCaptureRetry((value) => value + 1);
+            }}
+            devices={captureOptions?.devices}
+            personalEnabled={captureOptions?.aiPreference?.personalAlphaEnabled}
+            linkAnalysisEnabled={captureOptions?.aiPreference?.linkAnalysisEnabled}
+            cloudEnabled={captureOptions?.aiPreference?.cloudAnalysisEnabled}
+            preparedEnabled={captureOptions?.aiPreference?.preparedAnalysisEnabled}
+            preferredRoute={captureOptions?.aiPreference?.processingRoute}
+            workCloud={captureOptions?.aiPreference?.workCloud}
+            onSetupNavigate={() => setCaptureOpen(false)}
+            sharedDraft={captureDraft.current ?? sharedDraft}
+            onDraftChange={(url: string | null) => {
+              captureDraft.current = url;
+              if (url === null) setSharedDraft("");
+            }}
+            demo={demo}
+            organizationId={organizationId}
+            call={call}
+            onDone={(sourceId?: string) => {
+              setCaptureOpen(false);
+              setSharedDraft("");
+              captureDraft.current = null;
+              if (sourceId)
+                findSource({
+                  _id: sourceId,
+                  title: "Saved post",
+                  state: "processing",
+                  coverage: "metadata_only",
+                });
+            }}
+          />
+        </motion.dialog>
       )}
     </div>
   );
@@ -2965,24 +2893,42 @@ export function CaptureForm({
   onSetupNavigate,
   sharedDraft,
   onDraftChange,
+  initialKind = "url",
+  autoSubmit = false,
+  automaticClipboard = false,
+  clipboardOffer = "",
+  preparing = false,
+  optionsError = "",
+  onRetryOptions,
 }: any) {
   const analysisOptionsId = useId();
-  const [kind, setKind] = useState("url");
+  const [kind, setKind] = useState(initialKind);
   const [showAnalysisOptions, setShowAnalysisOptions] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [autoAnalyze, setAutoAnalyze] = useState(
-    preferredRoute !== "save_only",
-  );
-  const [analysisRoute, setAnalysisRoute] = useState(
+  const [linkError, setLinkError] = useState("");
+  const [existingPost, setExistingPost] = useState<string>();
+  const [saved, setSaved] = useState<{ id: string; detail: string }>();
+  const captureForm = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [linkDraft, setLinkDraft] = useState<string>();
+  const editedInput = useRef(false);
+  const [autoLinkOverride, setAutoLink] = useState<string | undefined>(autoSubmit ? sharedDraft : undefined);
+  const autoLink = autoLinkOverride ?? (automaticClipboard ? clipboardOffer : "");
+  const autoAttempted = useRef("");
+  const submitting = useRef(false);
+  const operationKey = useRef<{ url: string; key: string } | null>(null);
+  const [autoAnalyzeOverride, setAutoAnalyze] = useState<boolean>();
+  const autoAnalyze = autoAnalyzeOverride ?? preferredRoute !== "save_only";
+  const [routeOverride, setAnalysisRoute] = useState<string>();
+  const analysisRoute = routeOverride ?? (
     preferredRoute === "local"
       ? "personal"
       : preferredRoute === "work_cloud"
         ? "work_cloud"
         : preferredRoute === "cloud"
           ? "cloud"
-          : preferredRoute === "save_only"
-            ? ""
-            : workCloud?.configured
+          : workCloud?.configured
               ? "work_cloud"
               : personalEnabled &&
                   devices.some(
@@ -2995,7 +2941,7 @@ export function CaptureForm({
                 ? "personal"
                 : cloudEnabled || preparedEnabled
                   ? "cloud"
-                  : "",
+                  : ""
   );
   const paired = devices.filter(
     (d: any) => d.personalOwned && d.state === "paired",
@@ -3003,9 +2949,8 @@ export function CaptureForm({
   const eligible = paired.filter(
     (d: any) => d.personalOnline && d.personalModels?.length,
   );
-  const [chosenDevice, setChosenDevice] = useState(
-    eligible.length === 1 ? id(eligible[0]) : "",
-  );
+  const [deviceOverride, setChosenDevice] = useState<string>();
+  const chosenDevice = deviceOverride ?? (eligible.length === 1 ? id(eligible[0]) : "");
   const computer = eligible.find((d: any) => id(d) === chosenDevice);
   const [chosenModel, setChosenModel] = useState("");
   const effectiveModel =
@@ -3017,12 +2962,12 @@ export function CaptureForm({
   const personalAutomatic =
     personalEnabled &&
     analysisRoute === "personal" &&
-    autoAnalyze &&
+    (kind === "url" || autoAnalyze) &&
     linkAnalysisEnabled;
   const cloudAutomatic =
     analysisRoute === "cloud" &&
     (cloudEnabled || (preparedEnabled && kind === "url")) &&
-    autoAnalyze &&
+    (kind === "url" || autoAnalyze) &&
     (linkAnalysisEnabled || (preparedEnabled && kind === "url"));
   const workCloudAutomatic =
     analysisRoute === "work_cloud" && kind === "url" && workCloud?.available;
@@ -3040,7 +2985,7 @@ export function CaptureForm({
       (!workCloudAutomatic || !workCloud?.grantId || !workCloud?.grantVersion)
     )
       throw new Error(
-        "Finish ChatGPT setup for this post link, or save without analysis. Cloud will not switch to another task location.",
+        "Finish ChatGPT setup in Connections to start analysis.",
       );
     if (cloudAutomatic && f.get("cloudCredits") !== "on")
       throw new Error("Approve the processing-credit maximum before analysis.");
@@ -3063,16 +3008,37 @@ export function CaptureForm({
   const [importOffset, setImportOffset] = useState(0);
   const importAbort = useRef<AbortController | null>(null);
   useEffect(() => () => importAbort.current?.abort(), []);
+  useEffect(() => {
+    if (kind === "import") fileInput.current?.focus({ preventScroll: true });
+  }, [kind]);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!clipboardOffer || editedInput.current || !input || input.value) return;
+    input.value = clipboardOffer;
+    onDraftChange?.(clipboardOffer);
+  }, [clipboardOffer, kind, onDraftChange]);
+  useEffect(() => {
+    if (kind !== "url" || preparing || optionsError || demo || !workCloudAutomatic ||
+      !autoLink || autoAttempted.current === autoLink ||
+      inputRef.current?.value !== autoLink || !cloudAcceptsLink(autoLink)) return;
+    autoAttempted.current = autoLink;
+    captureForm.current?.requestSubmit();
+  }, [autoLink, demo, kind, optionsError, preparing, workCloudAutomatic]);
+  if (saved) return (
+    <div className="capture-confirmed">
+      <span className="capture-confirmed-icon"><Check size={24} aria-hidden="true" /></span>
+      <output><strong>Post saved</strong><p>{saved.detail}</p></output>
+      <button className="primary" type="button" onClick={() => onDone(saved.id)}>Open post</button>
+    </div>
+  );
   return (
     <form
+      ref={captureForm}
       className="capture-form"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (preparing || optionsError) return;
         const f = new FormData(e.currentTarget);
-        const saveOnly =
-          (e.nativeEvent as SubmitEvent | undefined)?.submitter?.getAttribute(
-            "name",
-          ) === "saveOnly";
         if (demo) {
           await call("capture", { synthetic: true });
           onDone();
@@ -3146,34 +3112,60 @@ export function CaptureForm({
           }
           return;
         }
-        if (saving) return;
+        if (submitting.current) return;
+        const url = String(f.get("url") ?? "").trim();
+        try {
+          if (!demo) classifySourceUrl(url);
+        } catch {
+          setLinkError("Paste a supported post link. Use the original link from the platform.");
+          e.currentTarget.querySelector<HTMLInputElement>('[name="url"]')?.focus();
+          return;
+        }
+        if (operationKey.current?.url !== url)
+          operationKey.current = { url, key: crypto.randomUUID() };
+        const key = operationKey.current.key;
+        submitting.current = true;
         setSaving(true);
+        setLinkError("");
         setImportError("");
         try {
-          if (!saveOnly) await checkAutomatic(f);
-          if (workCloudAutomatic && !saveOnly) {
+          const useWorkCloud = workCloudAutomatic && cloudAcceptsLink(url);
+          if (analysisRoute !== "work_cloud" || useWorkCloud) await checkAutomatic(f);
+          if (useWorkCloud) {
             const result = await call("captureWorkCloud", {
               organizationId,
-              key: crypto.randomUUID(),
+              key,
               title: defaultLinkTitle,
-              url: f.get("url"),
+              url,
               rightsAttested: true,
               grantId: workCloud.grantId,
               grantVersion: workCloud.grantVersion,
             });
-            if (result?.sourceId) onDone(result.sourceId, true);
+            if (result?.sourceId) {
+              onDraftChange?.(null);
+              if (result.status === "existing_work_preserved")
+                setExistingPost(result.sourceId);
+              else setSaved({ id: result.sourceId, detail: result.status === "waiting_for_cloud_setup"
+                ? "Complete your Assistant setup to start analysis."
+                : result.status === "processing_blocked"
+                ? "Analysis needs attention. Open the post for details."
+                : result.status === "reused_shared_analysis" ? "Analysis is ready." : "Analysis requested." });
+            }
             return;
           }
-          const sourceId = await call("capture", {
+          const result = await call("saveLink", {
             organizationId,
-            key: crypto.randomUUID(),
-            kind: "url",
-            title: defaultLinkTitle,
-            url: f.get("url"),
-            rightsAttested: true,
+            key,
+            url,
           });
+          const sourceId = result?.sourceId;
           if (!sourceId) return;
-          if (automatic && !saveOnly) {
+          onDraftChange?.(null);
+          if (result.alreadySaved) {
+            setExistingPost(sourceId);
+            return;
+          }
+          if (personalAutomatic || cloudAutomatic) {
             const queued = personalAutomatic
               ? await call("approvePersonalBatch", {
                   ...approval,
@@ -3204,11 +3196,13 @@ export function CaptureForm({
                   })()
                 : await call("process", { id: sourceId, maxCredits: 10 });
             if (queued === undefined) {
-              onDone(sourceId);
+              setSaved({ id: sourceId, detail: "Analysis needs attention. Open the post for details." });
               return;
             }
           }
-          onDone(sourceId);
+          setSaved({ id: sourceId, detail: personalAutomatic || cloudAutomatic
+            ? "Analysis requested."
+            : "Open the post to see the available analysis options." });
         } catch (error) {
           setImportError(
             error instanceof Error
@@ -3216,33 +3210,29 @@ export function CaptureForm({
               : "The source could not be saved.",
           );
         } finally {
+          submitting.current = false;
           setSaving(false);
         }
       }}
     >
-      <fieldset className="capture-mode" aria-label="Save mode">
+      {kind === "import" && <div className="capture-secondary">
         <button
           type="button"
-          aria-pressed={kind === "url"}
           disabled={saving || importBusy}
-          onClick={() => setKind("url")}
+          onClick={() => {
+            setKind("url");
+            requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+          }}
         >
-          Post link
+          <ArrowLeft size={16} aria-hidden="true" /> Save one post
         </button>
-        <button
-          type="button"
-          aria-pressed={kind === "import"}
-          disabled={saving || importBusy}
-          onClick={() => setKind("import")}
-        >
-          Import saved links
-        </button>
-      </fieldset>
+      </div>}
       {kind === "import" ? (
         <div className="form-grid">
           <label>
             Instagram ZIP, Saved JSON or HTML, or CSV links
             <input
+              ref={fileInput}
               name="import"
               type="file"
               accept=".zip,.csv,.json,.html,.htm,application/zip,text/csv,application/json,text/html"
@@ -3347,20 +3337,54 @@ export function CaptureForm({
           )}
         </div>
       ) : (
-        <label>
-          Post link
-          <input
+        <div className="capture-link-field">
+          <label htmlFor={`${analysisOptionsId}-post-link`}>Post link</label>
+          <div className="capture-link-input">
+            <input
+            ref={inputRef}
+            id={`${analysisOptionsId}-post-link`}
             name="url"
             type="url"
             autoComplete="url"
-            defaultValue={sharedDraft ?? ""}
-            onChange={(event) => onDraftChange?.(event.target.value)}
+            defaultValue={linkDraft ?? sharedDraft ?? ""}
+            onChange={(event) => {
+              editedInput.current = true;
+              setAutoLink("");
+              setLinkError("");
+              setExistingPost(undefined);
+              onDraftChange?.(event.target.value);
+            }}
             placeholder="Paste a link"
+            aria-invalid={Boolean(linkError)}
+            aria-describedby={linkError ? `${analysisOptionsId}-link-help` : undefined}
             required
-          />
-        </label>
+            />
+            <button type="button" className="icon-button" aria-label="Paste post link" disabled={saving} onClick={async () => {
+              editedInput.current = true;
+              const url = await clipboardPostLink();
+              if (!inputRef.current) return;
+              if (url) {
+                inputRef.current.value = url;
+                onDraftChange?.(url);
+                setLinkError("");
+                setExistingPost(undefined);
+                setAutoLink(automaticClipboard ? url : "");
+              } else {
+                setLinkError("No supported post link on the clipboard.");
+              }
+              inputRef.current.focus();
+            }}>
+              <Clipboard size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {linkError && (
+            <small id={`${analysisOptionsId}-link-help`} className="fine" role="alert">
+              {linkError}
+            </small>
+          )}
+        </div>
       )}
-      <section className="capture-analysis" aria-label="Analysis settings">
+      {kind === "import" && <section className="capture-analysis" aria-label="Analysis settings">
         <div className="capture-analysis-heading">
           <div>
             <span className="capture-analysis-label">Analysis</span>
@@ -3422,7 +3446,7 @@ export function CaptureForm({
             onSetupNavigate={onSetupNavigate}
           />
         </div>
-      </section>
+      </section>}
       {personalEnabled &&
         analysisRoute === "personal" &&
         linkAnalysisEnabled && (
@@ -3430,15 +3454,15 @@ export function CaptureForm({
             className="upload-analysis form-grid"
             aria-label="Automatic analysis"
           >
-            <label className="check">
+            {kind === "import" && <label className="check">
               <input
                 type="checkbox"
                 checked={autoAnalyze}
                 onChange={(e) => setAutoAnalyze(e.target.checked)}
               />
               Transcribe and analyze automatically
-            </label>
-            {autoAnalyze && (
+            </label>}
+            {(kind === "url" || autoAnalyze) && (
               <>
                 <fieldset className="capture-radio-group">
                   <legend>Computer</legend>
@@ -3507,15 +3531,15 @@ export function CaptureForm({
             className="upload-analysis form-grid"
             aria-label="Automatic cloud analysis"
           >
-            <label className="check">
+            {kind === "import" && <label className="check">
               <input
                 type="checkbox"
                 checked={autoAnalyze}
                 onChange={(e) => setAutoAnalyze(e.target.checked)}
               />
               Transcribe and analyze automatically
-            </label>
-            {autoAnalyze && (
+            </label>}
+            {(kind === "url" || autoAnalyze) && (
               <label className="check">
                 <input name="cloudCredits" type="checkbox" required />
                 Use cloud processing, up to{" "}
@@ -3526,29 +3550,33 @@ export function CaptureForm({
             )}
           </section>
         )}
-      <p className="fine capture-help">
-        {workCloudAutomatic
-          ? "ChatGPT receives this link and checks its runtime before analysis. Your computer can be off. No VibeScroll processing credits or paid API fallback."
-          : cloudAutomatic
-            ? "Processing continues in the background. Public links are retrieved when the platform permits access."
-            : automatic
-              ? "Keep your paired laptop on until analysis finishes. Public links are retrieved when the platform permits access."
-              : "The title and preview are filled in from the post automatically."}
-      </p>
-      <button
+      {automatic && !workCloudAutomatic && !cloudAutomatic && (
+        <p className="fine capture-help">Keep your paired laptop on until analysis finishes.</p>
+      )}
+      {optionsError && <div role="alert" className="capture-options-error">
+        <p>{optionsError}</p>
+        {onRetryOptions && optionsError.startsWith("Could not check") && (
+          <button type="button" className="secondary" onClick={onRetryOptions}>Try again</button>
+        )}
+      </div>}
+      {existingPost ? (
+        <div className="row wrap">
+          <output>Already saved</output>
+          <button type="button" className="primary" onClick={() => onDone(existingPost)}>Open post</button>
+        </div>
+      ) : <button
         className="primary"
         disabled={
-          saving ||
+          saving || preparing || Boolean(optionsError) ||
           (kind === "import" &&
             (previewBusy ||
               importBusy ||
               !preview?.links.length ||
               importOffset >= preview.links.length))
         }
+        aria-busy={preparing || saving || undefined}
       >
-        {demo
-          ? "Save synthetic demo source"
-          : kind === "import"
+        {kind === "import"
             ? importBusy
               ? "Importing links..."
               : preview?.links.length && importOffset >= preview.links.length
@@ -3560,18 +3588,16 @@ export function CaptureForm({
                     : "Import reviewed links"
             : saving
               ? "Saving..."
-              : automatic
-                ? "Save and analyze"
-                : "Save link"}
-      </button>
-      {analysisRoute === "work_cloud" && kind === "url" && (
-        <button
-          type="submit"
-          name="saveOnly"
-          className="secondary"
-          disabled={saving}
-        >
-          Save only
+              : "Save"}
+      </button>}
+      {kind === "url" && !existingPost && (
+        <button type="button" className="capture-import-option" disabled={saving} onClick={() => {
+          setLinkDraft(inputRef.current?.value);
+          setAutoLink("");
+          setImportError("");
+          setKind("import");
+        }}>
+          Import from an export
         </button>
       )}
       {importError && (
@@ -3608,6 +3634,23 @@ export function CaptureForm({
     </form>
   );
 }
+const postSettingsSections = [
+  { id: "post-settings-evidence", label: "Source evidence" },
+  { id: "post-settings-analysis", label: "Analysis" },
+  { id: "post-settings-library", label: "Library and privacy" },
+  { id: "post-settings-processing", label: "Processing and retention" },
+];
+
+function focusPostSetting(anchor: string) {
+  const target = document.getElementById(anchor);
+  if (!target?.closest("dialog[open]")) return;
+  if (target instanceof HTMLDetailsElement) target.open = true;
+  const disclosure = target.parentElement?.closest("details");
+  if (disclosure) disclosure.open = true;
+  target.scrollIntoView({ block: "start", behavior: "instant" });
+  target.focus({ preventScroll: true });
+}
+
 export function SourceDetail({
   source,
   authoritative = false,
@@ -3617,8 +3660,9 @@ export function SourceDetail({
   canRepairEvidence = false,
   onRefresh,
   demo,
+  localPreview = false,
   org,
-  repos,
+  repos = [],
   projectSuggestions,
   devices,
   personalEnabled,
@@ -3627,54 +3671,155 @@ export function SourceDetail({
   call,
   strictCall,
   journey,
-  onProposal,
 }: any) {
   const [detail, setDetail] = useState(source);
   const [detailLoading, setDetailLoading] = useState(!demo && !authoritative);
-  const [excludedInsights, setExcludedInsights] = useState<string[]>([]);
   const [viewFrame, setViewFrame] = useState<string>();
-  const [allFrames, setAllFrames] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState("");
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [manualCloudOpen, setManualCloudOpen] = useState(false);
   const [publicationMounted, setPublicationMounted] = useState(false);
+  const [analysisOptionsMounted, setAnalysisOptionsMounted] = useState(false);
   const [postSettingsOpen, setPostSettingsOpen] = useState(false);
   const [settingsAnchor, setSettingsAnchor] = useState<string | null>(null);
-  const [expandedInsight, setExpandedInsight] = useState<number | null>(null);
+  const [expandedInsight, setExpandedInsight] = useState<number | null>(0);
   const [cloudRequestError, setCloudRequestError] = useState("");
-  const transcript = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const anchor = window.location.hash.slice(1);
-    if (!["post-settings", "post-settings-evidence", "source-transcript"].includes(anchor)) return;
-    setSettingsAnchor(anchor === "post-settings" ? null : anchor);
+  const [cloudRetrying, setCloudRetrying] = useState(false);
+  const [cloudRefreshing, setCloudRefreshing] = useState(false);
+  const attemptedAutomaticRetry = useRef(false);
+  const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
+  const applyRef = useRef<ApplyToPost>(null);
+  const [engagement, setEngagement] = useState<FeedEngagement>();
+  const [requestedInsightId, setRequestedInsightId] = useState<string>();
+  function openPostSettings(anchor?: string) {
+    setSettingsAnchor(anchor ?? null);
     setPostSettingsOpen(true);
-    if (anchor === "source-transcript") setTranscriptOpen(true);
-  }, []);
-  function openPostSettings(anchor: string) {
-    setSettingsAnchor(anchor);
-    setPostSettingsOpen(true);
-    if (anchor === "source-transcript") setTranscriptOpen(true);
   }
   useEffect(() => {
-    if (!postSettingsOpen || !settingsAnchor) return;
-    const timer = setTimeout(() => {
-      const target = document.getElementById(settingsAnchor);
-      if (target) {
-        if (target instanceof HTMLDetailsElement) target.open = true;
-        target.scrollIntoView({ block: "start" });
-        target.focus({ preventScroll: true });
+    if (typeof window === "undefined") return;
+    function syncHash() {
+      const anchor = window.location.hash.slice(1);
+      if (anchor === "post-settings") openPostSettings();
+      if ([...postSettingsSections.map(({ id }) => id), "source-transcript", "source-caption", "post-managed-analysis", "post-processing-options"].includes(anchor)) {
+        openPostSettings(anchor);
       }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [postSettingsOpen, settingsAnchor]);
+      setRequestedInsightId(new URLSearchParams(anchor).get("insight") ?? undefined);
+    }
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+  useEffect(() => {
+    if (!postSettingsOpen || !settingsAnchor) return;
+    const frame = requestAnimationFrame(() => focusPostSetting(settingsAnchor));
+    return () => cancelAnimationFrame(frame);
+  }, [postSettingsOpen, settingsAnchor, detailLoading]);
 
-  const cloudSpeechSegments =
-    detail.preparedService?.transcript ??
-    (isCloudObservedMedia(detail.orderedMedia?.post)
-      ? detail.orderedMedia.post.segments
-      : (detail.sharedCloud?.transcript ?? null));
   const sourceId = id(source);
+  const loadEngagement = useEffectEvent(async () => {
+    const items = await strictCall?.("postEngagementRead", { organizationId: org, sourceIds: [sourceId] });
+    return items?.find((item: FeedEngagement & { sourceId: string }) => item.sourceId === sourceId) as FeedEngagement | undefined;
+  });
+  useEffect(() => {
+    if (demo || detail.state !== "ready") return;
+    let active = true;
+    void loadEngagement().then((incoming) => {
+      if (!active || !incoming) return;
+      setEngagement((current) => current?.scopeKey === incoming.scopeKey && current.revision > incoming.revision ? current : incoming);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [demo, detail.state, org, sourceId]);
+  const updateEngagement = (update: Pick<FeedEngagement, "scopeKey" | "liked" | "revision"> &
+    Partial<Pick<FeedEngagement, "likes" | "shares">>) => setEngagement((current) => {
+    if (!current || current.scopeKey !== update.scopeKey || current.revision > update.revision) return current;
+    return {
+      ...current,
+      ...update,
+      likes: update.likes ?? Math.max(0, current.likes + Number(update.liked) - Number(current.liked)),
+    };
+  });
+  const usesSharedPost = !demo && !detailLoading && detail.state === "ready";
+  const reaction = usePostReaction({
+    organizationId: org,
+    sourceId,
+    engagement: !usesSharedPost && detail.state === "ready" ? engagement : undefined,
+    readOnly,
+    call: strictCall,
+    onLikeStarted: () => applyRef.current?.open(),
+    onReaction: updateEngagement,
+  });
+  async function refreshCloudStatus() {
+    setCloudRefreshing(true);
+    try {
+      const response = await fetch(
+        `/api/source/${sourceId}?organizationId=${encodeURIComponent(org)}`,
+        { cache: "no-store" },
+      );
+      if (workspaceReadDenied(response) || response.status === 404) {
+        setDetail({ _id: sourceId, state: "deleted", error: "This post is unavailable." });
+        return;
+      }
+      if (!response.ok)
+        throw new Error("Status unavailable");
+      const current = await response.json();
+      if (current._id !== sourceId) throw new Error("Unexpected post");
+      setDetail(current);
+      if (current.personalAnalysis?.state !== "unknown" &&
+          current.pendingAnalysisAttemptState !== "unknown") {
+        setCloudRequestError("");
+      }
+    } catch {
+      setCloudRequestError("The latest post status could not be checked. Try refreshing its status again.");
+    } finally {
+      setCloudRefreshing(false);
+    }
+  }
+  const automaticCloudRetryEligible =
+    !demo && !readOnly && !detailLoading && !busy &&
+    detail.workCloudRetryEligible === true &&
+    detail.workCloudLinkSetup?.monitorReady === true &&
+    detail.workCloudLinkSetup.serverPrepared === false &&
+    Number.isSafeInteger(detail.generation) &&
+    Number.isSafeInteger(detail.updatedAt);
+  const retryUnclaimedCloud = useEffectEvent(async () => {
+    if (!automaticCloudRetryEligible || attemptedAutomaticRetry.current ||
+        typeof document === "undefined" || document.visibilityState !== "visible") return;
+    const storageKey = `vibescroll:auto-cloud-retry:${sourceId}`;
+    try {
+      if (sessionStorage.getItem(storageKey)) return;
+      sessionStorage.setItem(storageKey, "1");
+    } catch {
+      // Automatic requests need a local check to stay quiet when a post is reopened.
+      return;
+    }
+    attemptedAutomaticRetry.current = true;
+    setCloudRetrying(true);
+    try {
+      await (strictCall ?? call)("retrySavedWorkCloud", {
+        sourceId,
+        generation: detail.generation,
+        revision: detail.updatedAt,
+        key: `auto-unclaimed-${sourceId}`,
+      });
+      onRefresh?.();
+    } catch {
+      setCloudRequestError("The retry was not confirmed. Refresh the post status before starting another request.");
+    } finally {
+      setCloudRetrying(false);
+    }
+  });
+  useEffect(() => {
+    if (!automaticCloudRetryEligible || typeof document === "undefined") return;
+    const timer = setTimeout(() => void retryUnclaimedCloud(), 1800);
+    const whenVisible = () => {
+      if (document.visibilityState === "visible")
+        void retryUnclaimedCloud();
+    };
+    document.addEventListener("visibilitychange", whenVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", whenVisible);
+    };
+  }, [automaticCloudRetryEligible]);
   const liveVersion = useRef<string | undefined>(undefined);
   useSourceLive(sourceId, !demo, (next) => {
     if (!next) {
@@ -3697,7 +3842,9 @@ export function SourceDetail({
           }
         : previous,
     );
-    const version = `${next.selectedAnalysisVersionId}:${next.personalMedia?.versionId}`;
+    const stage = next.personalMedia?.stage;
+    const terminalStage = stage === "failed" || stage === "unknown" ? stage : "";
+    const version = `${next.selectedAnalysisVersionId}:${next.personalMedia?.versionId}:${terminalStage}`;
     if (liveVersion.current !== undefined && liveVersion.current !== version)
       void onRefresh?.();
     liveVersion.current = version;
@@ -3747,6 +3894,13 @@ export function SourceDetail({
   const savedFrames = sourceEvidenceFrames(detail, retentionTime);
   const orderedSlides = orderedFeedMedia(detail);
   const showCarousel = orderedSlides.length > 1 || orderedSlides.some((s) => s.kind === "image");
+  const hasSourceMedia = demo || showCarousel || postThumbnailCandidates(detail).length > 0;
+  const sourceCardText = !hasSourceMedia && detail.state === "ready" && (
+    detail.preparedService?.post?.text?.trim() ||
+    (detail.kind === "text" ? (detail.originalText ?? detail.text)?.trim() : undefined) ||
+    detail.acquisition?.description?.trim() ||
+    detail.summary?.trim()
+  );
   const untimedImages =
     (savedFrames.length > 0 &&
       savedFrames.every((frame: any) => frame.mediaKind === "image")) ||
@@ -3759,20 +3913,6 @@ export function SourceDetail({
     );
     return position < 0 ? "Image" : `Image ${position + 1}`;
   };
-  const frameLabel = (frame: any) =>
-    frame.sourceAssetId
-      ? `Attachment ${frame.sourceAssetIndex + 1} · ${frame.mediaKind === "image" ? "Image" : `${(frame.startMs / 1000).toFixed(1)}s`}`
-      : untimedImages
-        ? imageLabel(frame.id)
-        : `${(frame.startMs / 1000).toFixed(1)}s`;
-  const insightIds = (detail.analysis?.insights ?? [])
-    .map((i: any) => i.id)
-    .filter((key: string) => !excludedInsights.includes(key));
-  const selection =
-    JSON.stringify(detail.repositorySelection?.insightIds) ===
-    JSON.stringify(insightIds)
-      ? detail.repositorySelection
-      : undefined;
   useEffect(() => {
     if (demo) return;
     if (authoritative) {
@@ -3818,7 +3958,8 @@ export function SourceDetail({
   const sourceInsights =
     detail.analysis?.insights ??
     (demo
-      ? detail.mainPoints?.map((title: string) => ({
+      ? detail.mainPoints?.map((title: string, index: number) => ({
+          id: `demo-insight-${index}`,
           title,
           claim: title,
           evidence: [],
@@ -3831,6 +3972,30 @@ export function SourceDetail({
       cloudCitationForDisplay(detail, ref, retentionTime),
     ),
   }));
+  const insightKeys = JSON.stringify(sourceInsights.map((insight: { id?: string }) => insight.id ?? ""));
+  useEffect(() => {
+    if (usesSharedPost || typeof location === "undefined") return;
+    let frame = 0;
+    const reveal = () => {
+      const requested = new URLSearchParams(location.hash.slice(1)).get("insight");
+      if (!requested) return;
+      const index = (JSON.parse(insightKeys) as string[]).indexOf(requested);
+      if (index < 0) return;
+      setExpandedInsight(index);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(
+          `[data-insight-id="${CSS.escape(requested)}"]`,
+        )?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      });
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", reveal);
+    };
+  }, [insightKeys, detailLoading, usesSharedPost]);
   const summary =
     detail.summary ??
     (["queued", "processing"].includes(detail.state)
@@ -3840,61 +4005,96 @@ export function SourceDetail({
     ? detail.categoryNames
     : (detail.categoryKeys?.length ? detail.categoryKeys : postTopics(detail))
         .map(postTopicName);
-  const overview =
-    summary.length > 280
-      ? (summary.match(/^.{1,280}[.!?](?:\s|$)/)?.[0]?.trim() ??
-        `${summary.slice(0, 280).replace(/\s+\S*$/, "")}…`)
-      : summary;
-  const citedFrames = new Set(
-    insights.flatMap((i: any) =>
-      (i.evidence ?? [])
-        .filter((e: any) => e.kind === "frame")
-        .map((e: any) => e.id),
-    ),
-  );
-  const highlightedFrames = savedFrames.filter((frame: any) =>
-    citedFrames.has(frame.id),
-  );
-  const visibleFrames = allFrames
-    ? savedFrames
-    : highlightedFrames.length
-      ? highlightedFrames.slice(0, 8)
-      : savedFrames.slice(0, 4);
+  const displayedCategoryKeys: string[] = detail.categoryKeys?.length ? detail.categoryKeys : postTopics(detail);
+  const eligibleProjects = repos
+    .filter((repository: any) => repository.enabled && repository.confirmed && repository.status === "connected")
+    .map((repository: any) => ({ id: id(repository), name: repository.fullName }));
+  const canCompose = Boolean(insights[0] && detail.analysisVersion?.id && eligibleProjects.length);
+  const sourceProposals: FeedProposal[] = (detail.proposals ?? []).map((proposal: any) => ({
+    id: id(proposal),
+    title: proposal.title,
+    projectId: proposal.repositoryId,
+    projectName: repos.find((repository: any) => id(repository) === proposal.repositoryId)?.fullName ?? "Project",
+    version: proposal.version,
+    review: proposal.review,
+    disposition: proposal.disposition,
+    currentProblem: proposal.detail?.currentProblem,
+    proposedChange: proposal.detail?.proposedChange,
+    steps: proposal.detail?.steps,
+    acceptanceCriteria: proposal.detail?.acceptanceCriteria ?? [],
+  }));
   if (!demo && retentionDeadline <= Math.max(retentionTime, Date.now()))
     return (
       <section className="panel">
         <p>This source is unavailable or its retained evidence has expired.</p>
       </section>
     );
+  const sourceAcquisition = !demo && !detailLoading ? (
+    <SourceAcquisitionPanel source={detail} call={strictCall} readOnly={readOnly}
+      onAnalyze={() => openPostSettings("post-processing-options")} />
+  ) : null;
+  const savedPublicReference = !demo && !detailLoading && detail.publicImportId && !detail.sharedCloud ? (
+    <SavedPublicSource sourceId={sourceId} call={strictCall} readOnly={readOnly} enabled />
+  ) : null;
+  const assistantStatus = detail.assistantIntake ? (
+    <AssistantIntakeStatus key={`${sourceId}:${detail.state}`} sourceId={sourceId} demo={demo} call={call} />
+  ) : null;
+  const settingsAction = (
+    <button className="post-advanced-trigger" type="button" aria-haspopup="dialog"
+      aria-controls="post-settings" aria-expanded={postSettingsOpen} title="Advanced settings"
+      onClick={() => openPostSettings()}>
+      <Settings2 size={17} aria-hidden="true" />
+      <span>Advanced settings</span>
+    </button>
+  );
   const postTools = (
-    <div className="post-reader-tools">
       <SettingsPanel
         title="Advanced settings"
         triggerLabel="Advanced settings"
+        dialogId="post-settings"
         variant="post"
-        showTriggerLabel
+        trigger={false}
         open={postSettingsOpen}
         onOpenChange={(open) => {
           setPostSettingsOpen(open);
           if (!open) setSettingsAnchor(null);
         }}
       >
-        <section className="post-settings-group" aria-label="Analysis and history">
+        <nav className="post-settings-index" aria-label="Post settings sections">
+          {postSettingsSections.map(({ id, label }) => (
+            <button type="button" key={id} onClick={() => focusPostSetting(id)}>{label}</button>
+          ))}
+        </nav>
+        <PostSourceEvidence detail={detail} demo={demo} ready={!detailLoading}
+          savedFrames={savedFrames} insights={insights} untimedImages={untimedImages}
+          imageLabel={imageLabel} onViewFrame={setViewFrame} />
+        <section className="post-settings-group" id="post-settings-analysis" tabIndex={-1} aria-label="Analysis and history">
           <h3>Analysis and history</h3>
-          {!demo && !detailLoading && detail.kind === "url" && (
-            <PreparedAnalysisControl
+          {!demo && !detailLoading && !readOnly && detail.kind === "url" && (
+            <details id="post-managed-analysis" tabIndex={-1}
+              onToggle={(event) => {
+                if (event.currentTarget.open) setAnalysisOptionsMounted(true);
+              }}>
+              <summary>{detail.state === "ready" ? "Analyze a new version" : "VibeScroll credit analysis"}</summary>
+              {analysisOptionsMounted && <PreparedAnalysisControl
               key={sourceId}
               sourceId={sourceId}
               ready={detail.state === "ready"}
               revision={sourceRevision}
+              showAvailability
               disabled={
                 readOnly ||
                 busy ||
+                cloudRetrying ||
+                detail.personalAnalysis?.state === "unknown" ||
+                detail.personalMedia?.state === "unknown" ||
+                ["queued", "running", "unknown"].includes(detail.pendingAnalysisAttemptState) ||
                 ["processing", "queued"].includes(detail.state)
               }
               call={strictCall ?? call}
               onChange={() => onRefresh?.()}
-            />
+              />}
+            </details>
           )}
           {!demo &&
             !detailLoading &&
@@ -3914,8 +4114,7 @@ export function SourceDetail({
               />
             )}
           <details className="source-notes">
-            <summary>Full summary and analysis notes</summary>
-            {overview !== summary && <p>{summary}</p>}
+            <summary>Analysis notes</summary>
             {!!detail.analysis?.warnings?.length && (
               <section aria-label="Analysis limitations">
                 <h3>Limitations and uncertainty</h3>
@@ -3928,15 +4127,12 @@ export function SourceDetail({
                 </ul>
               </section>
             )}
-            {detail.url && (
-              <a href={detail.url} target="_blank" rel="noopener noreferrer">
-                Original source
-              </a>
-            )}
             <p className="fine">
               {detail.createdAt
                 ? `Captured ${new Date(detail.createdAt).toLocaleString()}.`
-                : "Synthetic example; no real capture date."}
+                : demo
+                  ? "Synthetic example."
+                  : "Added date unavailable."}
               {detail.originalSavedAt
                 ? ` Original save date supplied by the import: ${new Date(detail.originalSavedAt).toLocaleString()}.`
                 : " Original save date unknown."}{" "}
@@ -4008,133 +4204,9 @@ export function SourceDetail({
               </details>
             )}
         </section>
-        <section className="post-settings-group" aria-label="Evidence">
-          <h3>Evidence</h3>
-          <span id="post-settings-evidence" tabIndex={-1} />
-          <details
-            id="source-transcript"
-            ref={transcript}
-            tabIndex={-1}
-            open={transcriptOpen}
-            onToggle={(event) => setTranscriptOpen(event.currentTarget.open)}
-          >
-            <summary>
-              {detail.kind === "text"
-                ? "Original supplied text and corrections"
-                : "Original transcript and corrections"}
-            </summary>
-            {cloudSpeechSegments ? (
-              cloudSpeechSegments.length ? (
-                cloudSpeechSegments.map((segment: any) => (
-                  <div key={segment.id}>
-                    <p className="fine">
-                      Original transcript segment:{" "}
-                      {(segment.startMs / 1000).toFixed(1)}–
-                      {(segment.endMs / 1000).toFixed(1)} seconds.
-                    </p>
-                    <p style={{ whiteSpace: "pre-wrap" }}>{segment.text}</p>
-                  </div>
-                ))
-              ) : (
-                <p>Original transcript is unavailable.</p>
-              )
-            ) : (
-              <>
-                <p style={{ whiteSpace: "pre-wrap" }}>
-                  {detail.originalText ??
-                    detail.text ??
-                    (detail.kind === "text"
-                      ? "Original supplied text is unavailable."
-                      : "Original transcript is unavailable.")}
-                </p>
-                {detail.originalText && (
-                  <p>Current user correction: {detail.text}</p>
-                )}
-              </>
-            )}
-            {!cloudSpeechSegments &&
-              (detail.originalMediaEvidence ?? detail.mediaEvidence)
-                ?.filter((e: any) => e.kind === "transcript")
-                .map((e: any) => (
-                  <p key={e.id} className="fine">
-                    Original transcript segment: {(e.startMs / 1000).toFixed(1)}–
-                    {(e.endMs / 1000).toFixed(1)} seconds.
-                  </p>
-                ))}
-            {detail.analysis?.correctedText && (
-              <p>Confirmed correction: {detail.analysis.correctedText}</p>
-            )}
-          </details>
-          {(detail.preparedService?.post?.text ||
-            detail.acquisition?.description) && (
-            <details id="source-caption" className="panel" tabIndex={-1}>
-              <summary>Post caption</summary>
-              <p style={{ whiteSpace: "pre-wrap" }}>
-                {detail.preparedService?.post?.text ??
-                  detail.acquisition.description}
-              </p>
-            </details>
-          )}
-          {!demo && savedFrames.length > 0 && (
-            <section
-              className="panel"
-              aria-label={
-                detail.preparedService?.post
-                  ? "Attachment evidence"
-                  : untimedImages
-                    ? "Image evidence"
-                    : "Video evidence"
-              }
-            >
-              <h2>
-                {detail.preparedService?.post
-                  ? "Attachment evidence"
-                  : untimedImages
-                    ? "Image evidence"
-                    : "Video evidence"}
-              </h2>
-              <div className="evidence-grid">
-                {visibleFrames.map((frame: any) => (
-                  <figure key={frame.id}>
-                    <button
-                      type="button"
-                      className="evidence-image-button"
-                      onClick={(event) => {
-                        event.currentTarget.focus({ preventScroll: true });
-                        setViewFrame(frame.id);
-                      }}
-                    >
-                      <Image
-                        src={`/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
-                        alt={`Private source evidence: ${frameLabel(frame)}`}
-                        width={960}
-                        height={540}
-                        unoptimized
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </button>
-                    <figcaption>{frameLabel(frame)}</figcaption>
-                  </figure>
-                ))}
-              </div>
-              {savedFrames.length > visibleFrames.length || allFrames ? (
-                <Button onClick={() => setAllFrames(!allFrames)}>
-                  {allFrames
-                    ? `Show fewer ${untimedImages ? "images" : "frames"}`
-                    : `View all ${savedFrames.length} ${untimedImages ? "images" : "frames"}`}
-                </Button>
-              ) : null}
-              <p className="fine">
-                {untimedImages
-                  ? "Images support the analysis. Open one to inspect the evidence."
-                  : "Selected frames support the analysis. Sampling can miss short scenes."}
-              </p>
-            </section>
-          )}
-        </section>
-        <section className="post-settings-group" aria-label="Post and library">
-          <h3>Post and library</h3>
+        <section className="post-settings-group" id="post-settings-library" tabIndex={-1} aria-label="Library and privacy">
+          <h3>Library and privacy</h3>
+          {usesSharedPost && savedPublicReference}
           {detail.privateLibrary && !demo && !detailLoading && (
             <section
               className="panel source-notes"
@@ -4343,167 +4415,51 @@ export function SourceDetail({
               call={strictCall ?? call}
             />
           )}
-        </section>
-        <section className="post-settings-group" aria-label="Project tools">
-          <h3>Project tools</h3>
-          <section className="panel" aria-label="Advanced project evaluation">
-            <h2>Applies to your projects</h2>
-            {detail.analysisVersion &&
-              detail.analysisVersion.provenance !== "legacy_recorded" && (
-                <p>
-                  Project actions below remain bound to the original analysis.
-                  Existing project reviews keep their original evidence. Select
-                  the original analysis before starting a new project evaluation.
-                </p>
-              )}
-            <fieldset
-              disabled={
-                readOnly ||
-                busy ||
-                (detail.analysisVersion &&
-                  detail.analysisVersion.provenance !== "legacy_recorded")
-              }
-              style={{ border: 0, padding: 0, minWidth: 0 }}
+        {!demo &&
+          !detailLoading &&
+          canSuggestCategories &&
+          !(detail.publicImportId && !detail.sharedCloud) && (
+            <details
+              className="panel"
+              onToggle={(event) => {
+                if (event.currentTarget.open) setPublicationMounted(true);
+              }}
             >
-              <a
-                href="/help/evaluate-an-idea-for-a-project"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Review project context and alternatives
-              </a>
-              {detail.analysis?.insights?.length > 0 && (
-                <>
-                  <p>
-                    Use{" "}
-                    {insightIds.length === detail.analysis.insights.length
-                      ? "the whole post"
-                      : `${insightIds.length} selected main points`}
-                    .
-                  </p>
-                  <details className="point-selection">
-                    <summary>Advanced · choose main points</summary>
-                    {detail.analysis.insights.map((insight: any) => (
-                      <label key={insight.id}>
-                        <input
-                          type="checkbox"
-                          checked={!excludedInsights.includes(insight.id)}
-                          onChange={(event) =>
-                            setExcludedInsights((old) =>
-                              event.target.checked
-                                ? old.filter((key) => key !== insight.id)
-                                : [...old, insight.id],
-                            )
-                          }
-                        />
-                        {insight.title}
-                      </label>
-                    ))}
-                  </details>
-                  <button
-                    className="secondary"
-                    disabled={busy || readOnly || !insightIds.length}
-                    onClick={() =>
-                      call("suggestRepositories", {
-                        id: id(source),
-                        insightIds,
-                        maxCredits: 10,
-                      })
-                    }
-                  >
-                    Find up to five plausible projects, maximum 10 credits
-                  </button>
-                  <p className="fine">
-                    This selection uses confirmed business profiles. It does not
-                    establish implementation fit or approve coding. Evaluate a
-                    project separately to inspect repository evidence.
-                  </p>
-                  {selection && (
-                    <div>
-                      <p>
-                        {selection.candidates.length
-                          ? "Possible project matches"
-                          : "No plausible project match"}
-                      </p>
-                      {selection.noFitReason && <p>{selection.noFitReason}</p>}
-                      {selection.candidates.map((candidate: any) => (
-                        <article key={candidate.repositoryId}>
-                          <h3>
-                            {repos.find(
-                              (repo: any) => id(repo) === candidate.repositoryId,
-                            )?.fullName ?? "Selected project"}
-                          </h3>
-                          <p>{candidate.reason}</p>
-                          <button
-                            className="secondary"
-                            disabled={busy || readOnly || !insightIds.length}
-                            onClick={() =>
-                              call("match", {
-                                id: id(source),
-                                repositoryId: candidate.repositoryId,
-                                insightIds,
-                                maxCredits: 10,
-                              })
-                            }
-                          >
-                            Evaluate inspected repository, maximum 10 credits
-                          </button>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </>
+              <summary>Privacy and publication</summary>
+              {publicationMounted && (
+                <PublicKnowledgePanel
+                  organizationId={org}
+                  source={detail}
+                  call={strictCall}
+                  readOnly={readOnly}
+                  enabled
+                />
               )}
-              {detail.matches?.map((m: any) => (
-                <article key={m.repositoryId}>
-                  <h3>{label(m.disposition)}</h3>
-                  <p>{m.reason}</p>
-                </article>
-              ))}
-              {detail.proposals?.map((p: any) => (
-                <button
-                  className="secondary"
-                  key={id(p)}
-                  onClick={() => onProposal(p)}
-                >
-                  {p.title} · {label(p.disposition)}
-                </button>
-              ))}
-              {repos.map((r: any) => (
-                <button
-                  className="secondary"
-                  key={id(r)}
-                  disabled={
-                    busy ||
-                    readOnly ||
-                    !insightIds.length ||
-                    detail.state !== "ready" ||
-                    !r.enabled ||
-                    !r.confirmed
-                  }
-                  onClick={() =>
-                    call("match", {
-                      id: id(source),
-                      repositoryId: id(r),
-                      insightIds,
-                      maxCredits: 10,
-                    })
-                  }
-                >
-                  Match {r.fullName}, maximum 10 credits
-                </button>
-              ))}
-              {!repos.length && !detail.matches?.length && (
-                <p>
-                  No selected repository yet. Your source can remain useful as a
-                  reference.
-                </p>
-              )}
-            </fieldset>
-          </section>
+            </details>
+          )}
         </section>
-        <section className="post-settings-group" aria-label="Processing and retention">
+        {(detail.matches?.length > 0 || detail.repositorySelection?.candidates?.length > 0 || detail.repositorySelection?.noFitReason) && (
+          <details className="source-notes">
+            <summary>Earlier project evaluations</summary>
+            {detail.repositorySelection?.noFitReason && <p>{detail.repositorySelection.noFitReason}</p>}
+            {detail.repositorySelection?.candidates?.map((candidate: any) => (
+              <div key={candidate.repositoryId}>
+                <h3>{repos.find((repo: any) => id(repo) === candidate.repositoryId)?.fullName ?? "Project"}</h3>
+                <p>{candidate.reason}</p>
+              </div>
+            ))}
+            {detail.matches?.map((match: any) => (
+              <div key={match.repositoryId}>
+                <h3>{repos.find((repo: any) => id(repo) === match.repositoryId)?.fullName ?? "Project"} · {label(match.disposition)}</h3>
+                <p>{match.reason}</p>
+              </div>
+            ))}
+          </details>
+        )}
+        <section className="post-settings-group" id="post-settings-processing" tabIndex={-1} aria-label="Processing and retention">
           <h3>Processing and retention</h3>
+          {usesSharedPost && sourceAcquisition}
+          {usesSharedPost && assistantStatus}
           <div className="panel" id="post-processing-options" tabIndex={-1}>
 
             {detail.localAnalysisReceipt && (
@@ -4594,7 +4550,7 @@ export function SourceDetail({
                   can become your private library while keeping these posts and
                   links in place.
                 </p>
-                <Link prefetch={false} href={`/app/${org}/team#private-library`}>
+                <Link prefetch={false} href={`/app/${org}/settings#private-library`}>
                   Review private-library setup
                 </Link>
               </section>
@@ -4621,10 +4577,11 @@ export function SourceDetail({
                       (detail.workCloudRetryEligible ||
                         (detail.generation === 0 &&
                           !detail.personalAnalysis &&
+                          !detail.personalMedia?.runId &&
                           !detail.workCloudSaveIntent)) ? (
                         <button
                           className="primary"
-                          disabled={readOnly || detailLoading || busy}
+                          disabled={readOnly || detailLoading || busy || cloudRetrying || Boolean(cloudRequestError)}
                           onClick={async () => {
                             setCloudRequestError("");
                             try {
@@ -4655,14 +4612,11 @@ export function SourceDetail({
                               : "Retry using Cloud defaults"
                             : "Analyze using Cloud defaults"}
                         </button>
-                      ) : (
+                      ) : !detail.workCloudLinkSetup.monitorReady ? (
                         <Link prefetch={false} href={`/app/${org}/connections`}>
                           Complete or resume Cloud setup
                         </Link>
-                      )}
-                      {cloudRequestError && (
-                        <p role="alert">{cloudRequestError}</p>
-                      )}
+                      ) : null}
                     </section>
                   )}
                   {!detail.workCloudLinkSetup && (
@@ -4792,6 +4746,8 @@ export function SourceDetail({
             )}
             <button
               className="secondary"
+              type="button"
+              disabled={readOnly || busy}
               onClick={() => {
                 if (
                   confirm(
@@ -4803,39 +4759,14 @@ export function SourceDetail({
             >
               Delete source
             </button>
-            <p>
-              Benefit remains unmeasured. A merged PR does not prove the idea
-              worked.
-            </p>
           </div>
         </section>
-        {!demo &&
-          !detailLoading &&
-          canSuggestCategories &&
-          !(detail.publicImportId && !detail.sharedCloud) && (
-            <details
-              className="panel"
-              onToggle={(event) => {
-                if (event.currentTarget.open) setPublicationMounted(true);
-              }}
-            >
-              <summary>Advanced privacy and publication</summary>
-              {publicationMounted && (
-                <PublicKnowledgePanel
-                  organizationId={org}
-                  source={detail}
-                  call={strictCall}
-                  readOnly={readOnly}
-                  enabled
-                />
-              )}
-            </details>
-          )}
       </SettingsPanel>
-    </div>
   );
+  const feedDetail = usesSharedPost ? toFeedDetail(detail, repos, projectSuggestions, retentionTime) : undefined;
   return (
     <>
+      {postTools}
       {viewFrame && (
         <EvidenceViewer
           key={viewFrame}
@@ -4857,40 +4788,88 @@ export function SourceDetail({
           onClose={() => setViewFrame(undefined)}
         />
       )}
-      <PostInsightReader
+      {feedDetail ? (
+        <div className={feedStyles.feed} data-full-post>
+          <FeedPostCard
+            key={`${sourceId}:${detail.generation}:${feedDetail.analysisVersionId}`}
+            post={{ id: sourceId, title: feedDetail.title, authorName: feedDetail.authorName, kind: detail.kind, thumbnailAssetIds: feedDetail.thumbnailAssetIds }}
+            detail={feedDetail}
+            engagement={engagement}
+            onReaction={updateEngagement}
+            active
+            current
+            demo={false}
+            fullReader
+            mode="browse"
+            readOnly={readOnly}
+            canApply={canSuggestCategories}
+            localPreview={localPreview}
+            organizationId={org}
+            base={`/app/${org}`}
+            call={strictCall ?? call}
+            onVisible={() => {}}
+            onRetry={onRefresh}
+            settingsAction={settingsAction}
+            requestedInsightId={requestedInsightId}
+          />
+        </div>
+      ) : <PostInsightReader
         sourceAction={null}
         sourcePreview={
           <div
             className="panel source-origin"
             data-ordered-media={showCarousel}
-            data-has-thumbnail={demo || showCarousel || postThumbnailCandidates(detail).length > 0}
+            data-has-thumbnail={hasSourceMedia || Boolean(sourceCardText)}
           >
-            {showCarousel
-              ? <PostMediaCarousel key={id(detail)} slides={orderedSlides} original={detail.url} />
-              : <SourceThumbnail source={detail} demo={demo} priority />}
-            <div className="source-origin-copy">
-              <strong>{postDisplayTitle(detail)}</strong>
+            <div className="source-origin-identity">
               {detail.linkPreview?.authorName && (
-                detail.creator?.generation === detail.generation
+                detail.creator?.generation === detail.generation && detail.creator?.key
                   ? <Link href={`/app/${org}/creators/${encodeURIComponent(detail.creator.key)}`}>
                       {detail.linkPreview.authorName}
                     </Link>
                   : <span>{detail.linkPreview.authorName}</span>
               )}
-              {detail.preparedService?.post?.text ? <OriginalCaption caption={detail.preparedService.post.text} /> : null}
+              {detail.url && (
+                <PostOriginals urls={detail.originalLinks ?? [detail.url]} />
+              )}
+              {settingsAction}
+            </div>
+            {showCarousel
+              ? <PostMediaCarousel key={id(detail)} slides={orderedSlides} original={detail.url} />
+              : sourceCardText
+                ? <PostTextCard text={sourceCardText} />
+                : <SourceThumbnail source={detail} demo={demo} priority />}
+            <div className="source-origin-copy">
+              {detail.state === "ready" && !demo && (
+                <PostEngagement
+                  likes={reaction.displayedLikes}
+                  requests={engagement?.shares}
+                  liked={reaction.displayedLiked}
+                  animation={reaction.likeAnimation}
+                  onLike={engagement && !readOnly ? () => void reaction.like() : undefined}
+                  notice={reaction.likeError}
+                  hideUnavailable
+                  action={canCompose && !readOnly && canSuggestCategories ? <span ref={setQuickApplyHost} /> : undefined}
+                />
+              )}
               {!!displayedCategories?.length && (
                 <ul
                   className="source-reader-categories"
                   aria-label="Categories"
                 >
-                  {displayedCategories.slice(0, 6).map((name: string) => (
-                    <li key={name}>{name}</li>
+                  {displayedCategories.slice(0, 6).map((name: string, index: number) => (
+                    <li key={name}>{displayedCategoryKeys[index] ? (
+                      <Link
+                        prefetch={false}
+                        href={`${demo ? "/demo?view=posts&" : `/app/${org}/posts?`}category=${encodeURIComponent(displayedCategoryKeys[index])}`}
+                      >
+                        {name}
+                      </Link>
+                    ) : name}</li>
                   ))}
                 </ul>
               )}
-              {detail.url && (
-                <PostOriginals urls={detail.originalLinks ?? [detail.url]} />
-              )}
+              {detail.summary && sourceCardText !== summary && <p className="post-overview"><PostLinkText text={summary} /></p>}
             </div>
           </div>
         }
@@ -4901,37 +4880,29 @@ export function SourceDetail({
             now={Math.max(retentionTime, Date.now())}
             organizationId={org}
             onReviewAnalysis={() => openPostSettings("post-processing-options")}
+            alternative={
+              !readOnly && !cloudRetrying && !cloudRequestError &&
+              detail.kind === "url" &&
+              detail.personalAnalysis?.state === "failed" && detail.state === "failed" &&
+              !["queued", "running", "unknown"].includes(detail.pendingAnalysisAttemptState)
+                ? <button className="secondary" type="button" onClick={() => openPostSettings("post-managed-analysis")}>
+                    Review VibeScroll credit estimate
+                  </button>
+                : undefined
+            }
           />
         )}
-        {!demo && !detailLoading && (
-          <>
-            <SourceAcquisitionPanel
-              source={detail}
-              call={strictCall}
-              readOnly={readOnly}
-              onAnalyze={() => openPostSettings("post-processing-options")}
-            />
-            {detail.publicImportId && !detail.sharedCloud ? (
-              <SavedPublicSource
-                sourceId={sourceId}
-                call={strictCall}
-                readOnly={readOnly}
-                enabled
-              />
-            ) : null}
-          </>
+        {cloudRetrying && <output>Retrying the ChatGPT request…</output>}
+        {!cloudRetrying && cloudRequestError && (
+          <div className="post-list-error" role="alert">
+            <p>{cloudRequestError}</p>
+            <Button busy={busy || cloudRefreshing} onClick={() => void refreshCloudStatus()}>Refresh post status</Button>
+          </div>
         )}
-        {detail.assistantIntake && (
-          <AssistantIntakeStatus
-            key={`${sourceId}:${detail.state}`}
-            sourceId={sourceId}
-            demo={demo}
-            call={call}
-          />
-        )}
-        <div className="post-overview">
-          {detail.summary && <p>{overview}</p>}
-          {detail.error &&
+        {sourceAcquisition}
+        {savedPublicReference}
+        {assistantStatus}
+        {detail.error &&
             !sourceProgress(
               progressSource,
               Math.max(retentionTime, Date.now()),
@@ -4952,8 +4923,7 @@ export function SourceDetail({
                 }
               />
             )}
-        </div>
-        <section className="post-insights">
+        <section className="post-insights" id="post-insights">
           <h2>Insights</h2>
           {detailLoading && (
             <output aria-live="polite">
@@ -4963,6 +4933,7 @@ export function SourceDetail({
           )}
           {!detailLoading && insights.length > 0 && (
             <PostInsightStrip
+              desktopList
               insights={insights.map((i: any) => ({
                 id: i.id,
                 title: i.title,
@@ -5045,7 +5016,7 @@ export function SourceDetail({
                             </a>
                           )}
                           {e.kind === "caption" &&
-                            detail.acquisition?.description && (
+                            (detail.preparedService?.post?.text || detail.acquisition?.description) && (
                               <a
                                 href="#source-caption"
                                 onClick={(event) => {
@@ -5165,13 +5136,9 @@ export function SourceDetail({
           )}
         </section>
         <div className="post-reader-actions">
-          <section className="post-project-choices" id="source-analysis-actions">
+          {!!insights.length && <section className="post-project-choices" id="source-analysis-actions">
             <h2>Apply to a project</h2>
-            {insights[0] &&
-            detail.analysisVersion?.id &&
-            repos.some(
-              (r: any) => r.enabled && r.confirmed && r.status === "connected",
-            ) ? (
+            {canCompose ? (
               <ProjectProposalComposer
                 key={`${sourceId}:${detail.analysisVersion.id}`}
                 organizationId={org}
@@ -5183,37 +5150,31 @@ export function SourceDetail({
                   claim: insights[0].claim,
                 }}
                 insights={detail.analysis.insights}
-                sourceTitle={detail.title}
-                projects={repos
-                  .filter(
-                    (r: any) =>
-                      r.enabled && r.confirmed && r.status === "connected",
-                  )
-                  .map((r: any) => ({ id: id(r), name: r.fullName }))}
-                compactProjects={repos.map((r: any) => ({
-                  id: id(r),
-                  name: r.fullName,
-                }))}
+                sourceTitle={postDisplayTitle(detail)}
+                projects={eligibleProjects}
+                compactProjects={eligibleProjects}
+                existingProposals={sourceProposals}
                 suggestions={
                   projectSuggestions?.versionId === detail.analysisVersion.id
                     ? projectSuggestions.items
                     : []
                 }
                 aiFirst={!demo}
+                localPreview={localPreview}
+                showRepositoryIcons={!demo && !localPreview}
+                quickActionHost={quickApplyHost}
+                applyRef={applyRef}
                 disabled={readOnly || !canSuggestCategories || demo}
                 call={strictCall}
                 onSaved={onRefresh}
               />
-            ) : (
-              <Link prefetch={false} href={`/app/${org}/projects`}>
-                {repos.length ? "Manage projects" : "Connect a project"}
-              </Link>
-            )}
-          </section>
-          <section className="post-project-choices">
+            ) : <Link prefetch={false} href={`/app/${org}/projects`}>
+              {repos.length ? "Manage projects" : "Connect a project"}
+            </Link>}
+          </section>}
+          {!!detail.proposals?.length && (!canCompose || demo) && <section className="post-project-choices">
             <h2>Proposals</h2>
-            {detail.proposals?.length ? (
-              detail.proposals.map((proposal: any) => (
+            {detail.proposals.map((proposal: any) => (
                 <Link
                   key={id(proposal)}
                   className="project-choice-row"
@@ -5225,44 +5186,10 @@ export function SourceDetail({
                 >
                   <span>{proposal.title}</span>
                 </Link>
-              ))
-            ) : (
-              <p>No proposals yet.</p>
-            )}
-          </section>
-          <section className="post-project-choices">
-            <h2>Source evidence</h2>
-            <button
-              type="button"
-              className="button"
-              onClick={() => openPostSettings("post-settings-evidence")}
-            >
-              View source evidence
-            </button>
-          </section>
-          {!demo && !detailLoading && detail.evidenceRegistry && (
-            <section className="panel">
-              <h2>Acquired source evidence</h2>
-              <p>
-                Inspect this retained revision before approving analysis. Retrieval
-                and analysis are separate actions.
-              </p>
-              <TypedSourceEvidence
-                evidenceRegistry={detail.evidenceRegistry}
-                sourceRevision={detail.sourceRevision}
-              />
-              <a
-                href="/help/first-useful-insight"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Evidence and coverage help
-              </a>
-            </section>
-          )}
-          {postTools}
+              ))}
+          </section>}
         </div>
-      </PostInsightReader>
+      </PostInsightReader>}
     </>
   );
 }
@@ -5670,7 +5597,7 @@ function RunCard({ run, title, repository, handoff, call, busy, readOnly }: any)
         </div>
         <WorkStatus value={status} />
       </header>
-      {run.error && <p role="alert">{run.error}</p>}
+      {run.error && <p className="notice">Task needs attention. Open execution details.</p>}
       {checkFailed && (
         <p className="notice">Some approved checks failed. Review the report before publishing.</p>
       )}
@@ -5679,7 +5606,7 @@ function RunCard({ run, title, repository, handoff, call, busy, readOnly }: any)
         <div className="work-task-links">
           {run.prUrl && (
             <a className="work-inline-action" href={run.prUrl} target="_blank" rel="noopener noreferrer">
-              Open on GitHub <ExternalLink size={15} aria-hidden="true" />
+              Open pull request <ExternalLink size={15} aria-hidden="true" />
             </a>
           )}
           {run.reverted && (
@@ -5702,6 +5629,7 @@ function RunCard({ run, title, repository, handoff, call, busy, readOnly }: any)
       <details className="work-task-details" open={run.state === "awaiting_review" ? true : undefined}>
         <summary><ChevronDown size={16} aria-hidden="true" /> Execution details</summary>
         <div>
+          {run.error && <p role="alert">{run.error}</p>}
           <p>
             {[
               run.executor && label(run.executor),

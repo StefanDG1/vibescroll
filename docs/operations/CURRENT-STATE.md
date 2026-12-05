@@ -2,6 +2,8 @@
 
 ## Start here
 
+- **Project favicons across the website.** Website `71d8e84e01b1` and Convex `591e519f1ae` share the connected repository favicon across Home, saved posts, proposals, Work and Add project. Signed-in verification covered desktop and phone widths. [Production verification](evidence/launch-20261206-app-wide-project-favicons-production.md)
+
 - **Checkout.** Use `C:/Code/VibeScroller/.worktrees/carbon-protected-staging-20261201` for the live continuation in [PR 206](https://github.com/StefanDG1/vibescroll/pull/206). Preserve the prior link-intake and production-search checkouts. Verify Git status and the canonical build before editing.
 - **Production backup.** The updated scheduled workflow completed a full production backup with 4,625 encrypted images, zero skips and two verified artifact uploads. [Verification](evidence/launch-20261205-backup-verification.md)
 - **GitHub project favicons.** Website and Convex `748baf8965f1` detect favicons in common repository paths and on the recorded project website. Signed-in Work showed four favicons and two initials fallbacks among six projects at 390 and 1440 pixels. Repository detail displayed the detected icon. [Production verification](evidence/launch-20261205-project-favicons-production.md)

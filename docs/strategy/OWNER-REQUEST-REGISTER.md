@@ -1,5 +1,7 @@
 # Owner request register
 
+December 5 project favicon follow-up. Use the same GitHub favicon wherever the website displays a project mark, including Home. The December 6 production verification covered Home, saved posts, proposal views, Work, repository settings and Add project. [Production verification](../operations/evidence/launch-20261206-app-wide-project-favicons-production.md)
+
 December 5 system-wide extraction follow-up. Diagnose the remaining failed posts and ship verified fixes through the standard production pipeline. The TikTok and X fixes and Assistant retry eligibility are live. The affected video and article reached Ready on their existing saves. [Production verification](../operations/evidence/launch-20261205-system-extraction-production.md)
 
 December 5 GitHub project favicons. Find favicons in common repository and website locations automatically. The change is live for connected projects and leaves initials available when discovery has no result. [Production verification](../operations/evidence/launch-20261205-project-favicons-production.md)

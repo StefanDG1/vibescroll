@@ -70,6 +70,37 @@
     "newModelOperations": 0,
     "newGitHubWrites": 0
   },
+  "homeCarouselAndSaveCheckpoint": {
+    "commit": "282502c8a601fe400a5a4e19e8d73d90b38835bc",
+    "version": "0.1.0-alpha.20261205181936.g282502c8a601",
+    "deploymentId": "dpl_9MoVuGeafjdgbgrERwoAgxKmNk9w",
+    "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47553032432",
+    "buildMachine": "fixed Basic",
+    "buildSeconds": 42,
+    "protectedExactHealth": true,
+    "canonicalExactHealthAndAlias": true,
+    "automaticDomainAssignmentRestored": true,
+    "protectedWidths": [390, 1440],
+    "canonicalWidths": [390, 1440],
+    "canonicalThemesAtBothWidths": ["light", "dark"],
+    "privateSnapshotWidths": [320, 390, 1024, 1440],
+    "canonicalPopupOpeningMsWithSettingsHeld": { "390": 32, "1440": 51 },
+    "canonicalInverseThemeOpeningMsWithSettingsHeld": { "390": 44, "1440": 29 },
+    "localSavePreservedDraftAfterSettingsErrorAndRetry": true,
+    "verifiedCarouselAndCategoryNavigation": true,
+    "ordinaryWheelAndEmulatedTouchAdvancedAndReturned": true,
+    "textOnlySavedPostReviewedAtWidths": [390, 1440],
+    "twoSequentialSimulatedClipboardLinks": {
+      "reads": 2,
+      "interceptedAssistantCaptureRequests": 2,
+      "requestsPerLink": 1,
+      "confirmed": true,
+      "actualWrites": 0
+    },
+    "visualScoreAcrossFiveChangedSurfaces": 7.4,
+    "newModelOperations": 0,
+    "newGitHubWrites": 0
+  },
   "signedInChecks": {
     "historicalDesktopNotificationCallsBefore": 30,
     "historicalDesktopNotificationCallsAfter": 0,

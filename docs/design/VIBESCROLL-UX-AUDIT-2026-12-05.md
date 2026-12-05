@@ -149,3 +149,5 @@ The private snapshot with live-shaped data showed a single Home card at 1440 × 
 
 In the slow-response simulation the Save popup accepted text in 121 ms on desktop and 164 ms on phone while the analysis settings request stayed suspended for 1,500 ms. Failure and retry preserved the typed link. That interaction used the private preview and a controlled response. It measured the opening UI independently of the link-processing time.
 
+The canonical build measured 29–51 ms across desktop and phone in both themes while the same settings request was held. All four signed-in views opened an insight and then opened Posts with the selected category and matching results. Two simulated clipboard URLs each sent one intercepted capture request and showed confirmation. The text-first card was checked with an actual saved text-only X post on desktop and phone. [Production release receipt](../operations/evidence/launch-20261205-ux-notifications-production.json#L73)
+

@@ -2,7 +2,7 @@ import { equivalentRepostMedia } from "./repost-signature";
 import { z } from "zod";
 import { canonicalJson } from "../contracts/canonical-json.mjs";
 import { socialHash } from "./contracts";
-import { socialPostUrl } from "./identity.mjs";
+import { isInstagramSharePath, socialPostUrl } from "./identity.mjs";
 import {
   preparedPostAsset,
   xPostCanonicalMatches,
@@ -104,7 +104,14 @@ export function usesOrderedPostPreparation(raw: string, enabled?: boolean) {
   if (host === "x.com") return true;
   const all =
     enabled ?? process.env.VIBESCROLL_ORDERED_SOCIAL_ENABLED === "true";
-  if (host === "instagram.com") return all;
+  if (host === "instagram.com")
+    return (
+      all &&
+      (isInstagramSharePath(url.pathname) ||
+        !/^(?:\/[A-Za-z0-9_.]{1,30})?\/reels?\/[A-Za-z0-9_-]{5,30}\/?$/.test(
+          url.pathname,
+        ))
+    );
   return (
     ["tiktok.com", "vm.tiktok.com", "vt.tiktok.com"].includes(host) &&
     (all ||

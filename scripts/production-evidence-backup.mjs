@@ -84,6 +84,7 @@ try {
       })
     : createEvidenceCheckpoint({ deployment, commit, asOf });
   if (!resume && existsSync(checkpointPath)) throw Error();
+  const processingBudgetMs = (inCI ? 50 : 20) * 60_000;
   const started = Date.now();
   const archivePath = (index) =>
     join(output, `${asOf}.${index}.evidence.sealed.json`);
@@ -98,7 +99,7 @@ try {
     } finally {
       if (existsSync(temporary)) unlinkSync(temporary);
     }
-    if (Date.now() - started > 20 * 60000) {
+    if (!state.complete && Date.now() - started >= processingBudgetMs) {
       stage = "checkpoint_paused";
       throw Error();
     }

@@ -34,6 +34,13 @@ export function classifyEvidenceJob(result, state) {
     throw Error("Backup failed.");
   return { complete: false, needsResume: true };
 }
+class IncompleteEvidenceJob extends Error {
+  constructor(progress) {
+    super("Backup remains incomplete; sealed checkpoint preserved.");
+    this.progress = progress;
+  }
+}
+
 export function evidenceJob({
   output,
   shard,
@@ -77,14 +84,15 @@ export function evidenceJob({
     if (i >= before) linkSync(join(output, archive), join(shard, archive));
   }
   linkSync(join(output, name), join(shard, name));
-  if (final && disposition.needsResume)
-    throw Error("Backup remains incomplete; sealed checkpoint preserved.");
-  return {
-    ...disposition,
+  const progress = {
     asOf: state.asOf,
     saved: state.saved,
+    skipped: state.skipped,
     bytes: state.bytes,
   };
+  if (final && disposition.needsResume)
+    throw new IncompleteEvidenceJob(progress);
+  return { ...disposition, ...progress };
 }
 if (
   process.argv[1] &&
@@ -112,9 +120,17 @@ if (
         `as_of=${result.asOf}\nneeds_resume=${result.needsResume}\n`,
       );
     console.log(JSON.stringify(result));
-  } catch {
+  } catch (error) {
+    const report =
+      error instanceof IncompleteEvidenceJob
+        ? { reason: "resume_time_budget", ...error.progress }
+        : { reason: "backup_failed" };
     console.error(
-      JSON.stringify({ evidenceJobPassed: false, diagnosticsSuppressed: true }),
+      JSON.stringify({
+        evidenceJobPassed: false,
+        ...report,
+        diagnosticsSuppressed: true,
+      }),
     );
     process.exitCode = 1;
   }

@@ -12,6 +12,10 @@ The production read-only script atomically persists sealed checkpoints and stops
 
 Affected tests cover multiple parts, a crash after archive write before checkpoint, no duplicate download/overwrite, changed identity/key/expiry, tampered existing bytes, deletion races, repeated cursors and unchanged size limits. Existing locked restoration tests remain mandatory. Full retained-object backup, independent scheduled resumption and interrupted serving restoration require separate actual evidence.
 
+## December 5 hosted processing window
+
+The scheduled backup can spend up to 50 minutes processing retained objects in each of the existing two jobs. Each GitHub job allows 60 minutes to leave room for setup and encrypted artifact upload. The operator script keeps its 20-minute pause. The final job reports a time-budget failure with aggregate counts if its checkpoint is still incomplete. Completion reached at the deadline succeeds. The existing identity, retention, object and packaging limits apply to the same checkpoint.
+
 ## Actual local candidate evidence
 
 The read-only operator run authenticated all 3,354 retained JPEG archives, 326,974,878 bytes, at 2026-10-07T02:37:16.286Z. Original inventory time was 1791338539771 and producing commit ad67804cd7c225a2372ffda69576c1569be0898f, with three uncommitted diagnostic stage labels. The first invocation paused at 2,102 saved objects; the next resumed the original checkpoint and completed two parts containing 2,018 and 1,336 objects. Every archive authenticated and matched its byte/hash metadata in memory; wrong-key and modified-metadata probes failed. No plaintext media file was written. Initial checkpoint failures and the intentional pause logs remain preserved. Their underlying cause is not established. This is local candidate integrity evidence, not independent scheduled acceptance or a current serving restoration. The original seven-day expiry remains unchanged.

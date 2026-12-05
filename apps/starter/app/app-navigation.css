@@ -241,12 +241,12 @@
     position: relative;
   }
   .redesigned-shell .mobile-nav > .mobile-save > svg {
-    width: 26px;
-    height: 26px;
-    padding: 3px;
-    border-radius: 8px;
-    background: var(--primary);
-    color: var(--primary-foreground);
+    width: 23px;
+    height: 23px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
   }
   .redesigned-shell .mobile-nav .account-avatar {
     font-size: 12px;

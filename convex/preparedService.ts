@@ -1,3 +1,4 @@
+import { knowledgeReadContext } from "./lib/knowledgeReadContext";
 import {
   candidateSponsor,
   creatorPoolDailyExposureLimit,
@@ -1055,9 +1056,13 @@ async function queueAutomaticPreparedWithinTransaction(
 }
 
 async function statusHandler(
-  ctx: QueryCtx,
-  { sourceId }: { sourceId: Id<"sources"> },
+  raw: QueryCtx,
+  {
+    sourceId,
+    progressOnly = false,
+  }: { sourceId: Id<"sources">; progressOnly?: boolean },
 ) {
+  const ctx = knowledgeReadContext(raw);
   const a = await owner(ctx, sourceId, false, false, "jobs:read");
   const latest = await ctx.db
     .query("mediaPreparations")
@@ -1084,16 +1089,14 @@ async function statusHandler(
     tool: "analysis_version";
     args: { sourceId: Id<"sources">; versionId: Id<"analysisVersions"> };
   } | null = null;
-  if (state === "ready" && versionId) {
+  if (!progressOnly && state === "ready" && versionId) {
     try {
-      const readable = await owner(
-        ctx,
-        sourceId,
-        false,
-        true,
-        "knowledge:read",
-      );
-      await retainedVersion(ctx, readable.source, versionId);
+      if (isAssistantIdentity(await ctx.auth.getUserIdentity())) {
+        await owner(ctx, sourceId, false, true, "knowledge:read");
+      } else {
+        await requireProCatalogAccess(ctx, a.organization._id);
+      }
+      await retainedVersion(ctx, a.source, versionId);
       nextAction = { tool: "analysis_version", args: { sourceId, versionId } };
     } catch (error) {
       // Stale evidence or missing current read authority must not break status.
@@ -1130,7 +1133,7 @@ async function statusHandler(
   };
 }
 export const status = query({
-  args: { sourceId: v.id("sources") },
+  args: { sourceId: v.id("sources"), progressOnly: v.optional(v.boolean()) },
   returns: v.any(),
   handler: statusHandler,
 });

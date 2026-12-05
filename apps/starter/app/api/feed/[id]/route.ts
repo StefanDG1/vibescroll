@@ -26,26 +26,30 @@ export async function GET(
       );
     const client = await backend();
     const id = (await params).id as Id<"sources">;
-    const [source, projects, recommendations] = await Promise.all([
-      client.query(api.product.detail, {
-        id,
-        organizationId: organizationId as Id<"organizations">,
-      }),
-      client.query(api.product.repositories, {
-        organizationId: organizationId as Id<"organizations">,
-      }),
-      client
-        .query(api.projectRecommendations.read, {
-          organizationId: organizationId as Id<"organizations">,
-          sourceId: id,
-        })
-        .catch(() => null),
-    ]);
+    const workspaceId = organizationId as Id<"organizations">;
+    const source = await client.query(api.product.detail, {
+      id,
+      organizationId: workspaceId,
+      includePostProjects: true,
+    });
     if (!source || source.state !== "ready")
       return Response.json(
         { error: "Post unavailable." },
         { status: 404, headers },
       );
+    const [projects, recommendations] = source.postProjects
+      ? [source.postProjects.repositories, source.postProjects.suggestions]
+      : await Promise.all([
+          client.query(api.product.repositories, {
+            organizationId: workspaceId,
+          }),
+          client
+            .query(api.projectRecommendations.read, {
+              organizationId: workspaceId,
+              sourceId: id,
+            })
+            .catch(() => null),
+        ]);
     const detail = toFeedDetail(source, projects, recommendations);
     if (localSnapshotEnabled(request.headers.get("host"))) {
       const { localFeedEngagement } = await import("@/lib/local-snapshot");

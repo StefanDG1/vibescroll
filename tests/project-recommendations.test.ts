@@ -34,6 +34,20 @@ it("returns exact existing-plan hints through website and MCP without changing t
   ]);
   expect(result.items[0].history.measuredOutcomes).toBeNull();
   expect(result.items[0]).not.toHaveProperty("context");
+  const detail = await f.owner.query(api.product.detail, {
+    organizationId: f.org,
+    id: f.sourceId,
+    includePostProjects: true,
+  });
+  expect(detail.postProjects?.suggestions).toEqual(result);
+  expect(detail.postProjects?.repositories).toMatchObject([
+    { _id: f.projectId, enabled: true },
+  ]);
+  const legacy = await f.owner.query(api.product.detail, {
+    organizationId: f.org,
+    id: f.sourceId,
+  });
+  expect(legacy).not.toHaveProperty("postProjects");
   await f.t.run((ctx) => ctx.db.patch(f.projectId, { sha: "b".repeat(40) }));
   expect(
     (

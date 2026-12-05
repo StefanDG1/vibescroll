@@ -87,6 +87,8 @@ import {
   acquisitionManifest,
   acquisitionPolicy,
 } from "../packages/media/acquisition";
+import { readProjectRecommendations } from "./projectRecommendations";
+
 const org = { organizationId: v.id("organizations") };
 export async function wallet(
   ctx: MutationCtx,
@@ -650,8 +652,9 @@ export const detail = query({
   args: {
     id: v.id("sources"),
     organizationId: v.optional(v.id("organizations")),
+    includePostProjects: v.optional(v.boolean()),
   },
-  handler: async (ctx, { id, organizationId }) => {
+  handler: async (ctx, { id, organizationId, includePostProjects }) => {
     ctx = knowledgeReadContext(ctx);
     const s = await ctx.db.get(id);
     if (
@@ -779,7 +782,32 @@ export const detail = query({
     const automaticGrant = automaticRoute?.grantId
       ? await ctx.db.get(automaticRoute.grantId)
       : null;
+    const postProjects = includePostProjects
+      ? {
+          repositories: repositories.map(
+            ({ _id, fullName, enabled, confirmed, status, profile }) => ({
+              _id,
+              fullName,
+              enabled,
+              confirmed,
+              status,
+              profile,
+            }),
+          ),
+          suggestions:
+            s.state === "ready"
+              ? await readProjectRecommendations(
+                  ctx,
+                  s,
+                  reader.actor._id,
+                  selected,
+                  repositories,
+                ).catch(() => null)
+              : null,
+        }
+      : undefined;
     return {
+      ...(postProjects ? { postProjects } : {}),
       ...s,
       ...(s.creator?.contentKey
         ? { originalLinks: await visibleOriginals(ctx, s) }

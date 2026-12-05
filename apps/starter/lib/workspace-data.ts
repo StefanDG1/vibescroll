@@ -230,29 +230,29 @@ async function workspaceViewData(
   }
   if (view === "source") {
     if (!sourceId) throw Error("Source unavailable.");
-    const [
-      organization,
-      selectedSource,
-      repositories,
-      devices,
-      aiPreference,
-      recommendations,
-    ] = await Promise.all([
+    const id = sourceId as Id<"sources">;
+    const [organization, detail, devices, aiPreference] = await Promise.all([
       c.query(api.organizations.details, { organizationId }),
       c.query(api.product.detail, {
-        id: sourceId as Id<"sources">,
+        id,
         organizationId,
+        includePostProjects: true,
       }),
-      c.query(api.product.repositories, { organizationId }),
       c.query(api.devices.list, { organizationId }),
       c.query(api.aiPreferences.read, { organizationId }),
-      c
-        .query(api.projectRecommendations.read, {
-          organizationId,
-          sourceId: sourceId as Id<"sources">,
-        })
-        .catch(() => null),
     ]);
+    const { postProjects, ...selectedSource } = detail;
+    const [repositories, recommendations] = postProjects
+      ? [postProjects.repositories, postProjects.suggestions]
+      : await Promise.all([
+          c.query(api.product.repositories, { organizationId }),
+          c
+            .query(api.projectRecommendations.read, {
+              organizationId,
+              sourceId: id,
+            })
+            .catch(() => null),
+        ]);
     return {
       workspaceSlice: "source" as const,
       compact: false,

@@ -1868,6 +1868,13 @@ it("does not hide infrastructure failures while checking a ready-status exact re
     .spyOn(analysisHistory, "retainedVersion")
     .mockRejectedValueOnce(failure);
   try {
+    const progress = await s.owner.query(api.preparedService.status, {
+      sourceId: s.sourceId,
+      progressOnly: true,
+    });
+    expect(progress.state).toBe("ready");
+    expect(progress).not.toHaveProperty("next_action");
+    expect(read).not.toHaveBeenCalled();
     await expect(
       s.owner.query(api.preparedService.status, { sourceId: s.sourceId }),
     ).rejects.toThrow(failure.message);

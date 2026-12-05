@@ -42,6 +42,24 @@ function fixture(denied = false) {
         proposals: [{ _id: "source-proposal" }],
         privateSourceEligibility: { available: true },
         workCloudMediaEnabled: true,
+        postProjects: {
+          repositories: [
+            {
+              _id: "repo",
+              fullName: "synthetic/project",
+              enabled: true,
+              confirmed: true,
+              status: "ready",
+              profile: "Private repository context",
+            },
+          ],
+          suggestions: {
+            versionId: "version",
+            rubric: "topic-history-priority-v2",
+            items: [],
+            creditsSpent: 0,
+          },
+        },
       };
     if (name === "aiPreferences:read")
       return { personalAlphaEnabled: true, cloudAnalysisEnabled: true };
@@ -98,7 +116,7 @@ it("loads selected repositories, manual projects and project controls without fe
     devices: [{ _id: "device" }],
   });
 });
-it("loads one source, its bounded recommendation signals and action prerequisites in six reads without library, unrelated runs or usage", async () => {
+it("loads one source, its bounded recommendation signals and action prerequisites in four reads without library, unrelated runs or usage", async () => {
   const calls = fixture();
   const result = await workspaceData({
     org: organizationId,
@@ -108,13 +126,15 @@ it("loads one source, its bounded recommendation signals and action prerequisite
   expect(calls.map((call) => call.name)).toEqual([
     "organizations:details",
     "product:detail",
-    "product:repositories",
     "devices:list",
     "aiPreferences:read",
-    "projectRecommendations:read",
   ]);
-  expect(calls[1].args).toEqual({ id: "selected-post", organizationId });
-  expect(calls[5].args).toEqual({ sourceId: "selected-post", organizationId });
+  expect(calls[1].args).toEqual({
+    id: "selected-post",
+    organizationId,
+    includePostProjects: true,
+  });
+  expect(result.selectedSource).not.toHaveProperty("postProjects");
   expect(result).toMatchObject({
     workspaceSlice: "source",
     sources: [],

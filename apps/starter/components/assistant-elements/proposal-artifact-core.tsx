@@ -34,6 +34,7 @@ export function ProposalArtifactCore({
   proposal: initialProposal,
   fit,
   href,
+  sourceHref,
   initiallyOpen = false,
   open: controlled,
   onOpenChange,
@@ -58,6 +59,7 @@ export function ProposalArtifactCore({
   presentation?: "inline" | "reader" | "feed";
   fit?: TopicFit;
   href: string;
+  sourceHref?: string;
   initiallyOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -158,6 +160,7 @@ export function ProposalArtifactCore({
     `Project: ${proposal.projectName}`,
     `VibeScroll plan version: ${proposal.version}`,
     `Proposal: ${href.startsWith("/") ? new URL(href, "https://scroll.companynerve.com").href : href}`,
+    sourceHref && `Source post: ${new URL(sourceHref, "https://scroll.companynerve.com").href}`,
     proposal.currentProblem && `## Goal\n${proposal.currentProblem}`,
     proposal.proposedChange && `## Scope\n${proposal.proposedChange}`,
     proposal.steps?.length && `## Steps\n${proposal.steps.map((step, index) => `${index + 1}. ${step}`).join("\n")}`,

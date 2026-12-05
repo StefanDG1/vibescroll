@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import { useInterfaceMotion } from "./motion-preference";
 export function LibrarySkeleton({
@@ -8,7 +9,13 @@ export function LibrarySkeleton({
   kind?: "topics" | "insights" | "proposals" | "posts" | "page";
   rows?: number;
 }) {
-  const animate = useInterfaceMotion();
+  const motion = useInterfaceMotion();
+  const [shimmer, setShimmer] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShimmer(true), 180);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const animate = motion && shimmer;
   if (kind === "posts") return (
     <output className="library-skeleton library-posts-placeholder" aria-busy="true">
       <span className="sr-only">Loading posts</span>

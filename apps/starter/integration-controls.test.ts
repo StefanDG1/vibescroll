@@ -110,8 +110,9 @@ it.each([11, 12])(
       preferredRoute: "cloud",
     };
     const tree = render(CaptureForm, props);
-    const picker = elements(tree).find((n) => n.type === TaskRuntimePicker)!;
-    expect(picker.props.serverAvailable).toBe(true);
+    expect(elements(tree).find((n) => n.props.name === "cloudCredits")?.props.required).toBe(true);
+    expect(text(tree)).toContain("11 credits per source");
+    expect(button(tree, "Save")).toBeDefined();
     await elements(tree)
       .find((n) => n.type === "form")!
       .props.onSubmit({
@@ -128,11 +129,15 @@ it.each([11, 12])(
         quoteHash: "reviewed-quote",
         maximumCredits: 11,
       });
+      const confirmed = render(CaptureForm, props);
+      expect(text(confirmed)).toContain("Analysis requested.");
+      button(confirmed, "Open post").props.onClick();
       expect(props.onDone).toHaveBeenCalledWith("source-paid-one");
     } else {
       expect(call.mock.calls.map((c) => c[0])).not.toContain(
         "preparedAnalysisStart",
       );
+      expect(text(render(CaptureForm, props))).toContain("Review the current processing credit maximum.");
       expect(props.onDone).not.toHaveBeenCalled();
     }
   },

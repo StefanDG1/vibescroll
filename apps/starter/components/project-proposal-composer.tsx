@@ -664,6 +664,7 @@ export function ProjectProposalComposer({
                   enabled={open && !localPreview}
                   readOnly={disabled}
                   href={`/app/${organizationId}/proposals/${chatProposal.id}`}
+                  sourceHref={`/app/${organizationId}/posts/${sourceId}`}
                   call={call}
                 />
               ) : (

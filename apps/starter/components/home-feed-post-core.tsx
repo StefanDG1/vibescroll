@@ -619,7 +619,7 @@ export function FeedPostCardCore({
           insights={insights.map((item) => ({
             id: item.id,
             card: (
-              <div className={styles.insightSlide} data-insight-id={item.id}>
+              <div className={styles.insightSlide} data-insight-id={item.id} data-scroll-within-post>
                 {item.frame && (
                   <button
                     className={styles.slideFrame}
@@ -665,7 +665,7 @@ export function FeedPostCardCore({
         <div className={styles.browseReactions}>{reactions}</div>
       )}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard. */}
-      <div className={styles.sourceCopy} tabIndex={mode === "browse" ? 0 : undefined}>
+      <div className={styles.sourceCopy} tabIndex={mode === "browse" ? 0 : undefined} data-scroll-within-post={mode === "browse" || undefined}>
         <div className={styles.sourceCopyInner}>
         <h2 id={`feed-title-${post.id}`} tabIndex={-1}>
           {title}

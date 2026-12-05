@@ -96,6 +96,7 @@ export function HomeFeed({
   const staleDetails = useRef(new Set<string>());
   const requests = useRef(new Map<string, AbortController>());
   const pageFlight = useRef<AbortController | null>(null);
+  const viewport = useRef<HTMLElement>(null);
   const marker = useRef<HTMLDivElement>(null);
   const gesture = useRef(0);
   const consumedGesture = useRef(-1);
@@ -538,6 +539,39 @@ export function HomeFeed({
     };
   }, [visible]);
   useEffect(() => {
+    const feed = viewport.current;
+    if (!visible || !feed || typeof feed.addEventListener !== "function") return;
+    let distance = 0;
+    let lastWheelEvent = 0;
+    let movingUntil = 0;
+    const advancePost = (event: WheelEvent) => {
+      if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
+        !(event.target instanceof Element) || event.target.closest("dialog[open]")) return;
+      const direction = Math.sign(event.deltaY);
+      const inner = event.target.closest<HTMLElement>("[data-scroll-within-post]");
+      if (inner && inner.scrollHeight > inner.clientHeight &&
+        (direction < 0 ? inner.scrollTop > 1 : inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1))
+        return;
+      const active = feed.querySelector('[data-feed-current="true"]');
+      const adjacent = direction > 0 ? active?.nextElementSibling : active?.previousElementSibling;
+      if (!(adjacent instanceof HTMLElement) || !adjacent.hasAttribute("data-feed-post")) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (now < movingUntil) return;
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? feed.clientHeight : 1);
+      distance = now - lastWheelEvent > 160 || Math.sign(distance) !== direction ? delta : distance + delta;
+      lastWheelEvent = now;
+      if (Math.abs(distance) < 38) return;
+      distance = 0;
+      movingUntil = now + 380;
+      const animate = document.documentElement.dataset.motion !== "off" &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      adjacent.scrollIntoView({ block: "start", behavior: animate ? "smooth" : "instant" });
+    };
+    feed.addEventListener("wheel", advancePost, { passive: false });
+    return () => feed.removeEventListener("wheel", advancePost);
+  }, [visible]);
+  useEffect(() => {
     if (
       !visible ||
       !next ||
@@ -569,6 +603,7 @@ export function HomeFeed({
 
   return (
     <section
+      ref={viewport}
       className={styles.feed}
       aria-label="Your analyzed posts"
       data-home-mode="browse"

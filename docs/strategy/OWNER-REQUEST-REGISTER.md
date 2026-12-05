@@ -1,5 +1,7 @@
 # Owner request register
 
+December 5 system-wide extraction follow-up. Diagnose the remaining failed posts and ship verified fixes through the standard production pipeline. The TikTok and X fixes and Assistant retry eligibility are live. The affected video and article reached Ready on their existing saves. [Production verification](../operations/evidence/launch-20261205-system-extraction-production.md)
+
 December 5 GitHub project favicons. Find favicons in common repository and website locations automatically. The change is live for connected projects and leaves initials available when discovery has no result. [Production verification](../operations/evidence/launch-20261205-project-favicons-production.md)
 
 December 5 extraction rollout and budget. Proceed with production rollout and fully remove the cumulative engineering spending cap. This supersedes R155 and earlier cumulative engineering allowances for ongoing work. Use the existing scheduled Convex monitor for ongoing usage. [Decision](../adr/259-post-extraction-and-recovery.md) · [Production verification](../operations/evidence/launch-20261205-extraction-reliability-production.md)

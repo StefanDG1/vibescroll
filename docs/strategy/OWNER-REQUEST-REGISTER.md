@@ -1,5 +1,7 @@
 # Owner request register
 
+December 5 extraction rollout and budget. Proceed with production rollout and retire the cumulative €17 engineering cap from R155. Use the existing scheduled Convex monitor for ongoing usage. [Decision](../adr/259-post-extraction-and-recovery.md) · [Production verification](../operations/evidence/launch-20261205-extraction-reliability-production.md)
+
 December 5 visible proposals and coding handoff. Always show saved proposals and recommended projects on the post. Selecting a project opens the conversation directly. Remove pointer focus jumps, the old draft form and routine availability copy. Use one primary action with animated generation feedback. Move a ready proposal into a tracked coding handoff. [Decision](../adr/259-visible-post-proposals-and-coding-handoff.md)
 
 December 5 app navigation follow-up. Enlarge the icons slightly and remove visible labels from the mobile bar. Animate mobile selection and hover where the device supports it. Fill selected destination icons on mobile and desktop. [Design preferences](../design/DESIGN-TASTE.md)

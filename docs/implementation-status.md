@@ -1,5 +1,9 @@
 # Implementation status
 
+## December 5 hosted extraction and recovery
+
+Hosted extraction and recovery are live for eligible users. The production Instagram retry passed its earlier worker startup stage and returned a specific metadata failure, with zero credits charged. [Production verification](operations/evidence/launch-20261205-extraction-reliability-production.md)
+
 ## December 1 redesign follow-up review
 
 Save, settings, and proposals share a backdrop rule. A primary press and click must both land outside the dialog, so dragging from a text field into the backdrop keeps the dialog open. The proposal editor keeps its optional direction per project. Returning to a project restores its text until the post reader closes. Posts cancels requests from the previous filter and fills a short list before scrolling becomes possible. The prefill stops when two successive pages add no posts.

@@ -1,6 +1,6 @@
 # Make hosted post extraction and recovery explicit
 
-December 5, 2026. Candidate.
+December 5, 2026. Live.
 
 The [production audit](../operations/evidence/launch-20261205-production-post-recovery.json) found seven metadata failures, one worker isolation failure, two unresolved attempts, and two legacy YouTube saves. One metadata failure recurred after the earlier Reel and broker fixes. Historical receipts do not identify the upstream response for every failure.
 
@@ -10,4 +10,6 @@ Carry fixed worker issue codes to the post reader. Keep raw provider output insi
 
 Keep YouTube outside hosted analysis options under the existing provider scope. Keep catalog publication independent of private analysis. The current storage allowance still governs shared copies.
 
-The test fixtures cover transient retry, access refusal, Retry-After, exact short-link photo identity, identical and conflicting manifests, complete Instagram fallback, settled and unresolved startup failures, and explicit retry through the normal app endpoints. Production operator verification still requires the compatible release and a funded live acceptance run.
+The test fixtures cover transient retry, access refusal, Retry-After, exact short-link photo identity, identical and conflicting manifests, complete Instagram fallback, settled and unresolved startup failures, and explicit retry through the normal app endpoints. The live retry of a previously blocked Instagram post reached metadata, settled at zero credits and recorded that complete post details were unavailable. [Production verification](../operations/evidence/launch-20261205-extraction-reliability-production.md)
+
+The owner retired the November 5 R155 cumulative €17 engineering cap and authorized this rollout. Routine releases use current provider funding and usage. The separate Vercel usage limit and earlier unsettled provider reservations still apply. The existing hourly Convex monitor covers ongoing usage.

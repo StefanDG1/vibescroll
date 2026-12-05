@@ -178,6 +178,7 @@ type Notification = RecordId & {
   read?: boolean;
   createdAt: number;
   postTitle?: string;
+  routine?: boolean;
 };
 type Connection = { provider: string; status: string; updatedAt: number };
 

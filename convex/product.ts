@@ -1,4 +1,5 @@
 import { visibleOriginals } from "./lib/creatorLinks";
+import { notificationPreview } from "./lib/notificationPreview";
 import { platformPostKey } from "../packages/sources/post-identity";
 import {
   readAdminProcessingAllowance,
@@ -441,9 +442,7 @@ export const libraryContext = query({
         }),
       ),
       proposals: current,
-      notifications: notifications.map(({ _id, read, createdAt, key, message }) => ({
-        _id, read, createdAt, key, message,
-      })),
+      notifications: notifications.map(notificationPreview),
     };
   },
 });

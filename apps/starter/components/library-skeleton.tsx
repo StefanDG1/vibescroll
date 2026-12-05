@@ -9,7 +9,27 @@ export function LibrarySkeleton({
   rows?: number;
 }) {
   const animate = useInterfaceMotion();
-  const postRow = kind === "posts";
+  if (kind === "posts") return (
+    <output className="library-skeleton library-posts-placeholder" aria-busy="true">
+      <span className="sr-only">Loading posts</span>
+      <SkeletonTheme baseColor="var(--carbon-skeleton)" highlightColor="var(--carbon-skeleton-highlight)" enableAnimation={animate} duration={1.6}>
+        <span aria-hidden="true">
+          {Array.from({ length: rows }, (_, index) => (
+            <span className="library-post-row" data-has-thumbnail="true" key={index}>
+              <span className="library-post-placeholder-media"><Skeleton height="100%" /></span>
+              <span className="library-post-copy">
+                <Skeleton width="25%" height=".8em" />
+                <Skeleton width={index % 2 ? "84%" : "66%"} height="1.05em" />
+                <Skeleton count={2} height=".75em" />
+                <Skeleton width="25%" height=".65em" />
+              </span>
+              <span className="library-post-insights"><Skeleton width="3rem" height=".75em" /></span>
+            </span>
+          ))}
+        </span>
+      </SkeletonTheme>
+    </output>
+  );
   return (
     <output
       className={`library-skeleton library-skeleton-${kind}`}
@@ -20,9 +40,7 @@ export function LibrarySkeleton({
           ? "Loading topics"
           : kind === "proposals"
             ? "Checking proposals"
-            : kind === "posts"
-              ? "Loading posts"
-              : kind === "page"
+            : kind === "page"
                 ? "Loading page"
                 : "Loading insights"}
       </span>
@@ -36,14 +54,13 @@ export function LibrarySkeleton({
           {Array.from({ length: rows }, (_, i) => (
             <span className="library-skeleton-row" key={i}>
               <Skeleton
-                width={postRow ? "100%" : 36}
-                height={postRow ? 74 : 36}
-                borderRadius={postRow ? 7 : 10}
+                width={36}
+                height={36}
+                borderRadius={10}
               />
               <span>
                 <Skeleton width="78%" />
                 <Skeleton width="52%" height={11} />
-                {postRow && <Skeleton width="68%" height={11} />}
               </span>
             </span>
           ))}

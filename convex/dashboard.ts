@@ -6,6 +6,7 @@ import { v } from "convex/values";
 import { syncDashboardCard } from "./lib/dashboardProjection";
 import type { Doc } from "./_generated/dataModel";
 import { cardSourceRetained } from "./lib/sourceAuthority";
+import { notificationPreview } from "./lib/notificationPreview";
 const migrationName = "dashboard-v1";
 const tables = ["sources", "repositories", "proposals", "runs"] as const;
 
@@ -167,9 +168,7 @@ export const home = query({
       repositories: repositories.map(display),
       proposals: current.map(display),
       runs: runs.map(display),
-      notifications: notifications.map(({ _id, read, createdAt, key, message }) => ({
-        _id, read, createdAt, key, message,
-      })),
+      notifications: notifications.map(notificationPreview),
       usage: null,
       libraryNext: pages[0].length > 30 ? "more" : null,
     };

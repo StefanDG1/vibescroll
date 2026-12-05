@@ -5,12 +5,13 @@ export type WorkspaceNotification = {
   message?: string;
   read?: boolean;
   createdAt?: number;
+  routine?: boolean;
 };
 
 export const notificationBatchMs = 30_000;
 
 export function isRoutinePostUpdate(notification: WorkspaceNotification) {
-  return (
+  return notification.routine ?? (
     (notification.key?.startsWith("source:") &&
       notification.message === "A source summary is ready.") ||
     (notification.key?.startsWith("assistant:") &&

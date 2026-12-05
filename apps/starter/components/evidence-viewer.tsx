@@ -1,8 +1,14 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
 import { X, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { useInterfaceMotion } from "./motion-preference";
 type Frame = { id: string; startMs: number };
+function onBackdrop(target: EventTarget | null) {
+  return target instanceof Element && target.matches(
+    ".evidence-viewer, .evidence-viewer-content, .evidence-viewer-image",
+  );
+}
 export function EvidenceViewer({
   frames,
   initialId,
@@ -15,6 +21,10 @@ export function EvidenceViewer({
   untimed?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const pointerOnBackdrop = useRef(false);
+  const animate = useInterfaceMotion();
+  const [closing, setClosing] = useState(false);
   const [index, setIndex] = useState(
     Math.max(
       0,
@@ -24,11 +34,16 @@ export function EvidenceViewer({
   const [loaded, setLoaded] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const frame = frames[index];
+  const dismissBackdrop = useEffectEvent((event: MouseEvent) => {
+    if (pointerOnBackdrop.current && onBackdrop(event.target)) close();
+    pointerOnBackdrop.current = false;
+  });
   useEffect(() => {
     const d = dialog.current;
     const previous = document.activeElement;
     d?.showModal();
     return () => {
+      window.clearTimeout(closeTimer.current);
       d?.close();
       if (previous instanceof HTMLElement && previous.isConnected)
         previous.focus({ preventScroll: true });
@@ -37,9 +52,8 @@ export function EvidenceViewer({
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    const dismiss = (event: MouseEvent) => {
-      if (event.target === element) onClose();
-    };
+    const pointerDown = (event: PointerEvent) => { pointerOnBackdrop.current = onBackdrop(event.target); };
+    const dismiss = (event: MouseEvent) => dismissBackdrop(event);
     const navigate = (event: KeyboardEvent) => {
       if (event.key === "Tab") {
         const controls = Array.from(
@@ -66,22 +80,35 @@ export function EvidenceViewer({
         setIndex((i) => Math.min(frames.length - 1, i + 1));
       }
     };
+    element.addEventListener("pointerdown", pointerDown);
     element.addEventListener("click", dismiss);
     element.addEventListener("keydown", navigate);
     return () => {
+      element.removeEventListener("pointerdown", pointerDown);
       element.removeEventListener("click", dismiss);
       element.removeEventListener("keydown", navigate);
     };
-  }, [frames.length, onClose]);
+  }, [frames.length]);
+  function close() {
+    if (closeTimer.current !== undefined) return;
+    if (!animate) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    closeTimer.current = window.setTimeout(onClose, 145);
+  }
   if (!frame) return null;
   return (
     <dialog
       ref={dialog}
       className="evidence-viewer"
+      data-closing={closing || undefined}
+      data-animate={animate || undefined}
       aria-label={untimed ? "Source image" : "Video frame"}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        close();
       }}
     >
       <div className="evidence-viewer-content">
@@ -90,7 +117,7 @@ export function EvidenceViewer({
             {untimed ? "Image" : `${(frame.startMs / 1000).toFixed(1)}s`} ·{" "}
             {index + 1} / {frames.length}
           </span>
-          <button type="button" onClick={onClose} aria-label="Close image">
+          <button type="button" onClick={close} aria-label="Close image">
             <X size={22} />
           </button>
         </header>

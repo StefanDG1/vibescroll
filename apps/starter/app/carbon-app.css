@@ -163,6 +163,10 @@
   background: var(--soft);
 }
 .library-post-row .source-preview { object-fit: cover; }
+.library-posts-placeholder { margin: 0; }
+.library-post-placeholder-media { display: block; aspect-ratio: 1.6; min-width: 0; }
+.library-post-placeholder-media > span { display: block; height: 100%; line-height: 0; }
+.library-posts-placeholder .library-post-copy { min-width: 0; }
 .library-post-copy h2 button:hover,
 .library-post-creator a:hover,
 .posts-clear-filters:hover { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }

@@ -67,7 +67,7 @@ function render(view: () => unknown) {
 }
 function chooseDraft(nodes: Node[], project: string) {
   const tile = nodes.find((node) =>
-    node.props["aria-description"] === "Draft proposal" &&
+    node.props["aria-describedby"]?.endsWith("-draft-description") &&
     elements(node.props.children).some((child) =>
       child.type === "strong" && child.props.children === project,
     ),

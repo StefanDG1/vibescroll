@@ -402,7 +402,7 @@ export function ProjectProposalComposer({
           <button
             type="button"
             className={compact.tile}
-            aria-description="Open proposal"
+            aria-describedby={`${editorId}-open-description`}
             aria-controls={editorId}
             onClick={(event) => {
               if (!open) opener.current = event?.currentTarget ?? null;
@@ -415,7 +415,7 @@ export function ProjectProposalComposer({
           <a
             className={compact.tile}
             href={`/app/${organizationId}/proposals/${existing.id}`}
-            aria-description="Open proposal"
+            aria-describedby={`${editorId}-open-description`}
           >
             {contents}
           </a>
@@ -423,7 +423,7 @@ export function ProjectProposalComposer({
           <button
             type="button"
             className={compact.tile}
-            aria-description="Draft proposal"
+            aria-describedby={`${editorId}-draft-description`}
             disabled={
               disabled ||
               !projects.some((item) => item.id === project.id) ||
@@ -478,6 +478,8 @@ export function ProjectProposalComposer({
       className={`insight-project-suggestions${aiFirst ? ` ${compact.postProjects}` : ""}`}
       data-project-section={aiFirst || undefined}
     >
+      <span id={`${editorId}-open-description`} hidden>Open proposal</span>
+      <span id={`${editorId}-draft-description`} hidden>Draft proposal</span>
       {aiFirst &&
         quickActionHost &&
         !disabled &&

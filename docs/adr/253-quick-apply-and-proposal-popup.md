@@ -2,6 +2,8 @@
 
 December 1, 2026
 
+The December 5 implementation places the proposal inside the post. [Current decision](256-quiet-post-reader-and-library.md)
+
 The owner asked to restore project choices below the insights and put a quick Apply control near the post request count. They found the inline expansion cumbersome, allowed a popup for proposal work, and flagged the spacing of saved drafts.
 
 The local prototype puts **Apply** beside the counts on Home and immediately below the media in the full reader. It opens a single popup with all eligible projects. Choosing one opens its draft or existing proposal in the same popup. With one available project, the shortcut opens it directly. The section below the insights shows a few projects and their proposal status. A project row opens the corresponding proposal in one click.

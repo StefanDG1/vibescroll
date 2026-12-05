@@ -85,7 +85,12 @@ test("resume publishes only new sealed files and fails if the final checkpoint i
       final: true,
       run,
     }),
-  ).toThrow("incomplete");
+  ).toThrow(
+    expect.objectContaining({
+      message: expect.stringContaining("incomplete"),
+      progress: { asOf, saved: 2, skipped: 0, bytes: 6 },
+    }),
+  );
   expect(readdirSync(shard).sort()).toEqual(
     [`${asOf}.1.evidence.sealed.json`, checkpoint].sort(),
   );

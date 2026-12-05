@@ -72,6 +72,7 @@ import {
   requestPreparedAnalysis,
 } from "./preparedService";
 import { preparedServiceConfiguration } from "./lib/preparedServicePolicy";
+import { preparedRunCanRetry } from "./lib/preparedLifecycle";
 import {
   evaluation as evaluationContract,
   assertReferences,
@@ -723,6 +724,20 @@ export const getJobStatus = internalQuery({
     const pendingVersion = source.pendingAnalysisAttemptId
       ? await ctx.db.get(source.pendingAnalysisAttemptId)
       : null;
+    const legacyCloudRetry = cloudRetryEligible(source);
+    const preparationPolicy =
+      preparedRun &&
+      (legacyCloudRetry || ["failed", "unknown"].includes(preparedRun.state))
+        ? preparedServiceConfiguration(a.actor.subject)
+        : null;
+    const cloudRetry =
+      preparedRun &&
+      preparationPolicy &&
+      (preparationPolicy.automaticOwnSubscriptionPreparation ||
+        !legacyCloudRetry)
+        ? (await preparedRunCanRetry(ctx, preparedRun)) &&
+          (await savedCloudMonitorCurrent(ctx, a.grant, "work_cloud_waiting"))
+        : legacyCloudRetry;
     return {
       source_id: source._id,
       account: await optionalProcessingAccountSummary(
@@ -761,7 +776,7 @@ export const getJobStatus = internalQuery({
       generation: source.generation,
       revision: source.updatedAt,
       cloud_retry_eligible:
-        cloudRetryEligible(source) &&
+        cloudRetry &&
         a.membership.role === "owner" &&
         (await savedCloudGrantCurrent(ctx, a.actor, a.organization, a.grant)),
       grant_version: a.grant.version,

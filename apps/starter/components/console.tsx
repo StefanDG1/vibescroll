@@ -681,7 +681,13 @@ export function Console({
     const previous = captureOrigin.current;
     const generation = captureGeneration.current;
     const dialog = captureDialog.current;
-    dialog?.showModal();
+    if (!dialog) return;
+    const dismiss = () => setCaptureOpen(false);
+    const openState = new MutationObserver(() => {
+      if (!dialog.open) dismiss();
+    });
+    openState.observe(dialog, { attributeFilter: ["open"] });
+    dialog.showModal();
     const controls = () =>
       [
         ...(dialog?.querySelectorAll<HTMLElement>(
@@ -690,7 +696,6 @@ export function Console({
       ].filter((element) => element.getClientRects().length);
     const linkInput = dialog?.querySelector<HTMLInputElement>('input[name="url"]');
     (linkInput ?? controls()[0])?.focus();
-    const dismiss = () => setCaptureOpen(false);
     function keyboard(event: KeyboardEvent) {
       if (!dialog?.open || event.defaultPrevented || event.key !== "Tab") return;
       const items = controls(),
@@ -709,6 +714,7 @@ export function Console({
     return () => {
       document.removeEventListener("keydown", keyboard);
       window.removeEventListener("popstate", dismiss);
+      openState.disconnect();
       generation.value++;
       if (dialog?.open) dialog.close();
       const available = (element: HTMLElement | null) =>
@@ -2810,9 +2816,6 @@ export function Console({
           onCancel={(event) => {
             event.preventDefault();
             setCaptureOpen(false);
-          }}
-          onClose={(event) => {
-            if (!event.currentTarget.open) setCaptureOpen(false);
           }}
         >
           <div className="capture-heading">

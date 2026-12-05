@@ -101,12 +101,12 @@ export function PostTextCard({
   const featured =
     standalone < 0 ? undefined : findLinks(lines[standalone].trim())[0];
   return (
-    /* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll a long post. */
     <section
       className={styles.card}
       data-text-poster
       data-embedded={embedded || undefined}
       data-scroll-within-post
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll a long post.
       tabIndex={0}
       aria-label="Post text"
     >

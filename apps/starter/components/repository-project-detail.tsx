@@ -25,6 +25,7 @@ export function RepositoryProjectDetail({
     profile?: string;
     profileDraft?: string;
     branch?: string;
+    enabled?: boolean;
   };
   proposals: (Parameters<typeof listProposalStage>[0] & {
     _id: string;
@@ -88,7 +89,10 @@ export function RepositoryProjectDetail({
         )}
         <section className="work-detail-card" aria-label="Repository">
           <div className="work-project-identity">
-            <ProjectMark name={repository.fullName} />
+            <ProjectMark
+              name={repository.fullName}
+              repositoryId={repository.enabled && repository.status === "connected" ? repository._id : undefined}
+            />
             <div>
               <h2>Repository</h2>
               <p>

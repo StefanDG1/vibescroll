@@ -2184,6 +2184,7 @@ export function Console({
                     repositories={data.repositories}
                     projects={data.projects}
                     proposals={data.proposals}
+                    showRepositoryIcons={!demo && !localSnapshot}
                     canCreate={!readOnly && !demo && ["owner", "admin"].includes(data.role ?? "")}
                     onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
                     onManage={() => {

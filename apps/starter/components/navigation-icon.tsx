@@ -41,7 +41,7 @@ export function NavigationIcon({ name }: { name: string }) {
       aria-hidden="true"
     >
       {name === "posts" && (
-        <path className={styles.bookFill} d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v14H6.5A2.5 2.5 0 0 0 4 19.5z" fill="currentColor" stroke="none" />
+        <path className={styles.bookFill} d="M4 4.5A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v14H4z" fill="currentColor" stroke="none" />
       )}
       <g className={styles.outline}>
         {paths[name]?.map((path) => <path key={path} d={path} pathLength={1} />)}

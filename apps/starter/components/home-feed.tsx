@@ -42,7 +42,7 @@ type Props = {
   localPreview?: boolean;
   call: (operation: string, args: unknown) => Promise<any>;
   onSave: () => void;
-  onPosts: (filter?: string) => void;
+  onPosts: () => void;
 };
 
 export function HomeFeed({
@@ -59,9 +59,6 @@ export function HomeFeed({
 }: Props) {
   const page = demo ? feedDemoPage : initialPage;
   const [posts, setPosts] = useState<FeedPost[]>(page?.items ?? []);
-  const [hasUnanalyzedPosts, setHasUnanalyzedPosts] = useState(
-    page?.hasUnanalyzedPosts ?? false,
-  );
   const [seenOnEntry, setSeenOnEntry] = useState<ReadonlySet<string>>(
     new Set(),
   );
@@ -127,7 +124,6 @@ export function HomeFeed({
     setDetails({});
     setEngagement({});
     setPosts([]);
-    setHasUnanalyzedPosts(false);
     setNext(null);
     setDenied(true);
     setError("Posts are unavailable. Refresh to check your access.");
@@ -277,8 +273,6 @@ export function HomeFeed({
             : incoming.items,
         );
         setNext(incoming.next === cursor ? null : incoming.next);
-        if (incoming.hasUnanalyzedPosts !== undefined)
-          setHasUnanalyzedPosts(incoming.hasUnanalyzedPosts);
         setLoaded(true);
         setError("");
         return incoming;
@@ -580,15 +574,6 @@ export function HomeFeed({
       data-home-mode="browse"
       data-paused={!visible}
     >
-      {!demo && hasUnanalyzedPosts && !denied && (
-        <button
-          type="button"
-          className={styles.analysisNotice}
-          onClick={() => onPosts("not_analyzed")}
-        >
-          Review saved posts without analysis
-        </button>
-      )}
       {!demo && loaded && newReadyPosts(posts, recentReady) > 0 && (
         <button
           type="button"

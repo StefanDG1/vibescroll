@@ -167,7 +167,9 @@ export const home = query({
       repositories: repositories.map(display),
       proposals: current.map(display),
       runs: runs.map(display),
-      notifications: notifications.map(({ _id, read }) => ({ _id, read })),
+      notifications: notifications.map(({ _id, read, createdAt, key, message }) => ({
+        _id, read, createdAt, key, message,
+      })),
       usage: null,
       libraryNext: pages[0].length > 30 ? "more" : null,
     };

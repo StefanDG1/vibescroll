@@ -163,7 +163,7 @@
 .public-footer-body {
   display: grid;
   grid-template-columns: minmax(150px, 1.25fr) repeat(3, minmax(0, 1fr));
-  gap: 24px 36px;
+  gap: 16px 30px;
 }
 
 .public-site .site-footer nav {
@@ -185,7 +185,7 @@
 }
 
 .public-site .site-footer nav a {
-  min-height: 40px;
+  min-height: 34px;
   color: var(--muted);
   font-size: 0.875rem;
   text-decoration: none;
@@ -222,6 +222,40 @@
 .public-site .public-footer-settings small,
 .public-site .public-footer-settings .atlas-theme {
   margin: 0;
+}
+.public-site .public-footer-settings .atlas-theme {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--carbon-line);
+  border-radius: 10px;
+  background: var(--carbon-panel);
+}
+.public-site .public-footer-settings .atlas-theme button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--carbon-muted);
+}
+.public-site .public-footer-settings .atlas-theme button:hover {
+  background: var(--carbon-hover);
+  color: var(--carbon-text);
+}
+.public-site .public-footer-settings .atlas-theme button[aria-pressed="true"] {
+  background: var(--carbon-selected);
+  color: var(--carbon-link);
+  font-weight: 650;
+}
+.public-site .public-footer-settings .atlas-theme button:focus-visible {
+  outline: 2px solid var(--carbon-link);
+  outline-offset: -2px;
 }
 
 .public-site .scrollshow-home {

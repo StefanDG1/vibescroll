@@ -20,7 +20,11 @@
 .redesigned-shell .posts-toolbar .choice-trigger {
   width: 100%;
   min-width: 0;
+  padding-inline: var(--carbon-space-3);
   color: var(--ink);
+}
+.redesigned-shell .posts-toolbar .choice-trigger > span {
+  font-size: var(--carbon-type-compact);
 }
 .posts-category-trigger span {
   overflow: hidden;

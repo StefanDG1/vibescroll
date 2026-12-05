@@ -96,10 +96,11 @@ export function AccountMenu({
           collisionPadding={12}
         >
           <Menu.Label className="account-identity">
-            {profile?.firstName ||
-              profile?.name ||
-              (demo ? "Demo account" : "Your account")}
-            {workspace && <small className="account-menu-workspace">{workspace}</small>}
+            <ProfileAvatar profile={profile ?? (demo ? { firstName: "Demo" } : undefined)} />
+            <span className="account-identity-labels">
+              <strong>{profile?.name || profile?.firstName || (demo ? "Demo account" : "Your account")}</strong>
+              {workspace && <small>{workspace}</small>}
+            </span>
           </Menu.Label>
           <Menu.Item className="menu-item" onSelect={() => go("menu")}>
             <UserRound size={17} />

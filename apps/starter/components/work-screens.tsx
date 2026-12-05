@@ -23,6 +23,7 @@ import {
 import { ProjectMark } from "./project-mark";
 import { useInterfaceMotion } from "./motion-preference";
 import { notificationSourceId, workDate } from "../lib/work-presentation";
+import { isRoutinePostUpdate, notificationBatchMs } from "../lib/workspace-notifications";
 import { listProposalStage, proposalStages, type ProposalStage } from "../lib/proposal-stage";
 import "./work-screens.css";
 
@@ -786,6 +787,7 @@ type ActivityGroup = {
   notification: Notification;
   count: number;
   source?: string;
+  routine?: Set<string>;
 };
 
 function groupedActivity(input: Notification[]) {
@@ -797,7 +799,23 @@ function groupedActivity(input: Notification[]) {
     if (!date) continue;
     const source = notificationSourceId(notification.key);
     const groups = days.get(date) ?? [];
+    if (isRoutinePostUpdate(notification)) {
+      const key = source || notification.key || workId(notification);
+      const existing = groups.find((group) =>
+        group.routine && group.notification.createdAt - notification.createdAt <= notificationBatchMs,
+      );
+      if (existing?.routine) {
+        existing.routine.add(key);
+        existing.count = existing.routine.size;
+        if (!notification.read) existing.notification = { ...existing.notification, read: false };
+      } else {
+        groups.push({ notification, count: 1, routine: new Set([key]) });
+      }
+      days.set(date, groups);
+      continue;
+    }
     const previous = groups.find((group) =>
+      !group.routine &&
       group.source === source &&
       group.notification.message === notification.message &&
       group.notification.read === notification.read,
@@ -808,6 +826,11 @@ function groupedActivity(input: Notification[]) {
       groups.push({ notification, source, count: 1 });
     }
     days.set(date, groups);
+  }
+  for (const [date, groups] of days) {
+    const visible = groups.filter((group) => !group.routine || group.count > 1);
+    if (visible.length) days.set(date, visible);
+    else days.delete(date);
   }
   return days;
 }
@@ -832,15 +855,17 @@ export function WorkActivity({
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const dateListId = useId();
   const pending = proposals.filter((proposal) => listProposalStage(proposal) === "review");
-  const unread = notifications.filter((notification) => !notification.read);
-  const activity = filter === "unread" ? unread : notifications;
-  const days = groupedActivity(activity);
+  const allDays = groupedActivity(notifications);
+  const unread = [...allDays.values()].flat().filter(({ notification }) => !notification.read);
+  const days = filter === "unread"
+    ? new Map([...allDays].map(([date, groups]) => [date, groups.filter(({ notification }) => !notification.read)] as const).filter(([, groups]) => groups.length))
+    : allDays;
   const visibleCount =
     filter === "proposals"
       ? pending.length
       : filter === "connections"
         ? (connections?.length ?? 0)
-        : activity.length;
+        : [...days.values()].reduce((count, items) => count + items.length, 0);
   return (
     <section aria-label="Workspace activity">
       <div className="work-toolbar">
@@ -944,8 +969,8 @@ export function WorkActivity({
             <section key={date} aria-labelledby={`${dateListId}-${index}`}>
               <h2 id={`${dateListId}-${index}`}>{date}</h2>
               <ul className="work-records">
-                {groups.map(({ notification, source, count }) => {
-                  const Icon = source
+                {groups.map(({ notification, source, count, routine }) => {
+                  const Icon = source || routine
                     ? FileText
                     : notification.key?.startsWith("assistant:")
                       ? MessageSquare
@@ -965,8 +990,13 @@ export function WorkActivity({
                             {notification.postTitle}
                           </Link>
                         )}
-                        <p>{notification.message ?? "Workspace update"}</p>
-                        {count > 1 && (
+                        <p>{routine ? `${count} posts analyzed` : notification.message ?? "Workspace update"}</p>
+                        {routine && (
+                          <Link href={`/app/${organizationId}/trends`} className="work-inline-action" prefetch={false}>
+                            View save activity
+                          </Link>
+                        )}
+                        {!routine && count > 1 && (
                           <span className="work-record-date">
                             {count} matching notifications
                           </span>

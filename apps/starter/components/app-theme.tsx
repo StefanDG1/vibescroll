@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
+import { Laptop, Moon, Sun } from "lucide-react";
 import { appThemePreferenceKey } from "../lib/app-theme-preference";
 type Theme = "system" | "light" | "dark";
+const themeChoices = [{ value: "system", label: "System", icon: Laptop }, { value: "light", label: "Light", icon: Sun }, { value: "dark", label: "Dark", icon: Moon }] as const;
 let fallback: Theme = "system";
 function snapshot(): Theme {
   try {
@@ -50,7 +52,7 @@ export function AppTheme({ control = false }: { control?: boolean }) {
   return (
     <fieldset className="atlas-theme">
       <legend className="sr-only">Color theme</legend>
-      {(["system", "light", "dark"] as const).map((value) => (
+      {themeChoices.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
           type="button"
@@ -65,11 +67,8 @@ export function AppTheme({ control = false }: { control?: boolean }) {
             window.dispatchEvent(new Event("vibescroll-theme"));
           }}
         >
-          {value === "system"
-            ? "Device setting"
-            : value === "light"
-              ? "Light"
-              : "Dark"}
+          <Icon size={15} aria-hidden="true" />
+          <span>{label}</span>
         </button>
       ))}
     </fieldset>

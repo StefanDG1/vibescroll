@@ -96,6 +96,7 @@ import { TeamKnowledgeSharing } from "./team-knowledge-sharing";
 import { SharedKnowledge } from "./shared-knowledge";
 import { PrivateLibrary } from "./private-library";
 import { HomeFeed } from "./home-feed";
+import { useWorkspaceNotificationAlerts } from "./workspace-notification-alerts";
 import { defaultPostsStatus, publishedAfterFor, uploadDateFilter } from "@/lib/post-list-filters";
 import { rememberSeenPost } from "@/lib/feed-continuity";
 import { PostThumbnail } from "./post-thumbnail";
@@ -414,7 +415,9 @@ export function Console({
   const firstView = useRef(true);
   const loadedView = useRef(view);
   const visitedViews = useRef(new Map<string, Initial>());
-  const seenNotifications = useRef(new Set(initial.notifications.map(id)));
+  const { notify, clearAlerts } = useWorkspaceNotificationAlerts(
+    viewerId && !demo && !localSnapshot ? `${viewerId}:${organizationId}` : undefined,
+  );
   const captureDialog = useRef<HTMLDialogElement>(null);
   const captureBackdrop = useDialogBackdrop(() => setCaptureOpen(false));
   const [sharedDraft, setSharedDraft] = useState(initialSharedDraft);
@@ -768,24 +771,8 @@ export function Console({
     });
     notify(next.notifications);
   }
-  function notify(notifications: Initial["notifications"]) {
-    for (const notification of notifications) {
-      if (
-        !seenNotifications.current.has(id(notification)) &&
-        "Notification" in window &&
-        Notification.permission === "granted"
-      ) {
-        new Notification("VibeScroll has an update", {
-          body: "Open your private inbox to review it.",
-          tag: id(notification),
-          icon: "/brand/icon-192.png",
-          badge: "/brand/notification-badge.png",
-        });
-      }
-      seenNotifications.current.add(id(notification));
-    }
-  }
   function clearAccess() {
+    clearAlerts();
     journey.clear();
     captureAccess.current = false;
     captureOrigin.current = null;
@@ -1356,29 +1343,21 @@ export function Console({
     setLoadingView(!cached && destination !== "home" && destination !== "menu");
   }
   const prepareHistoryNavigation = useEffectEvent(prepareNavigation);
-  const go = (v: string, showUnanalyzed = false) => {
+  const go = (v: string) => {
     if (!demo && v === "billing") {
       router.push(`/app/${organizationId}/billing`);
       return;
     }
-    const nextFilter = v === "posts"
-      ? showUnanalyzed ? "not_analyzed" : filter || defaultPostsStatus
-      : filter;
+    const nextFilter = v === "posts" ? filter || defaultPostsStatus : filter;
     const postQuery = {
-      q: showUnanalyzed ? "" : search,
+      q: search,
       state: nextFilter,
-      category: showUnanalyzed ? "" : category,
-      sort: showUnanalyzed ? "newest" : sort,
-      uploaded: showUnanalyzed ? "" : uploaded,
+      category,
+      sort,
+      uploaded,
     };
     prepareNavigation(v, new URLSearchParams(postQuery).toString());
     if (v === "posts") setFilter(nextFilter);
-    if (showUnanalyzed) {
-      setSearch("");
-      setCategory("");
-      setSort("newest");
-      setUploaded("");
-    }
     if (view === "home" && v !== view) homeScroll.current = window.scrollY;
     setView(v);
     setSelected(null);
@@ -1809,7 +1788,7 @@ export function Console({
                 localPreview={localSnapshot}
                 call={strictCall}
                 onSave={() => void openCapture()}
-                onPosts={(status) => go("posts", status === "not_analyzed")}
+                onPosts={() => go("posts")}
               />
             </div>
           )}

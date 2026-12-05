@@ -441,7 +441,9 @@ export const libraryContext = query({
         }),
       ),
       proposals: current,
-      notifications: notifications.map(({ _id, read }) => ({ _id, read })),
+      notifications: notifications.map(({ _id, read, createdAt, key, message }) => ({
+        _id, read, createdAt, key, message,
+      })),
     };
   },
 });

@@ -1485,9 +1485,25 @@ body:has(.hybrid-proposal-dialog[open]) {
   object-fit: cover;
 }
 .account-identity {
-  padding: 8px 12px;
-  color: var(--subtle);
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: var(--carbon-space-2);
+  padding: 9px 10px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--carbon-line);
+  color: var(--carbon-text);
+  font-size: var(--carbon-type-compact);
+}
+.account-identity .account-avatar { flex: none; }
+.account-identity-labels {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-identity-labels small {
+  color: var(--carbon-muted);
+  font-size: var(--carbon-type-fine);
 }
 .atlas-shell .studio-welcome {
   grid-template-columns: 1fr;

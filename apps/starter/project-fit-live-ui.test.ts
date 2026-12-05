@@ -201,9 +201,11 @@ it("opens the prepared proposal inside a web post after one project selection", 
     insight: { id: "insight-one", title: "Test a smaller change", claim: "Keep it easy to test." },
     projects: [project], compactProjects: [project], suggestions: [], disabled: false, call, aiFirst: true, applyRef,
   });
-  render(view);
+  expect(render(view).find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBe(false);
   applyRef.current!.open();
-  let editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
+  const opened = render(view);
+  expect(opened.find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBe(true);
+  let editor = opened.find((node) => node.props["data-inline-proposal"] === true)!;
   expect(editor.props.hidden).toBe(false);
   expect(call).not.toHaveBeenCalled();
   chooseDraft(elements(editor.props.children), "One project");

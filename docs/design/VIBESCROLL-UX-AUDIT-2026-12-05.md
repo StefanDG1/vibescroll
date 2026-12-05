@@ -158,12 +158,15 @@ The six owner screenshots document the baseline for this pass. They show an Appl
 | Inline Apply and project choice | 5.0 | 7.5 | The filled control remains easy to find, and Like reveals the choices inside the current post. On phone the project list fits beneath the controls with visible scroll room. |
 | Posts list | 5.4 | 7.6 | The title and source thumbnails anchor each row. The filter bar keeps its space and the author still reads as a distinct link. |
 | Knowledge destination | 4.5 | 7.5 | The active tab opens a topic hierarchy and related insights, with a clear separation between the topic tree and the reading column. |
+| Frame viewer | 6.0 | 7.5 | A single close control sits inside the image. Navigation appears only when there are more frames. The close target measures 48 × 48 CSS pixels. |
 
-These are visual review scores for the inspected states at 320, 390 and 1440 CSS pixels in light and dark themes. The three areas average **7.5/10** after this pass. The wider audit includes other journeys and their own baselines.
+These are visual review scores for the inspected states at 320, 390 and 1440 CSS pixels in light and dark themes. The four areas average **7.5/10** after this pass. The wider audit includes other journeys and their own baselines.
 
 Apply measured at least **7.26:1** in light mode and **9.18:1** in dark mode across resting, hover, and keyboard focus states. Its target measured at least **85 × 44 CSS pixels** in the sampled viewports. The keyboard Like test opened the inline chooser. The scan exposed mismatches between visible text and accessible names in project tiles, reaction and filter controls. The revised controls use the visible project name, keep the reaction name stable, expose the count as a description, and include the selected filter in the button name. [WCAG contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [WCAG label in name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)
 
 The live engagement read returned values for the posts in the screenshots. The feed's live query allowed three engagement sources, and the app had included older posts already in memory. The feed now asks for the visible post and its immediate neighbors. The full reader shows the same heart and people count using its own source read. The people count represents distinct VibeScroll saves.
+
+The first live pass exposed a second list of the same projects above the open composer. On the full reader the expanded chooser now takes the place of the shortlist. Closing it restores the shortlist and focus. In a separate controlled overflow check, a 108-pixel wheel event moved the insight by 108 pixels and kept the same post active. A wheel event at the edge advanced the feed, and a vertical swipe advanced it at 390 pixels.
 
 The references and resulting captures are stored in the private December 5 review directory with the browser measurements. Keep private workspace media out of shared design artifacts. [Design preferences](DESIGN-TASTE.md) · [Implementation plan](VIBESCROLL-UX-IMPLEMENTATION-PLAN-2026-12-05.md#post-reader-and-library)
 

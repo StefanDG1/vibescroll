@@ -9,8 +9,8 @@
 | **Save** | Open Save with a valid link on your clipboard. When the browser and the current processing route allow it, VibeScroll saves the link and requests analysis. This is on by default. Change it in **Account → Preferences**. |
 | **Inbox** | Several routine post updates appear as one summary, such as **4 posts analyzed**. An individual post's status lives in **Save activity**. Desktop receives at most one alert for that batch. |
 | **Home and Posts** | Home advances one finished post at a time. Swipe across the post media to read individual insights. Follow a category into Posts and use date added or original upload date. Loading follows the final layout. |
-| **Evidence** | Photos and frames open in a centered popup. The post remains visible behind it. Click or tap outside the image to close it. |
-| **Proposals** | Open a plan, chat about it, apply changes, and copy a coding brief directly from the post. |
+| **Evidence** | Photos and frames open over the post. Close sits inside the image at the top right. |
+| **Proposals** | Like opens Apply in the post. Review the description, ask for changes, and continue toward GitHub with one primary action. |
 | **Account, sharing, and the website** | A cleaner workspace menu, clearer Personal and Team sharing destinations, readable interaction states, a compact footer with one theme control, and demo screens without the synthetic-data banner. |
 
 **Release order.** Stop the replay first. Ship Save, shared colors and spacing, and the Posts loading layout. Refine the evidence and proposal interactions in small passes. Use the same visual rubric before and after each pass and target a **7/10 average for visual quality**.
@@ -90,7 +90,7 @@
 3. **Update proposal.** Typing changes the same button to **Update proposal**. Submitting uses the displayed credit limit and adds your message to the thread. The existing proposal stays readable while a revision runs.
 4. **Continue to GitHub.** When the plan is ready, the same button offers **Prepare GitHub issue**, then **Create GitHub issue** beside the repository and visibility. After publication it offers the coding brief and the issue link. An observed pull request gets **Open pull request**. A separate coding agent can use the brief to implement the change.
 
-**Desktop** keeps the post readable beside Plan and Chat. **Phone** expands the same controls below the relevant insight with enough room for the keyboard and a sticky composer. Closing the panel preserves the draft and the post's position.
+**Desktop** keeps the post readable beside Plan and Chat. **Phone** expands the same controls below the relevant insight with room for the keyboard. In the full reader, the chooser takes the place of the suggested projects while open. Closing the panel restores those projects and returns focus to the initiating control.
 
 ### Chat and model
 

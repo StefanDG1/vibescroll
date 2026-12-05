@@ -91,6 +91,8 @@ button.tile:disabled {
   gap: 4px;
   min-width: 0;
 }
+.projectChoices { display: contents; }
+.projectChoices[hidden] { display: none; }
 .rows {
   display: grid;
   gap: 1px;
@@ -281,6 +283,7 @@ dialog:global(.post-settings-drawer[data-drawer-variant="proposal-popup"])::back
   color: var(--ink);
 }
 .inlineEditor[hidden] { display: none; }
+:global(.post-project-choices) .inlineEditor { width: 100%; }
 .inlineHeading {
   display: flex;
   align-items: center;

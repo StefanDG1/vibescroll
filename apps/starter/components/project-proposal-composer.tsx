@@ -370,7 +370,13 @@ export function ProjectProposalComposer({
   }));
   function closeInlineEditor() {
     setOpen(false);
-    (opener.current ?? quickActionHost?.querySelector("button"))?.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      const previous = opener.current;
+      const trigger = previous?.isConnected && !previous.closest("[hidden]")
+        ? previous
+        : quickActionHost?.querySelector("button");
+      trigger?.focus({ preventScroll: true });
+    });
   }
 
   function projectTile(project: Project) {
@@ -499,7 +505,7 @@ export function ProjectProposalComposer({
           quickActionHost,
         )}
       {quickActionOnly ? null : compactProjects ? (
-        <>
+        <div className={compact.projectChoices} data-project-shortlist hidden={aiFirst && open}>
           {recommendationsOnly && !aiFirst && (
             <p className={compact.caption}>Recommended projects</p>
           )}
@@ -524,7 +530,7 @@ export function ProjectProposalComposer({
                 </button>
               )
             : projectAlternatives}
-        </>
+        </div>
       ) : (
         <>
           {visibleSuggestions.length > 0 && (

@@ -1,5 +1,7 @@
 # Owner request register
 
+December 5 Reel recovery and production release. The owner requests diagnosis and repair of the Reel saved with a provider-budget message, publication of the reviewed local redesign, and prevention of another funding-expiry interruption. The current provider verification was renewed within existing limits. The daily Codex check warns seven days ahead. Carbon is live and the original Reel remains saved after two zero-credit metadata failures. [Production receipt](../operations/evidence/launch-20261205-carbon-production.json)
+
 December 1 product name and staging data. The owner asks for VibeScroll everywhere, specifically including the GitHub App and other integrations. They also request a representative sample of their saved posts in protected staging. [Naming decision](../adr/254-vibescroll-name.md)
 
 December 1 Carbon upgrade. The owner selects the existing VibeScroll UI kit in Carbon, likes Linear's design and wants useful color. They request an implementation plan covering every app and website screen and earlier audit finding, including search, automatic paging, analysis recovery, the Knowledge hierarchy, the post reader and proposal steps. The [direction decision](../adr/251-carbon-ui-direction.md) and [full upgrade plan](../design/CARBON-UPGRADE-PLAN.md) record the chosen direction, scope, evidence and verification order.

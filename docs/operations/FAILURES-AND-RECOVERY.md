@@ -2,6 +2,12 @@
 
 Mode: reference. Audit: October 29,2026, Europe/Berlin. Scope: this conversation and its linked local evidence, not every failure in the product's history.
 
+## December 5 processing funding and Instagram Reel metadata
+
+The app saved the exact Reel before its managed provider funding check refused a job. Production's 30-day Gateway funding verification had expired. The owner had 300 usable app credits and the Gateway still had prepaid funds. Recheck the live balance, key ceiling and durable funding pool before renewing the verification. Keep the existing dollar limits, operation counters and unresolved holds. A daily read-only Codex check now warns seven days before expiry and when it cannot read the policy. Its normal schedule requires the local Codex device to be available.
+
+The same saved post queued through its existing subscription route after renewal. Its isolated worker stopped during Instagram metadata. The updated pinned downloader resolved the exact identity from the local network, as did a later check of the previous pin. The production retry still returned `SOURCE_UNAVAILABLE`, and the provider returned 404 when asked for commands from the stopped session. A reproducible local metadata read does not establish hosted access. Both attempts settled zero app credits, created no analysis, and left the source generation intact. [Production receipt](evidence/launch-20261205-carbon-production.json)
+
 ## November 26 creator metadata and X policy identity
 
 A real X receiver exposed two Instagram/TikTok-only predicates after X publication already worked. Cover both cache lookup and pending-producer joins with independent users before and after publication, and repeat Save with an author URL. Repair a known Saved cache miss in place without extraction or inference. Verify automatic text titles from the retained public caption, not a contributor's private custom title. The correction is live at `ea18b2006398`.

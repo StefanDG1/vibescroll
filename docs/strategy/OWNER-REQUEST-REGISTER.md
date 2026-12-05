@@ -6,6 +6,10 @@ December 5 visible proposals and coding handoff. Always show saved proposals and
 
 December 5 app navigation follow-up. Enlarge the icons slightly and remove visible labels from the mobile bar. Animate mobile selection and hover where the device supports it. Fill selected destination icons on mobile and desktop. [Design preferences](../design/DESIGN-TASTE.md)
 
+December 5 Posts and Work follow-up. Leave a small gap below Posts filters and use the same tabs on Work. Remove the desktop rail stripe. Add projects through a searchable picker for authorized GitHub repositories with existing connections preserved. The post proposal, navigation and Work update is live. [Production verification](../operations/evidence/launch-20261205-post-proposals-navigation-and-work-production.md)
+
+December 5 mobile interaction follow-up. Animate icon taps and holds. Use the desktop plus for mobile Save. Restore touch after native Back dismisses Save and let it reopen. Keep the outline, title lines, and bottom-left page edge of the Library icon the same on selection. [Design preferences](../design/DESIGN-TASTE.md)
+
 December 5 extraction reliability. Apply fixes to the normal supported pipeline so users can recover existing posts and future extraction failures carry a useful status. Verify the behavior with controlled cases before live acceptance. [Decision and verification scope](../adr/259-post-extraction-and-recovery.md)
 
 December 5 shared reader and Posts previews. The current Home card is the reference for the full post. Keep its layout and interaction, add a clear Advanced settings control, put raw evidence inside it, and run project matching automatically for the current analysis. Audit the legacy controls and explain what they still support. Give every Posts row an equal preview slot, keep the full image visible, and align text when a preview is missing. [Decision and settings audit](../adr/258-shared-home-post-reader.md) · [Production verification](../operations/evidence/launch-20261205-shared-post-reader-production.json)

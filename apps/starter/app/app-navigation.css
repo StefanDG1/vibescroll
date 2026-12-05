@@ -741,7 +741,10 @@ html:has(.redesigned-shell) {
 }
 .section-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
   gap: 3px;
   margin-block: 4px 22px;
   border-bottom: 1px solid var(--line);
@@ -749,9 +752,10 @@ html:has(.redesigned-shell) {
 .section-tabs > :is(button, a) {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   position: relative;
   min-height: 44px;
-  padding: 0 clamp(9px, 2vw, 16px);
+  padding: 0 clamp(7px, 1.8vw, 16px);
   border: 0;
   border-radius: 8px 8px 0 0;
   background: transparent;
@@ -760,6 +764,8 @@ html:has(.redesigned-shell) {
   font-weight: 570;
   cursor: pointer;
   text-decoration: none;
+  white-space: nowrap;
+  outline-offset: -2px;
 }
 .section-tabs > [aria-current="page"] {
   color: var(--teal);

@@ -78,6 +78,11 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.work-toolbar-actions > a.work-add-project,
+.work-toolbar-actions > a.work-add-project:hover {
+  color: var(--primary-foreground);
+  text-decoration: none;
+}
 .work-saved-projects {
   margin-top: var(--work-group-gap);
 }

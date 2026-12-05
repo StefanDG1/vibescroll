@@ -364,7 +364,7 @@ export function WorkProjects({
   const projects = repositories.filter((repo) => repo.enabled);
   const createLink = canCreate ? (
     <Button asChild>
-      <Link href={`/app/${organizationId}/projects/new`} prefetch={false}>
+      <Link className="work-add-project" href={`/app/${organizationId}/projects/new`} prefetch={false}>
         <Plus size={16} aria-hidden="true" /> Add project
       </Link>
     </Button>

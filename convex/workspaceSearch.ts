@@ -553,6 +553,7 @@ export const retrieve = internalQuery({
     project: v.optional(projectValue),
     library: v.boolean(),
     state: v.optional(v.string()),
+    publishedAfter: v.optional(v.number()),
     vectors: v.array(vectorResultValue),
     page: v.union(v.string(), v.null()),
   },
@@ -901,6 +902,12 @@ export const retrieve = internalQuery({
         limited || hit.units.some(({ document }) => document.truncated);
       const { source, origin } = value;
       if (!acceptsState(args.state, source)) continue;
+      if (
+        args.publishedAfter !== undefined &&
+        (source.publishedAt === undefined ||
+          source.publishedAt < args.publishedAfter)
+      )
+        continue;
       if (
         args.review &&
         reviewOrigins &&

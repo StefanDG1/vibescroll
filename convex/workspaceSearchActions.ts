@@ -126,7 +126,11 @@ type Scope = Infer<typeof scopeValue>;
 type Project = Infer<typeof projectValue>;
 type Input = Infer<ReturnType<typeof v.object<typeof assistantSearchArgs>>>;
 
-type Library = { id: Id<"organizations">; state?: string; category?: string };
+type Library = {
+  id: Id<"organizations">;
+  state?: string;
+  publishedAfter?: number;
+};
 type SearchPage = {
   result: WorkspaceSearchResult;
   next: string | null;
@@ -295,6 +299,9 @@ async function runSearch(
       ...(project ? { project } : {}),
       library: !!library,
       ...(library?.state ? { state: library.state } : {}),
+      ...(library?.publishedAfter === undefined
+        ? {}
+        : { publishedAfter: library.publishedAfter }),
       vectors,
       page: previous?.page ?? null,
     });
@@ -403,6 +410,7 @@ export const library = action({
     query: v.string(),
     state: v.optional(v.string()),
     category: v.optional(v.string()),
+    publishedAfter: v.optional(v.number()),
     cursor: v.optional(v.string()),
   },
   returns: v.object({
@@ -423,7 +431,13 @@ export const library = action({
           : {}),
         ...(args.cursor ? { cursor: args.cursor } : {}),
       },
-      { id: args.organizationId, ...(args.state ? { state: args.state } : {}) },
+      {
+        id: args.organizationId,
+        ...(args.state ? { state: args.state } : {}),
+        ...(args.publishedAfter === undefined
+          ? {}
+          : { publishedAfter: args.publishedAfter }),
+      },
     );
     const items = await ctx.runQuery(internal.workspaceSearch.libraryItems, {
       organizationId: args.organizationId,

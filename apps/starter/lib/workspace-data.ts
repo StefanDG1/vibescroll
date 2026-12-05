@@ -32,6 +32,7 @@ async function workspaceViewData(
     filter = "",
     category = "",
     sort = "newest",
+    uploaded,
     sourceId,
     proposalId,
     compactHome = false,
@@ -45,6 +46,7 @@ async function workspaceViewData(
     filter?: string;
     category?: string;
     sort?: string;
+    uploaded?: string;
     sourceId?: string;
     proposalId?: string;
     compactHome?: boolean;
@@ -172,7 +174,7 @@ async function workspaceViewData(
   if (!view || view === "home") {
     const [home, recentPosts] = await Promise.all([
       c.query(api.dashboard.home, { organizationId, preview: compactHome }),
-      c.query(api.posts.recent, { organizationId }),
+      c.query(api.posts.recent, { organizationId, readyOnly: true }),
     ]);
     if (home.ready) return { ...home, recentPosts };
   }
@@ -181,13 +183,14 @@ async function workspaceViewData(
       c.query(api.product.libraryContext, { organizationId }),
       c.query(api.categories.list, { organizationId }),
       c.query(api.aiPreferences.read, { organizationId }),
-      seedLibrary && (view === "posts" || search || filter || category)
+      seedLibrary && (view === "posts" || search || filter || category || uploaded || sort !== "newest")
         ? loadLibraryPage(c, {
             organizationId,
             query: search || undefined,
             state: filter || undefined,
             category: category || undefined,
             sort,
+            uploaded,
           }).catch(() => null)
         : null,
     ]);
@@ -442,6 +445,7 @@ async function workspaceViewData(
       state: filter || undefined,
       category: category || undefined,
       sort,
+      uploaded,
     }),
     c.query(api.product.repositories, { organizationId }),
     c.query(api.product.proposals, { organizationId }),

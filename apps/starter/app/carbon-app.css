@@ -9,7 +9,7 @@
 }
 .redesigned-shell .posts-toolbar {
   display: grid;
-  grid-template-columns: minmax(12rem, 1fr) minmax(9rem, 12rem) auto;
+  grid-template-columns: minmax(12rem, 1fr) repeat(4, minmax(0, 10.5rem));
   gap: var(--carbon-space-2);
   align-items: start;
 }

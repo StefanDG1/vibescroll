@@ -431,10 +431,10 @@ export async function localSnapshotClient() {
     const filtered = data.library.filter((post) => {
       return (
         (!args.category || membership?.(post._id).has(args.category)) &&
+        (args.publishedAfter === undefined || (post.publishedAt ?? 0) >= args.publishedAfter) &&
         (!args.state ||
           post.state === args.state ||
-          (args.state === "not_analyzed" &&
-            ["new", "saved", "needs_upload"].includes(post.state)) ||
+          (args.state === "not_analyzed" && post.state !== "ready") ||
           (args.state === "in_progress" &&
             ["queued", "processing"].includes(post.state)))
       );
@@ -446,6 +446,7 @@ export async function localSnapshotClient() {
     if (args.sort === "title")
       filtered.sort((a, b) => String(a.title).localeCompare(String(b.title)));
     const sortField = {
+      newest: "createdAt",
       oldest: "createdAt",
       updated: "updatedAt",
       saved: "originalSavedAt",
@@ -489,7 +490,12 @@ export async function localSnapshotClient() {
           usage: null,
         };
       case "posts:recent":
-        return page(data.posts, args, 20);
+        return args.readyOnly
+          ? {
+              ...page(data.posts.filter((post) => post.state === "ready"), args, 20),
+              hasUnanalyzedPosts: data.posts.some((post) => post.state !== "ready"),
+            }
+          : page(data.posts, args, 20);
       case "product:libraryContext":
         return {
           ...basic,

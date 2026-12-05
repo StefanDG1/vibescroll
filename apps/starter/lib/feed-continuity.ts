@@ -5,7 +5,74 @@ export type FeedBookmark = {
   updatedAt: number;
 };
 export const feedBookmarkKey = (readerId: string, organizationId: string) =>
-  `vibescroll:feed:${readerId}:${organizationId}`;
+  `vibescroll:feed:ready:${readerId}:${organizationId}`;
+const maxSeen = 500;
+const seenKey = (readerId: string, organizationId: string) =>
+  `vibescroll:seen-posts:${readerId}:${organizationId}`;
+export const seenPostIdentity = (post: { id: string; generation: number }) =>
+  `${post.id}:${post.generation}`;
+
+export function readSeenPosts(raw: string | null): Set<string> {
+  if (!raw || raw.length > 64_000) return new Set();
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (Array.isArray(value))
+      return new Set(
+        value
+          .slice(-maxSeen)
+          .filter(
+            (entry): entry is string =>
+              typeof entry === "string" &&
+              /^[A-Za-z0-9_-]{1,100}:\d{1,15}$/.test(entry),
+          ),
+      );
+  } catch {
+    // Missing or damaged device storage leaves posts unread.
+  }
+  return new Set();
+}
+
+export function seenPostsOnDevice(readerId: string, organizationId: string) {
+  try {
+    return readSeenPosts(
+      localStorage.getItem(seenKey(readerId, organizationId)),
+    );
+  } catch {
+    return new Set<string>();
+  }
+}
+
+export function rememberSeenPost(
+  readerId: string,
+  organizationId: string,
+  post: { id: string; generation: number },
+) {
+  const seen = seenPostsOnDevice(readerId, organizationId);
+  const key = seenPostIdentity(post);
+  if (seen.has(key)) return;
+  seen.add(key);
+  try {
+    localStorage.setItem(
+      seenKey(readerId, organizationId),
+      JSON.stringify([...seen].slice(-maxSeen)),
+    );
+  } catch {
+    // The post reader still works if browser storage is unavailable.
+  }
+}
+
+export function orderedReadyPosts(
+  posts: FeedPost[],
+  seen: ReadonlySet<string>,
+) {
+  return posts
+    .filter((post) => post.state === "ready")
+    .sort(
+      (a, b) =>
+        Number(seen.has(seenPostIdentity(a))) -
+          Number(seen.has(seenPostIdentity(b))) || b.createdAt - a.createdAt,
+    );
+}
 export function readFeedBookmark(
   raw: string | null,
   now = Date.now(),

@@ -1,16 +1,36 @@
 """Public-download broker boundaries; no external network or credentials."""
 import asyncio
 import importlib.util
+import re
 import socket
+import stat
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
 
 spec = importlib.util.spec_from_file_location("public_proxy", Path(__file__).parents[1] / "packages/media/public_proxy.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 class PublicProxyTests(unittest.IsolatedAsyncioTestCase):
+    def test_sandbox_waits_for_broker_socket_ownership_and_mode(self):
+        source = (Path(__file__).parents[1] / "packages/providers/sandbox.ts").read_text(encoding="utf-8")
+        wait_code = re.search(r"(import pathlib,time,stat\n.*?)\nPY\x60", source, re.S)[1]
+        socket_path = Mock()
+        socket_path.exists.return_value = True
+        initial = SimpleNamespace(st_mode=stat.S_IFSOCK | 0o755, st_uid=0, st_gid=0)
+        ready = SimpleNamespace(st_mode=stat.S_IFSOCK | 0o660, st_uid=0, st_gid=1001)
+        socket_path.stat.side_effect = [initial, ready]
+        with patch("pathlib.Path", return_value=socket_path), patch("time.sleep") as delay:
+            exec(wait_code, {})
+        delay.assert_called_once_with(.02)
+        socket_path.stat.side_effect = None
+        socket_path.stat.return_value = initial
+        with patch("pathlib.Path", return_value=socket_path), patch("time.sleep"):
+            with self.assertRaisesRegex(RuntimeError, "broker unavailable"):
+                exec(wait_code, {})
+
     def test_explicit_library_limits_keep_ordinary_limits_small(self):
         ordinary = module.Broker(["example.com"])
         self.assertEqual((ordinary.max_requests, ordinary.max_bytes), (64, 300_000_000))

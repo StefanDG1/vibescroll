@@ -9,6 +9,7 @@ export default async function Page({
     state?: string;
     category?: string;
     sort?: string;
+    uploaded?: string;
     from?: string;
   }>;
 }) {
@@ -23,6 +24,7 @@ export default async function Page({
       filter={query.state}
       category={query.category}
       sort={query.sort}
+      uploaded={query.uploaded}
       sourceFromHome={query.from === "home"}
     />
   );

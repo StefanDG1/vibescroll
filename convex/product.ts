@@ -451,6 +451,7 @@ export const library = query({
     state: v.optional(v.string()),
     category: v.optional(v.string()),
     sort: v.optional(v.string()),
+    publishedAfter: v.optional(v.number()),
     cursor: v.optional(v.string()),
   },
   handler: async (ctx, a) => {
@@ -515,7 +516,12 @@ export const library = query({
             .eq("categoryKey", a.category!),
         )
         .order(direction)
-        .paginate({ numItems: 30, cursor: a.cursor ?? null });
+        .paginate({
+          numItems: 30,
+          cursor: a.cursor ?? null,
+          maximumRowsRead: 150,
+          maximumBytesRead: 6 * 1024 * 1024,
+        });
       const sources = await Promise.all(
         links.page.map((link) => ctx.db.get(link.sourceId)),
       );
@@ -542,25 +548,41 @@ export const library = query({
         .withIndex(index, (q) => q.eq("organizationId", a.organizationId))
         .order(direction)
         .filter((q) =>
-          sourceState
-            ? q.eq(q.field("state"), sourceState)
-            : notAnalyzed
-              ? q.and(
-                  q.neq(q.field("state"), "ready"),
-                  q.neq(q.field("state"), "deleted"),
-                )
-              : inProgress
-                ? q.or(
-                    q.eq(q.field("state"), "queued"),
-                    q.eq(q.field("state"), "processing"),
+          q.and(
+            sourceState
+              ? q.eq(q.field("state"), sourceState)
+              : notAnalyzed
+                ? q.and(
+                    q.neq(q.field("state"), "ready"),
+                    q.neq(q.field("state"), "deleted"),
                   )
-                : q.neq(q.field("state"), "deleted"),
+                : inProgress
+                  ? q.or(
+                      q.eq(q.field("state"), "queued"),
+                      q.eq(q.field("state"), "processing"),
+                    )
+                  : q.neq(q.field("state"), "deleted"),
+            ...(a.publishedAfter === undefined
+              ? []
+              : [q.gte(q.field("publishedAt"), a.publishedAfter)]),
+          ),
         )
-        .paginate({ numItems: 30, cursor: a.cursor ?? null });
+        .paginate({
+          numItems: 30,
+          cursor: a.cursor ?? null,
+          maximumRowsRead: 150,
+          maximumBytesRead: 6 * 1024 * 1024,
+        });
     }
     const page = [];
     for (const source of result.page) {
       if (!source || (sourceState && source.state !== sourceState)) continue;
+      if (
+        a.publishedAfter !== undefined &&
+        (source.publishedAt === undefined ||
+          source.publishedAt < a.publishedAfter)
+      )
+        continue;
       if (
         source.sourceRetentionUntil &&
         source.sourceRetentionUntil <= Date.now()

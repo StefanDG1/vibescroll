@@ -16,6 +16,7 @@ export async function GET(
       state: q.get("state") || undefined,
       category: q.get("category") || undefined,
       sort: q.get("sort") || undefined,
+      uploaded: q.get("uploaded") || undefined,
       cursor: q.get("cursor") || undefined,
     });
     return Response.json(result, {

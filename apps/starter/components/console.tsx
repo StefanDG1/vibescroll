@@ -96,6 +96,8 @@ import { TeamKnowledgeSharing } from "./team-knowledge-sharing";
 import { SharedKnowledge } from "./shared-knowledge";
 import { PrivateLibrary } from "./private-library";
 import { HomeFeed } from "./home-feed";
+import { defaultPostsStatus, publishedAfterFor, uploadDateFilter } from "@/lib/post-list-filters";
+import { rememberSeenPost } from "@/lib/feed-continuity";
 import { PostThumbnail } from "./post-thumbnail";
 import { postThumbnailCandidates } from "../../../packages/sources/thumbnail";
 import { motion } from "motion/react";
@@ -325,6 +327,8 @@ export function Console({
   initialFilter = "",
   initialCategory = "",
   initialSort = "newest",
+  initialUploaded = "",
+  viewerId,
   initialSource = null,
   sourceFromHome = false,
   demoState = "ready",
@@ -347,6 +351,8 @@ export function Console({
   initialFilter?: string;
   initialCategory?: string;
   initialSort?: string;
+  initialUploaded?: string;
+  viewerId?: string;
   initialSource?: any;
   sourceFromHome?: boolean;
   demoState?: "ready" | "loading" | "error" | "empty";
@@ -370,13 +376,14 @@ export function Console({
     ),
     [libraryShowsPosts, setLibraryShowsPosts] = useState(
       (demo && demoState !== "ready") ||
-        Boolean(initialSearch || initialFilter || initialCategory),
+        Boolean(initialSearch || initialFilter || initialCategory || initialUploaded || initialSort !== "newest"),
     ),
     [selected, setSelected] = useState<any>(initialSource),
     [search, setSearch] = useState(initialSearch),
     [filter, setFilter] = useState(initialFilter),
     [category, setCategory] = useState(initialCategory),
     [sort, setSort] = useState(initialSort),
+    [uploaded, setUploaded] = useState(initialUploaded),
     [notice, setNotice] = useState(""),
     [noticeKind, setNoticeKind] = useState<"info" | "success" | "error">(
       "info",
@@ -430,6 +437,7 @@ export function Console({
             state: initialFilter,
             category: initialCategory,
             sort: initialSort,
+            uploaded: initialUploaded,
           }).toString(),
           sources: initial.sources,
           libraryNext: initial.libraryNext,
@@ -467,7 +475,7 @@ export function Console({
   const showingPosts =
     view === "posts" || (view === "library" && libraryShowsPosts);
   const libraryQuery = new URLSearchParams({
-    q: search, state: filter, category, sort,
+    q: search, state: filter, category, sort, uploaded,
   }).toString();
   const hasLibraryPage = libraryPage.current?.query === libraryQuery;
   function updatePostsQuery(key: string, value: string) {
@@ -478,11 +486,12 @@ export function Console({
   }
   function clearPostsFilters() {
     setSearch("");
-    setFilter("");
+    setFilter(view === "posts" ? defaultPostsStatus : "");
     setCategory("");
     setSort("newest");
+    setUploaded("");
     const url = new URL(location.href);
-    for (const key of ["q", "state", "category", "sort"])
+    for (const key of ["q", "state", "category", "sort", "uploaded"])
       url.searchParams.delete(key);
     history.replaceState(null, "", url);
   }
@@ -831,6 +840,7 @@ export function Console({
       state: filter,
       category,
       sort,
+      uploaded,
     });
     if (view === "source" && selected) query.set("sourceId", id(selected));
     if (homePreview.current) query.set("homeMode", "compact");
@@ -1346,12 +1356,29 @@ export function Console({
     setLoadingView(!cached && destination !== "home" && destination !== "menu");
   }
   const prepareHistoryNavigation = useEffectEvent(prepareNavigation);
-  const go = (v: string) => {
+  const go = (v: string, showUnanalyzed = false) => {
     if (!demo && v === "billing") {
       router.push(`/app/${organizationId}/billing`);
       return;
     }
-    prepareNavigation(v);
+    const nextFilter = v === "posts"
+      ? showUnanalyzed ? "not_analyzed" : filter || defaultPostsStatus
+      : filter;
+    const postQuery = {
+      q: showUnanalyzed ? "" : search,
+      state: nextFilter,
+      category: showUnanalyzed ? "" : category,
+      sort: showUnanalyzed ? "newest" : sort,
+      uploaded: showUnanalyzed ? "" : uploaded,
+    };
+    prepareNavigation(v, new URLSearchParams(postQuery).toString());
+    if (v === "posts") setFilter(nextFilter);
+    if (showUnanalyzed) {
+      setSearch("");
+      setCategory("");
+      setSort("newest");
+      setUploaded("");
+    }
     if (view === "home" && v !== view) homeScroll.current = window.scrollY;
     setView(v);
     setSelected(null);
@@ -1360,12 +1387,7 @@ export function Console({
       const query = new URLSearchParams();
       if (v === "home" && homePreview.current) query.set("homeMode", "compact");
       if (v === "posts" || v === "library") {
-        for (const [key, value] of Object.entries({
-          q: search,
-          state: filter,
-          category,
-          sort,
-        })) {
+        for (const [key, value] of Object.entries(postQuery)) {
           if (value && (key !== "sort" || value !== "newest"))
             query.set(key, value);
         }
@@ -1407,21 +1429,24 @@ export function Console({
         const query = new URLSearchParams(location.search);
         if (target === "posts" || target === "library") {
           setSearch(query.get("q") ?? "");
-          setFilter(query.get("state") ?? "");
+          setFilter(query.get("state") || (target === "posts" ? defaultPostsStatus : ""));
           setCategory(query.get("category") ?? "");
           setSort(query.get("sort") ?? "newest");
+          setUploaded(uploadDateFilter(query.get("uploaded")));
           if (target === "library")
             setLibraryShowsPosts(
-              ["q", "state", "category"].some((key) => Boolean(query.get(key))),
+              ["q", "state", "category", "uploaded"].some((key) => Boolean(query.get(key))) ||
+                (query.has("sort") && query.get("sort") !== "newest"),
             );
         }
         const destination = target === "account" ? "menu" : target;
         if (destination !== view) {
           prepareHistoryNavigation(destination, new URLSearchParams({
             q: query.get("q") ?? "",
-            state: query.get("state") ?? "",
+            state: query.get("state") || (target === "posts" ? defaultPostsStatus : ""),
             category: query.get("category") ?? "",
             sort: query.get("sort") ?? "newest",
+            uploaded: uploadDateFilter(query.get("uploaded")),
           }).toString());
           setView(destination);
         }
@@ -1436,6 +1461,14 @@ export function Console({
       window.removeEventListener("popstate", recover);
     };
   }, [demo, organizationId, view]);
+  const minimumUploadDate = publishedAfterFor(uploaded);
+  useEffect(() => {
+    if (view === "source" && !demo && viewerId && selected?.state === "ready")
+      rememberSeenPost(viewerId, organizationId, {
+        id: id(selected),
+        generation: selected.generation ?? 0,
+      });
+  }, [demo, organizationId, selected, view, viewerId]);
   const filtered = !demo
     ? data.sources
     : data.sources.filter(
@@ -1452,7 +1485,11 @@ export function Console({
               .toLowerCase()
               .includes(search.toLowerCase())) &&
           (!category || s.categoryKeys?.includes(category)) &&
+          (minimumUploadDate === undefined || (s.publishedAt ?? 0) >= minimumUploadDate) &&
           (!filter ||
+            filter === "all" ||
+            (filter === "not_analyzed" && s.state !== "ready") ||
+            (filter === "in_progress" && ["queued", "processing"].includes(s.state)) ||
             s.state === filter ||
             s.matches?.some((m: any) => m.disposition === filter)),
       );
@@ -1527,6 +1564,7 @@ export function Console({
         state: filter,
         category,
         sort,
+        uploaded,
       }))
         if (value && (key !== "sort" || value !== "newest"))
           query.set(key, value);
@@ -1763,6 +1801,7 @@ export function Console({
               <HomeFeed
                 key={organizationId}
                 organizationId={organizationId}
+                viewerId={viewerId}
                 initialPage={home.recentPosts}
                 visible={view === "home"}
                 demo={demo}
@@ -1770,7 +1809,7 @@ export function Console({
                 localPreview={localSnapshot}
                 call={strictCall}
                 onSave={() => void openCapture()}
-                onPosts={() => go("posts")}
+                onPosts={(status) => go("posts", status === "not_analyzed")}
               />
             </div>
           )}
@@ -1965,17 +2004,46 @@ export function Console({
                         updatePostsQuery("category", value);
                       }}
                     />
+                    <ChoiceSelect
+                      aria-label="Analysis status"
+                      value={filter || "all"}
+                      onValueChange={(value) => {
+                        setFilter(value);
+                        updatePostsQuery("state", value);
+                      }}
+                    >
+                      <option value="ready">Fully analyzed</option>
+                      <option value="all">All posts</option>
+                      <option value="not_analyzed">Without analysis</option>
+                      <option value="in_progress">In progress</option>
+                      <option value="failed">Needs attention</option>
+                    </ChoiceSelect>
+                    <ChoiceSelect
+                      aria-label="Original upload date"
+                      value={uploaded || "any"}
+                      onValueChange={(value) => {
+                        const next = uploadDateFilter(value);
+                        setUploaded(next);
+                        updatePostsQuery("uploaded", next);
+                      }}
+                    >
+                      <option value="any">Any upload date</option>
+                      <option value="7">Past 7 days</option>
+                      <option value="30">Past 30 days</option>
+                      <option value="365">Past year</option>
+                    </ChoiceSelect>
                     {!search.trim() && (
                       <ChoiceSelect
-                        aria-label="Sort by date added"
-                        value={sort === "oldest" ? "oldest" : "newest"}
+                        aria-label="Sort posts"
+                        value={["oldest", "published"].includes(sort) ? sort : "newest"}
                         onValueChange={(value) => {
                           setSort(value);
                           updatePostsQuery("sort", value === "newest" ? "" : value);
                         }}
                       >
-                        <option value="newest">Newest first</option>
-                        <option value="oldest">Oldest first</option>
+                        <option value="newest">Recently added</option>
+                        <option value="oldest">Oldest added</option>
+                        <option value="published">Recently uploaded</option>
                       </ChoiceSelect>
                     )}
                   </search>
@@ -1993,7 +2061,7 @@ export function Console({
                           ? `${filtered.length} ${filtered.length === 1 ? "post" : "posts"} shown${search.trim() ? " · Ranked by relevance" : ""}`
                           : ""}
                     </output>
-                    {(search || filter || category || sort !== "newest") && (
+                    {(search || uploaded || (filter && filter !== (view === "posts" ? defaultPostsStatus : "")) || category || sort !== "newest") && (
                       <button type="button" className="posts-clear-filters" onClick={clearPostsFilters}>Clear filters</button>
                     )}
                   </div>

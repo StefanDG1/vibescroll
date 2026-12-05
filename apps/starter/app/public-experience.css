@@ -165,10 +165,12 @@
   grid-template-columns: minmax(150px, 1.25fr) repeat(3, minmax(0, 1fr));
   gap: 16px 30px;
 }
+.public-site .site-footer { padding-block: clamp(24px, 3vw, 36px); }
 
 .public-site .site-footer nav {
   display: block;
   min-width: 0;
+  margin: 0;
 }
 
 .public-site .site-footer nav h2 {
@@ -197,7 +199,7 @@
 }
 
 .public-footer-brand p {
-  margin-block: 16px;
+  margin-block: 12px 0;
   color: var(--muted);
 }
 
@@ -208,8 +210,8 @@
   align-items: center;
   gap: 12px 24px;
   border-top: 1px solid var(--line);
-  margin-top: 24px;
-  padding-top: 18px;
+  margin-top: 20px;
+  padding-top: 14px;
 }
 
 .public-footer-settings > div {

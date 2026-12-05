@@ -23,6 +23,7 @@ import {
   defaultLinkTitle,
 } from "../../../packages/sources/display";
 import { classifySourceUrl } from "../../../packages/sources/classify";
+import { clipboardPostLink, clipboardSaveEnabled, cloudAcceptsLink } from "../lib/clipboard-capture";
 import { socialCitation } from "../../../packages/social/analysis";
 import {
   WorkCloudText,
@@ -76,6 +77,7 @@ import {
   CreditCard,
   Loader2,
   Check,
+  Clipboard,
   ChevronDown,
   ExternalLink,
   Search,
@@ -365,6 +367,7 @@ export function Console({
   const [journey] = useState(() => createJourneyMeasurements(track));
   const captureOrigin = useRef<HTMLElement | null>(null);
   const captureDraft = useRef<string | null>(null);
+  const captureStart = useRef<{ kind: "url" | "import"; autoSubmit?: boolean }>({ kind: "url" });
   const [capturePreparing, setCapturePreparing] = useState(false);
   const router = useRouter(),
     [data, setData] = useState(initial),
@@ -880,7 +883,7 @@ export function Console({
     }
     if (!demo) void refreshView();
   }, [view, demo]);
-  async function openCapture() {
+  async function openCapture(kind: "url" | "import" = "url", readClipboard = true) {
     if ((readOnly && !demo) || !captureAccess.current || capturePreparing) return;
     // Preparing the form can disable Save and move focus to the page body.
     // Retain the actual opener before starting that asynchronous refresh.
@@ -893,6 +896,7 @@ export function Console({
       if (captureOrigin.current === origin) captureOrigin.current = null;
     };
     const generation = viewGeneration.current;
+    captureStart.current = { kind };
     if (!demo) {
       setCapturePreparing(true);
       try {
@@ -900,7 +904,12 @@ export function Console({
           forgetOrigin();
           return;
         }
-        const next = await refreshWorkspace("capture");
+        const [next, clipboard] = await Promise.all([
+          refreshWorkspace("capture"),
+          kind === "url" && readClipboard && !localSnapshot && !captureDraft.current && !sharedDraft
+            ? clipboardPostLink(true)
+            : "",
+        ]);
         if (!captureAccess.current || generation !== viewGeneration.current) {
           forgetOrigin();
           return;
@@ -909,6 +918,10 @@ export function Console({
           throw new Error("Capture options could not be loaded. Try again.");
         if (next.role === "viewer")
           throw new Error("Your workspace role allows reading posts only.");
+        if (clipboard) {
+          captureDraft.current = clipboard;
+          captureStart.current.autoSubmit = Boolean(viewerId && clipboardSaveEnabled(viewerId));
+        }
         setCaptureOpen(true);
       } catch (error) {
         forgetOrigin();
@@ -923,7 +936,7 @@ export function Console({
       }
     } else setCaptureOpen(true);
   }
-  const openCaptureFromLink = useEffectEvent(() => void openCapture());
+  const openCaptureFromLink = useEffectEvent(() => void openCapture("url", false));
   useEffect(() => {
     if (view !== "home" || demo || !accessAvailable || typeof location === "undefined") return;
     const url = new URL(location.href);
@@ -1759,6 +1772,9 @@ export function Console({
                   {title}
                 </button>
               ))}
+              {!demo && data.privateLibrary && (
+                <Link href={`/app/${organizationId}/catalog`} className="posts-catalog-link" prefetch={false}>Catalog</Link>
+              )}
               {view !== "trends" && (
                 <button className="library-activity-link" type="button" onClick={() => go("trends")}>
                   Save activity
@@ -1843,6 +1859,7 @@ export function Console({
                   initial={data.sharedKnowledge}
                   initialDetail={data.selectedSharedKnowledge}
                   initialError={data.sharedKnowledgeError}
+                  catalogHref={data.privateLibrary ? `/app/${organizationId}/catalog` : undefined}
                 />
               )}
               {view === "improvements" && localSnapshot && (
@@ -1892,6 +1909,7 @@ export function Console({
                     organizationId={organizationId}
                     recent={data.recentPosts}
                     onSave={() => void openCapture()}
+                    onImport={readOnly ? undefined : () => void openCapture("import", false)}
                   />
                   {!localSnapshot && (
                     <TrendsDashboard
@@ -2672,6 +2690,7 @@ export function Console({
               )}
               {view === "menu" && (
                 <AccountOverview
+                  viewerId={viewerId}
                   avatar={
                     <ProfileAvatar
                       profile={
@@ -2827,6 +2846,9 @@ export function Console({
               <ErrorState title="Save needs attention" detail={notice} />
             )}
             <CaptureForm
+              initialKind={captureStart.current.kind}
+              autoSubmit={captureStart.current.autoSubmit}
+              automaticClipboard={Boolean(viewerId && !localSnapshot && clipboardSaveEnabled(viewerId))}
               devices={data.devices ?? []}
               personalEnabled={data.aiPreference?.personalAlphaEnabled}
               linkAnalysisEnabled={data.aiPreference?.linkAnalysisEnabled}
@@ -2876,13 +2898,21 @@ export function CaptureForm({
   onSetupNavigate,
   sharedDraft,
   onDraftChange,
+  initialKind = "url",
+  autoSubmit = false,
+  automaticClipboard = false,
 }: any) {
   const analysisOptionsId = useId();
-  const [kind, setKind] = useState("url");
+  const [kind, setKind] = useState(initialKind);
   const [showAnalysisOptions, setShowAnalysisOptions] = useState(false);
   const [saving, setSaving] = useState(false);
   const [linkError, setLinkError] = useState("");
   const [existingPost, setExistingPost] = useState<string>();
+  const [saved, setSaved] = useState<{ id: string; detail: string }>();
+  const captureForm = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const autoAttempted = useRef(false);
+  const submitting = useRef(false);
   const operationKey = useRef<{ url: string; key: string } | null>(null);
   const [autoAnalyze, setAutoAnalyze] = useState(
     preferredRoute !== "save_only",
@@ -2894,9 +2924,7 @@ export function CaptureForm({
         ? "work_cloud"
         : preferredRoute === "cloud"
           ? "cloud"
-          : preferredRoute === "save_only"
-            ? ""
-            : workCloud?.configured
+          : workCloud?.configured
               ? "work_cloud"
               : personalEnabled &&
                   devices.some(
@@ -2931,12 +2959,12 @@ export function CaptureForm({
   const personalAutomatic =
     personalEnabled &&
     analysisRoute === "personal" &&
-    autoAnalyze &&
+    (kind === "url" || autoAnalyze) &&
     linkAnalysisEnabled;
   const cloudAutomatic =
     analysisRoute === "cloud" &&
     (cloudEnabled || (preparedEnabled && kind === "url")) &&
-    autoAnalyze &&
+    (kind === "url" || autoAnalyze) &&
     (linkAnalysisEnabled || (preparedEnabled && kind === "url"));
   const workCloudAutomatic =
     analysisRoute === "work_cloud" && kind === "url" && workCloud?.available;
@@ -2954,7 +2982,7 @@ export function CaptureForm({
       (!workCloudAutomatic || !workCloud?.grantId || !workCloud?.grantVersion)
     )
       throw new Error(
-        "Finish ChatGPT setup for this post link, or save without analysis. Cloud will not switch to another task location.",
+        "Finish ChatGPT setup in Connections to start analysis.",
       );
     if (cloudAutomatic && f.get("cloudCredits") !== "on")
       throw new Error("Approve the processing-credit maximum before analysis.");
@@ -2977,16 +3005,25 @@ export function CaptureForm({
   const [importOffset, setImportOffset] = useState(0);
   const importAbort = useRef<AbortController | null>(null);
   useEffect(() => () => importAbort.current?.abort(), []);
+  useEffect(() => {
+    if (!autoSubmit || autoAttempted.current || demo || !workCloudAutomatic || !cloudAcceptsLink(sharedDraft ?? "")) return;
+    autoAttempted.current = true;
+    captureForm.current?.requestSubmit();
+  }, [autoSubmit, demo, sharedDraft, workCloudAutomatic]);
+  if (saved) return (
+    <div className="capture-confirmed">
+      <span className="capture-confirmed-icon"><Check size={24} aria-hidden="true" /></span>
+      <output><strong>Post saved</strong><p>{saved.detail}</p></output>
+      <button className="primary" type="button" onClick={() => onDone(saved.id)}>Open post</button>
+    </div>
+  );
   return (
     <form
+      ref={captureForm}
       className="capture-form"
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        const saveOnly =
-          (e.nativeEvent as SubmitEvent | undefined)?.submitter?.getAttribute(
-            "name",
-          ) === "saveOnly";
         if (demo) {
           await call("capture", { synthetic: true });
           onDone();
@@ -3060,7 +3097,7 @@ export function CaptureForm({
           }
           return;
         }
-        if (saving) return;
+        if (submitting.current) return;
         const url = String(f.get("url") ?? "").trim();
         try {
           if (!demo) classifySourceUrl(url);
@@ -3072,12 +3109,14 @@ export function CaptureForm({
         if (operationKey.current?.url !== url)
           operationKey.current = { url, key: crypto.randomUUID() };
         const key = operationKey.current.key;
+        submitting.current = true;
         setSaving(true);
         setLinkError("");
         setImportError("");
         try {
-          if (!saveOnly) await checkAutomatic(f);
-          if (workCloudAutomatic && !saveOnly) {
+          const useWorkCloud = workCloudAutomatic && cloudAcceptsLink(url);
+          if (analysisRoute !== "work_cloud" || useWorkCloud) await checkAutomatic(f);
+          if (useWorkCloud) {
             const result = await call("captureWorkCloud", {
               organizationId,
               key,
@@ -3090,7 +3129,11 @@ export function CaptureForm({
             if (result?.sourceId) {
               if (result.status === "existing_work_preserved")
                 setExistingPost(result.sourceId);
-              else onDone(result.sourceId, true);
+              else setSaved({ id: result.sourceId, detail: result.status === "waiting_for_cloud_setup"
+                ? "Complete your Assistant setup to start analysis."
+                : result.status === "processing_blocked"
+                ? "Analysis needs attention. Open the post for details."
+                : result.status === "reused_shared_analysis" ? "Analysis is ready." : "Analysis requested." });
             }
             return;
           }
@@ -3105,7 +3148,7 @@ export function CaptureForm({
             setExistingPost(sourceId);
             return;
           }
-          if (automatic && !saveOnly) {
+          if (personalAutomatic || cloudAutomatic) {
             const queued = personalAutomatic
               ? await call("approvePersonalBatch", {
                   ...approval,
@@ -3136,11 +3179,13 @@ export function CaptureForm({
                   })()
                 : await call("process", { id: sourceId, maxCredits: 10 });
             if (queued === undefined) {
-              onDone(sourceId);
+              setSaved({ id: sourceId, detail: "Analysis needs attention. Open the post for details." });
               return;
             }
           }
-          onDone(sourceId);
+          setSaved({ id: sourceId, detail: personalAutomatic || cloudAutomatic
+            ? "Analysis requested."
+            : "Open the post to see the available analysis options." });
         } catch (error) {
           setImportError(
             error instanceof Error
@@ -3148,6 +3193,7 @@ export function CaptureForm({
               : "The source could not be saved.",
           );
         } finally {
+          submitting.current = false;
           setSaving(false);
         }
       }}
@@ -3270,9 +3316,12 @@ export function CaptureForm({
           )}
         </div>
       ) : (
-        <label>
-          Post link
-          <input
+        <div className="capture-link-field">
+          <label htmlFor={`${analysisOptionsId}-post-link`}>Post link</label>
+          <div className="capture-link-input">
+            <input
+            ref={inputRef}
+            id={`${analysisOptionsId}-post-link`}
             name="url"
             type="url"
             autoComplete="url"
@@ -3286,13 +3335,33 @@ export function CaptureForm({
             aria-invalid={Boolean(linkError)}
             aria-describedby={`${analysisOptionsId}-link-help`}
             required
-          />
+            />
+            <button type="button" className="icon-button" aria-label={automaticClipboard && workCloudAutomatic ? "Paste and save post link" : "Paste post link"} disabled={saving} onClick={async () => {
+              const url = await clipboardPostLink();
+              if (!inputRef.current) return;
+              if (url) {
+                inputRef.current.value = url;
+                onDraftChange?.(url);
+                setLinkError("");
+                setExistingPost(undefined);
+                if (automaticClipboard && workCloudAutomatic && cloudAcceptsLink(url)) {
+                  captureForm.current?.requestSubmit();
+                  return;
+                }
+              } else {
+                setLinkError("Paste one supported link into the field.");
+              }
+              inputRef.current.focus();
+            }}>
+              <Clipboard size={18} aria-hidden="true" />
+            </button>
+          </div>
           <small id={`${analysisOptionsId}-link-help`} className="fine">
-            {linkError ? <span role="alert">{linkError}</span> : "Use the original link from the platform."}
+            {linkError ? <span role="alert">{linkError}</span> : "Use the original post link."}
           </small>
-        </label>
+        </div>
       )}
-      <section className="capture-analysis" aria-label="Analysis settings">
+      {kind === "import" && <section className="capture-analysis" aria-label="Analysis settings">
         <div className="capture-analysis-heading">
           <div>
             <span className="capture-analysis-label">Analysis</span>
@@ -3354,7 +3423,7 @@ export function CaptureForm({
             onSetupNavigate={onSetupNavigate}
           />
         </div>
-      </section>
+      </section>}
       {personalEnabled &&
         analysisRoute === "personal" &&
         linkAnalysisEnabled && (
@@ -3362,15 +3431,15 @@ export function CaptureForm({
             className="upload-analysis form-grid"
             aria-label="Automatic analysis"
           >
-            <label className="check">
+            {kind === "import" && <label className="check">
               <input
                 type="checkbox"
                 checked={autoAnalyze}
                 onChange={(e) => setAutoAnalyze(e.target.checked)}
               />
               Transcribe and analyze automatically
-            </label>
-            {autoAnalyze && (
+            </label>}
+            {(kind === "url" || autoAnalyze) && (
               <>
                 <fieldset className="capture-radio-group">
                   <legend>Computer</legend>
@@ -3439,15 +3508,15 @@ export function CaptureForm({
             className="upload-analysis form-grid"
             aria-label="Automatic cloud analysis"
           >
-            <label className="check">
+            {kind === "import" && <label className="check">
               <input
                 type="checkbox"
                 checked={autoAnalyze}
                 onChange={(e) => setAutoAnalyze(e.target.checked)}
               />
               Transcribe and analyze automatically
-            </label>
-            {autoAnalyze && (
+            </label>}
+            {(kind === "url" || autoAnalyze) && (
               <label className="check">
                 <input name="cloudCredits" type="checkbox" required />
                 Use cloud processing, up to{" "}
@@ -3460,7 +3529,7 @@ export function CaptureForm({
         )}
       <p className="fine capture-help">
         {workCloudAutomatic
-          ? "ChatGPT receives this link and checks its runtime before analysis. Your computer can be off. No VibeScroll processing credits or paid API fallback."
+          ? "Analysis runs in the background with your connected Assistant. Server preparation may use a processing credit."
           : cloudAutomatic
             ? "Processing continues in the background. Public links are retrieved when the platform permits access."
             : automatic
@@ -3497,27 +3566,8 @@ export function CaptureForm({
                     : "Import reviewed links"
             : saving
               ? "Saving..."
-              : automatic
-                ? "Save and analyze"
-                : "Save link"}
+              : "Save"}
       </button>}
-      {!demo && !existingPost && (automatic || analysisRoute === "work_cloud") && kind === "url" && (
-        <button
-          type="submit"
-          name="saveOnly"
-          className="secondary"
-          disabled={saving}
-        >
-          Save only
-        </button>
-      )}
-      {!demo && !existingPost && kind === "url" && (
-        <div className="capture-secondary">
-          <button type="button" disabled={saving} onClick={() => setKind("import")}>
-            Import saved links
-          </button>
-        </div>
-      )}
       {importError && (
         <div role="alert" className="form-grid">
           <p>{importError}</p>

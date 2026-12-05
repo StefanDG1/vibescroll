@@ -74,6 +74,7 @@ export function ProposalArtifactCore({
   const [localOpen, setLocalOpen] = useState(initiallyOpen);
   const contentId = useId();
   const reader = presentation === "reader";
+  const FeedbackPanel = popup ? "section" : "details";
   const feed = presentation === "feed";
   const webReader = reader && transport === "web";
   const open = reader || (controlled ?? localOpen);
@@ -152,6 +153,17 @@ export function ProposalArtifactCore({
   const messages = enabled ? work.messages : proposal.discussion;
   const hasDiscussion = !!messages?.length || (enabled && !!work.outgoing);
   const name = projectLabel(proposal.projectName);
+  const brief = [
+    `# ${proposal.title}`,
+    `Project: ${proposal.projectName}`,
+    `VibeScroll plan version: ${proposal.version}`,
+    `Proposal: ${href.startsWith("/") ? new URL(href, "https://scroll.companynerve.com").href : href}`,
+    proposal.currentProblem && `## Goal\n${proposal.currentProblem}`,
+    proposal.proposedChange && `## Scope\n${proposal.proposedChange}`,
+    proposal.steps?.length && `## Steps\n${proposal.steps.map((step, index) => `${index + 1}. ${step}`).join("\n")}`,
+    proposal.insightIds?.length && `## Source evidence\n${proposal.insightIds.map((id) => `- ${id}`).join("\n")}`,
+    proposal.acceptanceCriteria.length && `## Acceptance checks\n${proposal.acceptanceCriteria.map((check) => `- ${check}`).join("\n")}`,
+  ].filter(Boolean).join("\n\n");
   const score =
     fit && fit.total > 0 ? Math.round((100 * fit.matched) / fit.total) : null;
   function toggle() {
@@ -584,8 +596,8 @@ export function ProposalArtifactCore({
           </>
         )}
         {webReader && writable && (
-          <details className={styles.feedback}>
-            <summary>{isRevision ? "Request a revision" : "Add a note"}</summary>
+          <FeedbackPanel className={popup ? `${styles.feedback} ${styles.popupFeedback}` : styles.feedback}>
+            {popup ? <h3>Discuss the plan</h3> : <summary>{isRevision ? "Request a revision" : "Add a note"}</summary>}
             <div className={styles.feedbackForm}>
               <label htmlFor={`${contentId}-feedback`}>{feedbackLabel}</label>
               <textarea id={`${contentId}-feedback`}
@@ -614,7 +626,7 @@ export function ProposalArtifactCore({
                 )}
               </div>
             </div>
-          </details>
+          </FeedbackPanel>
         )}
         {!webReader && (!feed || chatOnly) && (!reader || enabled) && (!chatOnly || !!live) && (
           <div className={styles.composer}>
@@ -802,7 +814,23 @@ export function ProposalArtifactCore({
             </div>}
           </>
         )}
-        {popup && <div className={styles.feedFooter}><a href={href}>Open in Work</a></div>}
+        {popup && ready && !issue && (
+          <div className={styles.stageActions}>
+            <button type="button" className={styles.secondary} onClick={() => {
+              setCopyFailed(false);
+              void (async () => {
+                try {
+                  await navigator.clipboard.writeText(brief);
+                  setCopied(true);
+                } catch {
+                  setCopied(false);
+                  setCopyFailed(true);
+                }
+              })();
+            }}>{copied ? "Brief copied" : "Copy coding brief"}</button>
+            {copyFailed && <label>Coding brief<textarea readOnly rows={5} value={brief} /></label>}
+          </div>
+        )}
       </div>
     </article>
   );

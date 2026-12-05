@@ -31,12 +31,14 @@ export function SharedKnowledge({
   initial,
   initialDetail,
   initialError,
+  catalogHref,
 }: {
   organizationId: string;
   workspaceName?: string;
   initial?: { items: SharedPost[]; next: string | null };
   initialDetail?: SharedDetail;
   initialError?: string;
+  catalogHref?: string;
 }) {
   const [items, setItems] = useState(initial?.items ?? []);
   const [next, setNext] = useState(initial?.next ?? null);
@@ -119,8 +121,8 @@ export function SharedKnowledge({
       {!busy && !error && !items.length && !next && !detail && (
         <div className="shared-empty">
           <h2>No shared posts yet</h2>
-          <p>Posts appear here when someone shares them with this workspace.</p>
-          <Link className="button secondary" href={demo ? "/demo?view=posts" : `/app/${organizationId}/posts`} prefetch={false}>Browse your posts</Link>
+          <p>{catalogHref ? "Browse shared analyses in the Catalog." : "Posts appear here when someone shares them with this workspace."}</p>
+          <Link className="button secondary" href={catalogHref ?? (demo ? "/demo?view=posts" : `/app/${organizationId}/posts`)} prefetch={false}>{catalogHref ? "Open Catalog" : "Browse your posts"}</Link>
         </div>
       )}
       {!!items.length && (

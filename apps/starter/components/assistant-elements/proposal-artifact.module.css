@@ -195,6 +195,15 @@
   grid-template-columns: 30px minmax(0, 1fr);
   gap: 9px;
 }
+.artifact[data-proposal-popup-artifact] .message[data-message-status] {
+  animation: proposal-message-in 145ms ease-out both;
+}
+@keyframes proposal-message-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .artifact[data-proposal-popup-artifact] .message[data-message-status] { animation: none; }
+}
+:global([data-motion="off"]) .artifact[data-proposal-popup-artifact] .message[data-message-status] { animation: none; }
+.popupFeedback > h3 { margin: 0 0 10px; font-size: var(--carbon-type-body); }
 .avatar {
   width: 29px;
   height: 29px;

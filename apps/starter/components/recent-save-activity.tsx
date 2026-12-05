@@ -12,10 +12,12 @@ export function RecentSaveActivity({
   organizationId,
   recent,
   onSave,
+  onImport,
 }: {
   organizationId: string;
   recent?: FeedPage;
   onSave: () => void;
+  onImport?: () => void;
 }) {
   const posts = recent?.items ?? [];
   const days = new Map<string, { timestamp: number; count: number }>();
@@ -37,6 +39,7 @@ export function RecentSaveActivity({
         {posts.length > 0 && (
           <p>Last {posts.length} saved {posts.length === 1 ? "post" : "posts"}</p>
         )}
+        {onImport && <button className="button secondary" type="button" onClick={onImport}>Import saved links</button>}
       </header>
       {posts.length ? (
         <div className="recent-save-grid">

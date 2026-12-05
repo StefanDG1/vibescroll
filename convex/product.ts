@@ -23,6 +23,7 @@ import { notifyVideoLinkSaved } from "./lib/assistantEvents";
 import { recordPostSave } from "./lib/postEngagement";
 import { savedCloudRoute } from "./lib/workCloudSave";
 import { preparedServiceConfiguration } from "./lib/preparedServicePolicy";
+import { preparedRunCanRetry } from "./lib/preparedLifecycle";
 import { privateCloudMediaIdentity } from "../packages/social/contracts";
 import { workCloudSourceEligible } from "./lib/workCloudSourceAccess";
 import { currentOrderedSource } from "./lib/workCloudMediaSource";
@@ -745,11 +746,25 @@ export const detail = query({
     } catch {
       /* Other source routes keep their own setup. */
     }
-    const workCloudRetryEligible = cloudSourceEligible && cloudRetryEligible(s);
     const serverPrepared =
       cloudSourceEligible &&
       !!preparedServiceConfiguration(reader.actor.subject)
         ?.automaticOwnSubscriptionPreparation;
+    const preparedRunId =
+      serverPrepared &&
+      s.personalMedia?.version === "service-preparation-progress-v1" &&
+      ["failed", "unknown"].includes(s.personalMedia.stage) &&
+      typeof s.personalMedia.runId === "string"
+        ? ctx.db.normalizeId("mediaPreparations", s.personalMedia.runId)
+        : null;
+    const preparedRun = preparedRunId ? await ctx.db.get(preparedRunId) : null;
+    const preparedRetry =
+      preparedRun?.actor === reader.actor._id &&
+      preparedRun.sourceId === s._id &&
+      preparedRun.generation === s.generation &&
+      (await preparedRunCanRetry(ctx, preparedRun));
+    const workCloudRetryEligible =
+      cloudSourceEligible && (cloudRetryEligible(s) || preparedRetry);
     const automaticRoute =
       cloudSourceEligible && automaticVideoSupported
         ? await savedCloudRoute(

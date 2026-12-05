@@ -1,5 +1,40 @@
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
+
+export async function expiredUnclaimedPreparedAttempt(
+  ctx: QueryCtx,
+  run: Doc<"mediaPreparations">,
+) {
+  if (
+    run.executor !== "work_cloud" ||
+    run.state !== "unknown" ||
+    !run.attemptId
+  )
+    return null;
+  const attempt = await ctx.db.get(run.attemptId);
+  return attempt?.sourceId === run.sourceId &&
+    attempt.organizationId === run.organizationId &&
+    attempt.sourceGeneration === run.generation &&
+    !attempt.basedOnVersionId &&
+    !attempt.taskId &&
+    !attempt.resultVersionId &&
+    attempt.expiresAt <= Date.now() &&
+    attempt.state === "cancelled" &&
+    attempt.diagnostic === "unclaimed_request_expired"
+    ? attempt
+    : null;
+}
+
+export async function preparedRunCanRetry(
+  ctx: QueryCtx,
+  run: Doc<"mediaPreparations">,
+) {
+  return (
+    run.receipt?.billing?.state === "settled" &&
+    (run.state === "failed" ||
+      !!(await expiredUnclaimedPreparedAttempt(ctx, run)))
+  );
+}
 
 export async function stopPreparedAttempt(
   ctx: MutationCtx,

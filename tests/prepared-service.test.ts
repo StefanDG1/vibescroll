@@ -1200,12 +1200,147 @@ it("automatic app Save prepares once and creates a generation-zero retained Assi
     diagnostic: "unclaimed_request_expired",
   });
   await s.t.run((c) => c.db.patch(runs[0]._id, { state: "unknown" }));
-  await s.t.mutation(internal.preparedAnalysis.expire, { runId: runs[0]._id });
+  const saved = (await s.t.run((c) => c.db.get(first.sourceId)))!;
+  await s.t.run((c) =>
+    c.db.patch(first.sourceId, {
+      personalMedia: { ...saved.personalMedia, stage: "unknown" },
+    }),
+  );
+  await s.assistant.mutation(internal.assistantEvents.install, {
+    profileId: s.org,
+    grantVersion: s.grant.version,
+    eventName: "work_cloud_waiting",
+    externalId: "sub_" + "d".repeat(64),
+    ciphertext: "synthetic-renewed-waiting-handler",
+    keyVersion: "1",
+    expiresAt: Date.now() + 600000,
+    callbackVerifiedAt: Date.now(),
+  });
+  const post = await s.owner.query(api.product.detail, { id: first.sourceId });
+  expect(post).toMatchObject({
+    workCloudRetryEligible: true,
+    workCloudLinkSetup: { monitorReady: true },
+  });
+  const retry = {
+    sourceId: first.sourceId,
+    generation: saved.generation,
+    revision: saved.updatedAt,
+    key: "retry-confirmed-unclaimed",
+  };
+  await expect(
+    s.owner.mutation(api.workCloudSaves.retrySaved, retry),
+  ).resolves.toMatchObject({
+    sourceId: first.sourceId,
+    status: "evidence_ready",
+  });
+  expect(await s.t.run((c) => c.db.get(runs[0]._id))).toMatchObject({
+    state: "failed",
+    receipt: { billing: { chargedCredits: 1 } },
+  });
   expect(
     await s.owner.query(api.preparedService.status, {
       sourceId: first.sourceId,
     }),
-  ).toMatchObject({ state: "failed", chargedCredits: 1 });
+  ).toMatchObject({ state: "evidence_ready", maximumCredits: 0 });
+});
+
+it("offers the existing Cloud retry for a settled preparation failure and keeps its fixed diagnostic", async () => {
+  const s = await freshSource(await fixture());
+  await nativeReady(s);
+  vi.stubEnv(
+    "PREPARED_ANALYSIS_CONFIGURATION_JSON",
+    JSON.stringify({ ...s.config, automaticOwnSubscriptionPreparation: true }),
+  );
+  const run = await s.owner.mutation(api.workCloudSaves.analyzeSaved, {
+    sourceId: s.sourceId,
+  });
+  if (!("runId" in run) || !run.runId) throw Error("Expected a prepared run");
+  const { runId } = run;
+  await s.t.mutation(internal.preparedAnalysis.recordReceipt, {
+    runId,
+    kind: "preparation_failure",
+    receipt: { stopAcknowledged: true, issue: "source_rate_limited" },
+  });
+  await s.t.mutation(internal.preparedAnalysis.fail, {
+    runId,
+    code: "SOURCE_UNAVAILABLE",
+  });
+  const detail = await s.owner.query(api.product.detail, { id: s.sourceId });
+  expect(detail).toMatchObject({
+    workCloudRetryEligible: true,
+    personalMedia: { stage: "failed", issue: "source_rate_limited" },
+  });
+  expect(
+    await s.owner.query(api.preparedAnalysis.live, { sourceId: s.sourceId }),
+  ).toMatchObject({
+    personalMedia: { stage: "failed", issue: "source_rate_limited" },
+  });
+  await expect(
+    s.owner.mutation(api.workCloudSaves.retrySaved, {
+      sourceId: s.sourceId,
+      generation: detail.generation,
+      revision: detail.updatedAt,
+      key: "app-manual-settled-retry",
+    }),
+  ).resolves.toMatchObject({ sourceId: s.sourceId, status: "queued" });
+  expect(await s.t.run((c) => c.db.get(runId))).toMatchObject({
+    state: "failed",
+    receipt: { billing: { chargedCredits: 0 } },
+  });
+});
+
+it.each([true, false])(
+  "settles startup failure only when sandbox creation was never sent (%s)",
+  async (skipped) => {
+    const s = await freshSource(await fixture());
+    const args = { sourceId: s.sourceId, executor: "gateway" as const };
+    const quote = await s.owner.query(api.preparedService.quote, args);
+    const run = await s.owner.mutation(api.preparedService.start, {
+      ...args,
+      key: "tools-startup-failure",
+      maximumCredits: quote.maximumCredits,
+      quoteHash: quote.quoteHash,
+    });
+    if (!run.runId) throw Error("Expected a prepared run");
+    const { runId } = run;
+    await s.t.mutation(internal.preparedAnalysis.claim, { runId });
+    if (skipped)
+      await s.t.mutation(internal.preparedAnalysis.recordReceipt, {
+        runId,
+        kind: "preparation_failure",
+        receipt: { phase: "tool_setup", sandboxCreationSkipped: true },
+      });
+    await s.t.mutation(internal.preparedAnalysis.fail, {
+      runId,
+      code: "TOOL_SETUP_UNAVAILABLE",
+    });
+    expect(
+      await s.owner.query(api.preparedService.status, { sourceId: s.sourceId }),
+    ).toMatchObject({
+      state: skipped ? "failed" : "unknown",
+      billingState: skipped ? "settled" : "reserved",
+      chargedCredits: skipped ? 0 : null,
+    });
+  },
+);
+
+it("keeps a legacy YouTube link readable without offering an unsupported hosted quote", async () => {
+  const s = await fixture();
+  const url = "https://www.youtube.com/watch?v=fixture1234";
+  const sourceId = await s.owner.mutation(api.product.capture, {
+    organizationId: s.org,
+    key: "legacy-youtube-video",
+    kind: "url",
+    url,
+    title: "Existing YouTube link",
+    rightsAttested: true,
+  });
+  expect(
+    await s.owner.query(api.preparedService.options, { sourceId }),
+  ).toEqual({ available: false, models: [] });
+  expect(
+    await s.owner.query(api.product.detail, { id: sourceId }),
+  ).toMatchObject({ _id: sourceId, url });
 });
 
 it.each([

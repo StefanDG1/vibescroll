@@ -78,4 +78,15 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except ValueError as error:
+        # Forward fixed classifications only. Provider stderr stays in the VM.
+        code = str(error)
+        if code in {
+            'source_rate_limited', 'source_transport_unavailable', 'source_access_denied',
+            'source_unavailable', 'source_metadata_unavailable', 'source_access_required',
+            'source_media_unsupported', 'downloader_runtime_unavailable',
+        }:
+            print('vibescroll_preparation_issue=' + code)
+        sys.exit(1)

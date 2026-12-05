@@ -3829,7 +3829,9 @@ export function SourceDetail({
           }
         : previous,
     );
-    const version = `${next.selectedAnalysisVersionId}:${next.personalMedia?.versionId}`;
+    const stage = next.personalMedia?.stage;
+    const terminalStage = stage === "failed" || stage === "unknown" ? stage : "";
+    const version = `${next.selectedAnalysisVersionId}:${next.personalMedia?.versionId}:${terminalStage}`;
     if (liveVersion.current !== undefined && liveVersion.current !== version)
       void onRefresh?.();
     liveVersion.current = version;
@@ -4562,6 +4564,7 @@ export function SourceDetail({
                       (detail.workCloudRetryEligible ||
                         (detail.generation === 0 &&
                           !detail.personalAnalysis &&
+                          !detail.personalMedia?.runId &&
                           !detail.workCloudSaveIntent)) ? (
                         <button
                           className="primary"
@@ -4596,11 +4599,11 @@ export function SourceDetail({
                               : "Retry using Cloud defaults"
                             : "Analyze using Cloud defaults"}
                         </button>
-                      ) : (
+                      ) : !detail.workCloudLinkSetup.monitorReady ? (
                         <Link prefetch={false} href={`/app/${org}/connections`}>
                           Complete or resume Cloud setup
                         </Link>
-                      )}
+                      ) : null}
                     </section>
                   )}
                   {!detail.workCloudLinkSetup && (

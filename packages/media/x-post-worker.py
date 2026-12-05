@@ -204,7 +204,13 @@ def inspect():
             raise ValueError('post_manifest_over_limit')
         if result.returncode:
             error = result.stderr.decode('utf-8', errors='replace')[:16000].lower()
-            if re.search(r'429|rate.?limit|401|403|404|protected|private|not found|not authorized|suspended|(?:post|tweet) (?:is )?unavailable', error):
+            if re.search(r'429|rate.?limit', error):
+                raise ValueError('source_rate_limited')
+            if re.search(r'401|403|protected|private|not authorized', error):
+                raise ValueError('source_access_denied')
+            if re.search(r'404|not found', error):
+                raise ValueError('source_not_found')
+            if re.search(r'suspended|(?:post|tweet) (?:is )?unavailable', error):
                 raise ValueError('post_unavailable')
             if not re.search(r'timeout|timed out|connection|50[0-9]|parse|keyerror|attributeerror|json|extract|module', error):
                 raise ValueError('post_retrieval_failed')
@@ -385,5 +391,38 @@ def setup():
 
 
 if __name__ == '__main__':
-    {'setup': setup, 'inspect': inspect, 'download': download,
-     'adopt-tiktok-video': adopt_tiktok_video, 'decode': decode}[sys.argv[1]]()
+    try:
+        {'setup': setup, 'inspect': inspect, 'download': download,
+         'adopt-tiktok-video': adopt_tiktok_video, 'decode': decode}[sys.argv[1]]()
+    except (ValueError, urllib.error.URLError, TimeoutError) as error:
+        if isinstance(error, urllib.error.HTTPError):
+            code = {
+                401: 'source_access_denied', 403: 'source_access_denied',
+                404: 'source_not_found', 410: 'source_not_found',
+                429: 'source_rate_limited', 502: 'source_transport_unavailable',
+                503: 'source_transport_unavailable', 504: 'source_transport_unavailable',
+            }.get(error.code)
+        elif isinstance(error, (urllib.error.URLError, TimeoutError)):
+            code = 'source_transport_unavailable'
+        else:
+            value = str(error)
+            code = {
+                'post_manifest_unavailable': 'source_metadata_unavailable',
+                'attachment_media_unavailable': 'source_metadata_unavailable',
+                'incomplete_photo_manifest': 'source_metadata_unavailable',
+                'incomplete_carousel_manifest': 'source_metadata_unavailable',
+                'incomplete_post_manifest': 'source_metadata_unavailable',
+                'post_unavailable': 'source_unavailable',
+                'post_redirect_invalid': 'source_identity_unverified',
+                'post_redirect_limit': 'source_identity_unverified',
+                'post_identity_changed': 'source_identity_unverified',
+                'post_identity_mismatch': 'source_identity_unverified',
+                'post_identity_unresolved': 'source_identity_unverified',
+                'post_author_mismatch': 'source_identity_unverified',
+            }.get(value, value if value in {
+                'source_access_denied', 'source_not_found', 'source_rate_limited',
+                'source_transport_unavailable',
+            } else None)
+        if code:
+            print('vibescroll_preparation_issue=' + code)
+        sys.exit(1)

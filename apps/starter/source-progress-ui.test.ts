@@ -157,6 +157,25 @@ it("renders a safe error state without auto retry and preserves incumbent versio
   ]);
   expect(steps[0].state).toBe("running");
 });
+
+it("shows a known platform failure while keeping unconfirmed work distinct", () => {
+  const source = {
+    state: "saved",
+    personalMedia: {
+      version: "service-preparation-progress-v1",
+      stage: "failed",
+      issue: "source_rate_limited",
+    },
+  };
+  expect(render(source)).toContain("The platform temporarily limited requests");
+  expect(render(source)).toContain("Analysis stopped");
+  expect(
+    render({
+      ...source,
+      personalMedia: { ...source.personalMedia, stage: "unknown" },
+    }),
+  ).toContain("Completion is not confirmed");
+});
 it("keeps incumbent results distinct from pending versions and ignores local executors", () => {
   expect(render({ state: "ready" })).toBe("");
   expect(

@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-05",
+  "canonicalOrigin": "https://scroll.companynerve.com",
+  "previousWebsiteCommit": "89d2c0a8b280dc12c8ea835c63f93edccd72e264",
+  "backendCommit": "eb9406f480b22154c63c0137de0c8d33166e6317",
+  "website": {
+    "commit": "76f24bd7ca2f5e3ee532eec90e8e344f2e3ad8a0",
+    "version": "0.1.0-alpha.20261205201544.g76f24bd7ca2f",
+    "deploymentId": "dpl_6Vw8pwrs875g2Lmw238D3yJfnbdY",
+    "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47564366320",
+    "buildMachine": "fixed Basic",
+    "buildSeconds": 53.286,
+    "protectedExactHealth": true,
+    "protectedDemoWidths": [
+      1440,
+      390
+    ],
+    "protectedDemoChecks": [
+      "Home carousel",
+      "Posts",
+      "Knowledge"
+    ],
+    "sameBuildPromoted": true,
+    "canonicalExactHealthAndAlias": true,
+    "automaticDomainAssignmentRestored": true
+  },
+  "localBrowserAcceptance": {
+    "widths": [
+      1440,
+      390
+    ],
+    "fullPostReusesHomeCarousel": true,
+    "contentsOfSourceEvidenceInAdvancedSettings": true,
+    "transcriptDeepLinkOpensSettingsWithFocus": true,
+    "previewKeepsFullImage": true,
+    "missingPreviewKeepsTextAligned": true,
+    "filtersWithNoPageMovement": [
+      "All categories",
+      "Fully analyzed",
+      "Any upload date",
+      "Recently added"
+    ],
+    "darkApplyHoverContrastToOne": 9.99,
+    "darkImageCloseHoverContrastToOne": 9.97,
+    "wcagTaggedAutomatedViews": 6,
+    "wcagTaggedFindingsAfterFix": 0,
+    "saveImportCsvPreviewOnly": true,
+    "saveImportReturnsLinkAndFocus": true
+  },
+  "verificationOperations": {
+    "newHostedModelOperations": 0,
+    "githubIssueWrites": 0,
+    "productionReactionWrites": 0,
+    "productionImportWrites": 0
+  },
+  "signedInCanonicalAcceptance": [
+    {
+      "width": 1440,
+      "theme": "dark",
+      "homeReady": true,
+      "homeLikeOpenedInline": true,
+      "reportedPostsCounts": [
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "readerLikeOpenedInline": true,
+      "frameInside": true,
+      "sourceEvidenceInSettings": true,
+      "sameProposalAction": true,
+      "textCardAndDestination": true,
+      "postsClean": true,
+      "rowEdgeOpenedPost": true,
+      "knowledgeSeparate": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "homeReady": true,
+      "homeLikeOpenedInline": true,
+      "reportedPostsCounts": [
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "readerLikeOpenedInline": true,
+      "frameInside": true,
+      "sourceEvidenceInSettings": true,
+      "sameProposalAction": true,
+      "textCardAndDestination": true,
+      "postsClean": true,
+      "rowEdgeOpenedPost": true,
+      "knowledgeSeparate": true
+    }
+  ],
+  "signedInLikeWritesIntercepted": true,
+  "canonicalLayoutAcceptance": {
+    "sampledPostRows": 30,
+    "filtersWithNoPageMovement": [
+      "All categories",
+      "Fully analyzed",
+      "Any upload date",
+      "Recently added"
+    ],
+    "minimumDarkApplyHoverContrastToOne": 9.99,
+    "minimumDarkImageCloseHoverContrastToOne": 9.97,
+    "widths": [
+      1440,
+      390
+    ]
+  }
+}

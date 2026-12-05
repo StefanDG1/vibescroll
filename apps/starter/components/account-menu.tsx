@@ -62,6 +62,7 @@ export function AccountMenu({
       <button
         type="button"
         className={`account-trigger mobile-account-trigger ${active ? "active" : ""}`}
+        aria-label="Account"
         aria-current={active ? "page" : undefined}
         onClick={() => go("menu")}
       >
@@ -69,7 +70,6 @@ export function AccountMenu({
           key={profile?.pictureUrl ?? profile?.firstName ?? "default"}
           profile={profile ?? (demo ? { firstName: "Demo" } : undefined)}
         />
-        <span>Account</span>
       </button>
     );
   }

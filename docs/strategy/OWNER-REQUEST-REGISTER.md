@@ -2,6 +2,8 @@
 
 December 5 visible proposals and coding handoff. Always show saved proposals and recommended projects on the post. Selecting a project opens the conversation directly. Remove pointer focus jumps, the old draft form and routine availability copy. Use one primary action with animated generation feedback. Move a ready proposal into a tracked coding handoff. [Decision](../adr/259-visible-post-proposals-and-coding-handoff.md)
 
+December 5 app navigation follow-up. Enlarge the icons slightly and remove visible labels from the mobile bar. Animate mobile selection and hover where the device supports it. Fill selected destination icons on mobile and desktop. [Design preferences](../design/DESIGN-TASTE.md)
+
 December 5 extraction reliability. Apply fixes to the normal supported pipeline so users can recover existing posts and future extraction failures carry a useful status. Verify the behavior with controlled cases before live acceptance. [Decision and verification scope](../adr/259-post-extraction-and-recovery.md)
 
 December 5 shared reader and Posts previews. The current Home card is the reference for the full post. Keep its layout and interaction, add a clear Advanced settings control, put raw evidence inside it, and run project matching automatically for the current analysis. Audit the legacy controls and explain what they still support. Give every Posts row an equal preview slot, keep the full image visible, and align text when a preview is missing. [Decision and settings audit](../adr/258-shared-home-post-reader.md) · [Production verification](../operations/evidence/launch-20261205-shared-post-reader-production.json)

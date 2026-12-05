@@ -2740,6 +2740,8 @@ export function Console({
         <nav className="mobile-nav" aria-label="Mobile navigation">
           {nav.slice(0, 2).map(([key, title]) => (
             <button
+              type="button"
+              aria-label={key === "posts" ? "Library" : title}
               className={
                 mobileNavigationGroup(view) ===
                 (key === "posts" ? "library" : key)
@@ -2756,21 +2758,23 @@ export function Console({
               onClick={() => go(key)}
             >
               <NavigationIcon name={key} />
-              {key === "posts" ? "Library" : title}
             </button>
           ))}
           <button
             type="button"
             className="mobile-save"
+            aria-label="Save"
+            aria-haspopup="dialog"
             disabled={(readOnly && !demo) || !accessAvailable}
             onClick={() => {
               void openCapture();
             }}
           >
             <NavigationIcon name="save" />
-            <span>Save</span>
           </button>
           <button
+            type="button"
+            aria-label="Work"
             aria-current={
               mobileNavigationGroup(view) === "projects" ? "page" : undefined
             }
@@ -2780,7 +2784,6 @@ export function Console({
             onClick={() => go("projects")}
           >
             <NavigationIcon name="projects" />
-            Work
           </button>
           <AccountMenu
             go={go}

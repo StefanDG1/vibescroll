@@ -1221,6 +1221,12 @@ it("automatic app Save prepares once and creates a generation-zero retained Assi
     workCloudRetryEligible: true,
     workCloudLinkSetup: { monitorReady: true },
   });
+  expect(
+    await s.assistant.query(internal.assistant.getJobStatus, {
+      profileId: s.org,
+      sourceId: first.sourceId,
+    }),
+  ).toMatchObject({ status: "unknown", cloud_retry_eligible: true });
   const retry = {
     sourceId: first.sourceId,
     generation: saved.generation,
@@ -2540,6 +2546,10 @@ it("retries native preparation with current defaults and at most one credit, pre
     runId: initial.runId!,
     code: "SOURCE_UNAVAILABLE",
   });
+  const statusArgs = { profileId: s.org, sourceId: s.sourceId };
+  expect(
+    await s.assistant.query(internal.assistant.getJobStatus, statusArgs),
+  ).toMatchObject({ status: "failed", cloud_retry_eligible: true });
   const source = (await s.t.run((c) => c.db.get(s.sourceId)))!;
   const args = {
     profileId: s.org,
@@ -2559,6 +2569,9 @@ it("retries native preparation with current defaults and at most one credit, pre
     status: "queued",
     analysis_route: "prepared_own_cloud",
   });
+  expect(
+    await s.assistant.query(internal.assistant.getJobStatus, statusArgs),
+  ).toMatchObject({ status: "queued", cloud_retry_eligible: false });
   if (!("runId" in next) || !next.runId) throw Error("Expected prepared retry");
   expect(next.runId).not.toBe(initial.runId);
   expect(

@@ -2860,8 +2860,9 @@ export function Console({
               workCloud={data.aiPreference?.workCloud}
               onSetupNavigate={() => setCaptureOpen(false)}
               sharedDraft={captureDraft.current ?? sharedDraft}
-              onDraftChange={(url: string) => {
+              onDraftChange={(url: string | null) => {
                 captureDraft.current = url;
+                if (url === null) setSharedDraft("");
               }}
               demo={demo}
               organizationId={organizationId}
@@ -3129,6 +3130,7 @@ export function CaptureForm({
               grantVersion: workCloud.grantVersion,
             });
             if (result?.sourceId) {
+              onDraftChange?.(null);
               if (result.status === "existing_work_preserved")
                 setExistingPost(result.sourceId);
               else setSaved({ id: result.sourceId, detail: result.status === "waiting_for_cloud_setup"
@@ -3146,6 +3148,7 @@ export function CaptureForm({
           });
           const sourceId = result?.sourceId;
           if (!sourceId) return;
+          onDraftChange?.(null);
           if (result.alreadySaved) {
             setExistingPost(sourceId);
             return;

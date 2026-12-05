@@ -122,6 +122,7 @@ it.each([11, 12])(
       organizationId: "paid-personal",
       call,
       onDone: vi.fn(),
+      onDraftChange: vi.fn(),
       preparedEnabled: true,
       preferredRoute: "cloud",
     };
@@ -137,6 +138,7 @@ it.each([11, 12])(
         nativeEvent: { submitter: null },
       });
     expect(call.mock.calls.map((c) => c[0])).not.toContain("process");
+    expect(props.onDraftChange).toHaveBeenCalledWith(null);
     if (maximumCredits === 11) {
       expect(call).toHaveBeenLastCalledWith("preparedAnalysisStart", {
         sourceId: "source-paid-one",

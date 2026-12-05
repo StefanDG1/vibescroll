@@ -226,7 +226,16 @@ export function RepositoryChecklist({
                     })
                   }
                 />
-                {addOnly && <ProjectMark name={r.fullName} />}
+                {addOnly && (
+                  <ProjectMark
+                    name={r.fullName}
+                    choice={readOnly || demo ? undefined : {
+                      organizationId,
+                      installationId: r.installationId,
+                      providerId: r.id,
+                    }}
+                  />
+                )}
                 <span>{r.fullName}</span>
               </label>
               {!addOnly && checked.has(r.id) && (
@@ -378,10 +387,12 @@ export function BusinessContext({
   repo: r,
   call,
   readOnly,
+  showRepositoryIcon = true,
 }: {
   repo: any;
   call: Call;
   readOnly: boolean;
+  showRepositoryIcon?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   const disclosure = useRef<HTMLDetailsElement>(null);
@@ -412,7 +423,10 @@ export function BusinessContext({
       }}
     >
       <summary>
-        <ProjectMark name={r.fullName} />
+        <ProjectMark
+          name={r.fullName}
+          repositoryId={showRepositoryIcon && r.enabled ? (r._id ?? r.id) : undefined}
+        />
         <span>{r.fullName}</span>
         <WorkStatus
           value={r.confirmed ? "connected" : "unreviewed"}

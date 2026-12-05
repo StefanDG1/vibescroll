@@ -48,6 +48,7 @@ export function ProjectProposalComposer({
   initialGoal = "",
   aiFirst = false,
   localPreview = false,
+  showRepositoryIcons = false,
   quickActionHost,
   applyRef,
 }: {
@@ -76,6 +77,7 @@ export function ProjectProposalComposer({
   initialGoal?: string;
   aiFirst?: boolean;
   localPreview?: boolean;
+  showRepositoryIcons?: boolean;
   quickActionHost?: HTMLSpanElement | null;
   applyRef?: Ref<ApplyToPost>;
 }) {
@@ -320,7 +322,7 @@ export function ProjectProposalComposer({
     const topics = aiFirst ? suggestions.find((suggestion) => suggestion.id === project.id)?.topics : undefined;
     const contents = (
       <>
-        <ProjectMark name={project.name} />
+        <ProjectMark name={project.name} repositoryId={showRepositoryIcons ? project.id : undefined} />
         <span className={compact.projectName}>
           <strong>{name}</strong>
           {!!topics?.length && <small>{topics.slice(0, 2).map((topic) => postTopicName(topic)).join(" · ")}</small>}
@@ -412,7 +414,7 @@ export function ProjectProposalComposer({
                       aria-current={proposal.id === chatProposal?.id || undefined}
                       disabled={submitting || uncertain}
                       onClick={(event) => openDiscussion(proposal, event.detail === 0)}>
-                      <ProjectMark name={proposal.projectName} />
+                      <ProjectMark name={proposal.projectName} repositoryId={showRepositoryIcons ? proposal.projectId : undefined} />
                       <span className={compact.projectName}>
                         <strong>{proposal.title}</strong>
                         <small>{projectLabel(proposal.projectName)}</small>

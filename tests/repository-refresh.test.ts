@@ -23,7 +23,10 @@ it("checks workspace access and the current GitHub binding before fetching a pro
       ...tenant,
       githubUserId: 99,
       installationId: 42,
-      repositories: [{ id: 55, fullName: "owned/synthetic" }],
+      repositories: [
+        { id: 55, fullName: "owned/synthetic" },
+        { id: 56, fullName: "owned/available" },
+      ],
       status: "connected",
     });
     return ctx.db.insert("connections", {
@@ -41,11 +44,47 @@ it("checks workspace access and the current GitHub binding before fetching a pro
     fullName: "owned/synthetic",
     installationId: 42,
   });
+  const choice = { organizationId: f.org, installationId: 42, providerId: 56 };
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, { choice }),
+  ).resolves.toEqual({
+    providerId: 56,
+    fullName: "owned/available",
+    installationId: 42,
+  });
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, {
+      choice: { ...choice, providerId: 57 },
+    }),
+  ).resolves.toBeNull();
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, {
+      choice: { ...choice, installationId: 43 },
+    }),
+  ).resolves.toBeNull();
+  const membership = await f.t.run(async (ctx) => {
+    const owner = await ctx.db
+      .query("memberships")
+      .filter((q) => q.eq(q.field("organizationId"), f.org))
+      .first();
+    await ctx.db.patch(owner!._id, { role: "viewer" });
+    return owner!._id;
+  });
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, { choice }),
+  ).rejects.toThrow();
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, args),
+  ).resolves.toMatchObject({ providerId: 55 });
+  await f.t.run((ctx) => ctx.db.patch(membership, { role: "owner" }));
   await f.t.run((ctx) =>
     ctx.db.patch(connection, { status: "needs_reconnect" }),
   );
   await expect(
     f.owner.query(internal.githubLinks.faviconTarget, args),
+  ).resolves.toBeNull();
+  await expect(
+    f.owner.query(internal.githubLinks.faviconTarget, { choice }),
   ).resolves.toBeNull();
 });
 

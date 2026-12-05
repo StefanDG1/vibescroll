@@ -154,6 +154,11 @@
   color: inherit;
   text-underline-offset: 3px;
 }
+.footnote [data-project-mark] {
+  display: inline-grid;
+  margin-inline-end: 4px;
+  vertical-align: middle;
+}
 .footnote a svg {
   display: inline-block;
   margin-inline-start: 3px;

@@ -2219,6 +2219,7 @@ export function Console({
                             repo={r}
                             call={call}
                             readOnly={readOnly || demo || localSnapshot}
+                            showRepositoryIcon={!demo && !localSnapshot}
                           />
                         ))}
                       </section>
@@ -2260,6 +2261,7 @@ export function Console({
                     organizationId={organizationId}
                     proposals={data.proposals}
                     repositories={data.repositories}
+                    showRepositoryIcons={!demo && !localSnapshot}
                     onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
                     onOpenPosts={() => go("posts")}
                   />
@@ -5153,6 +5155,7 @@ export function SourceDetail({
                 }
                 aiFirst={!demo}
                 localPreview={localPreview}
+                showRepositoryIcons={!demo && !localPreview}
                 quickActionHost={quickApplyHost}
                 applyRef={applyRef}
                 disabled={readOnly || !canSuggestCategories || demo}

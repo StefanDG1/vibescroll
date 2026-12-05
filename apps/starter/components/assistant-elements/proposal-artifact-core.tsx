@@ -48,6 +48,7 @@ export function ProposalArtifactCore({
   presentation = "inline",
   transport = "web",
   renderBrandIcon,
+  renderProjectMark,
   renderLink,
   onNavigate,
   draftStorage,
@@ -70,6 +71,7 @@ export function ProposalArtifactCore({
   onOpenChange?: (open: boolean) => void;
   transport?: "web" | "mcp";
   renderBrandIcon?: (size: number) => ReactNode;
+  renderProjectMark?: (name: string, repositoryId: string) => ReactNode;
   renderLink?: (href: string, children: ReactNode) => ReactNode;
   onNavigate?: (href: string) => void;
   draftStorage?: ProposalDraftStorage;
@@ -159,6 +161,8 @@ export function ProposalArtifactCore({
   const messages = enabled ? work.messages : proposal.discussion;
   const hasDiscussion = !!messages?.length || (enabled && !!work.outgoing);
   const name = projectLabel(proposal.projectName);
+  const projectMark = renderProjectMark?.(proposal.projectName, proposal.projectId) ??
+    (name === "VibeScroll" && renderBrandIcon ? renderBrandIcon(30) : <FolderGit2 size={21} aria-hidden="true" />);
   const brief = [
     `# ${proposal.title}`,
     `Project: ${proposal.projectName}`,
@@ -263,11 +267,7 @@ export function ProposalArtifactCore({
         {reader ? !popup && (
           <div className={styles.readerIdentity}>
             {!webReader && <span className={styles.icon}>
-              {name === "VibeScroll" && renderBrandIcon ? (
-                renderBrandIcon(30)
-              ) : (
-                <FolderGit2 size={21} aria-hidden="true" />
-              )}
+              {projectMark}
             </span>}
             <span className={styles.label}>
               <strong title={proposal.projectName}>{name}</strong>
@@ -284,11 +284,7 @@ export function ProposalArtifactCore({
             onClick={toggle}
           >
             <span className={styles.icon}>
-              {name === "VibeScroll" && renderBrandIcon ? (
-                renderBrandIcon(30)
-              ) : (
-                <FolderGit2 size={21} aria-hidden="true" />
-              )}
+              {projectMark}
             </span>
             <span className={styles.label}>
               <strong title={feed ? proposal.title : proposal.projectName}>

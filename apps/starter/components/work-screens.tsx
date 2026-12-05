@@ -529,12 +529,14 @@ export function WorkProposals({
   organizationId,
   proposals,
   repositories,
+  showRepositoryIcons = true,
   onOpenProposal,
   onOpenPosts,
 }: {
   organizationId: string;
   proposals: Proposal[];
   repositories: Repository[];
+  showRepositoryIcons?: boolean;
   onOpenProposal?: (id: string) => void;
   onOpenPosts: () => void;
 }) {
@@ -614,7 +616,10 @@ export function WorkProposals({
                 >
                   <span className="work-record-icon">
                     {project ? (
-                      <ProjectMark name={project} />
+                      <ProjectMark
+                        name={project}
+                        repositoryId={showRepositoryIcons ? proposal.repositoryId : undefined}
+                      />
                     ) : (
                       <FileText size={19} aria-hidden="true" />
                     )}

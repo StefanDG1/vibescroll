@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentPropsWithoutRef, MouseEvent } from "react";
+import { useRef, type ComponentPropsWithoutRef, type MouseEvent, type PointerEvent } from "react";
 
 const presses = new WeakMap<Element, Animation>();
 const nod = [
@@ -13,15 +13,19 @@ const turn = [
   { transform: "rotate(90deg)" },
 ];
 
-function animatePress(event: MouseEvent<HTMLElement>) {
+function controlFor(event: MouseEvent<HTMLElement>) {
+  const control = (event.target as Element).closest("button:not(:disabled), a[href]");
+  return event.currentTarget.contains(control) ? control : null;
+}
+
+function animatePress(control: Element | null) {
   if (
-    event.detail === 0 ||
+    !control ||
     document.documentElement.dataset.motion === "off" ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) return;
-  const control = (event.target as Element).closest("button:not(:disabled), a[href]");
-  const icon = control?.querySelector("[data-navigation-icon], .account-avatar");
-  if (!icon || !event.currentTarget.contains(control)) return;
+  const icon = control.querySelector("[data-navigation-icon], .account-avatar");
+  if (!icon) return;
   presses.get(icon)?.cancel();
   presses.set(icon, icon.animate(
     icon.getAttribute("data-navigation-icon") === "save" ? turn : nod,
@@ -30,5 +34,29 @@ function animatePress(event: MouseEvent<HTMLElement>) {
 }
 
 export function AnimatedNavigation(props: ComponentPropsWithoutRef<"nav">) {
-  return <nav {...props} onClickCapture={animatePress} />;
+  const touchControl = useRef<Element | null>(null);
+
+  function startTouch(event: PointerEvent<HTMLElement>) {
+    if (!event.isPrimary) return;
+    touchControl.current =
+      event.pointerType === "touch" && event.button === 0 ? controlFor(event) : null;
+    animatePress(touchControl.current);
+  }
+
+  function click(event: MouseEvent<HTMLElement>) {
+    const alreadyAnimated = touchControl.current;
+    touchControl.current = null;
+    if (event.detail === 0) return;
+    const control = controlFor(event);
+    if (control !== alreadyAnimated) animatePress(control);
+  }
+
+  return (
+    <nav
+      {...props}
+      onPointerDownCapture={startTouch}
+      onPointerCancelCapture={() => { touchControl.current = null; }}
+      onClickCapture={click}
+    />
+  );
 }

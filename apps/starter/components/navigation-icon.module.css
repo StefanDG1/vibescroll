@@ -4,16 +4,21 @@
 }
 
 .filled,
+.bookFill,
 :global(:is(button, a)[aria-current="page"]) .icon:has(.filled) .outline {
   opacity: 0;
 }
 
-:global(:is(button, a)[aria-current="page"]) .icon .filled {
+:global(:is(button, a)[aria-current="page"]) .icon :is(.filled, .bookFill) {
   opacity: 1;
 }
 
+:global(:is(button, a)[aria-current="page"]) .icon[data-navigation-icon="posts"] .outline path:not(:first-child) {
+  stroke: var(--carbon-selected);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  :global(html[data-motion="on"]) :is(.outline, .filled) {
+  :global(html[data-motion="on"]) :is(.outline, .filled, .bookFill) {
     transition: opacity 140ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 

@@ -681,7 +681,13 @@ export function Console({
     const previous = captureOrigin.current;
     const generation = captureGeneration.current;
     const dialog = captureDialog.current;
-    dialog?.showModal();
+    if (!dialog) return;
+    const dismiss = () => setCaptureOpen(false);
+    const openState = new MutationObserver(() => {
+      if (!dialog.open) dismiss();
+    });
+    openState.observe(dialog, { attributeFilter: ["open"] });
+    dialog.showModal();
     const controls = () =>
       [
         ...(dialog?.querySelectorAll<HTMLElement>(
@@ -691,12 +697,7 @@ export function Console({
     const linkInput = dialog?.querySelector<HTMLInputElement>('input[name="url"]');
     (linkInput ?? controls()[0])?.focus();
     function keyboard(event: KeyboardEvent) {
-      if (event.defaultPrevented) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setCaptureOpen(false);
-      }
-      if (event.key !== "Tab") return;
+      if (!dialog?.open || event.defaultPrevented || event.key !== "Tab") return;
       const items = controls(),
         first = items[0],
         last = items.at(-1);
@@ -709,10 +710,13 @@ export function Console({
       }
     }
     document.addEventListener("keydown", keyboard);
+    window.addEventListener("popstate", dismiss);
     return () => {
       document.removeEventListener("keydown", keyboard);
+      window.removeEventListener("popstate", dismiss);
+      openState.disconnect();
       generation.value++;
-      dialog?.close();
+      if (dialog?.open) dialog.close();
       const available = (element: HTMLElement | null) =>
         captureAccess.current &&
         element?.isConnected &&
@@ -2799,75 +2803,77 @@ export function Console({
         </AnimatedNavigation>
       </div>
       {captureOpen && (
-        <div className="modal-backdrop">
-          <motion.dialog
-            initial={
-              interfaceMotion && pointerInput.current
-              ? { opacity: 0.88, y: 3 }
-                : false
-            }
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: interfaceMotion ? 0.13 : 0 }}
-            ref={captureDialog}
-            aria-labelledby="capture-title"
-            className="capture-modal"
-            {...captureBackdrop}
-          >
-            <div className="capture-heading">
-              <h2 id="capture-title">Save a post</h2>
-              <button
-                type="button"
-                className="asset-icon-button"
-                aria-label="Close save dialog"
-                onClick={() => setCaptureOpen(false)}
-              >
-                <X size={21} aria-hidden="true" />
-              </button>
-            </div>
-            {noticeKind === "error" && notice && (
-              <ErrorState title="Save needs attention" detail={notice} />
-            )}
-            <CaptureForm
-              initialKind={captureStart.current}
-              clipboardOffer={captureOffer}
-              automaticClipboard={Boolean(viewerId && !localSnapshot && clipboardSaveEnabled(viewerId))}
-              preparing={!demo && !captureOptions && !captureOptionsError}
-              optionsError={captureOptionsError}
-              onRetryOptions={() => {
-                setCaptureOptionsError("");
-                setCaptureRetry((value) => value + 1);
-              }}
-              devices={captureOptions?.devices}
-              personalEnabled={captureOptions?.aiPreference?.personalAlphaEnabled}
-              linkAnalysisEnabled={captureOptions?.aiPreference?.linkAnalysisEnabled}
-              cloudEnabled={captureOptions?.aiPreference?.cloudAnalysisEnabled}
-              preparedEnabled={captureOptions?.aiPreference?.preparedAnalysisEnabled}
-              preferredRoute={captureOptions?.aiPreference?.processingRoute}
-              workCloud={captureOptions?.aiPreference?.workCloud}
-              onSetupNavigate={() => setCaptureOpen(false)}
-              sharedDraft={captureDraft.current ?? sharedDraft}
-              onDraftChange={(url: string | null) => {
-                captureDraft.current = url;
-                if (url === null) setSharedDraft("");
-              }}
-              demo={demo}
-              organizationId={organizationId}
-              call={call}
-              onDone={(sourceId?: string) => {
-                setCaptureOpen(false);
-                setSharedDraft("");
-                captureDraft.current = null;
-                if (sourceId)
-                  findSource({
-                    _id: sourceId,
-                    title: "Saved post",
-                    state: "processing",
-                    coverage: "metadata_only",
-                  });
-              }}
-            />
-          </motion.dialog>
-        </div>
+        <motion.dialog
+          initial={
+            interfaceMotion && pointerInput.current
+            ? { opacity: 0.88, y: 3 }
+              : false
+          }
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: interfaceMotion ? 0.13 : 0 }}
+          ref={captureDialog}
+          aria-labelledby="capture-title"
+          className="capture-modal"
+          {...captureBackdrop}
+          onCancel={(event) => {
+            event.preventDefault();
+            setCaptureOpen(false);
+          }}
+        >
+          <div className="capture-heading">
+            <h2 id="capture-title">Save a post</h2>
+            <button
+              type="button"
+              className="asset-icon-button"
+              aria-label="Close save dialog"
+              onClick={() => setCaptureOpen(false)}
+            >
+              <X size={21} aria-hidden="true" />
+            </button>
+          </div>
+          {noticeKind === "error" && notice && (
+            <ErrorState title="Save needs attention" detail={notice} />
+          )}
+          <CaptureForm
+            initialKind={captureStart.current}
+            clipboardOffer={captureOffer}
+            automaticClipboard={Boolean(viewerId && !localSnapshot && clipboardSaveEnabled(viewerId))}
+            preparing={!demo && !captureOptions && !captureOptionsError}
+            optionsError={captureOptionsError}
+            onRetryOptions={() => {
+              setCaptureOptionsError("");
+              setCaptureRetry((value) => value + 1);
+            }}
+            devices={captureOptions?.devices}
+            personalEnabled={captureOptions?.aiPreference?.personalAlphaEnabled}
+            linkAnalysisEnabled={captureOptions?.aiPreference?.linkAnalysisEnabled}
+            cloudEnabled={captureOptions?.aiPreference?.cloudAnalysisEnabled}
+            preparedEnabled={captureOptions?.aiPreference?.preparedAnalysisEnabled}
+            preferredRoute={captureOptions?.aiPreference?.processingRoute}
+            workCloud={captureOptions?.aiPreference?.workCloud}
+            onSetupNavigate={() => setCaptureOpen(false)}
+            sharedDraft={captureDraft.current ?? sharedDraft}
+            onDraftChange={(url: string | null) => {
+              captureDraft.current = url;
+              if (url === null) setSharedDraft("");
+            }}
+            demo={demo}
+            organizationId={organizationId}
+            call={call}
+            onDone={(sourceId?: string) => {
+              setCaptureOpen(false);
+              setSharedDraft("");
+              captureDraft.current = null;
+              if (sourceId)
+                findSource({
+                  _id: sourceId,
+                  title: "Saved post",
+                  state: "processing",
+                  coverage: "metadata_only",
+                });
+            }}
+          />
+        </motion.dialog>
       )}
     </div>
   );

@@ -13,6 +13,7 @@ TIKTOK_WEB_VIDEO = {"v16-webapp-prime.tiktok.com", "v19-webapp-prime.tiktok.com"
 TT_FULL = r"/@([A-Za-z0-9_.]{1,40})/(video|photo)/([0-9]{10,25})/?"
 TT_RESOLVED = r"/@([A-Za-z0-9_.]{0,40})/(video|photo)/([0-9]{10,25})/?"
 TT_SHORT = r"/(?:t/)?[A-Za-z0-9]{5,30}/?"
+TT_MOBILE_POST = r"/v/([0-9]{10,25})\.html"
 IG_POST = r"(?:/[A-Za-z0-9_.]{1,30})?/(?:p|reel|reels|tv)/([A-Za-z0-9_-]{5,30})/?"
 IG_SHARE = r"/share/(?:p|reel)/[A-Za-z0-9_-]{5,30}/?"
 IG_EMBED = r"/p/([A-Za-z0-9_-]{5,30})/embed/(?:captioned/)?"
@@ -132,7 +133,16 @@ def read_page(raw, proxy, embed=False):
             if not location:
                 raise ValueError("post_redirect_invalid") from error
             target = urljoin(request_url, location)
-            target_platform, target_id = reference(target, embed, resolved=True)
+            try:
+                redirect = secure_url(target, 2048)
+                if platform == "tiktok" and redirect.hostname == "m.tiktok.com":
+                    mobile_post = re.fullmatch(TT_MOBILE_POST, redirect.path)
+                    if not mobile_post:
+                        raise ValueError("unsupported_mobile_post_reference")
+                    target = f"https://www.tiktok.com/@/video/{mobile_post[1]}"
+                target_platform, target_id = reference(target, embed, resolved=True)
+            except ValueError as invalid_redirect:
+                raise ValueError("post_redirect_invalid") from invalid_redirect
             if target_platform != platform or (post_id and post_id != target_id):
                 raise ValueError("post_identity_changed") from error
             post_id = target_id or post_id

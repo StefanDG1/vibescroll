@@ -122,6 +122,43 @@ class OrderedPublicPost(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unsupported_post_reference'):
             social.reference(bare_photo)
 
+    def test_tiktok_short_redirect_from_legacy_mobile_video_proves_the_full_url(self):
+        short = 'https://vm.tiktok.com/ABCdef123/'
+        mobile = f'https://m.tiktok.com/v/{POST}.html?share=fixture'
+        desktop = f'https://www.tiktok.com/@/video/{POST}'
+        item = {'id': POST, 'author': {'id': '12345', 'uniqueId': 'Author'},
+                'desc': 'Exact caption', 'createTime': 1700000000,
+                'video': {'playAddr': 'https://a.tiktokcdn.com/clip.mp4'}}
+        data = {'__DEFAULT_SCOPE__': {'webapp.video-detail': {
+            'statusCode': 0, 'itemInfo': {'itemStruct': item},
+        }}}
+        html = '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">' + json.dumps(data) + '</script>'
+        redirect = social.urllib.error.HTTPError(short, 302, 'Redirect', {'Location': mobile}, None)
+        body = BytesIO(html.encode())
+        body.status = 200
+        body.headers = SimpleNamespace(get_content_type=lambda: 'text/html')
+        opener = SimpleNamespace(open=Mock(side_effect=[redirect, body]))
+        with patch.object(social.urllib.request, 'build_opener', return_value=opener):
+            post = social.acquire_post(short, 'test-proxy')
+        self.assertEqual(post['canonical'], f'https://www.tiktok.com/@author/video/{POST}')
+        self.assertEqual([c.args[0].full_url for c in opener.open.call_args_list], [short, desktop])
+        with self.assertRaisesRegex(ValueError, 'unsupported_post_reference'):
+            social.reference(mobile)
+
+    def test_tiktok_mobile_redirect_cannot_replace_the_post_or_link_to_another_page(self):
+        full = f'https://www.tiktok.com/@author/video/{POST}'
+        for target, reason in (
+            ('https://m.tiktok.com/v/9876543210987654321.html', 'post_identity_changed'),
+            (f'https://m.tiktok.com/share/{POST}', 'post_redirect_invalid'),
+            (f'https://lookalike.example/v/{POST}.html', 'post_redirect_invalid'),
+        ):
+            redirect = social.urllib.error.HTTPError(full, 302, 'Redirect', {'Location': target}, None)
+            opener = SimpleNamespace(open=Mock(side_effect=redirect))
+            with self.subTest(target=target), patch.object(social.urllib.request, 'build_opener', return_value=opener):
+                with self.assertRaisesRegex(ValueError, reason):
+                    social.read_page(full, 'test-proxy')
+            self.assertEqual(opener.open.call_count, 1)
+
     def test_transient_retry_keeps_the_same_resolved_photo_identity(self):
         short = 'https://vm.tiktok.com/ABCdef123/'
         photo = f'https://www.tiktok.com/@author/photo/{POST}'

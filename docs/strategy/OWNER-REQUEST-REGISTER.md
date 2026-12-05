@@ -1,5 +1,7 @@
 # Owner request register
 
+December 5 Home carousel and fast Save. Fit one post per viewport, prioritize actual content, keep long descriptions readable and make overflow visible. Show the post media or text excerpt on the first slide and one insight per following card. Vertical gestures move between posts. Category links open filtered Posts. Use consistent animated sidebar icons and a small mobile selection highlight. Make Apply prominent and emphasize it when a user likes the post. Open Save before processing setup, remove duplicate instructions and score the results in both themes and across sizes. [Decision](../adr/255-home-post-cards-and-instant-save.md) · [Audit](../design/VIBESCROLL-UX-AUDIT-2026-12-05.md)
+
 December 5 one-button proposal follow-up. Show a short description and a chat composer inside the post. Place the next primary action in the same spot for generation, edits and the GitHub handoff. Show the credit cap beside generation or revision. Keep the issue target visible before publication and show a pull request only after the app observes one. [Implementation plan](../design/VIBESCROLL-UX-IMPLEMENTATION-PLAN-2026-12-05.md#5-build-and-discuss-a-proposal-inside-the-post)
 
 December 5 demo follow-up. Remove the full-width synthetic-data banner from the website demo screens and cover its absence with a regression check. Keep working through the visual, capture and Inbox verification. [Audit](../design/VIBESCROLL-UX-AUDIT-2026-12-05.md)

@@ -4,11 +4,11 @@ These entries describe choices the owner made. Keep task-specific feedback scope
 
 | Scope             | Confirmed preference                                                                                                                                                    | Source                                                                                    |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| App Home          | Browse with a content-first feed. Keep the desktop brand icon. Use a vertical desktop insight list and one continuous reading flow on phones.                           | [November 16 review](APP-UI-REVIEW-2026-11-16.md)                                         |
+| App Home          | Give each post one viewport. Open with the media or a source excerpt and show one insight per horizontal card. Use vertical wheel or swipe to move to the next post. Make Apply prominent and highlight it after a Like. | [December 5 Home decision](../adr/255-home-post-cards-and-instant-save.md) |
 | Saved-post reader | Build on Home's post and insight presentation. Use larger, more useful media and tighter grouping on compact posts. Make creator attribution actionable.                | November 26 owner UI audit request                                                        |
 | Knowledge         | Make the tree or folders the point of the tab. Bring the hierarchy up, give desktop branches a more vertical composition and share recognizable insight rows with Home. | November 26 owner UI audit request                                                        |
 | Proposal from a post | Keep a project section below the insights and put a quick Apply control beside the post counts. A compact popup is an option if it makes the flow easier. Tighten the saved draft's spacing. | [December 1 feedback and prototype](../adr/253-quick-apply-and-proposal-popup.md) |
-| Save              | Keep the ordinary link entry compact. The optional title and extra processing controls were removed from the routine flow.                                              | [November 26 Save decision](../adr/249-link-first-save-dialog.md)                         |
+| Save              | Open the form immediately. Use an inline Paste control and one Save action. Show helper text when it clarifies a constraint or tells the person how to recover. | [December 5 Save decision](../adr/255-home-post-cards-and-instant-save.md) |
 
 ## Carbon direction
 

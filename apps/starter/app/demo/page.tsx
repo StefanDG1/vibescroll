@@ -3,8 +3,8 @@ import { readAppThemeBeforePaint } from "@/lib/app-theme-preference";
 import { libraryDemoSources } from "@/lib/library-demo";
 import fixture from "../../../../fixtures/dashboard.json";
 const demoTopics = [
-  { key: "onboarding", name: "Onboarding", count: 1, level: "topic" },
-  { key: "research", name: "Product research", count: 1, level: "topic" },
+  { key: "product_design", name: "Product design", count: 1, level: "topic" },
+  { key: "marketing", name: "Marketing", count: 1, level: "topic" },
   { key: "engineering", name: "Engineering", count: 1, level: "collection" },
 ];
 const sharedPost = {
@@ -27,6 +27,7 @@ export default async function Demo({
   searchParams: Promise<{
     uiState?: string;
     view?: string;
+    category?: string;
     proposal?: string;
     source?: string;
     sampleShare?: string;
@@ -46,9 +47,11 @@ export default async function Demo({
   const showShare = sharedSample && ["sample", "detail"].includes(params.sampleShare ?? "");
   const demo = (
     <Console
-      key={[demoState, params.view, source?._id, params.proposal, params.sampleShare].join(":")}
+      key={[demoState, params.view, source?._id, params.proposal, params.sampleShare, params.category].join(":")}
       demo
       readOnly
+      initialCategory={params.view === "posts" ? params.category : undefined}
+      initialFilter={params.view === "posts" ? "ready" : undefined}
       initialReviewDraftId={params.proposal}
       initialSource={source}
       demoState={demoState}

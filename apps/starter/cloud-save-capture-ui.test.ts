@@ -147,6 +147,24 @@ it("keeps one Save button and a clipboard action in single-post capture", () => 
   ).toBe(false);
 });
 
+it("renders an editable link and one Save while capture options are pending", async () => {
+  const call = vi.fn();
+  const tree = CaptureForm({
+    organizationId: "workspace",
+    preparing: true,
+    call,
+    onDone: vi.fn(),
+  });
+  const nodes = elements(tree);
+  expect(nodes.find((node) => node.props.name === "url")?.props.disabled).toBeUndefined();
+  expect(nodes.find((node) => node.props.children === "Save")?.props.disabled).toBe(true);
+  expect(nodes.some((node) => /synthetic demo source|title and preview|Use the original post link/i.test(
+    typeof node.props.children === "string" ? node.props.children : "",
+  ))).toBe(false);
+  await tree.props.onSubmit({ preventDefault() {}, currentTarget: {} });
+  expect(call).not.toHaveBeenCalled();
+});
+
 it("keeps a saved link when the existing Cloud monitor is unavailable", async () => {
   const call = vi.fn(async () => ({ sourceId: "saved-only", alreadySaved: false })),
     done = vi.fn();

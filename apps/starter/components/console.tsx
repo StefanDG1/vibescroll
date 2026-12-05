@@ -9,7 +9,7 @@ import { PostInsightStrip } from "./post-insight-strip";
 import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedProposal } from "@/lib/home-feed";
 import { SettingsPanel } from "./settings-panel";
 import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
-import { useState, useEffect, useRef, useEffectEvent, useId } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent, useId } from "react";
 import { useRouter } from "next/navigation";
 import {
   redirectForAuthentication,
@@ -99,6 +99,7 @@ import { TeamKnowledgeSharing } from "./team-knowledge-sharing";
 import { SharedKnowledge } from "./shared-knowledge";
 import { PrivateLibrary } from "./private-library";
 import { HomeFeed } from "./home-feed";
+import { NavigationIcon } from "./navigation-icon";
 import { useWorkspaceNotificationAlerts } from "./workspace-notification-alerts";
 import { defaultPostsStatus, publishedAfterFor, uploadDateFilter } from "@/lib/post-list-filters";
 import { rememberSeenPost } from "@/lib/feed-continuity";
@@ -368,8 +369,12 @@ export function Console({
   const [journey] = useState(() => createJourneyMeasurements(track));
   const captureOrigin = useRef<HTMLElement | null>(null);
   const captureDraft = useRef<string | null>(null);
-  const captureStart = useRef<{ kind: "url" | "import"; autoSubmit?: boolean }>({ kind: "url" });
-  const [capturePreparing, setCapturePreparing] = useState(false);
+  const captureStart = useRef<"url" | "import">("url");
+  const captureGeneration = useRef({ value: 0 });
+  const [captureOffer, setCaptureOffer] = useState("");
+  const [captureOptions, setCaptureOptions] = useState<Pick<Initial, "devices" | "aiPreference">>();
+  const [captureOptionsError, setCaptureOptionsError] = useState("");
+  const [captureRetry, setCaptureRetry] = useState(0);
   const router = useRouter(),
     [data, setData] = useState(initial),
     [view, setView] = useState(
@@ -485,6 +490,8 @@ export function Console({
     q: search, state: filter, category, sort, uploaded,
   }).toString();
   const hasLibraryPage = libraryPage.current?.query === libraryQuery;
+  const awaitingFirstLibraryPage =
+    demo ? libraryLoading : !hasLibraryPage && !libraryError;
   function updatePostsQuery(key: string, value: string) {
     const url = new URL(location.href);
     if (value) url.searchParams.set(key, value);
@@ -662,9 +669,10 @@ export function Console({
       window.history.replaceState(null, "", url);
     }
   }, [demo]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!captureOpen) return;
     const previous = captureOrigin.current;
+    const generation = captureGeneration.current;
     const dialog = captureDialog.current;
     dialog?.showModal();
     const controls = () =>
@@ -673,7 +681,8 @@ export function Console({
           'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]',
         ) ?? []),
       ].filter((element) => element.getClientRects().length);
-    controls()[0]?.focus();
+    const linkInput = dialog?.querySelector<HTMLInputElement>('input[name="url"]');
+    (linkInput ?? controls()[0])?.focus();
     function keyboard(event: KeyboardEvent) {
       if (event.defaultPrevented) return;
       if (event.key === "Escape") {
@@ -695,6 +704,7 @@ export function Console({
     document.addEventListener("keydown", keyboard);
     return () => {
       document.removeEventListener("keydown", keyboard);
+      generation.value++;
       dialog?.close();
       const available = (element: HTMLElement | null) =>
         captureAccess.current &&
@@ -716,14 +726,6 @@ export function Console({
   function applyData(next: Initial, requestView = view) {
     captureAccess.current = true;
     setAccessAvailable(true);
-    if (next.workspaceSlice === "capture") {
-      setData((current) => ({
-        ...current,
-        devices: next.devices,
-        aiPreference: next.aiPreference,
-      }));
-      return;
-    }
     if (next.workspaceSlice === "library") {
       loadedView.current = requestView;
       setData((current) => ({
@@ -884,59 +886,59 @@ export function Console({
     }
     if (!demo) void refreshView();
   }, [view, demo]);
-  async function openCapture(kind: "url" | "import" = "url", readClipboard = true) {
-    if ((readOnly && !demo) || !captureAccess.current || capturePreparing) return;
-    // Preparing the form can disable Save and move focus to the page body.
-    // Retain the actual opener before starting that asynchronous refresh.
+  function openCapture(kind: "url" | "import" = "url", readClipboard = true) {
+    if ((readOnly && !demo) || !captureAccess.current || captureOpen) return;
     captureOrigin.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    const origin = captureOrigin.current;
-    const forgetOrigin = () => {
-      if (captureOrigin.current === origin) captureOrigin.current = null;
-    };
-    const generation = viewGeneration.current;
-    captureStart.current = { kind };
-    if (!demo) {
-      setCapturePreparing(true);
-      try {
-        if (!captureAccess.current || generation !== viewGeneration.current) {
-          forgetOrigin();
-          return;
-        }
-        const [next, clipboard] = await Promise.all([
-          refreshWorkspace("capture"),
-          kind === "url" && readClipboard && !localSnapshot && !captureDraft.current && !sharedDraft
-            ? clipboardPostLink(true)
-            : "",
-        ]);
-        if (!captureAccess.current || generation !== viewGeneration.current) {
-          forgetOrigin();
-          return;
-        }
-        if (!next || next.workspaceSlice !== "capture")
-          throw new Error("Capture options could not be loaded. Try again.");
-        if (next.role === "viewer")
-          throw new Error("Your workspace role allows reading posts only.");
-        if (clipboard) {
-          captureDraft.current = clipboard;
-          captureStart.current.autoSubmit = Boolean(viewerId && clipboardSaveEnabled(viewerId));
-        }
-        setCaptureOpen(true);
-      } catch (error) {
-        forgetOrigin();
-        setNoticeKind("error");
-        setNotice(
-          error instanceof Error
-            ? error.message
-            : "Capture options could not be loaded.",
-        );
-      } finally {
-        setCapturePreparing(false);
-      }
-    } else setCaptureOpen(true);
+    const generation = ++captureGeneration.current.value;
+    captureStart.current = kind;
+    setCaptureOptions(undefined);
+    setCaptureOptionsError("");
+    setCaptureOffer("");
+    setNotice("");
+    setCaptureOpen(true);
+    if (!demo && kind === "url" && readClipboard && !localSnapshot && !captureDraft.current && !sharedDraft) {
+      void clipboardPostLink(true).then((clipboard) => {
+        if (captureGeneration.current.value === generation && captureAccess.current && clipboard)
+          setCaptureOffer(clipboard);
+      });
+    }
   }
+  const captureAccessLost = useEffectEvent(clearAccess);
+  useEffect(() => {
+    if (!captureOpen || demo) return;
+    const read = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(`/api/workspace/${organizationId}?view=capture`, {
+          cache: "no-store",
+          signal: AbortSignal.any([read.signal, AbortSignal.timeout(8000)]),
+        });
+        if (read.signal.aborted) return;
+        if (workspaceReadDenied(response)) {
+          captureAccessLost();
+          return;
+        }
+        if (!response.ok || !response.headers.get("content-type")?.includes("application/json"))
+          throw new Error("Could not check analysis settings. Try again.");
+        const next: Initial = await response.json();
+        if (read.signal.aborted) return;
+        if (next.workspaceSlice !== "capture")
+          throw new Error("Could not check analysis settings. Try again.");
+        if (next.role === "viewer") {
+          setCaptureOptionsError("Your workspace role allows reading posts only.");
+          return;
+        }
+        setCaptureOptions({ devices: next.devices, aiPreference: next.aiPreference });
+      } catch {
+        if (!read.signal.aborted)
+          setCaptureOptionsError("Could not check analysis settings. Try again.");
+      }
+    })();
+    return () => read.abort();
+  }, [captureOpen, demo, organizationId, captureRetry]);
   const openCaptureFromLink = useEffectEvent(() => void openCapture("url", false));
   useEffect(() => {
     if (view !== "home" || demo || !accessAvailable || typeof location === "undefined") return;
@@ -1211,6 +1213,10 @@ export function Console({
       const event = productAnalyticsEvent(operation, args, body.result);
       if (!demo && event && operation !== "editPlan")
         track(event.event, event.properties);
+      if (operation === "captureWorkCloud" || operation === "saveLink") {
+        void refreshData().catch(() => {});
+        return body.result;
+      }
       if (!demo && operation === "editPlan")
         journey.planRetained(
           `${args.id}:${args.version}:${JSON.stringify(args.plan)}`.slice(
@@ -1621,7 +1627,7 @@ export function Console({
             .filter(([key]) =>
               ["home", "posts", "save", "projects"].includes(key),
             )
-            .map(([key, title, Icon]) => (
+            .map(([key, title]) => (
               <button
                 type="button"
                 key={key}
@@ -1641,16 +1647,11 @@ export function Console({
                 }
                 disabled={
                   key === "save" &&
-                  ((readOnly && !demo) || busy || capturePreparing || !accessAvailable)
+                  ((readOnly && !demo) || !accessAvailable)
                 }
-                aria-busy={key === "save" && capturePreparing ? true : undefined}
                 onClick={() => (key === "save" ? void openCapture() : go(key))}
               >
-                {key === "save" && capturePreparing ? (
-                  <Loader2 className="spinner" size={19} aria-hidden="true" />
-                ) : (
-                  <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-                )}
+                <NavigationIcon name={key} />
                 {key === "posts" ? "Library" : title}
               </button>
             ))}
@@ -2058,8 +2059,8 @@ export function Console({
                       <button type="button" className="posts-clear-filters" onClick={clearPostsFilters}>Clear filters</button>
                     )}
                   </div>
-                  <div className="source-list" aria-busy={libraryLoading}>
-                    {libraryLoading && !filtered.length && !hasLibraryPage ? (
+                  <div className="source-list" aria-busy={libraryLoading || awaitingFirstLibraryPage}>
+                    {awaitingFirstLibraryPage && !filtered.length ? (
                       <LibrarySkeleton kind="posts" rows={5} />
                     ) : filtered.length ? (
                       filtered.map((post) => {
@@ -2754,7 +2755,7 @@ export function Console({
           )}
         </main>
         <nav className="mobile-nav" aria-label="Mobile navigation">
-          {nav.slice(0, 2).map(([key, title, Icon]) => (
+          {nav.slice(0, 2).map(([key, title]) => (
             <button
               className={
                 mobileNavigationGroup(view) ===
@@ -2771,24 +2772,19 @@ export function Console({
               key={key}
               onClick={() => go(key)}
             >
-              <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+              <NavigationIcon name={key} />
               {key === "posts" ? "Library" : title}
             </button>
           ))}
           <button
             type="button"
             className="mobile-save"
-            disabled={(readOnly && !demo) || busy || capturePreparing || !accessAvailable}
-            aria-busy={capturePreparing || undefined}
+            disabled={(readOnly && !demo) || !accessAvailable}
             onClick={() => {
               void openCapture();
             }}
           >
-            {capturePreparing ? (
-              <Loader2 className="spinner" size={20} aria-hidden="true" />
-            ) : (
-              <Plus size={20} aria-hidden="true" />
-            )}
+            <NavigationIcon name="save" />
             <span>Save</span>
           </button>
           <button
@@ -2800,7 +2796,7 @@ export function Console({
             }
             onClick={() => go("projects")}
           >
-            <GitBranch size={20} aria-hidden="true" />
+            <NavigationIcon name="projects" />
             Work
           </button>
           <AccountMenu
@@ -2817,11 +2813,11 @@ export function Console({
           <motion.dialog
             initial={
               interfaceMotion && pointerInput.current
-                ? { opacity: 0, y: 4 }
+              ? { opacity: 0.88, y: 3 }
                 : false
             }
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: interfaceMotion ? 0.18 : 0 }}
+            transition={{ duration: interfaceMotion ? 0.13 : 0 }}
             ref={captureDialog}
             aria-labelledby="capture-title"
             className="capture-modal"
@@ -2842,16 +2838,22 @@ export function Console({
               <ErrorState title="Save needs attention" detail={notice} />
             )}
             <CaptureForm
-              initialKind={captureStart.current.kind}
-              autoSubmit={captureStart.current.autoSubmit}
+              initialKind={captureStart.current}
+              clipboardOffer={captureOffer}
               automaticClipboard={Boolean(viewerId && !localSnapshot && clipboardSaveEnabled(viewerId))}
-              devices={data.devices ?? []}
-              personalEnabled={data.aiPreference?.personalAlphaEnabled}
-              linkAnalysisEnabled={data.aiPreference?.linkAnalysisEnabled}
-              cloudEnabled={data.aiPreference?.cloudAnalysisEnabled}
-              preparedEnabled={data.aiPreference?.preparedAnalysisEnabled}
-              preferredRoute={data.aiPreference?.processingRoute}
-              workCloud={data.aiPreference?.workCloud}
+              preparing={!demo && !captureOptions && !captureOptionsError}
+              optionsError={captureOptionsError}
+              onRetryOptions={() => {
+                setCaptureOptionsError("");
+                setCaptureRetry((value) => value + 1);
+              }}
+              devices={captureOptions?.devices}
+              personalEnabled={captureOptions?.aiPreference?.personalAlphaEnabled}
+              linkAnalysisEnabled={captureOptions?.aiPreference?.linkAnalysisEnabled}
+              cloudEnabled={captureOptions?.aiPreference?.cloudAnalysisEnabled}
+              preparedEnabled={captureOptions?.aiPreference?.preparedAnalysisEnabled}
+              preferredRoute={captureOptions?.aiPreference?.processingRoute}
+              workCloud={captureOptions?.aiPreference?.workCloud}
               onSetupNavigate={() => setCaptureOpen(false)}
               sharedDraft={captureDraft.current ?? sharedDraft}
               onDraftChange={(url: string | null) => {
@@ -2898,6 +2900,10 @@ export function CaptureForm({
   initialKind = "url",
   autoSubmit = false,
   automaticClipboard = false,
+  clipboardOffer = "",
+  preparing = false,
+  optionsError = "",
+  onRetryOptions,
 }: any) {
   const analysisOptionsId = useId();
   const [kind, setKind] = useState(initialKind);
@@ -2908,13 +2914,16 @@ export function CaptureForm({
   const [saved, setSaved] = useState<{ id: string; detail: string }>();
   const captureForm = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const autoAttempted = useRef(false);
+  const editedInput = useRef(false);
+  const [autoLinkOverride, setAutoLink] = useState<string | undefined>(autoSubmit ? sharedDraft : undefined);
+  const autoLink = autoLinkOverride ?? (automaticClipboard ? clipboardOffer : "");
+  const autoAttempted = useRef("");
   const submitting = useRef(false);
   const operationKey = useRef<{ url: string; key: string } | null>(null);
-  const [autoAnalyze, setAutoAnalyze] = useState(
-    preferredRoute !== "save_only",
-  );
-  const [analysisRoute, setAnalysisRoute] = useState(
+  const [autoAnalyzeOverride, setAutoAnalyze] = useState<boolean>();
+  const autoAnalyze = autoAnalyzeOverride ?? preferredRoute !== "save_only";
+  const [routeOverride, setAnalysisRoute] = useState<string>();
+  const analysisRoute = routeOverride ?? (
     preferredRoute === "local"
       ? "personal"
       : preferredRoute === "work_cloud"
@@ -2934,7 +2943,7 @@ export function CaptureForm({
                 ? "personal"
                 : cloudEnabled || preparedEnabled
                   ? "cloud"
-                  : "",
+                  : ""
   );
   const paired = devices.filter(
     (d: any) => d.personalOwned && d.state === "paired",
@@ -2942,9 +2951,8 @@ export function CaptureForm({
   const eligible = paired.filter(
     (d: any) => d.personalOnline && d.personalModels?.length,
   );
-  const [chosenDevice, setChosenDevice] = useState(
-    eligible.length === 1 ? id(eligible[0]) : "",
-  );
+  const [deviceOverride, setChosenDevice] = useState<string>();
+  const chosenDevice = deviceOverride ?? (eligible.length === 1 ? id(eligible[0]) : "");
   const computer = eligible.find((d: any) => id(d) === chosenDevice);
   const [chosenModel, setChosenModel] = useState("");
   const effectiveModel =
@@ -3003,10 +3011,18 @@ export function CaptureForm({
   const importAbort = useRef<AbortController | null>(null);
   useEffect(() => () => importAbort.current?.abort(), []);
   useEffect(() => {
-    if (!autoSubmit || autoAttempted.current || demo || !workCloudAutomatic || !cloudAcceptsLink(sharedDraft ?? "")) return;
-    autoAttempted.current = true;
+    const input = inputRef.current;
+    if (!clipboardOffer || editedInput.current || !input || input.value) return;
+    input.value = clipboardOffer;
+    onDraftChange?.(clipboardOffer);
+  }, [clipboardOffer, kind, onDraftChange]);
+  useEffect(() => {
+    if (preparing || optionsError || demo || !workCloudAutomatic ||
+      !autoLink || autoAttempted.current === autoLink ||
+      inputRef.current?.value !== autoLink || !cloudAcceptsLink(autoLink)) return;
+    autoAttempted.current = autoLink;
     captureForm.current?.requestSubmit();
-  }, [autoSubmit, demo, sharedDraft, workCloudAutomatic]);
+  }, [autoLink, demo, optionsError, preparing, workCloudAutomatic]);
   if (saved) return (
     <div className="capture-confirmed">
       <span className="capture-confirmed-icon"><Check size={24} aria-hidden="true" /></span>
@@ -3020,6 +3036,7 @@ export function CaptureForm({
       className="capture-form"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (preparing || optionsError) return;
         const f = new FormData(e.currentTarget);
         if (demo) {
           await call("capture", { synthetic: true });
@@ -3326,16 +3343,19 @@ export function CaptureForm({
             autoComplete="url"
             defaultValue={sharedDraft ?? ""}
             onChange={(event) => {
+              editedInput.current = true;
+              setAutoLink("");
               setLinkError("");
               setExistingPost(undefined);
               onDraftChange?.(event.target.value);
             }}
             placeholder="Paste a link"
             aria-invalid={Boolean(linkError)}
-            aria-describedby={`${analysisOptionsId}-link-help`}
+            aria-describedby={linkError ? `${analysisOptionsId}-link-help` : undefined}
             required
             />
-            <button type="button" className="icon-button" aria-label={automaticClipboard && workCloudAutomatic ? "Paste and save post link" : "Paste post link"} disabled={saving} onClick={async () => {
+            <button type="button" className="icon-button" aria-label="Paste post link" disabled={saving} onClick={async () => {
+              editedInput.current = true;
               const url = await clipboardPostLink();
               if (!inputRef.current) return;
               if (url) {
@@ -3343,21 +3363,20 @@ export function CaptureForm({
                 onDraftChange?.(url);
                 setLinkError("");
                 setExistingPost(undefined);
-                if (automaticClipboard && workCloudAutomatic && cloudAcceptsLink(url)) {
-                  captureForm.current?.requestSubmit();
-                  return;
-                }
+                setAutoLink(automaticClipboard ? url : "");
               } else {
-                setLinkError("Paste one supported link into the field.");
+                setLinkError("No supported post link on the clipboard.");
               }
               inputRef.current.focus();
             }}>
               <Clipboard size={18} aria-hidden="true" />
             </button>
           </div>
-          <small id={`${analysisOptionsId}-link-help`} className="fine">
-            {linkError ? <span role="alert">{linkError}</span> : "Use the original post link."}
-          </small>
+          {linkError && (
+            <small id={`${analysisOptionsId}-link-help`} className="fine" role="alert">
+              {linkError}
+            </small>
+          )}
         </div>
       )}
       {kind === "import" && <section className="capture-analysis" aria-label="Analysis settings">
@@ -3526,15 +3545,15 @@ export function CaptureForm({
             )}
           </section>
         )}
-      <p className="fine capture-help">
-        {workCloudAutomatic
-          ? "Analysis runs in the background with your connected Assistant. Server preparation may use a processing credit."
-          : cloudAutomatic
-            ? "Processing continues in the background. Public links are retrieved when the platform permits access."
-            : automatic
-              ? "Keep your paired laptop on until analysis finishes. Public links are retrieved when the platform permits access."
-              : "The title and preview are filled in from the post automatically."}
-      </p>
+      {automatic && !workCloudAutomatic && !cloudAutomatic && (
+        <p className="fine capture-help">Keep your paired laptop on until analysis finishes.</p>
+      )}
+      {optionsError && <div role="alert" className="capture-options-error">
+        <p>{optionsError}</p>
+        {onRetryOptions && optionsError.startsWith("Could not check") && (
+          <button type="button" className="secondary" onClick={onRetryOptions}>Try again</button>
+        )}
+      </div>}
       {existingPost ? (
         <div className="row wrap">
           <output>Already saved</output>
@@ -3543,17 +3562,16 @@ export function CaptureForm({
       ) : <button
         className="primary"
         disabled={
-          saving ||
+          saving || preparing || Boolean(optionsError) ||
           (kind === "import" &&
             (previewBusy ||
               importBusy ||
               !preview?.links.length ||
               importOffset >= preview.links.length))
         }
+        aria-busy={preparing || saving || undefined}
       >
-        {demo
-          ? "Save synthetic demo source"
-          : kind === "import"
+        {kind === "import"
             ? importBusy
               ? "Importing links..."
               : preview?.links.length && importOffset >= preview.links.length
@@ -3944,6 +3962,7 @@ export function SourceDetail({
     ? detail.categoryNames
     : (detail.categoryKeys?.length ? detail.categoryKeys : postTopics(detail))
         .map(postTopicName);
+  const displayedCategoryKeys: string[] = detail.categoryKeys?.length ? detail.categoryKeys : postTopics(detail);
   const eligibleProjects = repos
     .filter((repository: any) => repository.enabled && repository.confirmed && repository.status === "connected")
     .map((repository: any) => ({ id: id(repository), name: repository.fullName }));
@@ -4886,8 +4905,15 @@ export function SourceDetail({
                   className="source-reader-categories"
                   aria-label="Categories"
                 >
-                  {displayedCategories.slice(0, 6).map((name: string) => (
-                    <li key={name}>{name}</li>
+                  {displayedCategories.slice(0, 6).map((name: string, index: number) => (
+                    <li key={name}>{displayedCategoryKeys[index] ? (
+                      <Link
+                        prefetch={false}
+                        href={`${demo ? "/demo?view=posts&" : `/app/${org}/posts?`}category=${encodeURIComponent(displayedCategoryKeys[index])}`}
+                      >
+                        {name}
+                      </Link>
+                    ) : name}</li>
                   ))}
                 </ul>
               )}

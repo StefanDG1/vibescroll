@@ -594,25 +594,15 @@ export function HomeFeed({
           New posts ready
         </button>
       )}
-      {demo && <span className={styles.demoLabel}>Synthetic demo</span>}
       {!loaded && !error && (
         <output className={styles.feedPlaceholder} aria-label="Loading posts">
-          <span className={styles.placeholderSource} aria-hidden="true">
-            <span className={styles.placeholderAuthor} />
-            <span className={styles.placeholderMedia} />
-            <span className={styles.placeholderCopy}>
-              <span />
-              <span />
-              <span />
-            </span>
-          </span>
-          <span className={styles.placeholderInsights} aria-hidden="true">
-            <span className={styles.placeholderAuthor} />
-            <span className={styles.placeholderCards}>
-              <span />
-              <span />
-              <span />
-            </span>
+          <span className={styles.placeholderAuthor} aria-hidden="true" />
+          <span className={styles.placeholderMedia} aria-hidden="true" />
+          <span className={styles.placeholderActions} aria-hidden="true" />
+          <span className={styles.placeholderCopy} aria-hidden="true">
+            <span />
+            <span />
+            <span />
           </span>
         </output>
       )}
@@ -713,7 +703,7 @@ export function HomeFeed({
             action={denied ? <a href={base}>Refresh access</a> : undefined}
           />
         )}
-        {loading && <output>Loading more posts…</output>}
+        {loading && loaded && <output>Loading more posts…</output>}
         {!loading && next && !denied && (
           <Button
             variant="outline"
@@ -729,7 +719,8 @@ export function HomeFeed({
         )}
         {loaded && !next && readyPosts.length > 0 && (
           <span>
-            You’re up to date. <a href="#main">Back to top</a>
+            You’re up to date.{" "}
+            <a href={`#feed-post-${readyPosts[0].id}`}>Back to first post</a>
           </span>
         )}
       </div>

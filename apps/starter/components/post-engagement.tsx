@@ -12,6 +12,8 @@ export function PostEngagement({
   onSettings,
   notice = "",
   action,
+  animation = 0,
+  hideUnavailable = false,
 }: {
   likes?: number;
   requests?: number;
@@ -20,6 +22,8 @@ export function PostEngagement({
   onSettings?: () => void;
   notice?: string;
   action?: ReactNode;
+  animation?: number;
+  hideUnavailable?: boolean;
 }) {
   return (
     <>
@@ -36,9 +40,11 @@ export function PostEngagement({
             onClick={onLike}
           >
             <Heart
+              key={animation}
               size={25}
               fill={liked ? "currentColor" : "none"}
               className={liked ? styles.liked : undefined}
+              data-like-animation={animation > 0 && liked || undefined}
               aria-hidden="true"
             />
             <span
@@ -48,12 +54,13 @@ export function PostEngagement({
                   : `${likes} likes`
               }
             >
-              {likes ?? "—"}
+              {likes ?? (hideUnavailable ? null : "—")}
             </span>
           </button>
         </span>
-        <span className={styles.separator} aria-hidden="true" />
-        <span className={styles.requests}>
+        {(!hideUnavailable || requests !== undefined) && <>
+          <span className={styles.separator} aria-hidden="true" />
+          <span className={styles.requests}>
           <Users size={24} aria-hidden="true" />
           <span className="sr-only">
             {requests === undefined
@@ -63,7 +70,8 @@ export function PostEngagement({
                 : requests + " people have requested this post"}
           </span>
           <span aria-hidden="true">{requests ?? "—"}</span>
-        </span>
+          </span>
+        </>}
         {action}
         {onSettings && (
           <button

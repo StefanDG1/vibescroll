@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { FileText, Link2, Video } from "lucide-react";
 
@@ -9,19 +9,21 @@ export function PostThumbnail({
   demo = false,
   priority = false,
   resolve,
+  fallback,
 }: {
   candidates: string[];
   kind: string;
   demo?: boolean;
   priority?: boolean;
   resolve?: (id: string) => string;
+  fallback?: ReactNode;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
   const [loadedId, setLoadedId] = useState<string>();
   const frameId = candidates.find((id) => !failed.includes(id));
   const loaded = frameId !== undefined && loadedId === frameId;
   return (
-    <span className="source-thumb" aria-hidden="true">
+    <span className="source-thumb" aria-hidden={fallback ? undefined : true}>
       {!demo && frameId && (
         <Image
           className={loaded ? "source-preview ready" : "source-preview"}
@@ -41,13 +43,13 @@ export function PostThumbnail({
         />
       )}
       {!loaded &&
-        (kind === "text" ? (
+        (fallback ?? (kind === "text" ? (
           <FileText size={24} strokeWidth={1.5} />
         ) : kind === "upload" ? (
           <Video size={24} strokeWidth={1.5} />
         ) : (
           <Link2 size={24} strokeWidth={1.5} />
-        ))}
+        )))}
     </span>
   );
 }

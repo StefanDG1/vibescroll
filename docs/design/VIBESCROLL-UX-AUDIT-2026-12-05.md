@@ -132,3 +132,20 @@ The table uses the same five visual columns from the baseline. Each surface and 
 
 This is an eight-surface score. The full baseline visual mean is 5.19 across 28 surfaces. Detailed team roles, account subpages, public route variants, and real-device interactions require their own before-and-after checks before reporting a revised full-product average.
 
+## December 5 follow-up on Home and Save
+
+These before scores come from the supplied desktop and phone screenshots. After scores come from reviewing the new browser images with saved workspace content, including narrow and short viewports. They use the same five visual categories at equal weight. Latency and gesture pass results are recorded separately from taste.
+
+| Observed surface | Before | Hierarchy | Light | Dark | Desktop | Phone | After | Evidence and remaining issue |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Home post and description | 4.2 | 8 | 7 | 7 | 8 | 7 | 7.4 | One post fills the available viewport. The full description fits or scrolls, with no line clamp. At 320 px a long title can occupy several lines. |
+| Insight cards | 4.0 | 7 | 7 | 8 | 7 | 7 | 7.2 | The first saved example showed five cards, an original followed by four insights. A 14 px preview, controls and position mark continuation. A short text-only insight card leaves open space around the claim. |
+| Navigation and mobile selection | 4.4 | 7 | 7 | 8 | 8 | 7 | 7.4 | Home→filtered Posts kept the same four desktop button bounds and 20 × 20 px icons. The phone uses a small icon highlight. Narrow labels still limit type sizing. |
+| Like and Apply | 4.0 | 8 | 8 | 7 | 7 | 7 | 7.4 | Apply is a filled 44 px control. The local Like test highlighted Apply and opened the same in-post picker. Two unavailable counts no longer occupy space. |
+| Save copy and feedback | 2.0 | 8 | 8 | 8 | 7 | 7 | 7.6 | The old copy repeated the field instruction and exposed a fixture name as the action. The verified form has one Save and a Paste control. A permission failure still needs an explanatory message and retry. |
+| **Mean for this targeted pass** | **3.72** | **7.60** | **7.40** | **7.60** | **7.40** | **7.00** | **7.40** | Earlier scores remain in the preceding table. |
+
+The private snapshot with live-shaped data showed a single Home card at 1440 × 900, 1024 × 768, 390 × 844 and 320 × 600. Desktop wheel and emulated phone gestures advanced and returned. Horizontal swipes exposed one insight without changing posts. The matched viewport heights were 888, 756, 795 and 551 px. The desktop entering effect is 200 ms. The heart runs for 260 ms, sidebar motion for 200 ms and Save entry for 130 ms. App and device motion preferences suppress these custom transitions.
+
+In the slow-response simulation the Save popup accepted text in 121 ms on desktop and 164 ms on phone while the analysis settings request stayed suspended for 1,500 ms. Failure and retry preserved the typed link. That interaction used the private preview and a controlled response. It measured the opening UI independently of the link-processing time.
+

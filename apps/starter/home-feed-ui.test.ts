@@ -63,6 +63,31 @@ it("shares the full post scene without leaking website image endpoints into the 
   expect(plan).not.toContain('src="/icon.svg"');
 });
 
+it("puts a text-only original and every insight on separate Home cards with category links", () => {
+  const original = feedDemoDetails["feed-demo-0"];
+  const detail = { ...original, caption: "A useful excerpt from the original post." };
+  const html = renderToStaticMarkup(createElement(FeedPostCardCore, {
+    post: { id: detail.id, title: detail.title, authorName: null, kind: "text", thumbnailAssetIds: [] },
+    detail,
+    active: true,
+    current: true,
+    mode: "browse",
+    demo: false,
+    readOnly: true,
+    organizationId: "workspace",
+    call: async () => ({}),
+    base: "/app/workspace",
+    onReaction: () => {},
+    onVisible: () => {},
+    onRetry: () => {},
+  }));
+  expect(html.match(/data-gallery-slide="/g)).toHaveLength(detail.insights.length + 1);
+  expect(html).toContain("data-text-poster");
+  expect(html).toContain(detail.caption);
+  expect(html).toContain('href="/app/workspace/posts?category=product_design"');
+  expect(html).toContain(detail.insights[0].claim);
+});
+
 it("shows distinct link requesters as a count, rather than an outbound Share action", () => {
   const html = renderToStaticMarkup(
     createElement(PostEngagement, {

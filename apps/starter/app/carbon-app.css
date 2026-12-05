@@ -3,7 +3,7 @@
   border-color: var(--line);
   background: var(--carbon-rail);
 }
-.redesigned-shell :is(.product-rail, .mobile-nav) button[aria-current="page"] {
+.redesigned-shell .product-rail button[aria-current="page"] {
   background: var(--carbon-selected);
   color: var(--carbon-link);
 }
@@ -11,7 +11,24 @@
   box-shadow: inset 2px 0 var(--carbon-link);
 }
 .redesigned-shell .mobile-nav button[aria-current="page"] {
-  box-shadow: inset 0 2px var(--carbon-link);
+  color: var(--carbon-link);
+  background: transparent;
+  box-shadow: none;
+}
+.redesigned-shell .mobile-nav button[aria-current="page"] > svg {
+  box-sizing: content-box;
+  padding: 2px 9px;
+  margin-block: -2px;
+  border-radius: 999px;
+  background: var(--carbon-selected);
+}
+.redesigned-shell .mobile-nav button[aria-current="page"] .account-avatar {
+  color: var(--carbon-link);
+  background: var(--carbon-selected);
+  box-shadow: 0 0 0 3px var(--carbon-selected);
+}
+.redesigned-shell .mobile-nav > button[aria-current="page"]::after {
+  display: none;
 }
 .redesigned-shell .mobile-nav button { font-size: 0.72rem; }
 @media (hover: hover) {

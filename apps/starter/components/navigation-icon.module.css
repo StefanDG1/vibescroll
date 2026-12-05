@@ -1,0 +1,34 @@
+.icon {
+  flex: none;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-motion="on"]) :global(.product-rail button:focus-visible) .icon {
+    animation: nod 200ms ease-out;
+  }
+  @media (hover: hover) {
+    :global(html[data-motion="on"]) :global(.product-rail button:hover:not(:disabled)) .icon {
+      animation: nod 200ms ease-out;
+    }
+    :global(html[data-motion="on"]) :global(.product-rail button:hover) .icon[data-navigation-icon="home"] path:last-child {
+      animation: draw-door 200ms ease-out;
+    }
+    :global(html[data-motion="on"]) :global(.product-rail button:hover) .icon[data-navigation-icon="save"] {
+      animation: turn-plus 200ms ease-out;
+    }
+  }
+}
+
+@keyframes nod {
+  45% { transform: translateY(-1px) rotate(-8deg); }
+}
+
+@keyframes draw-door {
+  from { opacity: 0.4; stroke-dasharray: 0.5 1; }
+  to { opacity: 1; stroke-dasharray: 1 0; }
+}
+
+@keyframes turn-plus {
+  to { transform: rotate(90deg); }
+}

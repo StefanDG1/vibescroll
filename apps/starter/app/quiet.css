@@ -402,10 +402,6 @@
 .quiet-shell.feed-view .page-heading {
   display: none;
 }
-.quiet-shell.feed-view .product-rail {
-  width: 78px;
-  padding: 18px 8px;
-}
 .quiet-shell.feed-view .rail-brand {
   padding: 0;
   margin-bottom: 28px;
@@ -419,32 +415,6 @@
 .quiet-shell.feed-view .workspace-label {
   display: none;
 }
-.quiet-shell.feed-view .product-rail nav button {
-  flex-direction: column;
-  gap: 7px;
-  padding: 12px 4px;
-  font-size: 11px;
-}
-.quiet-shell.feed-view .product-rail nav button.active {
-  color: var(--teal);
-  background: color-mix(in srgb, var(--teal) 10%, var(--panel));
-}
-.quiet-shell.feed-view .rail-bottom {
-  padding: 12px 0 0;
-}
-.quiet-shell.feed-view .account-trigger {
-  flex-direction: column;
-  gap: 7px;
-  font-size: 11px;
-  padding: 8px 0;
-}
-.quiet-shell.feed-view .account-trigger > svg {
-  display: none;
-}
-html:has(.feed-view) {
-  scroll-snap-type: y proximity;
-  scroll-behavior: smooth;
-}
 @media (max-width: 1099px) {
   .quiet-shell.feed-view .product-main {
     padding: 0;
@@ -456,11 +426,5 @@ html:has(.feed-view) {
   }
   .quiet-shell.feed-view .product-main {
     padding-bottom: 80px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:has(.feed-view) {
-    scroll-behavior: auto;
   }
 }

@@ -8,7 +8,7 @@
 | --- | --- |
 | **Save** | Open Save with a valid link on your clipboard. When the browser and the current processing route allow it, VibeScroll saves the link and requests analysis. This is on by default. Change it in **Account → Preferences**. |
 | **Inbox** | Several routine post updates appear as one summary, such as **4 posts analyzed**. An individual post's status lives in **Save activity**. Desktop receives at most one alert for that batch. |
-| **Home and Posts** | Remove the large review button. Home stays a feed of finished posts. Posts keeps its filters and gets loading placeholders that match the actual list at each screen size. |
+| **Home and Posts** | Home advances one finished post at a time. Swipe across the post media to read individual insights. Follow a category into Posts and use date added or original upload date. Loading follows the final layout. |
 | **Evidence** | Photos and frames open in a centered popup. The post remains visible behind it. Click or tap outside the image to close it. |
 | **Proposals** | Open a plan, chat about it, apply changes, and copy a coding brief directly from the post. |
 | **Account, sharing, and the website** | A cleaner workspace menu, clearer Personal and Team sharing destinations, readable interaction states, a compact footer with one theme control, and demo screens without the synthetic-data banner. |
@@ -108,6 +108,28 @@
 - **Personal** gets **Catalog** for browseable analyses when you have access. **Teams** get **Shared with this workspace** for posts sent via a workspace grant. Show who shared an item and when it expires where relevant.
 - Keep existing links useful. Give real empty lists, missing access, expired grants, and temporary failures different messages. Verify that private results stay in their authorized workspace.
 - Audit catalog storage, retention, and available capacity before deciding whether to retry earlier publication failures. [Audit finding on Shared posts](VIBESCROLL-UX-AUDIT-2026-12-05.md#reproduced-defects-and-observed-behavior)
+
+## 7. Fit one post to the screen and open Save immediately
+
+### Home, Posts, and navigation
+
+- Start every finished post on its source. Use retained media when available. Use a readable source excerpt when no image is available or its request fails. Show the complete description with contained scrolling when the screen needs it.
+- Put one insight on each card following the original. Use a visible edge of the next card, previous and next buttons, position dots and the current position. Keep a cited frame or transcript attached to its own insight. Clicking a frame opens the evidence popup.
+- Scroll vertically to change the whole post with the wheel or a phone swipe. Use the horizontal gesture to read insights. Give narrow phones and short windows their own loading geometry. Allow the description and long insights to scroll when their content exceeds the space available.
+- Keep Apply beside the reaction controls. A Like animates the heart and adds a visible outline to Apply. Press Apply to open the existing project picker and chat. The full reader also uses the filled Apply button.
+- Category links open filtered Posts with **Fully analyzed** and **Recently added** as defaults. Preserve explicit filters even when there are zero matches or the facet count arrives later. Use the matched skeleton while the first result is unknown.
+- Use one icon family and one rail size on desktop. Use an icon tint and a small highlight on phone. Motion runs once on interaction and follows reduced-motion and app preferences. [Lucide Animated](https://lucide-animated.com/)
+
+### Save
+
+- Open and focus the link immediately. Resolve the current route and permission in the open form. The input and Paste control work during that check. Draft edits take precedence over a delayed clipboard read.
+- Keep one Save action. Once the authorized route is ready, an eligible clipboard link can submit automatically under the account preference. A denied, failed, or stale response preserves the link and offers action where needed.
+- Show confirmation when the save receipt arrives. Refresh the workspace in the background. Use the compact form during public demos too. Remove duplicate link instructions and internal fixture language from the common flow. [Copy review rule](DESIGN-WORKFLOW.md#check-every-visible-label)
+
+### Acceptance
+
+- Compare real posts with media, unavailable media, long descriptions and a single insight at 320, 390, 1024 and 1440 px. Take screenshots after animations have settled in both themes. Verify two-direction wheel and touch gestures, accessible slide controls, filter results, exact sidebar geometry, and reduced motion.
+- Delay the Save options response by 1.5 seconds, verify the form opens and accepts text independently, and simulate error, retry, clipboard denial and interrupted capture. Verify one confirmed write per accepted link with the production-equivalent route. Keep the saved link separate from the result of its analysis.
 
 ## What counts as live and verified
 

@@ -50,6 +50,7 @@ export function ProjectProposalComposer({
   aiFirst = false,
   localPreview = false,
   quickActionHost,
+  quickActionOnly = false,
 }: {
   organizationId: string;
   sourceId: string;
@@ -77,6 +78,7 @@ export function ProjectProposalComposer({
   aiFirst?: boolean;
   localPreview?: boolean;
   quickActionHost?: HTMLSpanElement | null;
+  quickActionOnly?: boolean;
 }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
@@ -474,7 +476,7 @@ export function ProjectProposalComposer({
           </button>,
           quickActionHost,
         )}
-      {compactProjects ? (
+      {quickActionOnly ? null : compactProjects ? (
         <>
           {recommendationsOnly && !aiFirst && (
             <p className={compact.caption}>Recommended projects</p>

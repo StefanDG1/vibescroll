@@ -42,3 +42,7 @@ The latest owner direction and committed product/access contracts govern. Then a
 | [000h card-to-detail study](https://000h.cojeev.com/docs/linear-modal/)                                                                      | Study how title and media carry through from a list to detail. Keep VibeScroll's exact post URL, back position and focus. Reproduce the useful behavior with VibeScroll components.                                |
 
 Search the owner's approved VibeScroll library for related research when exploring a design. Keep protected post links in private review artifacts. A saved creator's suggestion is a hypothesis. Confirm external library behavior and licensing before borrowing code.
+
+## Check every visible label
+
+Review the first render, waiting state, empty state and failure after each change. Keep copy that identifies a control, shows a meaningful outcome, communicates a permission or cost, or helps the person take the next step. Drop repeated instructions, filler badges and internal fixture names from routine interface controls. Save keeps its field label, Paste, Save and actionable feedback. A regression covers that compact form and the shared demo render.

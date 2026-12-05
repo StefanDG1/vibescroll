@@ -2,6 +2,7 @@
 
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, Search } from "lucide-react";
+import { postTopicName } from "@/lib/home-feed";
 
 type Category = {
   key: string;
@@ -22,8 +23,11 @@ export function PostCategoryPicker({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const named = categories
-    .filter(({ count }) => count === undefined || count > 0)
+  const activeCategory = value && !categories.some(({ key }) => key === value)
+    ? [{ key: value, name: postTopicName(value) }]
+    : [];
+  const named: Category[] = [...categories, ...activeCategory]
+    .filter(({ key, count }: Category) => key === value || count === undefined || count > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
   const names = new Map<string, number>();
   const byKey = new Map(categories.map((category) => [category.key, category.name]));

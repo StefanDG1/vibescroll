@@ -10,7 +10,7 @@ node scripts/setup-preflight.mjs --demo
 pnpm dev
 ```
 
-Open `http://localhost:3001/demo`. The banner identifies synthetic data. Demo actions do not import media, call AI, charge a payment or write a repository. `/demo?uiState=empty`, `/demo?uiState=loading` and `/demo?uiState=error` expose fixture states. A fixture is not an integration test.
+Open `http://localhost:3001/demo` to see an example workspace. Demo actions stay local to the example. `/demo?uiState=empty`, `/demo?uiState=loading` and `/demo?uiState=error` expose fixture states.
 
 ## Review the redesign with a private snapshot
 

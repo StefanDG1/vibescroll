@@ -40,6 +40,36 @@
       "evidenceOutsideDismissalAndFocusReturn": true
     }
   },
+  "bannerAndClipboardCheckpoint": {
+    "commit": "08b303e1b9e2dbbf91e2930db6d2e1fff97a1c8f",
+    "version": "0.1.0-alpha.20261205173319.g08b303e1b9e2",
+    "deploymentId": "dpl_GSMmeQMksTJqLg7CKxpkcKknGtGM",
+    "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47548528559",
+    "automaticDomainAssignmentRestored": true,
+    "bannerRemovedAcrossSixCheckedRoutes": true,
+    "sequentialClipboardLinksInOneTab": 2,
+    "interceptedCaptureRequestsPerLink": 1,
+    "distinctPostsInCrossTabBatch": 2,
+    "extraGenerationOfSamePostCountedSeparately": false,
+    "summaryAlerts": 1,
+    "isolatedRoutineAlertOrInboxRow": 0
+  },
+  "proposalWebsiteCheckpoint": {
+    "commit": "a47f86044a2bac8ff12a7dcdc2693b7ba7124106",
+    "version": "0.1.0-alpha.20261205174830.ga47f86044a2b",
+    "deploymentId": "dpl_81gSnQRz2nCRJohS6oBQB8tGshuN",
+    "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47549985608",
+    "buildMachine": "fixed Basic",
+    "buildSeconds": 51,
+    "protectedExactHealth": true,
+    "canonicalExactHealthAndAlias": true,
+    "automaticDomainAssignmentRestored": true,
+    "existingProposalVerifiedAtWidths": [390, 1440],
+    "singlePrimaryButtonAcrossGenerationAndRevision": true,
+    "actualReadonlyQuoteMaximumCredits": 3,
+    "newModelOperations": 0,
+    "newGitHubWrites": 0
+  },
   "signedInChecks": {
     "historicalDesktopNotificationCallsBefore": 30,
     "historicalDesktopNotificationCallsAfter": 0,

@@ -15,7 +15,8 @@
   margin-bottom: 19px;
   border-radius: 9px;
 }
-.redesigned-shell .product-rail nav button {
+.redesigned-shell .product-rail nav button,
+.redesigned-shell.feed-view .product-rail nav button {
   flex-direction: column;
   justify-content: center;
   gap: 4px;
@@ -23,15 +24,22 @@
   padding: 6px 2px;
   font-size: 11px;
 }
+.redesigned-shell .product-rail nav button > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
 .redesigned-shell .product-rail nav button.active,
 .redesigned-shell .product-rail .account-trigger.active {
   color: var(--teal);
   background: color-mix(in srgb, var(--teal) 10%, var(--panel));
 }
-.redesigned-shell .rail-bottom {
+.redesigned-shell .rail-bottom,
+.redesigned-shell.feed-view .rail-bottom {
   padding: 8px 0 0;
 }
-.redesigned-shell .rail-bottom .account-trigger {
+.redesigned-shell .rail-bottom .account-trigger,
+.redesigned-shell.feed-view .rail-bottom .account-trigger {
   flex-direction: column;
   justify-content: center;
   gap: 4px;
@@ -291,6 +299,21 @@
   color: var(--ink);
   background: var(--soft);
   font-size: 0.8rem;
+}
+.source-reader-categories li:has(a) { padding: 0; }
+.source-reader-categories li a {
+  display: block;
+  align-content: center;
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+.source-reader-categories li a:hover {
+  background: var(--carbon-selected);
+  color: var(--carbon-link);
+  text-decoration: underline;
 }
 .redesigned-shell .source-origin-copy a {
   display: inline-flex;
@@ -691,17 +714,14 @@ html:has(.redesigned-shell) {
   [data-app-view="source"]
   .post-reader-source
   .source-origin[data-has-thumbnail="false"] {
-  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 .redesigned-shell
   [data-app-view="source"]
   .source-origin[data-has-thumbnail="false"]
   .source-thumb {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  margin: 0;
+  display: none;
 }
 
 .redesigned-shell :is(button, a, input, textarea, select) {

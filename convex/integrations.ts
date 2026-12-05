@@ -1,5 +1,6 @@
 "use node";
 import { githubFavicon } from "../packages/providers/github-favicon";
+import { repositoryFaviconArgs } from "./lib/repositoryFaviconArgs";
 import { action, internalAction } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
@@ -469,7 +470,7 @@ export const analyze = internalAction({
   },
 });
 export const repositoryFavicon = action({
-  args: { id: v.id("repositories") },
+  args: repositoryFaviconArgs,
   returns: v.union(
     v.null(),
     v.object({
@@ -482,11 +483,9 @@ export const repositoryFavicon = action({
   ),
   handler: async (
     ctx,
-    { id },
+    args,
   ): Promise<Awaited<ReturnType<typeof githubFavicon>>> => {
-    const target = await ctx.runQuery(internal.githubLinks.faviconTarget, {
-      id,
-    });
+    const target = await ctx.runQuery(internal.githubLinks.faviconTarget, args);
     if (!target) return null;
     try {
       const token = await installationToken(target.installationId, {

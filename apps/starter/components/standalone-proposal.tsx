@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FileText, FolderGit2 } from "lucide-react";
+import { FileText } from "lucide-react";
+import { ProjectMark } from "./project-mark";
 import { ProposalArtifact } from "./assistant-elements/proposal-artifact";
 import type { TopicFit } from "../lib/project-suggestions";
 import styles from "./standalone-proposal.module.css";
@@ -50,7 +51,7 @@ export function StandaloneProposal({
             href={`/app/${organizationId}/projects/${proposal.repositoryId}`}
             prefetch={false}
           >
-            <FolderGit2 size={16} aria-hidden="true" /> Project
+            <ProjectMark name={proposal.repo.fullName} repositoryId={proposal.repositoryId} /> Project
           </Link>
           <Link
             href={`/app/${organizationId}/posts/${proposal.sourceId}`}

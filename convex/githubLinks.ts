@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { access, limit } from "./lib";
 import { digest } from "./product";
 import { ensure } from "../packages/policy";
+import { repositoryFaviconArgs } from "./lib/repositoryFaviconArgs";
 const org = { organizationId: v.id("organizations") };
 export const begin = mutation({
   args: org,
@@ -141,7 +142,7 @@ export const binding = internalQuery({
   },
 });
 export const faviconTarget = internalQuery({
-  args: { id: v.id("repositories") },
+  args: repositoryFaviconArgs,
   returns: v.union(
     v.null(),
     v.object({
@@ -150,39 +151,44 @@ export const faviconTarget = internalQuery({
       fullName: v.string(),
     }),
   ),
-  handler: async (ctx, { id }) => {
-    const repo = await ctx.db.get(id);
-    if (!repo) return null;
-    await access(ctx, repo.organizationId);
-    if (!repo.enabled || repo.status === "access_lost") return null;
+  handler: async (ctx, { id, choice }) => {
+    if (!!id === !!choice) return null;
+    const repo = id ? await ctx.db.get(id) : null;
+    const target = choice ?? repo;
+    if (!target || (repo && (!repo.enabled || repo.status === "access_lost")))
+      return null;
+    await access(
+      ctx,
+      target.organizationId,
+      choice ? ["owner", "admin"] : undefined,
+      !!choice,
+    );
     const binding = await ctx.db
       .query("githubBindings")
-      .withIndex("by_org", (q) => q.eq("organizationId", repo.organizationId))
+      .withIndex("by_org", (q) => q.eq("organizationId", target.organizationId))
       .filter((q) =>
         q.and(
-          q.eq(q.field("installationId"), repo.installationId),
+          q.eq(q.field("installationId"), target.installationId),
           q.eq(q.field("status"), "connected"),
         ),
       )
       .first();
-    if (
-      !binding?.repositories.some(
-        (item) =>
-          item.id === repo.providerId && item.fullName === repo.fullName,
-      )
-    )
+    const authorized = binding?.repositories.find(
+      (item) => item.id === target.providerId,
+    );
+    if (!authorized || (repo && authorized.fullName !== repo.fullName))
       return null;
     const connection = await ctx.db
       .query("connections")
       .withIndex("by_provider", (q) =>
-        q.eq("organizationId", repo.organizationId).eq("provider", "github"),
+        q.eq("organizationId", target.organizationId).eq("provider", "github"),
       )
       .unique();
     if (connection?.status !== "connected") return null;
     return {
-      fullName: repo.fullName,
-      providerId: repo.providerId,
-      installationId: repo.installationId,
+      fullName: authorized.fullName,
+      providerId: target.providerId,
+      installationId: target.installationId,
     };
   },
 });

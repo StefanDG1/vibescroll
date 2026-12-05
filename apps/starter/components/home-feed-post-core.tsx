@@ -38,6 +38,7 @@ import { HomePostSlides } from "./home-post-slides";
 import { PostLinkText, PostTextCard } from "./post-text-card";
 import { PostEngagement } from "./post-engagement";
 import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
+import type { ProjectMark } from "./project-mark";
 import { usePostReaction } from "./use-post-reaction";
 import { FeedTour } from "./feed-tour";
 import { SettingsPanel } from "./settings-panel";
@@ -79,6 +80,7 @@ export function FeedPostCardCore({
   renderThumbnail,
   renderImage,
   renderProposal,
+  renderProjectMark,
   onNavigate,
   projectPanel,
   evidence,
@@ -134,6 +136,7 @@ export function FeedPostCardCore({
   renderProposal?: (
     props: ComponentProps<typeof ProposalArtifactCore>,
   ) => ReactNode;
+  renderProjectMark?: (props: ComponentProps<typeof ProjectMark>) => ReactNode;
   onNavigate?: (url: string) => void;
   projectPanel?: ReactNode;
   evidence?: ReactNode;
@@ -404,6 +407,7 @@ export function FeedPostCardCore({
         existingProposals={proposals}
         aiFirst={mode === "browse" && !demo}
         localPreview={localPreview}
+        showRepositoryIcons={!!renderProjectMark && !demo && !localPreview}
         quickActionHost={quickApplyHost}
         applyRef={mode === "browse" ? applyRef : undefined}
         suggestions={detail.suggestions.items}
@@ -975,7 +979,10 @@ export function FeedPostCardCore({
               recommendations.map((project) => (
                 <div className={styles.draftOption} key={project.id}>
                   <span className={styles.draftIcon}>
-                    {projectLabel(project.name) === "VibeScroll" ? (
+                    {renderProjectMark?.({
+                      name: project.name,
+                      repositoryId: !demo && !localPreview ? project.id : undefined,
+                    }) ?? (projectLabel(project.name) === "VibeScroll" ? (
                       <ImageView
                         render={renderImage}
                         src="/icon.svg"
@@ -985,7 +992,7 @@ export function FeedPostCardCore({
                       />
                     ) : (
                       <FolderGit2 size={21} aria-hidden="true" />
-                    )}
+                    ))}
                   </span>
                   <ProjectProposalComposer
                     key={`${post.id}:${analysisVersionId}:${project.id}`}
@@ -1005,6 +1012,7 @@ export function FeedPostCardCore({
                       { ...project, name: projectLabel(project.name) },
                     ]}
                     disabled={readOnly || demo || !canApply}
+                    showRepositoryIcons={!!renderProjectMark && !demo && !localPreview}
                     call={call}
                     onSaved={onRetry}
                     onPreferencesChange={onRetry}

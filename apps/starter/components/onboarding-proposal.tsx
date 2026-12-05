@@ -47,6 +47,7 @@ export function OnboardingProposal({
       insights={insights}
       sourceTitle={title}
       projects={[project]}
+      showRepositoryIcons
       suggestions={[{ ...project, topics: [] }]}
       disabled={false}
       call={call}

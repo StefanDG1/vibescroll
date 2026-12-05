@@ -5,6 +5,7 @@ import { ProposalArtifact } from "./components/assistant-elements/proposal-artif
 import { PostEngagement } from "./components/post-engagement";
 import { FeedPostCardCore } from "./components/home-feed-post-core";
 import { ProposalArtifactCore } from "./components/assistant-elements/proposal-artifact-core";
+import { ProjectMark } from "./components/project-mark";
 import { PostLinkText, PostTextCard } from "./components/post-text-card";
 import { feedDemoDetails } from "./lib/home-feed-demo";
 
@@ -78,6 +79,38 @@ it("shares the full post scene without leaking website image endpoints into the 
   expect(plan).toContain("Approve &amp; create issue");
   expect(plan).toContain("Plan discussion");
   expect(plan).not.toContain('src="/icon.svg"');
+  expect(plan).not.toContain("/api/github/project-icon/");
+});
+
+it("uses the same repository favicon in Home recommendations and saved proposal cards", () => {
+  const original = feedDemoDetails["feed-demo-0"];
+  const recommendedId = "r".repeat(32);
+  const proposalRepositoryId = "p".repeat(32);
+  const detail = {
+    ...original,
+    proposals: [{ ...original.proposals[0], projectId: proposalRepositoryId }],
+    suggestions: {
+      ...original.suggestions,
+      items: original.suggestions.items.slice(0, 1).map((project) => ({ ...project, id: recommendedId })),
+    },
+  };
+  const html = renderToStaticMarkup(createElement(FeedPostCardCore, {
+    post: { id: detail.id, title: detail.title, authorName: null, kind: "text", thumbnailAssetIds: [] },
+    detail,
+    active: true,
+    demo: false,
+    readOnly: true,
+    organizationId: "workspace",
+    call: async () => ({}),
+    base: "/app/workspace",
+    onReaction: () => {},
+    onVisible: () => {},
+    onRetry: () => {},
+    renderProjectMark: (props) => createElement(ProjectMark, props),
+    renderProposal: (props) => createElement(ProposalArtifact, props),
+  }));
+  expect(html).toContain(`/api/github/project-icon/${recommendedId}`);
+  expect(html).toContain(`/api/github/project-icon/${proposalRepositoryId}`);
 });
 
 it("puts a text-only original and every insight on separate Home cards with category links", () => {

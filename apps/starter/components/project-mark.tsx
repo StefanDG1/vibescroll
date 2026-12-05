@@ -11,20 +11,33 @@ const icons = {
   companynerve: "/product/project-icons/companynerve.svg",
 };
 
+type RepositoryChoice = {
+  organizationId: string;
+  installationId: number;
+  providerId: number;
+};
+
 export function ProjectMark({
   name,
   repositoryId,
+  choice,
 }: {
   name: string;
   repositoryId?: string;
+  choice?: RepositoryChoice;
 }) {
   const [loaded, setLoaded] = useState<string>();
   const label = projectLabel(name);
   const key = label.toLowerCase() as keyof typeof icons;
   const icon = Object.hasOwn(icons, key) ? icons[key] : undefined;
+  const id = repositoryId ?? choice?.organizationId;
+  const query =
+    !repositoryId && choice
+      ? `?installationId=${choice.installationId}&providerId=${choice.providerId}`
+      : "";
   const src =
-    repositoryId && /^[a-z0-9]{32}$/.test(repositoryId)
-      ? `/api/github/project-icon/${repositoryId}`
+    id && /^[a-z0-9]{32}$/.test(id)
+      ? `/api/github/project-icon/${id}${query}`
       : undefined;
   const letters = label
     .split(/[^\p{L}\p{N}]+/u)
@@ -34,7 +47,7 @@ export function ProjectMark({
     .join("")
     .toUpperCase();
   return (
-    <span className={styles.mark} aria-hidden="true">
+    <span className={styles.mark} aria-hidden="true" data-project-mark="">
       {src && (
         <Image
           key={src}

@@ -1,5 +1,7 @@
 # Owner request register
 
+December 5 Reel recovery and saved posts. The owner asks to recover the exact saved Reel, verify a fresh ordinary Reel save, show only finished posts on Home, and bring unseen posts ahead on return. Home and Posts use date added by default. Posts opens with Fully analyzed selected and supports an independent original upload-date filter. Home links to unfinished saves so they remain visible outside the feed. [Production receipt](../operations/evidence/launch-20261205-reel-and-saved-posts-production.json)
+
 December 5 Reel recovery and production release. The owner requests diagnosis and repair of the Reel saved with a provider-budget message, publication of the reviewed local redesign, and prevention of another funding-expiry interruption. The current provider verification was renewed within existing limits. The daily Codex check warns seven days ahead. Carbon is live and the original Reel remains saved after two zero-credit metadata failures. [Production receipt](../operations/evidence/launch-20261205-carbon-production.json)
 
 December 1 product name and staging data. The owner asks for VibeScroll everywhere, specifically including the GitHub App and other integrations. They also request a representative sample of their saved posts in protected staging. [Naming decision](../adr/254-vibescroll-name.md)

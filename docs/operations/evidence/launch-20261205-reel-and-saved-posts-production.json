@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-05",
+  "previousWebsiteCommit": "61b1aa78d974e76e2cada4d9a8f3291dc2f06c07",
+  "previousBackendCommit": "560daf63d7a30381bf22bf6b976cfc92033dd484",
+  "websiteCommit": "0e0679aeb14721a02100f25558b8d13115ed0db0",
+  "backendCommit": "0e0679aeb14721a02100f25558b8d13115ed0db0",
+  "version": "0.1.0-alpha.20261205144515.g0e0679aeb147",
+  "canonicalOrigin": "https://scroll.companynerve.com",
+  "deploymentId": "dpl_3u8CCJtLkwFRUbsscq4srEAcKk2z",
+  "ci": "https://github.com/StefanDG1/vibescroll/actions/runs/47532309373",
+  "checks": {
+    "exactCiPassed": true,
+    "dependencyAuditPassed": true,
+    "deterministicOfflineConvexBundles": 2,
+    "compatiblePublicationGuardCasesPassed": 13,
+    "backendComponents": 14,
+    "backendTables": 174,
+    "backendIndexes": 392,
+    "populatedSchemaScans": 0,
+    "populatedIndexBackfills": 0,
+    "backendFinishAcknowledgedAtUtc": "2026-12-05T14:50:11.950Z",
+    "fixedBasicWebsiteBuild": true,
+    "buildDurationSeconds": 45,
+    "protectedExactHealthPassed": true,
+    "sameBuildPromoted": true,
+    "canonicalExactHealthAndAliasPassed": true,
+    "automaticDomainAssignmentRestored": true,
+    "browserViewports": [
+      390,
+      1440
+    ],
+    "protectedPublicBrowserCasesPassed": 4,
+    "canonicalPublicBrowserCasesPassed": 4,
+    "signedInPostsDefaultWithNewestAddedFirst": true,
+    "signedInUploadDateFilterPreservedDateAddedSort": true,
+    "signedInUploadDateMatchCount": 6,
+    "signedInHomeReadyPages": [
+      20,
+      20
+    ],
+    "signedInHomeMovedUnseenAheadAfterReopening": true,
+    "signedInHomeNoticeOpenedUnfinishedPosts": true,
+    "bothCompletedReelsAppearInHomeAndDefaultPosts": true
+  },
+  "instagram": {
+    "sameSavedSourcePreserved": true,
+    "ordinaryNewSaveUsedExistingNativeAssistant": true,
+    "original": {
+      "state": "ready",
+      "queuedAtUtc": "2026-12-05T14:50:25.504Z",
+      "readyAtUtc": "2026-12-05T14:55:32.645Z",
+      "insights": 4,
+      "transcriptSegments": 1,
+      "sampledFrames": 8,
+      "canonicalReaderPassed": true,
+      "verifiedUploadDateAvailable": false
+    },
+    "fresh": {
+      "state": "ready",
+      "queuedAtUtc": "2026-12-05T14:50:39.418Z",
+      "readyAtUtc": "2026-12-05T14:53:58.492Z",
+      "insights": 3,
+      "transcriptSegments": 1,
+      "sampledFrames": 8,
+      "canonicalReaderPassed": true,
+      "verifiedUploadDateAvailable": false
+    },
+    "insightReferencesAndTimestampBoundsPassed": true,
+    "mcpJpegsDecodedAndByteCountsMatched": 2,
+    "preparationCreditsCharged": 2,
+    "paidApiReasoningCredits": 0,
+    "creditsAvailableAfterward": 298,
+    "previousExpiredHoldsPreserved": 12,
+    "sharedCatalogPublication": {
+      "state": "blocked",
+      "reason": "STORAGE_LIMIT",
+      "privateAnalysesReady": true
+    }
+  },
+  "funding": {
+    "verificationExpiresUtc": "2027-01-04T13:42:39.733Z",
+    "dailyLocalCheck": true,
+    "alertLeadDays": 7,
+    "purchases": 0
+  }
+}

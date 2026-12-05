@@ -206,6 +206,7 @@ export function useProposalWork(
     enabled &&
     !!snapshot && (quoteFirstDraft || (quoteGeneratedPlan && !!snapshot.generatedVersion)) &&
     !!snapshot.current &&
+    !snapshot.handoff &&
     !["queued", "running", "unknown"].includes(snapshot.operation?.state ?? "");
   useEffect(() => {
     if (!autoQuote) return;
@@ -411,10 +412,10 @@ export function useProposalWork(
       ).values(),
     ].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)),
     refresh: () => run(refresh),
-    send: () =>
+    send: (reviseWithAi = false) =>
       run(async () => {
         if (!snapshot || !draft.trim()) return;
-        const paidReply = !!snapshot.generatedVersion;
+        const paidReply = reviseWithAi || !!snapshot.generatedVersion;
         if (paidReply && !quote)
           throw Error("Wait for the current reply quote or refresh this plan.");
         const operation = paidReply ? "proposalReply" : "proposalComment";

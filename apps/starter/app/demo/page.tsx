@@ -1,4 +1,5 @@
 import { Console } from "@/components/console";
+import { readAppThemeBeforePaint } from "@/lib/app-theme-preference";
 import { libraryDemoSources } from "@/lib/library-demo";
 import fixture from "../../../../fixtures/dashboard.json";
 const demoTopics = [
@@ -43,7 +44,7 @@ export default async function Demo({
       : undefined;
   const sharedSample = params.view === "shared" && demoState === "ready";
   const showShare = sharedSample && ["sample", "detail"].includes(params.sampleShare ?? "");
-  return (
+  const demo = (
     <Console
       key={[demoState, params.view, source?._id, params.proposal, params.sampleShare].join(":")}
       demo
@@ -208,5 +209,11 @@ export default async function Demo({
       }}
       organizationId="demo"
     />
+  );
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: readAppThemeBeforePaint }} />
+      {demo}
+    </>
   );
 }

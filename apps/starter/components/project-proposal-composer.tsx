@@ -14,6 +14,7 @@ import {
 import { Button } from "@companynerve/ui";
 import { SettingsPanel } from "./settings-panel";
 import { ProposalArtifactCore } from "./assistant-elements/proposal-artifact-core";
+import { ProposalChatComposer } from "./assistant-elements/proposal-chat-composer";
 import type { FeedProposal } from "../lib/home-feed";
 import { ProjectFitBreakdown } from "./assistant-elements/project-fit-breakdown";
 import type {
@@ -110,6 +111,7 @@ export function ProjectProposalComposer({
   const draftContext = useRef<HTMLDivElement>(null);
   const editorId = `${uid}-proposal-editor`;
   const locked = submitting || uncertain || !!savedId;
+  const prepareInPost = aiFirst && !localPreview && !!compactProjects;
   useEffect(() => {
     if (!aiFirst || !open) return;
     const frame = requestAnimationFrame(() =>
@@ -162,6 +164,10 @@ export function ProjectProposalComposer({
     if (!locked || (aiFirst && savedId)) setProjectId(id);
     setChoosingProject(false);
     setOpen(true);
+    if (prepareInPost) {
+      const selectedProject = projects.find((project) => project.id === id);
+      if (selectedProject) void save(undefined, selectedProject);
+    }
   }
   function openDiscussion(proposal: FeedProposal) {
     if (flight.current || (uncertain && !savedId)) return;
@@ -176,9 +182,11 @@ export function ProjectProposalComposer({
     setChoosingProject(false);
     setOpen(true);
   }
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    if (flight.current || disabled || savedId) return;
+  async function save(event?: React.FormEvent, selectedProject = pickedProject) {
+    event?.preventDefault();
+    const selectedId = selectedProject?.id ?? projectId;
+    if (flight.current || disabled || (savedId && selectedId === projectId)) return;
+    const selectedGoal = aiFirst ? (directions.get(selectedId) ?? initialGoal) : goal;
     if (!aiFirst && !pending.current && (!title.trim() || !goal.trim())) {
       setError("Add a title and a goal for this proposal.");
       return;
@@ -190,7 +198,7 @@ export function ProjectProposalComposer({
       if (!pending.current) {
         const context = await call("projectPlanningContext", {
           sourceId,
-          projectId,
+          projectId: selectedId,
           analysisVersionId,
         });
         // Resolve the complete, authorized version on the server. A compact
@@ -200,13 +208,13 @@ export function ProjectProposalComposer({
         );
         pending.current = await projectProposalDraft({
           sourceId,
-          projectId,
+          projectId: selectedId,
           analysisVersionId,
           insightIds,
           contextHash: context.contextHash,
           title: aiFirst ? insight.title.slice(0, 160) : title,
           goal: aiFirst
-            ? goal.trim() ||
+            ? selectedGoal.trim() ||
               "Find a useful, feasible improvement for this project using the attached post insights."
             : goal,
           change: aiFirst ? "" : change,
@@ -215,13 +223,13 @@ export function ProjectProposalComposer({
       const result = await call("projectProposalSave", pending.current);
       if (!result?.proposalId) throw Error("Save was not confirmed.");
       setSavedId(result.proposalId);
-      if (aiFirst && pickedProject) {
+      if (aiFirst && selectedProject) {
         setConfirmedDraftId(result.proposalId);
         setChatProposal({
           ...pending.current.body,
           id: result.proposalId,
-          projectId,
-          projectName: pickedProject.name,
+          projectId: selectedId,
+          projectName: selectedProject.name,
           version: result.version ?? 1,
           review: "unreviewed",
           currentProblem: pending.current.body.currentProblem ?? undefined,
@@ -643,6 +651,24 @@ export function ProjectProposalComposer({
                     projectTile(project, true),
                   )}
                 </ul>
+              ) : prepareInPost ? (
+                <>
+                  <p>{insight.claim}</p>
+                  {error && <p role="alert">{error}</p>}
+                  <ProposalChatComposer
+                    readOnly
+                    value=""
+                    onChange={() => {}}
+                    placeholder=""
+                    status={error ? undefined : "Connecting this post to the project…"}
+                    action={{
+                      label: error ? "Try again" : "Generate proposal",
+                      run: () => void save(),
+                      busy: submitting,
+                      disabled: !error || disabled,
+                    }}
+                  />
+                </>
               ) : (
                 <p>No matching projects.</p>
               )}
@@ -661,6 +687,7 @@ export function ProjectProposalComposer({
                   draftConfirmed={chatProposal.id === confirmedDraftId}
                   localPreview={localPreview}
                   proposal={chatProposal}
+                  proposalDescription={insight.claim}
                   enabled={open && !localPreview}
                   readOnly={disabled}
                   href={`/app/${organizationId}/proposals/${chatProposal.id}`}

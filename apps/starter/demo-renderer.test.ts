@@ -76,6 +76,13 @@ async function renderDemo(params: {
   );
 }
 
+it("applies the saved theme before rendering the public demo controls", async () => {
+  const html = await renderDemo({ view: "posts" });
+  const preference = html.indexOf("vibescroll-theme");
+  expect(preference).toBeGreaterThanOrEqual(0);
+  expect(preference).toBeLessThan(html.indexOf("atlas-shell"));
+});
+
 it("opens the actual source evidence reached from a demo library link", async () => {
   const source = libraryDemoSources[0];
   const html = await renderDemo({ view: "library", source: source._id });

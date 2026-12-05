@@ -152,12 +152,13 @@ it("opens an existing zero-overlap plan with its score and omits unrelated new s
   expect(nodes.some((n) => n.props.children === "Unrelated")).toBe(false);
 });
 
-it("keeps each optional direction with the project it was written for", () => {
+it("keeps each optional direction with its project in the standalone local editor", () => {
   const projects = [{ id: "alpha", name: "Alpha" }, { id: "beta", name: "Beta" }];
   const view = () => ProjectProposalComposer({
     organizationId: "org", sourceId: "source", analysisVersionId: "v1",
     insight: { id: "i", title: "Title", claim: "Claim" }, projects,
     compactProjects: projects, suggestions: [], disabled: false, call: vi.fn(), aiFirst: true,
+    localPreview: true,
   });
   const choose = (name: string) => render(view).find(
     (node) => node.props["aria-label"] === `Draft proposal for ${name}`,
@@ -173,6 +174,30 @@ it("keeps each optional direction with the project it was written for", () => {
   expect(input().props.value).toBe("Clarify the first import");
   choose("Beta");
   expect(input().props.value).toBe("Shorten the report");
+});
+
+it("opens the prepared proposal from a web post after one project selection", async () => {
+  const project = { id: "project-one", name: "One project" };
+  const call = vi.fn(async (operation: string) => {
+    if (operation === "projectPlanningContext")
+      return { contextHash: "a".repeat(64), source: { insights: [{ id: "insight-one" }] } };
+    if (operation === "projectProposalSave")
+      return { proposalId: "new-proposal", version: 1 };
+    return undefined;
+  });
+  const view = () => ProjectProposalComposer({
+    organizationId: "workspace", sourceId: "source-one", analysisVersionId: "version-one",
+    insight: { id: "insight-one", title: "Test a smaller change", claim: "Keep it easy to test." },
+    projects: [project], compactProjects: [project], suggestions: [], disabled: false, call, aiFirst: true,
+  });
+  render(view).find((node) => node.props["aria-label"] === "Draft proposal for One project")!.props.onClick();
+  await vi.waitFor(() => {
+    expect(render(view).some((node) => node.props.proposal?.id === "new-proposal" && node.props.popup)).toBe(true);
+  });
+  expect(call.mock.calls.map(([operation]) => operation)).toEqual([
+    "projectPlanningContext",
+    "projectProposalSave",
+  ]);
 });
 
 it.each([false, true])(

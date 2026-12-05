@@ -395,3 +395,30 @@ it("clears a proven funding rejection's pending mutation while keeping the unsen
     false,
   );
 });
+
+it("updates a first draft in one quoted reply when the in-post composer asks for changes", async () => {
+  storage();
+  const quote = { quoteId: "quoted-first-reply", version: 1, maximumCredits: 3 };
+  const call = vi.fn(async (operation: string, _args: unknown) =>
+    operation === "proposalPlanQuote"
+      ? quote
+      : operation === "proposalReply"
+        ? { operation: { id: "plan-operation" } }
+        : snapshot,
+  );
+  render(call);
+  await flush();
+  await render(call).getQuote();
+  render(call).updateDraft("Keep the first change small.");
+  await render(call).send(true);
+  expect(call.mock.calls.filter(([operation]) => operation === "proposalReply")).toEqual([
+    ["proposalReply", expect.objectContaining({
+      proposalId: "plan-one",
+      expectedVersion: 1,
+      quoteId: quote.quoteId,
+      maximumCredits: 3,
+      text: "Keep the first change small.",
+    })],
+  ]);
+  expect(call.mock.calls.some(([operation]) => operation === "proposalComment")).toBe(false);
+});

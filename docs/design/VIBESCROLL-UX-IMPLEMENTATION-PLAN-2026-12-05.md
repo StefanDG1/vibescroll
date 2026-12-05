@@ -85,16 +85,16 @@
 
 ### What you do
 
-1. **Click Apply or Plan.** The relevant insight and project appear beside the post. If you have one connected project, it is preselected and changeable. Each project keeps its own draft.
-2. **Start from what you have.** An existing draft opens immediately. You can write it yourself, type a direction in Chat, or choose **Draft from this insight**. When AI use requires confirmation, the cost appears beside the action in the same panel.
-3. **Refine the plan.** Say what should change. The assistant shows the affected sections and you can **Apply changes**, edit manually, or keep discussing. Your accepted draft stays visible during generation. Version history lets you compare and undo.
-4. **Copy the coding brief.** The brief includes the goal, source evidence, project, base revision when available, scope, assumptions, steps, and acceptance tests. Work remains the place to find proposal history. Publishing an issue or running code uses its own explicit approval.
+1. **Click Apply or open the post's existing proposal.** Selecting a project prepares a free draft with the relevant insight. The popup shows a description under the title and keeps the source in view.
+2. **Generate proposal.** The main button sits in the chat composer. The app reads the current credit limit and displays it beside the action. Starting generation requires pressing that button.
+3. **Update proposal.** Typing changes the same button to **Update proposal**. Submitting uses the displayed credit limit and adds your message to the thread. The existing proposal stays readable while a revision runs.
+4. **Continue to GitHub.** When the plan is ready, the same button offers **Prepare GitHub issue**, then **Create GitHub issue** beside the repository and visibility. After publication it offers the coding brief and the issue link. An observed pull request gets **Open pull request**. A separate coding agent can use the brief to implement the change.
 
 **Desktop** keeps the post readable beside Plan and Chat. **Phone** expands the same controls below the relevant insight with enough room for the keyboard and a sticky composer. Closing the panel preserves the draft and the post's position.
 
 ### Chat and model
 
-- Start with **assistant-ui** on VibeScroll's existing discussion backend. Style the thread and composer with Carbon in both themes. Use Motion for discrete transitions and keep scrolling stable during a reply. Compare AI Elements if the thread and input fit better. [assistant-ui external store](https://www.assistant-ui.com/docs/runtimes/custom/external-store) · [assistant-ui license and hosting options](https://www.assistant-ui.com/pricing) · [AI Elements](https://ui.shadcn.com/docs/ai-elements)
+- Use the **AI Elements Prompt Input** layout with the app's existing **Base UI Field** and Carbon theme. Reuse the current discussion transport, draft recovery, and quote checks. The outgoing message transition respects reduced motion. [AI Elements Prompt Input](https://ui.shadcn.com/docs/ai-elements/aria/prompt-input) · [Base UI Field](https://base-ui.com/react/components/field)
 - Start with the existing **GLM-5.3 Flash** route. The checked-in quote limits one operation to **3 VibeScroll credits** and **USD 0.02 in provider cost**. The app shows the current quote and actual settlement. Send the relevant evidence and project context, keep revisions short, and generate the full brief when requested. [Current proposal tariff](../../packages/contracts/proposal-loop.ts#L17)
 - Compare Muse Ember on a fixed set of proposal cases if it can match or improve accuracy, latency, and cost. Treat contributor data terms as a separate user decision, especially for private repository context. [Muse Ember](https://vercel.com/ai-gateway/models/meta/muse-ember) · [Meta pricing and Contributor terms](https://dev.meta.ai/docs/pricing-rate-limits)
 

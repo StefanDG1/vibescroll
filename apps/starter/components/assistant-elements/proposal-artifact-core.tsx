@@ -27,6 +27,7 @@ import { useProposalWork } from "../../lib/use-proposal-work";
 import type { ProposalDraftStorage } from "../../lib/proposal-draft-memory";
 import { ErrorState } from "./error-state";
 import { ProposalWorkObservations } from "../proposal-work-observations";
+import { ProposalChatComposer } from "./proposal-chat-composer";
 import { proposalReady, proposalStage, proposalStages } from "../../lib/proposal-stage";
 import styles from "./proposal-artifact.module.css";
 
@@ -35,6 +36,7 @@ export function ProposalArtifactCore({
   fit,
   href,
   sourceHref,
+  proposalDescription,
   initiallyOpen = false,
   open: controlled,
   onOpenChange,
@@ -60,6 +62,7 @@ export function ProposalArtifactCore({
   fit?: TopicFit;
   href: string;
   sourceHref?: string;
+  proposalDescription?: string;
   initiallyOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -76,7 +79,6 @@ export function ProposalArtifactCore({
   const [localOpen, setLocalOpen] = useState(initiallyOpen);
   const contentId = useId();
   const reader = presentation === "reader";
-  const FeedbackPanel = popup ? "section" : "details";
   const feed = presentation === "feed";
   const webReader = reader && transport === "web";
   const open = reader || (controlled ?? localOpen);
@@ -86,8 +88,8 @@ export function ProposalArtifactCore({
     call,
     transport,
     draftStorage,
-    chatOnly && !webReader && !readOnly,
-    !webReader,
+    !readOnly && (popup || (chatOnly && !webReader)),
+    !webReader || popup,
   );
   const live = work.snapshot;
   const proposal: FeedProposal = live
@@ -149,7 +151,7 @@ export function ProposalArtifactCore({
       : "Request revision"
     : "Save note";
   const showEstimate =
-    webReader && !!live && !ready && !isRevision && writable && !generating &&
+    webReader && !popup && !!live && !ready && !isRevision && writable && !generating &&
     !live.handoff && !["rejected", "deferred", "approved"].includes(stage);
   const canReviewPlan = stage === "review";
   const messages = enabled ? work.messages : proposal.discussion;
@@ -161,12 +163,56 @@ export function ProposalArtifactCore({
     `VibeScroll plan version: ${proposal.version}`,
     `Proposal: ${href.startsWith("/") ? new URL(href, "https://scroll.companynerve.com").href : href}`,
     sourceHref && `Source post: ${new URL(sourceHref, "https://scroll.companynerve.com").href}`,
+    issue && `GitHub issue: ${issue.url}`,
     proposal.currentProblem && `## Goal\n${proposal.currentProblem}`,
     proposal.proposedChange && `## Scope\n${proposal.proposedChange}`,
     proposal.steps?.length && `## Steps\n${proposal.steps.map((step, index) => `${index + 1}. ${step}`).join("\n")}`,
     proposal.insightIds?.length && `## Source evidence\n${proposal.insightIds.map((id) => `- ${id}`).join("\n")}`,
     proposal.acceptanceCriteria.length && `## Acceptance checks\n${proposal.acceptanceCriteria.map((check) => `- ${check}`).join("\n")}`,
   ].filter(Boolean).join("\n\n");
+
+  const popupDescription = proposal.proposedChange ?? proposalDescription ?? proposal.currentProblem;
+  const pullRequest = live?.handoff?.githubPullRequests?.find((entry) => entry.state === "open" || entry.state === "merged");
+  const canWriteMessage = writable && !issue && !live?.handoff && !work.uncertain;
+  const changing = work.draft.trim().length > 0;
+  const showPrice = canWriteMessage && (!ready || changing);
+  const price = currentQuote && `Up to ${currentQuote.maximumCredits} credits`;
+  const issueScope = currentIssuePreview && `${currentIssuePreview.visibility === "public" ? "Public" : "Private"} GitHub issue · ${currentIssuePreview.repository}`;
+  async function copyBrief() {
+    try {
+      await navigator.clipboard.writeText(brief);
+      setCopied(true);
+      setCopyFailed(false);
+    } catch {
+      setCopied(false);
+      setCopyFailed(true);
+    }
+  }
+  function getPopupAction() {
+    if (work.uncertain) return { label: "Check previous request", run: work.retryPending };
+    if (live?.operation?.state === "unknown") return { label: "Check proposal status", run: work.refresh };
+    if (live?.issueOperation?.errorCode === "BASE_CHANGED")
+      return { label: "Review project changes", run: () => window.location.assign(href) };
+    if (issuePending || live?.issueOperation?.state === "failed") {
+      return { label: "Check GitHub status", run: work.retryIssue };
+    }
+    if (generating) return { label: "Generating proposal…", run: work.refresh, disabled: true };
+    if (pullRequest) return { label: "Open pull request", run: () => window.open(pullRequest.url, "_blank", "noopener,noreferrer") };
+    if (issue) return copied
+      ? { label: "Open GitHub issue", run: () => window.open(issue.url, "_blank", "noopener,noreferrer") }
+      : { label: "Copy coding brief", run: copyBrief };
+    if (showPrice || !ready) {
+      return {
+        label: changing ? "Update proposal" : "Generate proposal",
+        run: () => void (currentQuote ? (changing ? work.send(true) : work.generate()) : work.getQuote()),
+        disabled: !writable || (!currentQuote && !work.error && !work.quoteExpired),
+      };
+    }
+    return currentIssuePreview
+      ? { label: "Create GitHub issue", run: work.approve, disabled: !writable }
+      : { label: "Prepare GitHub issue", run: work.previewIssue, disabled: !writable };
+  }
+  const popupAction = popup && getPopupAction();
   const score =
     fit && fit.total > 0 ? Math.round((100 * fit.matched) / fit.total) : null;
   function toggle() {
@@ -323,13 +369,14 @@ export function ProposalArtifactCore({
         <div className={styles.readArea}>
           {reader && !popup ? <h2>{proposal.title}</h2>
             : !feed && <h3>{proposal.title}</h3>}
+          {popup && popupDescription && <p className={styles.chatDescription}>{popupDescription}</p>}
           {reader && proposal.currentProblem && proposal.proposedChange && (
             <section>
               <h3>Goal</h3>
               <p>{proposal.currentProblem}</p>
             </section>
           )}
-          {(proposal.proposedChange || proposal.currentProblem) && (
+          {!popup && (proposal.proposedChange || proposal.currentProblem) && (
             <section>
               {reader ? (
                 <h3>{proposal.proposedChange ? "Proposed change" : "Goal"}</h3>
@@ -378,10 +425,10 @@ export function ProposalArtifactCore({
           )}
           {!chatOnly && <ProposalWorkObservations handoff={live?.handoff} />}
           {(webReader ? hasDiscussion : (!reader && !feed) || enabled || !!proposal.discussion?.length) && (
-            <div className={styles.discussion} aria-label="Plan discussion">
+            <div className={styles.discussion} role={popup ? "log" : undefined} aria-label="Plan discussion">
               {messages?.map(
                 (message) => (
-                  <div className={styles.message} key={message.id}>
+                  <div className={styles.message} key={message.id} data-author-role={message.role}>
                     <span className={styles.avatar}>
                       {message.role === "assistant"
                         ? (renderBrandIcon?.(29) ?? (
@@ -397,7 +444,7 @@ export function ProposalArtifactCore({
                 ),
               )}
               {enabled && work.outgoing && (
-                <div className={styles.message} data-message-status={work.outgoing.status}>
+                <div className={styles.message} data-author-role="user" data-message-status={work.outgoing.status}>
                   <span className={styles.avatar} aria-hidden="true">Y</span>
                   <div>
                     <strong>You</strong>
@@ -408,12 +455,12 @@ export function ProposalArtifactCore({
                         : work.outgoing.status === "unconfirmed" ? "Send unconfirmed"
                         : "Could not send"}
                     </output>
-                    {work.outgoing.status === "unconfirmed" && (
+                    {!popup && work.outgoing.status === "unconfirmed" && (
                       <button type="button" className={styles.messageRetry}
                         disabled={work.busy || !writable}
                         onClick={() => void work.retryPending()}>Retry message</button>
                     )}
-                    {work.outgoing.status === "failed" && (
+                    {!popup && work.outgoing.status === "failed" && (
                       <button type="button" className={styles.messageRetry}
                         disabled={work.busy || !writable || work.outgoing.text !== work.draft.trim() ||
                           (!!live?.generatedVersion && (!work.quote || !!generating))}
@@ -435,7 +482,7 @@ export function ProposalArtifactCore({
                 The project or post context has changed. Open the latest proposal before editing.
               </p>
             )}
-            {work.uncertain && !work.error && !work.outgoing && (
+            {!popup && work.uncertain && !work.error && !work.outgoing && (
               <ErrorState
                 title="Confirm the previous action"
                 detail="The exact request key is saved. Refresh this plan's status or recover that same request before starting another action."
@@ -459,7 +506,7 @@ export function ProposalArtifactCore({
                 title={work.recovery?.title ?? "Plan action needs attention"}
                 detail={work.error}
                 action={
-                  work.uncertain && work.outgoing ? (
+                  popup ? undefined : work.uncertain && work.outgoing ? (
                     <button type="button" onClick={() => void work.refresh()}>
                       Refresh plan status
                     </button>
@@ -537,7 +584,7 @@ export function ProposalArtifactCore({
                           : "Plan ready"}
               </output>
             )}
-            {webReader && generating && (
+            {webReader && !popup && generating && (
               <button type="button" className={styles.secondary} disabled={work.busy}
                 onClick={() => void work.refresh()}>
                 Check status
@@ -598,36 +645,14 @@ export function ProposalArtifactCore({
             ))}
           </>
         )}
-        {webReader && writable && (
-          <FeedbackPanel className={popup ? `${styles.feedback} ${styles.popupFeedback}` : styles.feedback}>
-            {popup ? <h3>Discuss the plan</h3> : <summary>{isRevision ? "Request a revision" : "Add a note"}</summary>}
+        {webReader && writable && !popup && (
+          <details className={styles.feedback}>
+            <summary>{isRevision ? "Request a revision" : "Add a note"}</summary>
             <div className={styles.feedbackForm}>
               <label htmlFor={`${contentId}-feedback`}>{feedbackLabel}</label>
-              {popup && !hasDiscussion && !work.draft && (
-                <div className={styles.feedbackPrompts}>
-                  {(isRevision
-                    ? ["Make the first change smaller", "Add specific acceptance checks"]
-                    : ["Start with the smallest useful change", "Call out risks and how to verify the result"]
-                  ).map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      disabled={work.busy || work.uncertain}
-                      onClick={(event) => {
-                        const field = event.currentTarget.closest(`.${styles.feedbackForm}`)?.querySelector("textarea");
-                        work.updateDraft(prompt);
-                        field?.focus();
-                      }}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              )}
               <textarea id={`${contentId}-feedback`}
                 rows={3}
                 maxLength={4000}
-                placeholder={popup ? "Tell VibeScroll what to change…" : undefined}
                 disabled={work.busy || work.uncertain}
                 value={work.draft}
                 onChange={(event) => work.updateDraft(event.target.value)} />
@@ -652,7 +677,7 @@ export function ProposalArtifactCore({
                 )}
               </div>
             </div>
-          </FeedbackPanel>
+          </details>
         )}
         {!webReader && (!feed || chatOnly) && (!reader || enabled) && (!chatOnly || !!live) && (
           <div className={styles.composer}>
@@ -702,7 +727,25 @@ export function ProposalArtifactCore({
             Earlier messages
           </button>
         )}
-        {chatOnly && webReader ? (
+        {popup && popupAction && enabled ? (
+          <>
+            <ProposalChatComposer
+              value={work.draft}
+              onChange={work.updateDraft}
+              readOnly={!canWriteMessage}
+              action={{ ...popupAction, busy: work.busy }}
+              status={showPrice
+                ? price ?? "Checking the credit limit…"
+                : issueScope ?? (issue && !pullRequest
+                  ? "Pass the brief to your coding agent."
+                  : ready && !issue && !live?.handoff
+                    ? "Review the GitHub target before publishing."
+                    : undefined)}
+              placeholder={ready ? "What should change in this proposal?" : "Any direction for this proposal?"}
+            />
+            {copyFailed && <label>Coding brief<textarea readOnly rows={5} value={brief} /></label>}
+          </>
+        ) : chatOnly && webReader ? (
           <div className={canReviewPlan || issue ? styles.stageActions : styles.feedFooter}>
             <a className={canReviewPlan || issue ? styles.approve : undefined}
               href={issue?.url ?? href}
@@ -839,23 +882,6 @@ export function ProposalArtifactCore({
             </button>
             </div>}
           </>
-        )}
-        {popup && ready && !issue && (
-          <div className={styles.stageActions}>
-            <button type="button" className={styles.secondary} onClick={() => {
-              setCopyFailed(false);
-              void (async () => {
-                try {
-                  await navigator.clipboard.writeText(brief);
-                  setCopied(true);
-                } catch {
-                  setCopied(false);
-                  setCopyFailed(true);
-                }
-              })();
-            }}>{copied ? "Brief copied" : "Copy coding brief"}</button>
-            {copyFailed && <label>Coding brief<textarea readOnly rows={5} value={brief} /></label>}
-          </div>
         )}
       </div>
     </article>

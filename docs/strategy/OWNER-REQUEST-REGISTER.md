@@ -1,5 +1,7 @@
 # Owner request register
 
+December 5 GitHub project favicons. Find favicons in common repository and website locations automatically. The change is live for connected projects and leaves initials available when discovery has no result. [Production verification](../operations/evidence/launch-20261205-project-favicons-production.md)
+
 December 5 extraction rollout and budget. Proceed with production rollout and fully remove the cumulative engineering spending cap. This supersedes R155 and earlier cumulative engineering allowances for ongoing work. Use the existing scheduled Convex monitor for ongoing usage. [Decision](../adr/259-post-extraction-and-recovery.md) · [Production verification](../operations/evidence/launch-20261205-extraction-reliability-production.md)
 
 December 5 visible proposals and coding handoff. Always show saved proposals and recommended projects on the post. Selecting a project opens the conversation directly. Remove pointer focus jumps, the old draft form and routine availability copy. Use one primary action with animated generation feedback. Move a ready proposal into a tracked coding handoff. [Decision](../adr/259-visible-post-proposals-and-coding-handoff.md)

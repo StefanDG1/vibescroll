@@ -836,6 +836,13 @@ function groupedActivity(input: Notification[]) {
   return days;
 }
 
+export function hasUnreadWorkActivity(notifications: Notification[]) {
+  for (const groups of groupedActivity(notifications).values()) {
+    if (groups.some(({ notification }) => !notification.read)) return true;
+  }
+  return false;
+}
+
 export function WorkActivity({
   organizationId,
   notifications,

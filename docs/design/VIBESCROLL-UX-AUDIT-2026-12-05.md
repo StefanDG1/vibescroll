@@ -95,12 +95,23 @@ Integer scores use the same scale across screens. **1** means broken or unusable
 | Desktop alerts | 30 notification calls on Shared posts → Home | The same signed-in production navigation made zero calls, including after a full batching window. Injecting the same two-post burst in two signed-in tabs produced one “2 posts analyzed” summary. Browser delivery was intercepted. Unit cases cover same-post retries and new analysis versions, distinct posts, actionable notices and old entries. |
 | Readable controls | Light hover fell to 1.02:1 | The production candidate passed pointer hover and keyboard-open contrast in both themes. The light panel measured at least 13.28:1 and the dark panel at least 12.55:1 across the checked local and protected states. |
 | Posts and Save | Wrong-shaped placeholder rows and two capture actions | The loading rows and toolbar match the loaded width in signed-in production at 390 and 1440 px. The first row moved 7 px on phone and 6 px on desktop. Skeleton shimmer starts after 180 ms and follows reduced motion. A signed-in check found one Save action and a Paste control. A synthetic clipboard and intercepted write triggered one analysis request and a confirmation. The real Posts route kept Fully analyzed, Recently added and 30 displayed results. |
-| Account and footer | Crowded identity label, heavy shadow and separate theme labels | The desktop Account menu stacks the name and workspace and uses a 19% shadow. The footer groups three labelled theme buttons. Its inspected 390 px view had no horizontal overflow. |
+| Account and footer | Crowded identity label, heavy shadow and separate theme labels | The desktop Account menu stacks the name and workspace and uses a 19% shadow. The footer groups three labelled theme buttons. The live footer reduced from 1,286 to 939 px at a 320 px viewport and from 634 to 533 px at 1440 px. System, Light and Dark each applied their expected state. Seven public routes fit at both widths. |
 | Evidence motion | Almost opaque viewer and an unreliable outside target | The demo uses the same native dialog as saved evidence. Browser checks loaded a real example image, dismissed the viewer from outside on desktop and phone, returned focus, and confirmed Escape with a 0 ms reduced-motion transition. The signed-in canonical Reel reader loaded a protected 540 × 960 frame, dismissed from outside, and returned focus. |
 | Sharing | Empty workspace list while the account could read the Catalog | The separate signed-in Catalog route returned 13 entries on its first page. The follow-up adds a Catalog link on the empty Shared posts view, with the same access check at the Catalog destination. A workspace's received posts remain in the workspace list. |
-| Proposal | Credit estimate, collapsed note and external navigation were competing steps | Discussion and Copy coding brief are in the post dialog. The next local iteration puts the composer on its own surface with editable starters and keeps its existing quote rules. A funded live revision and coding-agent handoff still need acceptance. |
+| Proposal | Credit estimate, collapsed note and external navigation were competing steps | Discussion and Copy coding brief are in the post dialog. The composer has editable starters and keeps its existing quote rules. A signed-in check opened the draft editor from the saved Reel and retained one fitted dialog at 1440 and 390 px. A funded live revision and coding-agent handoff still need acceptance. |
 
 Reference screenshots and browser measurements are stored privately in the checkout under `private/ux-review-20261205`. Synthetic captures are labelled in the filenames and screen. The 28-surface baseline above is retained for comparison. Numerical visual changes are limited to the states examined in the subsequent pass.
+
+### Motion timings
+
+| Interaction | Timing | What the motion does |
+| --- | --- | --- |
+| Evidence popup | 200 ms open · 140 ms close · 175 ms backdrop fade | The image lifts slightly into place while the underlying post stays visible. Outside dismissal releases focus to the initiating control. |
+| Save feedback | 185 ms after the save receipt | The checkmark appears once the server confirms the save. While waiting, the button immediately displays **Saving…**. |
+| Loading | 180 ms before shimmer · 1.6 seconds per cycle | The matched layout appears immediately. Short waits use a still placeholder. |
+| Proposal discussion | 145 ms entry on the outgoing message | A new message settles into place while the current plan remains visible. Confirmed and failed requests retain their explicit state. |
+
+These transitions follow reduced motion. The evidence viewer was also checked at 0 ms with Escape and focus return. The production Save check intercepted the write and verified confirmation after the simulated server reply. The funded AI revision still needs its own timing run.
 
 ## Visual score after the targeted passes
 

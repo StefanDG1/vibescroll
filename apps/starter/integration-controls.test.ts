@@ -41,6 +41,7 @@ import { PublicSaveContinuation } from "./components/public-save-continuation";
 import { SetupJourney } from "./components/setup-journey";
 import { TaskRuntimePicker } from "./components/task-runtime-picker";
 import { CaptureForm } from "./components/console";
+import { hasUnreadWorkActivity } from "./components/work-screens";
 type Node = ReactElement<Record<string, any>>;
 function render<T>(component: (props: T) => unknown, props: T) {
   hooks.index = 0;
@@ -67,6 +68,21 @@ function button(tree: unknown, name: string) {
   expect(node, `Button ${name}`).toBeDefined();
   return node!;
 }
+it("shows an Activity indicator only for a visible unread update or group", () => {
+  const first = {
+    id: "notification-first",
+    key: "source:first:0",
+    routine: true,
+    createdAt: 1800000000000,
+    read: false,
+  };
+  const repeated = { ...first, id: "notification-repeat", key: "source:first:1" };
+  const distinct = { ...first, id: "notification-next", key: "source:next:0" };
+  expect(hasUnreadWorkActivity([first, repeated])).toBe(false);
+  expect(hasUnreadWorkActivity([first, distinct])).toBe(true);
+  expect(hasUnreadWorkActivity([{ ...first, routine: false }])).toBe(true);
+  expect(hasUnreadWorkActivity([{ ...first, read: true }, { ...distinct, read: true }])).toBe(false);
+});
 async function flush() {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 }

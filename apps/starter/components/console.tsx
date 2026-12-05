@@ -43,6 +43,7 @@ import {
   WorkProposals,
   WorkStatus,
   WorkTasks,
+  hasUnreadWorkActivity,
   isWorkView,
 } from "./work-screens";
 import { workDate } from "../lib/work-presentation";
@@ -1744,7 +1745,7 @@ export function Console({
             <WorkNavigation
               organizationId={organizationId}
               active={view}
-              unread={data.notifications.some((notification) => !notification.read)}
+              unread={hasUnreadWorkActivity(data.notifications)}
               onNavigate={go}
             />
           )}

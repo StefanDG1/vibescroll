@@ -6,7 +6,7 @@
 
 | Area | What you will see |
 | --- | --- |
-| **Save** | Open Save with a valid link on your clipboard. When the browser and the current processing route allow it, VibeScroll saves the link and requests analysis. This is on by default. Change it in **Account → Settings → Capture**. |
+| **Save** | Open Save with a valid link on your clipboard. When the browser and the current processing route allow it, VibeScroll saves the link and requests analysis. This is on by default. Change it in **Account → Preferences**. |
 | **Inbox** | Several routine post updates appear as one summary, such as **4 posts analyzed**. An individual post's status lives in **Save activity**. Desktop receives at most one alert for that batch. |
 | **Home and Posts** | Remove the large review button. Home stays a feed of finished posts. Posts keeps its filters and gets loading placeholders that match the actual list at each screen size. |
 | **Evidence** | Photos and frames open in a centered popup. The post remains visible behind it. Click or tap outside the image to close it. |
@@ -20,7 +20,7 @@
 ### What you see
 
 - **Save activity** holds progress and results for each individual post. One routine save or completion stays there.
-- When several posts are saved or finish close together, **Inbox** shows one summary per batch. Open it to see the related items in Save activity. A post that needs your intervention can appear separately with a clear next action.
+- When several distinct posts finish analysis close together, **Inbox** shows one summary per batch. Open it to see the related items in Save activity. A post that needs your intervention can appear separately with a clear next action.
 - When desktop notifications are allowed, they show one summary for the batch. Returning to the app, refreshing it, or opening another tab quietly restores your existing Inbox.
 
 ### What we verify

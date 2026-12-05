@@ -81,6 +81,8 @@ Follow [the versioning policy](docs/VERSIONING.md). Main updates receive determi
 
 ## Use the current hosting and execution decision
 
+Routine releases are delegated without a cumulative engineering spending cap. The December 5 owner decision supersedes every earlier cumulative engineering allowance, including R155. Use current provider funding for material spending and the scheduled Convex usage monitor for ongoing usage. [Publishing procedure](docs/operations/CONTINUE-VIBESCROLL.md#publish-a-compatible-checkpoint)
+
 Use fixed Basic Vercel build machines and normal queued builds, as requested October 3, 2026. Do not enable elastic/Standard machines or on-demand build concurrency without a new owner instruction. Follow [ADR 033](docs/adr/033-basic-builds-and-documentation-skips.md): documentation-only updates may skip deployment, but application/policy changes and uncertain baselines must build. Avoid redundant deployments and preserve the exact deployed version.
 
 The October 22 publication hold in [ADR 114](docs/adr/114-budget-gated-launch-rollout.md) resumes through [ADR 115](docs/adr/115-controlled-production-publication.md). The compatible backend and bounded reads passed before lifting main Git suppression. Full CI and validation remain required. Retain domain-promotion control until the exact staged production build passes verification, then promote that build and verify its canonical version. Preserve fixed Basic builds and provider/privacy gates.

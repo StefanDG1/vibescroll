@@ -77,7 +77,7 @@ async function renderDemo(params: {
 it("opens the actual source evidence reached from a demo library link", async () => {
   const source = libraryDemoSources[0];
   const html = await renderDemo({ view: "library", source: source._id });
-  expect(html).toContain("Back to posts");
+  expect(html).toContain("product-detail-return");
   expect(html).toContain("Insights");
   expect(html).toContain("post-insight-reader");
   expect(html).toContain(source.summary);
@@ -86,7 +86,7 @@ it("opens the actual source evidence reached from a demo library link", async ()
 it("leaves an unknown source on the ordinary demo library", async () => {
   const html = await renderDemo({ view: "library", source: "unknown-source" });
   expect(html).not.toContain("post-insight-reader");
-  expect(html).not.toContain("Back to posts");
+  expect(html).not.toContain("product-detail-return");
   expect(html).toContain("<h1>Knowledge</h1>");
 });
 
@@ -99,7 +99,7 @@ it.each(["loading", "error", "empty"])(
       uiState,
     });
     expect(html).not.toContain("post-insight-reader");
-    expect(html).not.toContain("Back to posts");
+    expect(html).not.toContain("product-detail-return");
     if (uiState === "loading") expect(html).toContain('aria-busy="true"');
     if (uiState === "error")
       expect(html).toContain("Synthetic request failure.");
@@ -117,7 +117,7 @@ it("opens the demo Connections view without granting assistant access", async ()
 it("opens the exact existing issue draft targeted by a project proposal link", async () => {
   const draft = libraryDemoDrafts[0];
   const html = await renderDemo({ view: "projects", proposal: draft._id });
-  expect(html).toContain("Explore project evidence");
+  expect(html).toContain("Project evidence");
   expect(html).toContain(
     '<details class="knowledge-result" open=""><summary><span>' + draft.title,
   );
@@ -168,7 +168,8 @@ it.each([
     expect(html).toContain("Original &lt;source&gt; passage");
     expect(html).toContain("Current user correction: Corrected source passage");
     expect(html).toContain("Inspect the original passage");
-    expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls=/);
+    expect(html).toMatch(/aria-expanded="true"[^>]*aria-controls=/);
+    expect(html).not.toContain("Select an insight to read its details.");
     expect(html).not.toContain("user note Â· 0.0s");
   },
 );

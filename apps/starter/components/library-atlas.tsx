@@ -1,288 +1,206 @@
 "use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowLeft, ArrowUpRight, ChevronRight, FileText, Folder, ListTree, Search, X } from "lucide-react";
+import { Button } from "@companynerve/ui";
 import { InsightCardControl } from "./insight-card-control";
-import { useEffect, useState } from "react";
-import {
-  Search,
-  Network,
-  Folder,
-  ChevronDown,
-  ChevronRight,
-  FileText,
-  SlidersHorizontal,
-  CircleHelp,
-} from "lucide-react";
-import { motion } from "motion/react";
-import { Button, Tooltip } from "@companynerve/ui";
 import { LibrarySkeleton } from "./library-skeleton";
-import { TopicLoader } from "./topic-loader";
-import { ProposalBubbleButton } from "./proposal-bubble";
-import { ProposalLink } from "./proposal-link";
 import { ProposalDrilldown } from "./proposal-drilldown";
-import {
-  proposalBadgeTotals,
-  proposalDrilldown,
-  type ProposalSelection,
-  openReferenceProposals,
-  badgeReferenceKey,
-  type ProposalBadgePage,
-} from "../../../packages/knowledge/proposal-badges";
+import { ProposalLink } from "./proposal-link";
 import { TopicDiagram } from "./topic-diagram";
 import { titleCase } from "@/lib/title-case";
 import { topicPath } from "@/lib/topic-tree";
-import { insightPresentation } from "../../../packages/insights/presentation";
 import type { LibraryPlace } from "@/lib/library-place";
-import { useInterfaceMotion } from "./motion-preference";
-function HelpNote({
-  children,
-  label = "About these connections",
+import { insightPresentation } from "../../../packages/insights/presentation";
+import { openReferenceProposals, proposalDrilldown, type ProposalBadgePage } from "../../../packages/knowledge/proposal-badges";
+import styles from "./library-atlas.module.css";
+
+type TopicSelection = {
+  id: string;
+  name: string;
+  categoryKey?: string;
+  parentId?: string;
+  autoCategory?: boolean;
+  collection?: true;
+  ideas: number;
+  posts: number;
+};
+
+function frameTime(ms: number) {
+  return `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+}
+
+function InsightRow({
+  member,
+  organizationId,
+  demo,
+  badges,
+  expanded,
+  onToggle,
 }: {
-  children: React.ReactNode;
-  label?: string;
+  member: any;
+  organizationId: string;
+  demo: boolean;
+  badges: ProposalBadgePage | null;
+  expanded: boolean;
+  onToggle: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const { insight, reference, title, preview } = member.evidence;
+  const presentation = insightPresentation(insight);
+  const rowId = useId();
+  const [unavailable, setUnavailable] = useState(false);
+  const frame = !unavailable && !demo ? preview?.frame : undefined;
+  const cue = frame
+    ? frame.photoNumber
+      ? `Photo ${frame.photoNumber}`
+      : frame.timeMs != null ? frameTime(frame.timeMs) : undefined
+    : undefined;
+  const postHref = demo
+    ? `/demo?source=${encodeURIComponent(reference.sourceId)}`
+    : `/app/${organizationId}/posts/${encodeURIComponent(reference.sourceId)}#insight=${encodeURIComponent(reference.insightId)}`;
+  const related = expanded ? openReferenceProposals(badges, reference) : [];
   return (
-    <Tooltip.Provider delayDuration={200}>
-      <Tooltip.Root open={open} onOpenChange={setOpen}>
-        <Tooltip.Trigger asChild>
-          <button
-            type="button"
-            className="hybrid-help-trigger"
-            aria-label={label}
-            onClick={(event) => {
-              event.preventDefault();
-              setOpen(!open);
-            }}
-          >
-            <CircleHelp size={16} aria-hidden="true" />
-          </button>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content
-            className="hybrid-help-tooltip"
-            side="top"
-            align="end"
-            sideOffset={6}
-            collisionPadding={16}
-          >
-            {children}
-            <Tooltip.Arrow className="hybrid-help-tooltip-arrow" />
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-    </Tooltip.Provider>
+    <li className={styles.insightRow} data-selected={expanded || undefined}>
+      <InsightCardControl
+        title={presentation.title}
+        subtitle={preview?.authorName}
+        icon={presentation.icon}
+        expanded={expanded}
+        aria-controls={rowId}
+        onClick={onToggle}
+        leading={
+          <span className={styles.insightPreview} aria-hidden="true">
+            {frame ? (
+              <>
+                <Image
+                  src={`/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
+                  alt=""
+                  width={72}
+                  height={48}
+                  unoptimized
+                  loading="lazy"
+                  onError={() => setUnavailable(true)}
+                />
+                {cue && <small>{cue}</small>}
+              </>
+            ) : <FileText size={18} />}
+          </span>
+        }
+      />
+      <div id={rowId} className={styles.insightDetails} hidden={!expanded}>
+        {expanded && (
+          <>
+            <p>{insight.claim}</p>
+            <div className={styles.evidenceByline}>
+              <span>{title}</span>
+              {preview?.authorName && (
+                preview.creatorKey && !demo ? (
+                  <Link prefetch={false} href={`/app/${organizationId}/creators/${encodeURIComponent(preview.creatorKey)}`}>
+                    {preview.authorName}
+                  </Link>
+                ) : <span>{preview.authorName}</span>
+              )}
+              {cue && <span>{cue}</span>}
+            </div>
+            <Link prefetch={false} href={postHref} className={styles.textAction}>
+              Open in post <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+            {related.length > 0 && (
+              <div className={styles.related}>
+                <h3>Open proposals</h3>
+                {related.map((step) => (
+                  <ProposalLink key={step.id} step={step} demo={demo} organizationId={organizationId} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </li>
   );
 }
-const emptyMembers: any[] = [];
+
 function EvidenceList({
   detail,
   organizationId,
   demo,
   badges,
   onMoreEvidence,
-  loadingEvidence,
+  loading,
+  error,
   place,
   onRemember,
-  onOpenProposals,
 }: {
-  onOpenProposals: (
-    selection: ProposalSelection,
-    title: string,
-    origin: HTMLButtonElement,
-  ) => void;
   detail: any;
   organizationId: string;
   demo: boolean;
   badges: ProposalBadgePage | null;
   onMoreEvidence: () => void;
-  loadingEvidence: boolean;
+  loading: boolean;
+  error: string;
   place?: LibraryPlace | null;
   onRemember: (patch: Partial<LibraryPlace>) => void;
 }) {
-  const members = detail?.members ?? emptyMembers;
-  const [visible, setVisible] = useState(() =>
-      Math.max(
-        5,
-        members.findIndex((m: any) => m._id === place?.insightId) + 1,
-      ),
-    ),
-    [insightId, setInsightId] = useState<string | null>(() =>
-      members.some((m: any) => m._id === place?.insightId)
-        ? place!.insightId!
-        : null,
-    );
-  const [pointer, setPointer] = useState(false),
-    animate = useInterfaceMotion();
-  const totals = proposalBadgeTotals(badges);
+  const members: any[] = detail?.members ?? [];
+  const [visible, setVisible] = useState(() => Math.max(5, members.findIndex((member) => member._id === place?.insightId) + 1));
+  const [insightId, setInsightId] = useState(place?.insightId);
+  const relations: { key: string; explanation: string }[] = (detail?.summaries ?? []).flatMap((summary: any) =>
+    (summary.output?.relations ?? []).map((relation: any, index: number) => ({
+      key: `${summary.id}:${index}`, explanation: relation.explanation,
+    })),
+  );
   return (
-    <div className="hybrid-evidence" data-evidence-topic={detail?.topic?.name}>
-      {!detail ? (
-        <LibrarySkeleton />
-      ) : (
-        <div className="hybrid-insight-tray">
-          <div className="hybrid-evidence-heading">
-            <span>{titleCase(detail.topic?.name ?? "Insights")}</span>
-            <small>Insights</small>
-          </div>
-          <ul>
-            {members.slice(0, visible).map((member: any) => {
-              const presentation = insightPresentation(member.evidence.insight),
-                label = titleCase(presentation.title),
-                expanded = member._id === insightId,
-                steps = openReferenceProposals(
-                  badges,
-                  member.evidence.reference,
-                ),
-                count =
-                  totals?.references[
-                    badgeReferenceKey(member.evidence.reference)
-                  ];
-              const proposalHelp = badges && !totals && (
-                <HelpNote label="About proposal coverage">
-                  {badges.next
-                    ? "Proposal totals appear after all current permitted pages are checked. Continue browsing to load more."
-                    : "This bounded check could not establish the total. Review proposals in Projects."}{" "}
-                  Closed proposals remain in Projects.
-                </HelpNote>
-              );
-              return (
-                <li key={member._id} data-selected={expanded}>
-                  <InsightCardControl
-                    title={label}
-                    subtitle={
-                      demo
-                        ? member.evidence.title.replace(
-                            "Synthetic example",
-                            "Example",
-                          )
-                        : member.evidence.title
-                    }
-                    icon={presentation.icon}
-                    expanded={expanded}
-                    hasBadge={!!count}
-                    aria-label={`Inspect ${member.evidence.insight.claim}${count ? `, ${count} open proposals` : ""}`}
-                    onPointerDown={() => setPointer(true)}
-                    onKeyDown={() => setPointer(false)}
-                    onClick={(event) => {
-                      setPointer(event.detail > 0);
-                      const next = expanded ? null : member._id;
-                      setInsightId(next);
-                      onRemember({ insightId: next ?? undefined });
-                    }}
-                  >
-                    <ProposalBubbleButton
-                      count={count}
-                      name={label}
-                      onClick={(origin) =>
-                        onOpenProposals(
-                          { reference: member.evidence.reference },
-                          label,
-                          origin,
-                        )
-                      }
-                    />
-                  </InsightCardControl>
-                  <motion.div
-                    className="hybrid-insight-details"
-                    initial={false}
-                    animate={{
-                      height: expanded ? "auto" : 0,
-                      opacity: expanded ? 1 : 0,
-                    }}
-                    transition={{
-                      duration: animate && pointer ? 0.2 : 0,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    inert={!expanded}
-                    aria-hidden={!expanded || undefined}
-                  >
-                    <div>
-                      <h3>{member.evidence.title}</h3>
-                      <p>{member.evidence.insight.claim}</p>
-                      <Button
-                        asChild
-                        variant="outline"
-                        className="hybrid-source-button"
-                      >
-                        <a
-                          href={
-                            demo
-                              ? `/demo?view=library&source=${encodeURIComponent(member.evidence.reference.sourceId)}`
-                              : `/app/${organizationId}/library?source=${encodeURIComponent(member.evidence.reference.sourceId)}`
-                          }
-                        >
-                          <FileText size={17} aria-hidden="true" />
-                          View source evidence
-                          <ChevronRight size={16} aria-hidden="true" />
-                        </a>
-                      </Button>
-                      {expanded && !badges && (
-                        <LibrarySkeleton kind="proposals" rows={2} />
-                      )}
-                      {expanded && steps.length > 0 && (
-                        <div className="hybrid-proposals">
-                          <div className="hybrid-proposal-status">
-                            <span>Open proposals</span>
-                            {proposalHelp}
-                          </div>
-                          {steps.map((step: any) => (
-                            <ProposalLink
-                              key={step.id}
-                              step={step}
-                              demo={demo}
-                              organizationId={organizationId}
-                            />
-                          ))}
-                          {demo && (
-                            <small>
-                              Illustrative demo connections. No real changes.
-                            </small>
-                          )}
-                        </div>
-                      )}
-                      {expanded && badges && !steps.length && (
-                        <div className="hybrid-proposal-status hybrid-proposal-empty">
-                          <p>
-                            {totals
-                              ? "No open proposals for this insight."
-                              : "No open proposals in the checked pages yet."}
-                          </p>
-                          {proposalHelp}
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                </li>
-              );
-            })}
-          </ul>
-          {members.length > visible ? (
-            <button
-              className="hybrid-more"
-              onClick={() => setVisible((n) => n + 5)}
-            >
-              More insights <ChevronDown size={18} />
-            </button>
-          ) : detail.next ? (
-            <button
-              className="hybrid-more"
-              disabled={loadingEvidence}
-              onClick={() => {
-                setVisible((n) => n + 5);
-                onMoreEvidence();
-              }}
-            >
-              {loadingEvidence ? "Loading insights..." : "More insights"}{" "}
-              <ChevronDown size={18} />
-            </button>
-          ) : null}
-          {!members.length && (
-            <p>No current permitted evidence in this page.</p>
-          )}
+    <>
+      {error && (
+        <div className={styles.inlineError}>
+          <p role="alert">{error}</p>
+          <button type="button" className={styles.textAction} onClick={onMoreEvidence} disabled={loading}>Retry insights</button>
         </div>
       )}
-    </div>
+      {loading && !detail && <LibrarySkeleton kind="topics" rows={2} />}
+      {detail && members.length > 0 && (
+        <ul className={styles.insightList}>
+          {members.slice(0, visible).map((member) => (
+            <InsightRow
+              key={member._id}
+              member={member}
+              organizationId={organizationId}
+              demo={demo}
+              badges={badges}
+              expanded={insightId === member._id}
+              onToggle={() => {
+                const next = insightId === member._id ? undefined : member._id;
+                setInsightId(next);
+                onRemember({ insightId: next });
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      {!loading && !error && detail && !members.length && (
+        <p className={styles.muted}>No insights are available here.</p>
+      )}
+      {loading && detail && <output className={styles.muted}>Loading more insights…</output>}
+      {!error && (members.length > visible || detail?.next) && (
+        <button type="button" className={styles.textAction} disabled={loading} onClick={() => {
+          if (members.length <= visible) onMoreEvidence();
+          setVisible((current) => current + 5);
+        }}>
+          More insights <ArrowDown size={15} aria-hidden="true" />
+        </button>
+      )}
+      {relations.length > 0 && (
+        <details className={styles.topicTools}>
+          <summary>Related ideas</summary>
+          <ul>{relations.map((relation) => <li key={relation.key}>{relation.explanation}</li>)}</ul>
+        </details>
+      )}
+    </>
   );
 }
+
 export function LibraryAtlas({
   topics,
   selected,
@@ -296,250 +214,197 @@ export function LibraryAtlas({
   onMoreEvidence,
   loading,
   loadingEvidence,
+  evidenceError,
   message,
   onRetry,
   organizationId,
   demo,
   badges,
-  advanced,
+  scopeControl,
+  maintenance,
   corrections,
   place,
   onRemember,
 }: {
   topics: any;
-  selected: any;
+  selected: TopicSelection | null;
   detail: any;
   search: string;
-  onSearch: (s: string) => void;
+  onSearch: (value: string) => void;
   folders: boolean;
   onFolders: (value: boolean) => void;
-  onOpen: (topic: any) => void;
+  onOpen: (topic: TopicSelection) => void;
   onMoreTopics: () => void;
   onMoreEvidence: () => void;
   loading: boolean;
   loadingEvidence: boolean;
+  evidenceError: string;
   message: string;
   onRetry: () => void;
   organizationId: string;
   demo: boolean;
   badges: ProposalBadgePage | null;
-  advanced: React.ReactNode;
-  corrections: React.ReactNode;
+  scopeControl: ReactNode;
+  maintenance: ReactNode;
+  corrections: ReactNode;
   place?: LibraryPlace | null;
   onRemember: (patch: Partial<LibraryPlace>) => void;
-  animateEntry?: boolean;
 }) {
-  const items = topics?.items ?? [];
-  const defaultFiling = items.some(
-    (t: any) => !t.parentId && t.autoCategory && t.name === "Business",
-  )
-    ? "Business"
-    : items.some(
-          (t: any) => !t.parentId && t.autoCategory && t.name === "Personal",
-        )
-      ? "Personal"
-      : "Business";
-  const startingRoot = items.find(
-    (topic: any) => topic.id === topicPath(items, selected?.id ?? "")[0]?.id,
-  )?.name;
-  const [filing, setFiling] = useState<"Personal" | "Business">(
-    place?.filing ?? (startingRoot === "Personal" ? "Personal" : defaultFiling),
-  );
-  useEffect(() => {
-    const next =
-      place?.filing ??
-      (startingRoot === "Personal" || startingRoot === "Business"
-        ? startingRoot
-        : undefined);
-    // oxlint-disable-next-line react/set-state-in-effect -- Restore the authorized branch's filing when external navigation loads.
-    if (next) setFiling(next);
-  }, [startingRoot, place?.filing, defaultFiling]);
-  const [proposalSelection, setProposalSelection] = useState<{
-    selection: ProposalSelection;
-    title: string;
-    scope: string;
-    origin: HTMLElement | null;
-  } | null>(null);
-  const authority = JSON.stringify([
-    organizationId,
-    topics?.scope,
-    badges?.scope,
-    search,
-  ]);
-  const currentSelection = proposalSelection?.selection;
-  const selectionAvailable =
-    currentSelection &&
-    ("topicId" in currentSelection
-      ? items.some((topic: any) => topic.id === currentSelection.topicId)
-      : detail?.members?.some(
-          (member: any) =>
-            badgeReferenceKey(member.evidence.reference) ===
-            badgeReferenceKey(currentSelection.reference),
-        ));
-  const proposalItems =
-    proposalSelection?.scope === authority && !message && selectionAvailable
-      ? proposalDrilldown(badges, proposalSelection.selection)
-      : null;
-  function showProposals(
-    selection: ProposalSelection,
-    title: string,
-    origin: HTMLButtonElement,
-  ) {
-    setProposalSelection({
-      selection,
-      title,
-      scope: authority,
-      origin,
-    });
-  }
-  // Never retain a proposal sheet through an invalidated or incomplete permission proof.
-  useEffect(() => {
-    if (proposalSelection && (!proposalItems || !proposalItems.length)) {
-      // oxlint-disable-next-line react/set-state-in-effect -- Clear the selection when its external permission proof is invalidated.
-      setProposalSelection(null);
+  const items: TopicSelection[] = topics?.items ?? [];
+  const roots = items.filter((topic) => !topic.parentId && topic.autoCategory);
+  const defaultFiling = roots.some(({ name }) => name === "Business") ? "Business" : "Personal";
+  const filing = place?.filing ?? defaultFiling;
+  const [topicProposals, setTopicProposals] = useState<{ id: string; scope: string; origin: HTMLButtonElement }>();
+  const path = selected ? topicPath(items, selected.id) : [];
+  const activeTopic = path.at(-1);
+  const topicDisplayName = activeTopic && titleCase(activeTopic.name);
+  const pane = useRef<HTMLElement>(null);
+  const topicNavigation = useRef<HTMLElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const visibleProposals = activeTopic && proposalDrilldown(badges, { topicId: activeTopic.id });
+  const scopeIdentity = JSON.stringify([organizationId, topics?.scope, badges?.scope, search]);
+
+  function chooseTopic(topic: TopicSelection) {
+    onOpen(topic);
+    if (!topic.autoCategory && !topic.collection && matchMedia("(max-width: 760px)").matches) {
+      requestAnimationFrame(() => {
+        pane.current?.scrollIntoView({ block: "start" });
+        pane.current?.querySelector("h2")?.focus({ preventScroll: true });
+      });
     }
-  }, [proposalSelection, proposalItems]);
-  const evidenceKey = `${selected?.id}:${detail?.resetKey ?? "opening"}`;
-  function chooseFiling(value: "Personal" | "Business") {
-    setFiling(value);
-    const root = items.find(
-      (topic: any) =>
-        !topic.parentId && topic.autoCategory && topic.name === value,
-    );
-    onRemember({
-      filing: value,
-      closedTopicId: undefined,
-      insightId: undefined,
-    });
-    if (root) onOpen(root);
   }
+
   return (
-    <section
-      className={`hybrid-library ${folders ? "hybrid-folders" : "hybrid-tree"}`}
-      aria-label="Library atlas"
-      aria-busy={loading || loadingEvidence}
-    >
-      <div className="hybrid-heading-row">
-        <div className="hybrid-title">
-          <h2>Library</h2>
-          <HelpNote label="How proposal counts work">
-            A proposal can relate to several topics. Each total counts it once.
-            Tap a number to see its open proposals. Closed proposals remain in
-            Projects.
-          </HelpNote>
+    <section className={styles.atlas} aria-label="Knowledge topics">
+      <div className={styles.toolbar}>
+        <div className={styles.find}>
+          <Search size={16} aria-hidden="true" />
+          <input ref={searchField} aria-label="Find a topic" value={search} placeholder="Find a topic" maxLength={120} onChange={(event) => onSearch(event.target.value)} />
+          {search && <button type="button" aria-label="Clear topic search" onClick={() => {
+            onSearch("");
+            searchField.current?.focus();
+          }}><X size={17} aria-hidden="true" /></button>}
         </div>
-        <label className="hybrid-search">
-          <Search size={18} aria-hidden="true" />
-          <span className="sr-only">Search library</span>
-          <input
-            value={search}
-            placeholder="Search library..."
-            maxLength={120}
-            onChange={(e) => onSearch(e.target.value)}
-          />
-        </label>
+        <fieldset className={styles.viewSwitch} aria-label="Topic view">
+          <button type="button" aria-pressed={!folders} onClick={() => onFolders(false)}><ListTree size={16} aria-hidden="true" /> Tree</button>
+          <button type="button" aria-pressed={folders} onClick={() => onFolders(true)}><Folder size={16} aria-hidden="true" /> Folders</button>
+        </fieldset>
+        {scopeControl}
       </div>
-      <div className="hybrid-toolbar">
-        <div className="hybrid-switch" aria-label="Library representation">
-          <button aria-pressed={!folders} onClick={() => onFolders(false)}>
-            <Network size={17} />
-            Tree
-          </button>
-          <button aria-pressed={folders} onClick={() => onFolders(true)}>
-            <Folder size={17} />
-            Folders
-          </button>
-        </div>
-        <div className="hybrid-switch" aria-label="Personal or business filing">
-          <button
-            aria-pressed={filing === "Personal"}
-            onClick={() => chooseFiling("Personal")}
-          >
-            Personal
-          </button>
-          <button
-            aria-pressed={filing === "Business"}
-            onClick={() => chooseFiling("Business")}
-          >
-            Business
-          </button>
-        </div>
+      {topics?.mode === "snapshot" && <p className={styles.snapshotNote}>{topics.coverage}</p>}
+      <div className={styles.columns}>
+        <section ref={topicNavigation} className={styles.navigation} aria-labelledby="knowledge-topics-heading" aria-busy={loading}>
+          <div className={styles.navigationHeader}>
+            <h2 id="knowledge-topics-heading">Topics</h2>
+            {roots.length > 1 && (
+              <fieldset className={styles.filing} aria-label="Filing categories">
+                {(["Personal", "Business"] as const).map((name) => {
+                  const root = roots.find((topic) => topic.name === name);
+                  return root && (
+                    <button key={root.id} type="button" aria-pressed={filing === name} onClick={() => {
+                      onOpen(root);
+                      onRemember({ filing: name, topicId: root.id, insightId: undefined, closedTopicId: undefined });
+                    }}>{name}</button>
+                  );
+                })}
+              </fieldset>
+            )}
+          </div>
+          {message && (
+            <div className={styles.inlineError}>
+              <p role="alert">{message}</p>
+              <button type="button" className={styles.textAction} onClick={onRetry} disabled={loading}>Retry topics</button>
+            </div>
+          )}
+          {loading && (items.length ? <output className={styles.muted}>{search ? "Searching topics…" : "Updating topics…"}</output> : <LibrarySkeleton kind="topics" rows={3} />)}
+          {!loading && !message && !items.length && (
+            <p className={styles.muted}>{search ? "No topics match this search." : "Topics appear when saved posts have related insights."}</p>
+          )}
+          <TopicDiagram topics={items} selectedId={activeTopic?.id} representation={folders ? "folders" : "tree"} filing={filing} onOpen={chooseTopic} />
+          {topics?.next && search.trim() && !message && (
+            <button type="button" className={styles.textAction} disabled={loading} onClick={onMoreTopics}>More matches</button>
+          )}
+          {maintenance}
+        </section>
+        <section ref={pane} className={styles.reader} aria-label="Topic insights" aria-busy={loadingEvidence}>
+          {activeTopic && (
+            <button type="button" className={styles.backToTopics} onClick={() => {
+              const target = topicNavigation.current?.querySelector<HTMLElement>("[aria-selected=true], [aria-current=true]") ?? searchField.current;
+              target?.focus({ preventScroll: true });
+              topicNavigation.current?.scrollIntoView({ block: "start" });
+            }}>
+              <ArrowLeft size={16} aria-hidden="true" /> Topics
+            </button>
+          )}
+          {activeTopic ? (
+            <>
+              {path.length > 1 && (
+                <p className={styles.crumbs} aria-label="Topic path">
+                  {path.slice(0, -1).map(({ id, name }) => <span key={id}>{titleCase(name)} <ChevronRight size={13} aria-hidden="true" /></span>)}
+                </p>
+              )}
+              <div className={styles.readerHeader}>
+                <h2 tabIndex={-1}>{topicDisplayName}</h2>
+                {corrections}
+              </div>
+              {activeTopic.autoCategory || activeTopic.collection ? (
+                <p className={styles.muted}>Choose a topic in this folder to see its insights.</p>
+              ) : (
+                <EvidenceList
+                  key={activeTopic.id}
+                  detail={detail}
+                  organizationId={organizationId}
+                  demo={demo}
+                  badges={badges}
+                  onMoreEvidence={onMoreEvidence}
+                  loading={loadingEvidence}
+                  error={evidenceError}
+                  place={place}
+                  onRemember={onRemember}
+                />
+              )}
+              <div className={styles.topicActions}>
+                <Button asChild variant="outline">
+                  <Link href={
+                    demo
+                      ? "/demo?view=posts"
+                      : `/app/${organizationId}/posts?${activeTopic.categoryKey ? new URLSearchParams({ category: activeTopic.categoryKey }) : new URLSearchParams({ q: activeTopic.name })}`
+                  } prefetch={false}>
+                    View related posts <ArrowUpRight size={15} aria-hidden="true" />
+                  </Link>
+                </Button>
+                {!!visibleProposals?.length && (
+                  <button type="button" className={styles.textAction} aria-haspopup="dialog" onClick={(event) =>
+                    setTopicProposals({ id: activeTopic.id, scope: scopeIdentity, origin: event.currentTarget })
+                  }>
+                    {visibleProposals.length} open {visibleProposals.length === 1 ? "proposal" : "proposals"}
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>Topic insights</h2>
+              {evidenceError
+                ? <p className={styles.inlineError} role="alert">{evidenceError}</p>
+                : <p className={styles.muted}>Choose a topic to see its insights and open the posts they came from.</p>}
+            </>
+          )}
+        </section>
       </div>
-      {loading && !items.length && <LibrarySkeleton kind="topics" rows={3} />}
-      {message && (
-        <div>
-          <p role="alert">{message}</p>
-          <button onClick={onRetry} disabled={loading}>
-            Retry loading library
-          </button>
-        </div>
-      )}
-      {!loading && !message && !items.length && (
-        <p>No current insights here. Try another topic or library view.</p>
-      )}
-      <TopicDiagram
-        topics={items}
-        proposalCounts={proposalBadgeTotals(badges)?.topics}
-        onOpenProposals={(topic, origin) =>
-          showProposals({ topicId: topic.id }, titleCase(topic.name), origin)
-        }
-        onOpen={onOpen}
-        selectedId={selected?.id}
-        representation={folders ? "folders" : "tree"}
-        filing={filing}
-        closedTopicId={place?.closedTopicId}
-        onCollapse={(topicId) =>
-          onRemember({
-            closedTopicId: topicId,
-            ...(topicId ? { topicId } : {}),
-            insightId: undefined,
-          })
-        }
-      >
-        {selected && !selected.autoCategory && (
-          <EvidenceList
-            key={evidenceKey}
-            onOpenProposals={showProposals}
-            detail={detail}
-            organizationId={organizationId}
+      {activeTopic && visibleProposals && visibleProposals.length > 0 &&
+        topicProposals?.id === activeTopic.id && topicProposals?.scope === scopeIdentity && !message && (
+          <ProposalDrilldown
+            key={scopeIdentity + activeTopic.id}
+            title={topicDisplayName!}
+            items={visibleProposals}
+            topics={items}
             demo={demo}
-            badges={badges}
-            onMoreEvidence={onMoreEvidence}
-            loadingEvidence={loadingEvidence}
-            place={place}
-            onRemember={onRemember}
+            organizationId={organizationId}
+            origin={topicProposals.origin}
+            onClose={() => setTopicProposals(undefined)}
           />
         )}
-      </TopicDiagram>
-      {(topics?.next || badges?.next) && (
-        <TopicLoader
-          key={`${organizationId}:${topics.scope}:${search}`}
-          cursor={JSON.stringify([topics?.next, badges?.next])}
-          loading={loading}
-          onMore={onMoreTopics}
-        />
-      )}
-      {proposalSelection && proposalItems && proposalItems.length > 0 && (
-        <ProposalDrilldown
-          key={JSON.stringify([authority, proposalSelection.selection])}
-          title={proposalSelection.title}
-          items={proposalItems}
-          topics={items}
-          demo={demo}
-          organizationId={organizationId}
-          origin={proposalSelection.origin}
-          onClose={() => setProposalSelection(null)}
-        />
-      )}
-      <details className="hybrid-settings">
-        <summary>
-          <SlidersHorizontal size={17} />
-          Library options
-        </summary>
-        {corrections}
-        {advanced}
-        <p>{topics?.coverage}</p>
-      </details>
     </section>
   );
 }

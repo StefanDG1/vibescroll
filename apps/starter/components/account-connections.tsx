@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { GitBranch } from "lucide-react";
+import { GitBranch, Laptop } from "lucide-react";
 import { Button } from "@companynerve/ui";
 import { AssistantConnections } from "./assistant-connections";
-import { AccountSection, AccountStatus } from "./account-layout";
+import { AccountLink, AccountSection, AccountStatus } from "./account-layout";
 
 export function AccountConnections({
   organizationId,
@@ -17,6 +17,7 @@ export function AccountConnections({
   busy,
   call,
   openProjects,
+  openComputers,
 }: {
   organizationId: string;
   githubConnected: boolean;
@@ -30,6 +31,7 @@ export function AccountConnections({
   busy: boolean;
   call: (operation: string, args: unknown) => Promise<unknown>;
   openProjects: () => void;
+  openComputers: () => void;
 }) {
   const writable = canLoad && !readOnly && !demo;
   const canManageCredential = writable && role === "owner";
@@ -92,6 +94,9 @@ export function AccountConnections({
                     </a>
                   )}
             </div>
+          </AccountSection>
+          <AccountSection title="Optional local setup">
+            <AccountLink title="Computers" description="Pair and manage devices for local work" icon={Laptop} onClick={openComputers} />
           </AccountSection>
           <details className="account-disclosure">
             <summary>OpenAI API credential</summary>

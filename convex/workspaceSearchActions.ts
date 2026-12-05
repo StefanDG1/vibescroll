@@ -21,6 +21,7 @@ import {
   namedSearchReference,
   recordRequirement,
 } from "../packages/search/intent";
+import { containsPhrase, searchTerms } from "../packages/search/ranking";
 import {
   assistantSearchArgs,
   scopeValue,
@@ -125,7 +126,11 @@ type Scope = Infer<typeof scopeValue>;
 type Project = Infer<typeof projectValue>;
 type Input = Infer<ReturnType<typeof v.object<typeof assistantSearchArgs>>>;
 
-type Library = { id: Id<"organizations">; state?: string; category?: string };
+type Library = {
+  id: Id<"organizations">;
+  state?: string;
+  publishedAfter?: number;
+};
 type SearchPage = {
   result: WorkspaceSearchResult;
   next: string | null;
@@ -283,9 +288,40 @@ async function runSearch(
     "Invalid search workspace continuation.",
   );
   const targeted = review ? [scopes[position]] : scopes;
-  const querySets = targeted.map(({ scope, project }) => {
+  const retrieve = (
+    { scope, project }: (typeof targeted)[number],
+    vectors: VectorResults,
+  ): Promise<SearchPage> =>
+    ctx.runQuery(internal.workspaceSearch.retrieve, {
+      ...request,
+      review,
+      scope,
+      ...(project ? { project } : {}),
+      library: !!library,
+      ...(library?.state ? { state: library.state } : {}),
+      ...(library?.publishedAfter === undefined
+        ? {}
+        : { publishedAfter: library.publishedAfter }),
+      vectors,
+      page: previous?.page ?? null,
+    });
+  const lexicalPages =
+    library && !review
+      ? await Promise.all(targeted.map((target) => retrieve(target, [])))
+      : undefined;
+  const wordCount = searchTerms(input.query).length;
+  const querySets = targeted.map(({ scope, project }, index) => {
     if (review || !scope.semantic || !scope.ready || input.filters?.creator)
       return [];
+    const lexical = lexicalPages?.[index]?.result;
+    if (
+      lexical?.matches.length &&
+      (wordCount < 4 ||
+        lexical.matches.slice(0, 3).some((match) =>
+          containsPhrase(match.title, input.query) ||
+          containsPhrase(match.excerpt, input.query),
+        ))
+    ) return [];
     const parts = recordRequirement(input.query, project)
       ? []
       : splitProjectTasks(input.query, project);
@@ -294,7 +330,7 @@ async function runSearch(
     );
   });
   const queries = [...new Set(querySets.flat())].slice(0, 10);
-  const vectors = await embed(queries, 6500);
+  const vectors = await embed(queries, library ? 450 : 6500);
   const pages = await Promise.all(
     targeted.map(
       async ({ scope, project }, scopeIndex): Promise<SearchPage> => {
@@ -327,16 +363,9 @@ async function runSearch(
             if (candidate.status === "fulfilled")
               resultVectors.push(candidate.value);
         }
-        return ctx.runQuery(internal.workspaceSearch.retrieve, {
-          ...request,
-          review,
-          scope,
-          ...(project ? { project } : {}),
-          library: !!library,
-          ...(library?.state ? { state: library.state } : {}),
-          vectors: resultVectors,
-          page: previous?.page ?? null,
-        });
+        if (!resultVectors.some(({ ids }) => ids.length) && lexicalPages)
+          return lexicalPages[scopeIndex];
+        return retrieve({ scope, project }, resultVectors);
       },
     ),
   );
@@ -381,6 +410,7 @@ export const library = action({
     query: v.string(),
     state: v.optional(v.string()),
     category: v.optional(v.string()),
+    publishedAfter: v.optional(v.number()),
     cursor: v.optional(v.string()),
   },
   returns: v.object({
@@ -401,7 +431,13 @@ export const library = action({
           : {}),
         ...(args.cursor ? { cursor: args.cursor } : {}),
       },
-      { id: args.organizationId, ...(args.state ? { state: args.state } : {}) },
+      {
+        id: args.organizationId,
+        ...(args.state ? { state: args.state } : {}),
+        ...(args.publishedAfter === undefined
+          ? {}
+          : { publishedAfter: args.publishedAfter }),
+      },
     );
     const items = await ctx.runQuery(internal.workspaceSearch.libraryItems, {
       organizationId: args.organizationId,

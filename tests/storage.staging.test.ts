@@ -11,7 +11,7 @@ it.skipIf(process.env.VIBE_STAGING_TEST !== "storage")(
   async () => {
     const key = `synthetic-staging/${crypto.randomUUID()}`;
     const value =
-      "VibeScroller synthetic private-storage test. No customer data.";
+      "VibeScroll synthetic private-storage test. No customer data.";
     let deleted = false;
     try {
       const put = await fetch(signedObject(key, "PUT"), {

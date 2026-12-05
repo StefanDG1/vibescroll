@@ -4,7 +4,7 @@ Mode: explanation.
 
 ## Understand the project before recommending changes
 
-A repository snapshot explains code, not the whole business. VibeScroller drafts a business profile from the README, product documents, dependency manifests, tests, and selected issues. The user confirms the profile's audience, purpose, stage, goals, business model, constraints, and non-goals.
+A repository snapshot explains code, not the whole business. VibeScroll drafts a business profile from the README, product documents, dependency manifests, tests, and selected issues. The user confirms the profile's audience, purpose, stage, goals, business model, constraints, and non-goals.
 
 A profile can cover several repositories, but each repository keeps its technical snapshot and permissions. An ecommerce marketing idea must not be applied to an unrelated personal utility merely because both use Next.js.
 
@@ -22,7 +22,7 @@ Keep the GitHub App private key in the trusted backend. Obtain short-lived insta
 
 Record the analyzed commit SHA and branch. Build a file manifest with hashes and exclusions. Use Repomix as a context-preparation component, then independently enforce exclusions and size limits. Source S25 does not make its secret checks a complete security boundary.
 
-Initial exclusions cover environment files, credentials, dependency directories, build output, large binaries, local databases, private keys, and generated artifacts. Include `.env.example` only after verifying it contains placeholders. Inspect `.gitignore`, project ignore settings, and explicit VibeScroller exclusions.
+Initial exclusions cover environment files, credentials, dependency directories, build output, large binaries, local databases, private keys, and generated artifacts. Include `.env.example` only after verifying it contains placeholders. Inspect `.gitignore`, project ignore settings, and explicit VibeScroll exclusions.
 
 Do not execute repository hooks, package scripts, submodules, or generated code during analysis. A safe archive of the selected commit is preferable to an unrestricted checkout. Reject path traversal and escaping symlinks in archives.
 

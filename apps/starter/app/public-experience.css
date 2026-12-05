@@ -2,7 +2,7 @@
 .public-site {
   --public-width: 1200px;
   --public-gutter: clamp(18px, 4vw, 48px);
-  --public-radius: 18px;
+  --public-radius: var(--carbon-panel-radius);
   --public-ease: cubic-bezier(0.2, 0.75, 0.22, 1);
   --public-wash: color-mix(in srgb, var(--teal) 7%, var(--canvas));
   --public-line: color-mix(in srgb, var(--line) 82%, var(--ink));
@@ -230,14 +230,14 @@
 
 .public-site .ss-hero {
   max-width: 100%;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
-  gap: clamp(28px, 5vw, 66px);
-  padding-block: clamp(52px, 7vw, 106px);
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 86px);
+  padding-block: clamp(54px, 7vw, 104px);
   text-align: start;
 }
 
 .public-site .ss-hero h1 {
-  max-width: 12ch;
+  max-width: 13ch;
   margin: 0 0 20px;
   font-size: clamp(3rem, 5.4vw, 5.4rem);
   line-height: 0.99;
@@ -585,7 +585,7 @@
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--public-radius);
   overflow-wrap: anywhere;
 }
 
@@ -605,6 +605,11 @@
 .public-list-card p + p {
   margin-top: 9px;
   font-size: 0.86rem;
+}
+.public-list-card > .public-card-meta {
+  margin-bottom: 5px;
+  font-size: 0.78rem;
+  font-weight: 550;
 }
 
 .public-site a.public-list-card:not(.primary):not(.secondary) {
@@ -955,19 +960,18 @@
   min-height: 50svh;
 }
 
+.public-loading-reader {
+  display: grid;
+  gap: 12px;
+}
+
 .public-loading span {
   display: block;
   width: min(68%, 600px);
   height: 0.9rem;
   margin-block: 12px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--teal) 12%, var(--line));
-}
-
-.public-loading > div > span:first-child {
-  width: min(80%, 470px);
-  height: clamp(30px, 6vw, 52px);
-  margin-bottom: 18px;
+  border-radius: var(--carbon-control-radius);
+  background: var(--line);
 }
 
 .public-loading .public-list-card {

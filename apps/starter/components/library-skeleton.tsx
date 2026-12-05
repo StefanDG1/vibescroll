@@ -27,8 +27,8 @@ export function LibrarySkeleton({
                 : "Loading insights"}
       </span>
       <SkeletonTheme
-        baseColor="var(--line)"
-        highlightColor="var(--panel)"
+        baseColor="var(--carbon-skeleton)"
+        highlightColor="var(--carbon-skeleton-highlight)"
         enableAnimation={animate}
         duration={1.6}
       >

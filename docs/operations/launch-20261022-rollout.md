@@ -1,6 +1,6 @@
 # Roll out the October 22 implementation
 
-Mode: how-to. This is the backend-first rollout procedure for the five launch PRs, not a claim of production acceptance. Follow [the acceptance matrix](../launch-plan/2026-10-22/ACCEPTANCE.md), [the unattended budget controls](../launch-plan/2026-10-22/UNATTENDED-RUN.md) and [the deployment runbook](vibescroller-deployment.md).
+Mode: how-to. This is the backend-first rollout procedure for the five launch PRs, not a claim of production acceptance. Follow [the acceptance matrix](../launch-plan/2026-10-22/ACCEPTANCE.md), [the unattended budget controls](../launch-plan/2026-10-22/UNATTENDED-RUN.md) and [the deployment runbook](vibescroll-deployment.md).
 
 ## Integrate one complete version
 

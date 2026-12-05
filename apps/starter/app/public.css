@@ -5,45 +5,23 @@
   --soft: var(--muted);
 }
 
-/* Public-site tokens stay inside this wrapper. Atlas and the private app retain
-   their own colors, layout and five mobile destinations. */
 .public-site {
-  --ink: #18201c;
-  --canvas: #f7f8f6;
-  --panel: #fff;
-  --muted: #485750;
-  --line: #dce5df;
-  --teal: #23634f;
-  --ss-mint: #a6e0c7;
-  --ss-pale: #e2f4ea;
-  --ss-action: #23634f;
-  --ss-action-ink: #fff;
-  --ss-scene-ink: #171717;
+  --ink: var(--carbon-text);
+  --canvas: var(--carbon-canvas);
+  --panel: var(--carbon-panel);
+  --muted: var(--carbon-muted);
+  --line: var(--carbon-line);
+  --teal: var(--carbon-link);
+  --ss-mint: var(--carbon-link);
+  --ss-pale: var(--carbon-selected);
+  --ss-action: var(--carbon-action);
+  --ss-action-ink: var(--carbon-on-action);
+  --ss-scene-ink: var(--carbon-text);
+  --ring: var(--carbon-link);
+  font-family: var(--carbon-font);
   background: var(--canvas);
   color: var(--ink);
   min-height: 100vh;
-}
-:root[data-app-theme="dark"] .public-site {
-  --ink: #eef3f0;
-  --canvas: #141816;
-  --panel: #1d2420;
-  --muted: #bdc9c1;
-  --line: #37443d;
-  --teal: #a6e0c7;
-  --ss-action: #a6e0c7;
-  --ss-action-ink: #142019;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-app-theme="light"]) .public-site {
-    --ink: #eef3f0;
-    --canvas: #141816;
-    --panel: #1d2420;
-    --muted: #bdc9c1;
-    --line: #37443d;
-    --teal: #a6e0c7;
-    --ss-action: #a6e0c7;
-    --ss-action-ink: #142019;
-  }
 }
 .public-site .site-header,
 .public-site .site-footer,
@@ -67,9 +45,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
+  min-height: var(--carbon-control-height);
   padding: 12px 20px;
-  border-radius: 10px;
+  border-radius: var(--carbon-control-radius);
   text-decoration: none;
   font-size: 1rem;
   font-weight: 500;

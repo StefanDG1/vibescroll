@@ -4,6 +4,7 @@ import { body, prepared } from "./chat-proposal-fixture";
 import type { Id } from "../convex/_generated/dataModel";
 import { api, internal } from "../convex/_generated/api";
 import { proposalPlanSettlement } from "../packages/contracts/proposal-loop";
+import { listProposalStage, proposalStage } from "../apps/starter/lib/proposal-stage";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -48,6 +49,38 @@ async function fixture() {
   );
   return { ...f, proposalId: proposal.proposalId };
 }
+it("shows the authorized generation state in Work without exposing operation data", async () => {
+  const f = await fixture();
+  const quote = await f.owner.query(api.proposalLoop.quote, {
+    proposalId: f.proposalId,
+  });
+  const started = await f.owner.mutation(api.proposalLoop.start, {
+    proposalId: f.proposalId,
+    expectedVersion: 1,
+    key: "work-list-generation-state",
+    quoteId: quote.quoteId,
+    maximumCredits: quote.maximumCredits,
+  });
+  expect(started.operation.state).toBe("queued");
+  const [record] = await f.owner.query(api.product.proposals, {
+    organizationId: f.org,
+  });
+  expect(record.workStatus).toEqual({ operationState: "queued" });
+  expect(listProposalStage(record)).toBe("generating");
+  await expect(
+    f.t.withIdentity({ subject: "stranger" }).query(api.product.proposals, {
+      organizationId: f.org,
+    }),
+  ).rejects.toThrow();
+});
+
+it("labels an ungenerated draft, publication in flight and an observed issue distinctly", () => {
+  expect(proposalStage({ review: "unreviewed", ready: false })).toBe("draft");
+  expect(proposalStage({ review: "unreviewed", ready: true })).toBe("review");
+  expect(proposalStage({ review: "accepted", ready: true, issueState: "running" })).toBe("publishing");
+  expect(proposalStage({ review: "accepted", ready: true, issueState: "unknown" })).toBe("attention");
+  expect(proposalStage({ review: "accepted", ready: true, issueConfirmed: true })).toBe("published");
+});
 it("preserves the configured legacy owner's existing credits after a personal workspace is created", async () => {
   const f = await fixture();
   const personalId = await f.t.run(async (ctx) => {

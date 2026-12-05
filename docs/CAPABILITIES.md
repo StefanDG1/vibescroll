@@ -56,4 +56,4 @@ Assistant retrieval exposes approved extracted ideas and evidence timestamps, no
 | Failed isolated checks            | Inspect failure; refine/export or authorize bounded repair                 |
 | Foreign-workspace exposure        | Report privately; current membership is required for private objects       |
 
-Support uses the published contact route. Include version, safe error code and time; omit token-bearing URLs, source text, keys and private code. [Security reporting](SECURITY.md) and [operator controls](operations/vibescroller-deployment.md) cover escalation. No staffed 24-hour support or recovery-time guarantee is established.
+Support uses the published contact route. Include version, safe error code and time; omit token-bearing URLs, source text, keys and private code. [Security reporting](SECURITY.md) and [operator controls](operations/vibescroll-deployment.md) cover escalation. No staffed 24-hour support or recovery-time guarantee is established.

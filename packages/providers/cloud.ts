@@ -154,7 +154,7 @@ export async function checkPatch(
   // The review artifact comes from trusted input, never guest Git output.
   const patch = reviewedCloudPatch(base, changes);
   await sandbox.commands.run(
-    "mkdir -p /home/user/job && git -C /home/user/job init -q && git -C /home/user/job config user.name VibeScroller && git -C /home/user/job config user.email noreply@vibescroller.invalid",
+    "mkdir -p /home/user/job && git -C /home/user/job init -q && git -C /home/user/job config user.name VibeScroll && git -C /home/user/job config user.email noreply@vibescroll.invalid",
     { user: "user", timeoutMs: 30000 },
   );
   for (let offset = 0; offset < base.length; offset += 100)

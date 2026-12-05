@@ -1,14 +1,21 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getFunctionName } from "convex/server";
 import { saveProjectProposalInput } from "../../../packages/contracts/chat-proposals";
 import { containsSecret } from "../../../packages/policy";
 import { classifySourceUrl } from "../../../packages/sources/classify";
+import { creatorRouteKey } from "../../../packages/sources/creator-route";
+import {
+  socialCreatorUrl,
+  socialPostUrl,
+} from "../../../packages/social/identity.mjs";
 import { suggestProjects } from "./project-suggestions";
-import { postDisplayTitle } from "../../../packages/sources/display";
+import { defaultLinkTitle, postDisplayTitle } from "../../../packages/sources/display";
 import { notificationSourceId } from "./work-presentation";
+import { localCategoryMembership, localEvidenceFilename, localKnowledgeDetail, localKnowledgeTopics } from "./local-snapshot-knowledge";
+import { searchLocalPosts } from "./local-snapshot-search";
 
 // The browser capture keeps the existing workspace response fields. The local
 // adapter projects those records through the same application read paths.
@@ -27,7 +34,7 @@ type Snapshot = {
   runs: Row[];
   notifications: Row[];
   connections: Row[];
-  categories: Row[];
+  categories: Parameters<typeof localKnowledgeTopics>[0]["categories"];
   evidenceCount: number;
 };
 
@@ -61,6 +68,18 @@ async function readSnapshot(dir: string): Promise<Snapshot> {
     readLocalRows(dir, "captures"),
     readLocalRows(dir, "projects"),
   ]);
+  const creators = new Map<
+    string,
+    NonNullable<ReturnType<typeof localCreatorIdentity>>["creator"]
+  >();
+  for (const [id, source] of Object.entries(snapshot.sources)) {
+    const identity = localCreatorIdentity(source);
+    if (identity) creators.set(id, identity.creator);
+  }
+  const withCreator = (row: Row, id = row._id) => {
+    const creator = creators.get(id);
+    return creator ? { ...row, creator } : row;
+  };
   return {
     ...snapshot,
     posts: [
@@ -75,14 +94,16 @@ async function readSnapshot(dir: string): Promise<Snapshot> {
         metadataUpdatedAt: source.updatedAt,
         thumbnailAssetIds: [],
       })),
-      ...snapshot.posts,
+      ...snapshot.posts.map((row) => withCreator(row, row.id)),
     ],
     library: [
       ...captures.map(({ text: _text, key: _key, ...summary }) => summary),
-      ...snapshot.library,
+      ...snapshot.library.map((row) => withCreator(row)),
     ],
     sources: {
-      ...snapshot.sources,
+      ...Object.fromEntries(
+        Object.entries(snapshot.sources).map(([id, row]) => [id, withCreator(row, id)]),
+      ),
       ...Object.fromEntries(captures.map((source) => [source._id, source])),
     },
     proposals: [...drafts, ...snapshot.proposals],
@@ -208,7 +229,7 @@ function localCapture(args: Row) {
     ) ?? snapshot.library.find(
       (row) => row.canonical === canonical || row.url === canonical,
     );
-    if (existing) return existing._id;
+    if (existing) return { sourceId: existing._id, alreadySaved: true };
     const now = Date.now();
     const sourceId = createHash("sha256")
       .update(`${snapshot.organizationId}:${canonical}`)
@@ -238,7 +259,7 @@ function localCapture(args: Row) {
     const tmp = join(dir, "captures.tmp");
     await writeFile(tmp, JSON.stringify([entry, ...previous]), "utf8");
     await rename(tmp, join(dir, "captures.json"));
-    return sourceId;
+    return { sourceId, alreadySaved: false };
   });
   captureQueue = write.then(
     () => {},
@@ -280,8 +301,7 @@ function planningContext(data: Snapshot, args: Row) {
 }
 
 export async function readLocalEvidence(reference: string) {
-  const name = createHash("sha256").update(reference).digest("hex") + ".jpg";
-  return readFile(join(await snapshotDirectory(), "evidence", name));
+  return readFile(join(await snapshotDirectory(), "evidence", localEvidenceFilename(reference)));
 }
 
 function page(items: Row[], args: Row, size: number) {
@@ -291,6 +311,75 @@ function page(items: Row[], args: Row, size: number) {
   return {
     items: items.slice(offset, offset + size),
     next: offset + size < items.length ? String(offset + size) : null,
+  };
+}
+
+// The snapshot retains a few exact resolved TikTok permalinks. The local
+// handle route exposes only those saved records and never enables Follow.
+function localCreatorIdentity(row: Row) {
+  if (row.state !== "ready" || !row.rightsAttested || typeof row.generation !== "number")
+    return null;
+  const observed = row.orderedMedia?.post;
+  const url =
+    observed?.platform === "tiktok" && observed.canonical === row.canonical
+      ? observed.resolvedCanonical ?? row.canonical
+      : row.canonical;
+  if (
+    typeof url !== "string" ||
+    !(url.startsWith("https://www.tiktok.com/@") || url.startsWith("https://tiktok.com/@"))
+  )
+    return null;
+  try {
+    const post = socialPostUrl(url);
+    if (post.platform !== "tiktok") return null;
+    const { handle } = socialCreatorUrl(
+      post.canonical.replace(/\/(?:video|photo)\/\d+$/, ""),
+    );
+    const key = creatorRouteKey(`tiktok:${handle}`);
+    if (!key) return null;
+    return {
+      creator: { key, handle, generation: row.generation },
+      original: post.canonical,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function localCreatorProfile(data: Snapshot, args: Row) {
+  if (typeof args.creatorKey !== "string" || !args.creatorKey.startsWith("tiktok:"))
+    return null;
+  const items = Object.values(data.sources).flatMap((row) => {
+    const identity = localCreatorIdentity(row);
+    if (!identity || identity.creator.key !== args.creatorKey) return [];
+    const { handle } = identity.creator;
+    return [
+      {
+        id: row._id,
+        title: postDisplayTitle(row),
+        originals: [identity.original],
+        publishedAt: typeof row.publishedAt === "number" ? row.publishedAt : null,
+        addedAt: row.createdAt,
+        handle,
+        name: row.linkPreview?.authorName || handle,
+      },
+    ];
+  }).sort((a, b) => (b.publishedAt ?? b.addedAt) - (a.publishedAt ?? a.addedAt));
+  const first = items[0];
+  if (!first) return null;
+  const paged = page(items, args, 24);
+  return {
+    name: first.name,
+    handle: first.handle,
+    following: false,
+    monitoringAvailable: false,
+    pool: null,
+    monitoring: null,
+    platform: "tiktok",
+    items: paged.items,
+    next: paged.next,
+    sharedItems: [],
+    sharedNext: null,
   };
 }
 
@@ -337,37 +426,27 @@ export async function localSnapshotClient() {
   };
 
   function library(args: Row) {
-    const query = String(args.query ?? "")
-      .trim()
-      .toLowerCase();
-    const terms = query.split(/\s+/).filter(Boolean);
+    const query = String(args.query ?? "").trim();
+    const membership = args.category ? localCategoryMembership(data) : null;
     const filtered = data.library.filter((post) => {
-      const haystack = [
-        post.title,
-        post.summary,
-        post.linkPreview?.authorName,
-        ...(post.tags ?? []),
-        ...(post.mainPoints ?? []),
-        ...(data.sources[post._id]?.analysis?.insights ?? []).flatMap(
-          (i: Row) => [i.title, i.claim],
-        ),
-      ]
-        .join(" ")
-        .toLowerCase();
       return (
-        terms.every((term) => haystack.includes(term)) &&
-        (!args.category || (post.categoryKeys ?? []).includes(args.category)) &&
+        (!args.category || membership?.(post._id).has(args.category)) &&
+        (args.publishedAfter === undefined || (post.publishedAt ?? 0) >= args.publishedAfter) &&
         (!args.state ||
           post.state === args.state ||
-          (args.state === "not_analyzed" &&
-            ["new", "saved", "needs_upload"].includes(post.state)) ||
+          (args.state === "not_analyzed" && post.state !== "ready") ||
           (args.state === "in_progress" &&
             ["queued", "processing"].includes(post.state)))
       );
     });
+    if (query) {
+      const ranked = searchLocalPosts(query, filtered, data.sources);
+      return { ...page(ranked, args, 30), total: ranked.length };
+    }
     if (args.sort === "title")
       filtered.sort((a, b) => String(a.title).localeCompare(String(b.title)));
     const sortField = {
+      newest: "createdAt",
       oldest: "createdAt",
       updated: "updatedAt",
       saved: "originalSavedAt",
@@ -411,7 +490,12 @@ export async function localSnapshotClient() {
           usage: null,
         };
       case "posts:recent":
-        return page(data.posts, args, 20);
+        return args.readyOnly
+          ? {
+              ...page(data.posts.filter((post) => post.state === "ready"), args, 20),
+              hasUnanalyzedPosts: data.posts.some((post) => post.state !== "ready"),
+            }
+          : page(data.posts, args, 20);
       case "product:libraryContext":
         return {
           ...basic,
@@ -424,6 +508,8 @@ export async function localSnapshotClient() {
         return library(args);
       case "product:detail":
         return source(args.id);
+      case "creators:read":
+        return localCreatorProfile(data, args);
       case "product:repositories":
         return data.repositories;
       case "projects:list":
@@ -506,15 +592,34 @@ export async function localSnapshotClient() {
 export async function localProductOperation(operation: string, args: Row) {
   if (!args || typeof args !== "object")
     throw new Error("Invalid local request.");
-  const data = await readLocalSnapshot();
+  const directory = await snapshotDirectory();
+  const data = await readSnapshot(directory);
   if (
     args.organizationId !== undefined &&
     args.organizationId !== data.organizationId
   )
     throw new Error("Workspace unavailable.");
   switch (operation) {
+    case "exploreTopics":
+    case "exploreDetail": {
+      if (args.organizationId !== data.organizationId || (args.scope && args.scope !== "workspace"))
+        throw new Error("Knowledge is unavailable in this workspace.");
+      if (operation === "exploreTopics") return localKnowledgeTopics(data, args.search);
+      const evidence = await readdir(join(directory, "evidence")).catch((error) => {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw error;
+      });
+      return localKnowledgeDetail(data, args, new Set(evidence));
+    }
     case "capture":
-      return localCapture(args);
+      return (await localCapture(args)).sourceId;
+    case "saveLink":
+      return localCapture({
+        ...args,
+        kind: "url",
+        title: defaultLinkTitle,
+        rightsAttested: true,
+      });
     case "setPostLike": {
       if (
         !data.posts.some((post) => post.id === args.sourceId) ||

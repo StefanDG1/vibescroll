@@ -1,25 +1,35 @@
 :root,
 .dark {
   color-scheme: dark;
-  --ink: #f4f4f4;
-  --canvas: #101010;
-  --panel: #191919;
-  --teal: #f4f4f4;
-  --line: #333333;
-  --subtle: #a8a8a8;
-  --background: #101010;
-  --foreground: #f4f4f4;
-  --card: #191919;
-  --muted: #262626;
-  --muted-foreground: #a8a8a8;
-  --primary: #f4f4f4;
-  --primary-foreground: #101010;
-  --border: #333333;
-  --ring: #c4c4c4;
+  --ink: var(--carbon-text);
+  --canvas: var(--carbon-canvas);
+  --panel: var(--carbon-panel);
+  --teal: var(--carbon-link);
+  --line: var(--carbon-line);
+  --subtle: var(--carbon-muted);
+  --background: var(--carbon-canvas);
+  --foreground: var(--carbon-text);
+  --card: var(--carbon-panel);
+  --muted: var(--carbon-hover);
+  --muted-foreground: var(--carbon-muted);
+  --primary: var(--carbon-action);
+  --primary-foreground: var(--carbon-on-action);
+  --border: var(--carbon-line);
+  --ring: var(--carbon-link);
   --destructive: #b4233c;
-  --soft: #262626;
-  --accent: #87dfc1;
-  --accent-ink: #10251e;
+  --soft: var(--carbon-hover);
+  --accent: var(--carbon-selected);
+  --accent-ink: var(--carbon-link);
+  --amber: var(--carbon-warning);
+}
+
+:root[data-app-theme="light"] {
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-app-theme]) {
+    color-scheme: light;
+  }
 }
 
 .knowledge-map-toggle {
@@ -1607,8 +1617,8 @@ output.notice {
 
 /* Dark product world. Sidebar, content and controls share one neutral palette. */
 ::selection {
-  background: #505050;
-  color: #fff;
+  background: var(--carbon-selected);
+  color: var(--carbon-text);
 }
 :root {
   scrollbar-color: #505050 #151515;

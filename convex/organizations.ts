@@ -1,4 +1,6 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
+import type { Doc } from "./_generated/dataModel";
 import { mutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
 import { role } from "./schema";
@@ -547,14 +549,50 @@ export const remove = mutation({
     return { status: "deleting" };
   },
 });
+async function labelAuditActors(ctx: QueryCtx, records: Doc<"audit">[]) {
+  const actorIds = [...new Set(records.map(({ actorId }) => actorId))];
+  const actors = new Map(
+    await Promise.all(
+      actorIds.map(
+        async (actorId) =>
+          [actorId, (await ctx.db.get(actorId))?.name] as const,
+      ),
+    ),
+  );
+  return records.map((record) => ({
+    ...record,
+    actorName: actors.get(record.actorId) ?? null,
+  }));
+}
+
 export const auditLog = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, { organizationId }) => {
     await access(ctx, organizationId, ["owner", "admin"]);
-    return ctx.db
+    const records = await ctx.db
       .query("audit")
       .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
       .order("desc")
       .take(50);
+    return labelAuditActors(ctx, records);
+  },
+});
+
+export const auditLogPage = query({
+  args: {
+    organizationId: v.id("organizations"),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { organizationId, paginationOpts }) => {
+    await access(ctx, organizationId, ["owner", "admin"]);
+    const records = await ctx.db
+      .query("audit")
+      .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
+      .order("desc")
+      .paginate({
+        ...paginationOpts,
+        numItems: Math.max(1, Math.min(25, paginationOpts.numItems)),
+      });
+    return { ...records, page: await labelAuditActors(ctx, records.page) };
   },
 });

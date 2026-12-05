@@ -12,7 +12,7 @@ The separate Windows utility passed actual owner ChatGPT consent, model discover
 
 1. Open https://vibescroller-staging.danistefangheorghiu.workers.dev/app in Chrome or Safari. This is development staging; the selected production domain is not configured. Sign in with the same Google/email identity used for VibeScroller. Instagram login is separate.
 2. In Instagram, open a Saved Reel and copy its link through the sharing menu.
-3. In VibeScroller, choose **Add source**, **Video URL**, add its title/link and confirm permitted submission, then save. Repeat with three to five examples, including one unavailable source if possible.
+3. In VibeScroll, choose **Add source**, **Video URL**, add its title/link and confirm permitted submission, then save. Repeat with three to five examples, including one unavailable source if possible.
 4. Check the library state. Do not approve managed analysis for this OpenAI-only test. That currently uses the configured Cloudflare route, not your ChatGPT subscription. The preference checkbox does not change that fact.
 
 The free staging Worker previously returned resource-limit errors. Later focused page checks passed, but reliable capacity is not established. Report an unavailable host as a failure rather than repeatedly retrying a write.
@@ -61,4 +61,4 @@ The native export adapter and bounded local image-input support now have local e
 - Ask the accountant for the remaining applicable tax/invoice confirmation in [the operator checklist](operator-tax-and-publication.md). Identity papers are already supplied. Confirm Oblio series and RO e-Factura responsibility.
 - Complete the [legal publication checklist](../../legal/POLICY-IMPLEMENTATION.md) and active provider agreements before paid launch.
 
-Engineering still owes the integration above, reliable hosted workload checks, the benchmark, restore/deletion and tenant/security acceptance, full approved coding/PR cases and a production smoke test. These are not tasks solved by asking the owner to log in again. Use [implementation status](../implementation-status.md), [release gates](../LAUNCH-CHECKLIST.md) and [deployment instructions](vibescroller-deployment.md) for evidence. Physical Android testing was previously deferred; the current request begins a personal phone test rather than retroactively marking it passed.
+Engineering still owes the integration above, reliable hosted workload checks, the benchmark, restore/deletion and tenant/security acceptance, full approved coding/PR cases and a production smoke test. These are not tasks solved by asking the owner to log in again. Use [implementation status](../implementation-status.md), [release gates](../LAUNCH-CHECKLIST.md) and [deployment instructions](vibescroll-deployment.md) for evidence. Physical Android testing was previously deferred; the current request begins a personal phone test rather than retroactively marking it passed.

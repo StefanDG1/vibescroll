@@ -1,6 +1,6 @@
 # Contract reference
 
-The JSON schemas use draft 2020-12 and describe proposed VibeScroller serialization. Their public-looking `$id` values identify the schema; they do not claim that the domain currently hosts it.
+The JSON schemas use draft 2020-12 and describe proposed VibeScroll serialization. Their public-looking `$id` values identify the schema; they do not claim that the domain currently hosts it.
 
 Runtime validation must also verify tenant ownership, evidence existence, timestamp ordering, repository path existence, line ranges, approval state, funding scope, and current lease. JSON-schema validity cannot prove those facts.
 

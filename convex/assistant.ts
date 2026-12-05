@@ -20,6 +20,7 @@ import { cloudRetryEligible } from "../packages/contracts/cloud-retry";
 import { projectCategoryMatches } from "../packages/contracts/project-application";
 import { socialAnalysisOutput } from "../packages/social/analysis";
 import { neutralCloudAnalysis } from "../packages/contracts/cloud-catalog";
+import { analysisVersionOutput } from "../packages/contracts/analysis-versions";
 import { type KnowledgeReadAnalysis } from "../packages/contracts/knowledge-read";
 import { canonicalJson } from "../packages/contracts/canonical-json.mjs";
 import { captureAuthorized, digest, startSource } from "./product";
@@ -1540,7 +1541,9 @@ export async function projectApplicationContextCore(
   const output =
     version.owner === "service"
       ? neutralCloudAnalysis.parse(version.output)
-      : socialAnalysisOutput.parse(version.output);
+      : version.output.schemaVersion === "analysis-version-output-v1"
+        ? analysisVersionOutput.parse(version.output)
+        : socialAnalysisOutput.parse(version.output);
   const requested = args.insightIds;
   ensure(
     requested === undefined ||

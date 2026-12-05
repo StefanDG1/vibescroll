@@ -11,11 +11,16 @@ export const metadata = {
 export default async function Discover({
   searchParams,
 }: {
-  searchParams: Promise<{ topic?: string; cursor?: string }>;
+  searchParams: Promise<{
+    topic?: string | string[];
+    cursor?: string | string[];
+  }>;
 }) {
   const search = await searchParams;
-  const topic = (search.topic ?? "").slice(0, 49);
-  const result = await discoverPublic(topic, search.cursor ?? null);
+  const topic =
+    typeof search.topic === "string" ? search.topic.slice(0, 48) : "";
+  const cursor = typeof search.cursor === "string" ? search.cursor : null;
+  const result = await discoverPublic(topic, cursor);
   return (
     <PublicPage>
       <PublicIntro title="Discover public ideas">

@@ -1,4 +1,4 @@
-# VibeScroller brand assets
+# VibeScroll brand assets
 
 The owner selected 14C / Geometric in black and white on October 6, 2026. The S is cut into a stemless V. The snake-and-bowl reference stays abstract.
 

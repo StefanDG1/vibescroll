@@ -1,20 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PostOriginals } from "@/components/post-source-media";
-import { FileText } from "lucide-react";
-import { AccountPageFrame, AccountSection } from "@/components/account-layout";
+import { ArrowUpRight } from "lucide-react";
+import { SharedPostRow } from "@/components/shared-post-list";
+import { WorkspaceSubpage } from "@/components/workspace-subpage";
 import { backend, api } from "@/lib/backend";
+import { localSnapshotRequest } from "@/lib/local-snapshot-request";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { revalidatePath } from "next/cache";
 import styles from "./creator.module.css";
 import { creatorRouteKey } from "../../../../../../../packages/sources/creator-route";
 import { ActionForm, type FormState } from "@/components/action-form";
 import { platformPostKey } from "../../../../../../../packages/sources/post-identity";
+import { creatorProfileUrl } from "../../../../../../../packages/social/creator-identity";
 
 const postDate = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeZone: "UTC",
 });
+const platformLabels = { instagram: "Instagram", x: "X", tiktok: "TikTok" };
+
+function displayDate(date: number | null) {
+  return date === null ? undefined : postDate.format(date);
+}
 
 export default async function CreatorPage({
   params,
@@ -41,22 +49,58 @@ export default async function CreatorPage({
     .catch(() => null);
   const first = result?.items[0];
   const firstShared = result?.sharedItems[0];
-  const sharedKeys = new Set(
-    result?.sharedItems
-      .flatMap((item) => item.originals.map((url) => platformPostKey(url)))
-      .filter(Boolean),
-  );
-  const seen = new Set<string>();
-  const posts = result?.items.filter((item) => {
-    if (item.originals.some((url) => sharedKeys.has(platformPostKey(url))))
-      return false;
-    if (item.originals.length < 2) return true;
-    const key = JSON.stringify([...item.originals].sort());
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
   if (!result) notFound();
+  const savedKeys = new Set<string>();
+  const posts = result.items.filter((item) => {
+    const keys = item.originals
+      .map(platformPostKey)
+      .filter((key) => key !== undefined);
+    const duplicate = keys.some((key) => savedKeys.has(key));
+    keys.forEach((key) => savedKeys.add(key));
+    return !duplicate;
+  });
+  const sharedPosts = result.sharedItems.filter((item) => {
+    return ![item.canonical, ...item.originals]
+      .map(platformPostKey)
+      .some((key) => key !== undefined && savedKeys.has(key));
+  });
+  const isSnapshot = await localSnapshotRequest();
+  let profile: string | undefined;
+  if (result.handle) {
+    try {
+      profile = creatorProfileUrl(creator, result.handle);
+    } catch {
+      /* Older records may not carry a public profile address. */
+    }
+  }
+  const name = result.name.trim() || `@${result.handle}`;
+  const profileHandle =
+    result.handle &&
+    name.replace(/^@/, "").toLowerCase() !== result.handle.toLowerCase()
+      ? `@${result.handle}`
+      : undefined;
+  const monitoring = result.monitoring;
+  const followMessage = isSnapshot
+    ? "Following is unavailable in this read-only preview."
+    : monitoring?.state === "unavailable"
+      ? "The public feed is temporarily unavailable."
+      : monitoring?.state === "ready"
+        ? "Checking the public feed for new posts."
+        : result.following && result.monitoringAvailable
+          ? "New-post checks are starting."
+          : result.monitoringAvailable
+            ? "Follow to see new public posts here."
+            : "New-post checks are unavailable for this profile.";
+
+  const olderPosts = (
+    saved: string | undefined,
+    shared: string | undefined,
+  ) => {
+    const query = new URLSearchParams();
+    if (saved) query.set("after", saved);
+    if (shared) query.set("sharedAfter", shared);
+    return `${href}?${query}`;
+  };
 
   async function changeFollow(
     _state: FormState,
@@ -107,59 +151,49 @@ export default async function CreatorPage({
   }
 
   return (
-    <AccountPageFrame
-      title={result.name}
-      description={result.handle ? `@${result.handle}` : undefined}
-      back={{ href: `${base}/posts`, label: "Back to posts" }}
-    >
-      <div className={styles.profile}>
-        <span aria-hidden="true">{result.name.slice(0, 1).toUpperCase()}</span>
+    <WorkspaceSubpage org={org} title={name} backTo="posts">
+      <div className={styles.identity}>
+        <p>
+          {[profileHandle, platformLabels[result.platform]]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        {profile && (
+          <a
+            href={profile}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.external}
+          >
+            Open profile <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        )}
+      </div>
+      <section className={styles.profile} aria-label="Creator following">
         <div>
-          <p>
-            {result.platform === "instagram"
-              ? "Instagram"
-              : result.platform === "x"
-                ? "X"
-                : "TikTok"}
-          </p>
-          <p className={styles.note}>
-            {result.monitoring
-              ? result.monitoring.state === "ready"
-                ? "Checking for new posts daily."
-                : result.monitoring.state === "unavailable"
-                  ? "The creator feed is temporarily unavailable."
-                  : "Checking the creator feed."
-              : result.monitoringAvailable
-                ? result.following
-                  ? "New-post checks are starting."
-                  : "Follow to check for new posts."
-                : "New-post checks are unavailable for this profile."}
-          </p>
-          {result.following && result.monitoring && (
-            <p className={styles.note}>
-              {result.monitoring.lastSuccessAt && (
+          <strong>{result.following ? "Following" : "New posts"}</strong>
+          <p>{followMessage}</p>
+          {result.following && monitoring && (
+            <p className={styles.schedule}>
+              {monitoring.lastSuccessAt !== null && (
                 <>
                   Last checked{" "}
                   <time
-                    dateTime={new Date(
-                      result.monitoring.lastSuccessAt,
-                    ).toISOString()}
+                    dateTime={new Date(monitoring.lastSuccessAt).toISOString()}
                   >
-                    {postDate.format(result.monitoring.lastSuccessAt)}
+                    {displayDate(monitoring.lastSuccessAt)}
                   </time>
-                  {". "}
+                  .{" "}
                 </>
               )}
               Next check{" "}
-              <time
-                dateTime={new Date(result.monitoring.nextCheckAt).toISOString()}
-              >
-                {postDate.format(result.monitoring.nextCheckAt)}
+              <time dateTime={new Date(monitoring.nextCheckAt).toISOString()}>
+                {displayDate(monitoring.nextCheckAt)}
               </time>
             </p>
           )}
         </div>
-        {(first || firstShared || result.following) && (
+        {!isSnapshot && (first || firstShared || result.following) && (
           <ActionForm
             action={changeFollow}
             label={result.following ? "Unfollow" : "Follow"}
@@ -172,18 +206,103 @@ export default async function CreatorPage({
             />
           </ActionForm>
         )}
-      </div>
-      {!first && !firstShared && !result.sharedNext && (
-        <p>No available analyzed posts.</p>
+      </section>
+      <section className={styles.section} aria-labelledby="creator-saved-title">
+        <h2 id="creator-saved-title">Saved posts</h2>
+        {posts.length > 0 ? (
+          <ul className={styles.posts}>
+            {posts.map((post) => (
+              <SharedPostRow
+                key={post.id}
+                href={`${base}/posts/${post.id}`}
+                title={post.title}
+                detail={displayDate(post.publishedAt)}
+                actions={<PostOriginals urls={post.originals} showLabels />}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p>
+            {after
+              ? "No saved posts on this page."
+              : "This workspace has no saved posts from this creator."}
+          </p>
+        )}
+        {result.next && (
+          <Link
+            className={styles.more}
+            href={olderPosts(result.next, sharedAfter)}
+            prefetch={false}
+          >
+            Older saved posts
+          </Link>
+        )}
+      </section>
+      {!!monitoring?.discoveries.length && (
+        <section
+          className={styles.section}
+          aria-labelledby="creator-discovered-title"
+        >
+          <h2 id="creator-discovered-title">Newly found posts</h2>
+          <ul className={styles.posts}>
+            {monitoring.discoveries.map((post) => (
+              <SharedPostRow
+                key={post.url}
+                href={`${base}?draft=${encodeURIComponent(post.url)}`}
+                title="Review and save post"
+                detail={displayDate(post.publishedAt)}
+                actions={<PostOriginals urls={[post.url]} showLabels />}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {(sharedPosts.length > 0 || result.sharedNext) && (
+        <section
+          className={styles.section}
+          aria-labelledby="creator-shared-title"
+        >
+          <h2 id="creator-shared-title">Shared analyses</h2>
+          <ul className={styles.posts}>
+            {sharedPosts.map((post) => (
+              <SharedPostRow
+                key={post.familyId}
+                href={`${base}/catalog/${post.familyId}`}
+                title={post.title}
+                detail={displayDate(post.publishedAt)}
+                actions={<PostOriginals urls={post.originals} showLabels />}
+              />
+            ))}
+          </ul>
+          {!sharedPosts.length && (
+            <p>No additional shared analyses on this page.</p>
+          )}
+          {result.sharedNext && (
+            <Link
+              className={styles.more}
+              href={olderPosts(after, result.sharedNext)}
+              prefetch={false}
+            >
+              Older shared analyses
+            </Link>
+          )}
+        </section>
       )}
       {result.pool && (
-        <AccountSection
-          title="Automatic analysis"
-          description="Opt in to contribute up to 10% of your included credits each billing period. VibeScroll shares eligible results and charges one follower for each successful analysis."
-        >
-          <p className={styles.note}>
+        <details className={styles.contributions}>
+          <summary>
+            {result.pool.enabled
+              ? "Credit contributions on"
+              : "Contribute credits for automatic analysis"}
+          </summary>
+          <p>
+            You can contribute up to 10% of your included credits each billing
+            period. VibeScroll shares eligible results and charges one follower
+            for each successful analysis.
+          </p>
+          <p>
             {result.pool.used} of {result.pool.cap} credits used or reserved
-            this period
+            this period.
           </p>
           {result.pool.cap > 0 || result.pool.enabled ? (
             <ActionForm
@@ -200,117 +319,12 @@ export default async function CreatorPage({
               />
             </ActionForm>
           ) : (
-            <p className={styles.note}>
-              Automatic creator analysis needs eligible included credits. Your
-              saved posts remain available.
+            <p>
+              Automatic creator analysis requires eligible included credits.
             </p>
           )}
-        </AccountSection>
+        </details>
       )}
-      {!!result.monitoring?.discoveries.length && (
-        <AccountSection title="New posts" icon={FileText}>
-          <ul className={styles.posts}>
-            {result.monitoring.discoveries.map((post) => (
-              <li key={post.url}>
-                <Link href={`${base}?draft=${encodeURIComponent(post.url)}`}>
-                  Save discovered post
-                </Link>
-                <PostOriginals urls={[post.url]} />
-                <time dateTime={new Date(post.publishedAt).toISOString()}>
-                  {postDate.format(post.publishedAt)}
-                </time>
-              </li>
-            ))}
-          </ul>
-        </AccountSection>
-      )}
-      {(!!result.sharedItems.length || result.sharedNext) && (
-        <AccountSection
-          title="Analyzed posts"
-          description="Shared analyses from this creator across VibeScroll."
-          icon={FileText}
-        >
-          <ul className={styles.posts}>
-            {result.sharedItems.map((post) => {
-              const saved = result.items.find((item) =>
-                item.originals.some(
-                  (url) =>
-                    platformPostKey(url) === platformPostKey(post.canonical),
-                ),
-              );
-              return (
-                <li key={post.familyId}>
-                  <Link
-                    href={
-                      saved
-                        ? `${base}/posts/${saved.id}`
-                        : `${base}/catalog/${post.familyId}`
-                    }
-                    prefetch={false}
-                  >
-                    {post.title}
-                  </Link>
-                  <PostOriginals urls={post.originals} />
-                  {post.publishedAt !== null && (
-                    <time dateTime={new Date(post.publishedAt).toISOString()}>
-                      {postDate.format(post.publishedAt)}
-                    </time>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {!result.sharedItems.length && (
-            <p className={styles.note}>
-              No available posts on this page. Continue to older posts.
-            </p>
-          )}
-          {result.sharedNext && (
-            <Link
-              href={`${href}?sharedAfter=${encodeURIComponent(result.sharedNext)}`}
-              className="button"
-              prefetch={false}
-            >
-              Older analyzed posts
-            </Link>
-          )}
-        </AccountSection>
-      )}
-      {(!!posts?.length || result.next) && (
-        <AccountSection
-          title={
-            result.sharedItems.length
-              ? "Saved in this workspace"
-              : "Analyzed posts"
-          }
-          icon={FileText}
-        >
-          <ul className={styles.posts}>
-            {posts?.map((post) => (
-              <li key={post.id}>
-                <Link href={`${base}/posts/${post.id}`} prefetch={false}>
-                  {post.title}
-                </Link>
-                <PostOriginals urls={post.originals} />
-                {post.publishedAt !== null && (
-                  <time dateTime={new Date(post.publishedAt).toISOString()}>
-                    {postDate.format(post.publishedAt)}
-                  </time>
-                )}
-              </li>
-            ))}
-          </ul>
-          {result.next && (
-            <Link
-              href={`${href}?after=${encodeURIComponent(result.next)}`}
-              className="button"
-              prefetch={false}
-            >
-              Older posts
-            </Link>
-          )}
-        </AccountSection>
-      )}
-    </AccountPageFrame>
+    </WorkspaceSubpage>
   );
 }

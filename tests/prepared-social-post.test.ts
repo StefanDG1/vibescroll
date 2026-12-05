@@ -153,8 +153,9 @@ it("checks social media type from the platform when ordered preparation is enabl
     canonical,
     canonical.replace("/photo/", "/video/"),
     "https://vm.tiktok.com/Example11/",
-    "https://www.instagram.com/reel/ABCdef12345/",
     "https://www.instagram.com/share/p/Example11/",
+    "https://www.instagram.com/share/reel/Example11/",
+    "https://www.instagram.com/p/ABCdef12345/",
   ]) {
     expect(usesOrderedPostPreparation(url, false)).toBe(false);
     expect(usesOrderedPostPreparation(url, true)).toBe(true);
@@ -224,4 +225,13 @@ it("groups comparable re-encodes from a verified creator without matching reorde
       text: "Updated caption",
     }),
   ).toBe(false);
+});
+
+it("keeps explicit Instagram Reels on the single-video route", () => {
+  for (const url of [
+    "https://www.instagram.com/reel/ABCdef12345/?igsh=example",
+    "https://instagram.com/creator/reels/ABCdef12345/",
+  ]) {
+    expect(usesOrderedPostPreparation(url, true)).toBe(false);
+  }
 });

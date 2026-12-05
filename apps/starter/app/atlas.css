@@ -1,39 +1,3 @@
-:root[data-app-theme="light"] {
-  --canvas: #f5f8fa;
-  --panel: #fff;
-  --ink: #182e42;
-  --subtle: #526578;
-  --line: #dce5eb;
-  --foreground: #182e42;
-  --background: #f5f8fa;
-  --card: #fff;
-  --muted: #eaf0f4;
-  --muted-foreground: #526578;
-  --accent: #bce8da;
-  --accent-ink: #134b40;
-  --primary: #166b58;
-  --primary-foreground: #fff;
-  --brand-ink: #182e42;
-  --teal: #166b58;
-}
-:root[data-app-theme="dark"] {
-  --canvas: #121b23;
-  --panel: #1b2833;
-  --ink: #e7f0f7;
-  --subtle: #a9bac8;
-  --line: #354652;
-  --foreground: #e7f0f7;
-  --background: #121b23;
-  --card: #1b2833;
-  --muted: #263642;
-  --muted-foreground: #a9bac8;
-  --accent: #87dfc1;
-  --accent-ink: #102d24;
-  --primary: #87dfc1;
-  --primary-foreground: #102d24;
-  --brand-ink: #e7f0f7;
-  --teal: #87dfc1;
-}
 .atlas-shell {
   background: var(--canvas);
   color: var(--ink);
@@ -1837,10 +1801,6 @@ body:has(.hybrid-proposal-dialog[open]) {
   border: 0;
   padding: 12px 0;
   min-height: 64px;
-}
-.library-skeleton .react-loading-skeleton {
-  --base-color: var(--line);
-  --highlight-color: var(--panel);
 }
 @media (prefers-reduced-motion: reduce) {
   .library-skeleton .react-loading-skeleton:after {

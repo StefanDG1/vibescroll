@@ -37,17 +37,20 @@ export function ProductLanding() {
             </p>
             <div className="actions">
               <Button asChild>
-                <a href={app + "/app"}>
-                  Open VibeScroll <ArrowUpRight size={16} aria-hidden="true" />
+                <a href={app + "/onboarding?example=1"}>
+                  Try an example <ArrowUpRight size={16} aria-hidden="true" />
                 </a>
               </Button>
               <Button variant="outline" asChild>
-                <a href={app + "/example"}>See an example</a>
+                <a href={app + "/onboarding"}>Set up VibeScroll</a>
               </Button>
             </div>
           </div>
           <figure className="marketing-result">
-            <figcaption>Synthetic example</figcaption>
+            <figcaption>
+              <strong>From post to proposal</strong>
+              <span>Synthetic example</span>
+            </figcaption>
             <ol>
               {stages.map(({ title, copy, Icon }) => (
                 <li key={title}>
@@ -61,6 +64,10 @@ export function ProductLanding() {
                 </li>
               ))}
             </ol>
+            <a className="marketing-result-link" href={app + "/example"}>
+              Review the project decisions{" "}
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
           </figure>
         </section>
         <section className="section" id="included">

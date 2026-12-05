@@ -5,7 +5,6 @@ import {
   Cog,
   CreditCard,
   Gauge,
-  Laptop,
   Plug,
   ShieldCheck,
   Users,
@@ -25,6 +24,7 @@ export function AccountOverview({
   privateLibrary,
   demo,
   go,
+  notificationSettings,
 }: {
   avatar: ReactNode;
   name: string;
@@ -34,6 +34,7 @@ export function AccountOverview({
   privateLibrary?: boolean;
   demo?: boolean;
   go: (view: string) => void;
+  notificationSettings?: ReactNode;
 }) {
   const base = `/app/${organizationId}`;
   const identity = (
@@ -98,19 +99,13 @@ export function AccountOverview({
             </div>
           </AccountSection>
         )}
-        <AccountSection title="Tools and billing">
+        <AccountSection title="Connections and billing">
           <div className="account-link-list">
             <AccountLink
               title="Connections"
-              description="Assistants, GitHub and provider keys"
+              description="Assistants, GitHub and optional paired computers"
               icon={Plug}
               onClick={() => go("connections")}
-            />
-            <AccountLink
-              title="Computers"
-              description="Pair a device for local tasks"
-              icon={Laptop}
-              onClick={() => go("runners")}
             />
             <AccountLink
               title="Usage"
@@ -126,17 +121,18 @@ export function AccountOverview({
             />
           </div>
         </AccountSection>
-        <AccountSection title="Appearance">
+        <AccountSection title="Preferences">
           <div className="account-preferences">
             <AppTheme control />
             <MotionPreference control />
+            <div id="notification-preferences">{notificationSettings}</div>
           </div>
         </AccountSection>
         <AccountSection title="Privacy and support">
           <div className="account-link-list">
             <AccountLink
               title="Privacy"
-              description="Data exports, cookies and notifications"
+              description="Workspace data, account exports and privacy controls"
               icon={ShieldCheck}
               onClick={() => go("privacy")}
             />

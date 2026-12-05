@@ -68,7 +68,7 @@ export const checkout = action({
     if (!auth.configured)
       throw new Error("Subscriptions are not available for this deployment.");
     throw new Error(
-      "Use the VibeScroller allowance catalogue. Foundation checkout is disabled.",
+      "Use the VibeScroll allowance catalogue. Foundation checkout is disabled.",
     );
   },
 });

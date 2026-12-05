@@ -34,6 +34,33 @@ async function fixture() {
   return { t, alice, bob, aliceId, bobId, a, b };
 }
 describe("actual backend authorization and lifecycle", () => {
+  it("pages workspace audit history without crossing the workspace or role boundary", async () => {
+    const { t, alice, bob, aliceId, bobId, a, b } = await fixture();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("memberships", { organizationId: a, userId: bobId, role: "member" });
+      await ctx.db.insert("audit", {
+        organizationId: b, actorId: bobId, action: "invitation.created", target: "different@example.test", at: 1,
+      });
+      for (let index = 0; index < 26; index++) {
+        await ctx.db.insert("audit", {
+          organizationId: a, actorId: aliceId, action: "invitation.created", target: `contact-${index}`, at: index + 10,
+        });
+      }
+    });
+    const args = { organizationId: a, paginationOpts: { cursor: null, numItems: 25 } };
+    const first = await alice.query(api.organizations.auditLogPage, args);
+    expect(first.page).toHaveLength(25);
+    expect(first.page.every((row) => row.actorName === "Alice" && row.organizationId === a)).toBe(true);
+    const second = await alice.query(api.organizations.auditLogPage, {
+      ...args,
+      paginationOpts: { ...args.paginationOpts, cursor: first.continueCursor },
+    });
+    expect(second.isDone).toBe(true);
+    expect(second.page.length).toBeGreaterThan(0);
+    expect(second.page.every((row) => row.organizationId === a && !first.page.some((previous) => previous._id === row._id))).toBe(true);
+    await expect(bob.query(api.organizations.auditLogPage, args)).rejects.toThrow();
+  });
+
   it("keeps unconfigured billing unavailable and rejects checkout before provider calls", async () => {
     const keys = [
       "STRIPE_SECRET_KEY",

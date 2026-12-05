@@ -14,7 +14,8 @@ type Props = {
   repositories: any[];
   readOnly: boolean;
   demo: boolean;
-  call: Call;
+  call?: Call;
+  maintenance?: boolean;
   onOpenImprovements?: () => void;
   section?: "topics" | "ideas" | "issues";
   enabled?: boolean;
@@ -66,7 +67,7 @@ export function KnowledgeLibrary(p: Props) {
     "topics" | "ideas" | "issues"
   >("topics");
   const activeSection = p.section ?? localSection;
-  const [exploring, setExploring] = useState(true);
+  const exploring = !p.maintenance;
   const returnToTopic = useRef(false);
   const [topics, setTopics] = useState<any[]>(p.demo ? [synthetic] : []),
     [next, setNext] = useState<string | null>(null),
@@ -255,7 +256,7 @@ export function KnowledgeLibrary(p: Props) {
   async function run(operation: string, args: any) {
     setBusy(true);
     try {
-      const result = await p.call(operation, args);
+      const result = await (p.call ?? read)(operation, args);
       await refresh();
       return result;
     } finally {
@@ -393,12 +394,6 @@ export function KnowledgeLibrary(p: Props) {
               call={p.call}
             />
           )}
-          <button
-            className="secondary"
-            onClick={() => setExploring(!exploring)}
-          >
-            {exploring ? "Analysis and corrections" : "Back to Explore"}
-          </button>
         </>
       )}
       {activeSection === "topics" &&
@@ -420,13 +415,12 @@ export function KnowledgeLibrary(p: Props) {
             .map((r) => (
               <div className="notice" key={r._id} aria-live="polite">
                 <p>
-                  {r.completed} of {r.sources.length} posts analyzed · GPT-6.1
-                  Sol · Medium · Your Codex subscription · 0 app credits
+                  {r.completed} of {r.sources.length} posts analyzed
                 </p>
                 <p>
-                  {r.state === "active"
-                    ? "Your laptop is building the library. Previously saved knowledge remains available."
-                    : `Local run ${r.state.replaceAll("_", " ")}. Saved knowledge remains available.`}
+                  Your laptop is building the library. Saved knowledge remains available.
+                  {r.model && <> Model: {r.model}.</>}
+                  {r.effort && <> Effort: {r.effort}.</>}
                 </p>
                 {r.state === "active" && !p.readOnly && (
                   <button

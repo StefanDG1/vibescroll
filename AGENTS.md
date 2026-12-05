@@ -21,9 +21,13 @@ Read the relevant records for the task. Their dated checkpoints explain the deci
 
 ## Design and implementation
 
-Reuse VibeScroll's components and tokens. For an audit, use Impeccable when available. Use Frontend Design when a surface needs a visual direction and Emil Design Engineering when motion or gestures are central. Pick the skill that addresses the main decision and add another when it answers a distinct question. Use the [core journey checks](docs/design/APP-SCREEN-AND-LOADING-LEDGER.md#verify-the-core-journeys) to judge the result.
+Use the current [design guidelines](DESIGN.md), [owner preferences](docs/design/DESIGN-TASTE.md), and [design workflow](docs/design/DESIGN-WORKFLOW.md). Existing routes and dated reviews provide evidence. Use the latest owner choice and product contracts to resolve differences.
 
-For new or substantially rebuilt assistant UI, prefer suitable assistant-ui components where they fit. Check the component's dependencies and license. See the [model component plan](docs/strategy/MODEL-CATALOGUE-AND-CREDIT-BANDS.md) and [assistant UI catalogue review](docs/design/ASSISTANT-UI-CATALOGUE-REVIEW-2026-10-30.md).
+Use the [Carbon upgrade plan](docs/design/CARBON-UPGRADE-PLAN.md) for the full web UI implementation order, issue inventory and route checks.
+
+For visual options, reference study or recording taste, use [VibeScroll design taste](.agents/skills/vibescroll-design-taste/SKILL.md). For audits and verification, use [VibeScroll UI review](.agents/skills/vibescroll-ui-review/SKILL.md). Unslop covers copy and component skills support implementation. External aesthetics, generated token sets and mechanical detectors are references. Apply the [core journey checks](docs/design/APP-SCREEN-AND-LOADING-LEDGER.md#verify-the-core-journeys) to the actual browser result.
+
+For new or substantially rebuilt assistant UI, define the user-visible states and their next actions first. Prefer suitable assistant-ui components where they fit that workflow. Check the component's dependencies and license. See the [model component plan](docs/strategy/MODEL-CATALOGUE-AND-CREDIT-BANDS.md) and [assistant UI catalogue review](docs/design/ASSISTANT-UI-CATALOGUE-REVIEW-2026-10-30.md).
 
 Build a web application first. Every library, proposal, approval, billing, and status workflow must work in a mobile browser. Installation of a desktop application is not a prerequisite. The optional runner exists only to execute authorized tasks on a paired computer.
 

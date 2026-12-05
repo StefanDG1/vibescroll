@@ -8,6 +8,7 @@ export async function GET(
   { params }: { params: Promise<{ org: string }> },
 ) {
   try {
+    const started = performance.now();
     const q = new URL(request.url).searchParams;
     const result = await loadLibraryPage(await backend(), {
       organizationId: (await params).org as Id<"organizations">,
@@ -15,12 +16,14 @@ export async function GET(
       state: q.get("state") || undefined,
       category: q.get("category") || undefined,
       sort: q.get("sort") || undefined,
+      uploaded: q.get("uploaded") || undefined,
       cursor: q.get("cursor") || undefined,
     });
     return Response.json(result, {
       headers: {
         "Cache-Control": "no-store",
         "Referrer-Policy": "no-referrer",
+        "Server-Timing": `library;dur=${Math.round(performance.now() - started)}`,
       },
     });
   } catch (error) {

@@ -4,7 +4,6 @@ import { backend, api } from "@/lib/backend";
 import { LaunchChecks } from "@/components/launch-checks";
 import { AccountPageFrame, AccountSection } from "@/components/account-layout";
 import { localSnapshotRequest } from "@/lib/local-snapshot-request";
-import { ClipboardCheck } from "lucide-react";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 
 export default async function Page({
@@ -23,17 +22,21 @@ export default async function Page({
   return (
     <AccountPageFrame
       title="Launch checks"
-      description="Connect LaunchProof to view the test report for this workspace."
+      description="Review the latest available test report for this workspace."
       back={{ href: `/app/${org}/connections`, label: "Connections" }}
     >
-      {!local && (
-        <Suspense
-          fallback={<output>Checking LaunchProof connection…</output>}
-        >
+      {local ? (
+        <AccountSection
+          title="LaunchProof report unavailable"
+          description="Verified test results appear here when the workspace has a report."
+        />
+      ) : (
+        <Suspense fallback={<output>Checking LaunchProof connection…</output>}>
           <LaunchChecks organizationId={org} />
         </Suspense>
       )}
-      <AccountSection title="Connect LaunchProof" icon={ClipboardCheck}>
+      <details className="account-disclosure">
+        <summary>Set up LaunchProof</summary>
         <ol className="account-steps">
           <li>
             <strong>Create a reporting application</strong>
@@ -92,9 +95,9 @@ export default async function Page({
           addresses or share session cookies. Exported source contains no
           connection credentials.
         </p>
-      </AccountSection>
+      </details>
       <details className="account-disclosure">
-        <summary>Disconnect LaunchProof</summary>
+        <summary>Connection removal</summary>
         <ol>
           <li>
             Revoke the summary token in the owning LaunchProof application's

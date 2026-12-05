@@ -22,7 +22,7 @@ try {
   if (!state.customerId) {
     const customer = await client.customers.create(
       {
-        name: "Synthetic VibeScroller multiple-payment invoice",
+        name: "Synthetic VibeScroll multiple-payment invoice",
         metadata: { product: "vibescroller", synthetic: "true" },
       },
       request("customer"),

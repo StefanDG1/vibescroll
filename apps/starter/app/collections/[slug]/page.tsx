@@ -38,6 +38,7 @@ export default async function Collection({
       {result.state !== "ready" ? (
         <PublicKnowledgePending
           unavailable={result.state === "unavailable"}
+          resource="This collection"
           retryHref={`/collections/${slug}`}
         />
       ) : (

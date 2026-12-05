@@ -6,7 +6,7 @@ Date: November1,2026.
 
 ## Evidence and decision
 
-The owner selected preparation of EUR17/week with75credits, EUR35/month with300credits and EUR350/year with300credits granted monthly. The existing isolated VibeScroller sandbox contains three matching new prices under its existing Pro product. All eight older prices remain unchanged.
+The owner selected preparation of EUR17/week with75credits, EUR35/month with300credits and EUR350/year with300credits granted monthly. The existing isolated VibeScroll sandbox contains three matching new prices under its existing Pro product. All eight older prices remain unchanged.
 
 Actual subscriptions and test-clock renewals paid the exact three amounts. The October31 monthly anchor renewed on November30 with a December31 end. Calculating one calendar month from the clamped November30 start incorrectly produces December30. Require the verified provider period end in the candidate calendar. Weekly periods remain exactly seven UTC days; annual periods produce twelve independently clamped monthly windows from the original yearly anchor. Stable person/subscription/start keys survive replay. This helper performs no provider request or wallet write.
 

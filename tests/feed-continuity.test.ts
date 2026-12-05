@@ -3,6 +3,8 @@ import {
   feedBookmarkKey,
   readFeedBookmark,
   newReadyPosts,
+  orderedReadyPosts,
+  readSeenPosts,
 } from "../apps/starter/lib/feed-continuity";
 import type { FeedPost } from "../apps/starter/lib/home-feed";
 const post = (id: string, createdAt: number, state = "ready", generation = 1) =>
@@ -62,4 +64,26 @@ it("announces new or newly ready posts without confusing older unloaded posts or
   expect(
     newReadyPosts(loaded, [{ id: "reading", createdAt: 100, generation: 2 }]),
   ).toBe(1);
+});
+
+it("prioritizes unseen ready posts while keeping each group in date-added order", () => {
+  const seen = readSeenPosts(
+    JSON.stringify(["seen-new:1", "seen-old:1", "refreshed:1", "invalid"]),
+  );
+  const posts = [
+    post("seen-old", 10),
+    post("unseen-new", 40),
+    post("pending", 70, "saved"),
+    post("unseen-old", 30),
+    post("seen-new", 60),
+    post("refreshed", 20, "ready", 2),
+  ];
+  expect([...seen]).not.toContain("invalid");
+  expect(orderedReadyPosts(posts, seen).map(({ id }) => id)).toEqual([
+    "unseen-new",
+    "unseen-old",
+    "refreshed",
+    "seen-new",
+    "seen-old",
+  ]);
 });

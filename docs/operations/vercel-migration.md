@@ -1,8 +1,8 @@
-# Move VibeScroller to Vercel
+# Move VibeScroll to Vercel
 
 Mode: how-to. Production cutover completed on 1 October 2026.
 
-The dedicated [VibeScroller project](https://vercel.com/stefandg1s-projects/vibe-scroller) is created in the owner's existing team. It uses Next.js, Node 24, `apps/starter` as root, repository workspace files outside that root, and Frankfurt (`fra1`) functions. The application package pins pnpm 12.3.4 and Node 24; production enables Corepack to preserve the exported lockfile. No plan purchase occurred.
+The dedicated [VibeScroll project](https://vercel.com/stefandg1s-projects/vibe-scroller) is created in the owner's existing team. It uses Next.js, Node 24, `apps/starter` as root, repository workspace files outside that root, and Frankfurt (`fra1`) functions. The application package pins pnpm 12.3.4 and Node 24; production enables Corepack to preserve the exported lockfile. No plan purchase occurred.
 
 The selected domain is attached, ownership is verified, and its Namecheap scroll CNAME now routes to Vercel. The API reports a valid hosting configuration. HTTPS health and the authenticated owner library were verified on the final domain. The provider's current preferred CNAME target is `a987f11417c888aa.vercel-dns-017.com.`. Recheck the project's recommendation immediately before cutover; this preparation is not a certificate or routing verification. Linux adapter run [36902253093](https://github.com/StefanDG1/vibe-scroller/actions/runs/36902253093) passed for `209606d` without deployment credentials or production secrets.
 
@@ -10,7 +10,7 @@ The selected domain is attached, ownership is verified, and its Namecheap scroll
 
 The owner upgraded `stefandg1s-projects` to Pro. The authenticated provider API confirmed the plan. Git is connected only to `StefanDG1/vibe-scroller`; main is the production branch. First production deployment `dpl_8u2f1T2WbzrMNXkqEm4sZDK4Afob` built `0c7af5750d761df76f44a3885086ee34d8648144` on Vercel Linux and reached READY. No agent purchase occurred.
 
-Production environment values are already configured only for Production: dedicated WorkOS identity/callback/cookie, Convex `bold-lemur-667`, canonical `APP_URL`, consent-gated PostHog, dedicated private R2 and the selected-repository GitHub App client ID. Server values are encrypted. Preview and Development have no copied production credentials. The existing R2 bucket has a legacy staging name but belongs to VibeScroller; bucket public access must remain disabled. Local ChatGPT OAuth credentials are never uploaded to Vercel.
+Production environment values are already configured only for Production: dedicated WorkOS identity/callback/cookie, Convex `bold-lemur-667`, canonical `APP_URL`, consent-gated PostHog, dedicated private R2 and the selected-repository GitHub App client ID. Server values are encrypted. Preview and Development have no copied production credentials. The existing R2 bucket has a legacy staging name but belongs to VibeScroll; bucket public access must remain disabled. Local ChatGPT OAuth credentials are never uploaded to Vercel.
 
 Standard protection now requires Vercel authentication for generated production deployment URLs and all previews. The canonical production domain serves publicly, with private app routes requiring WorkOS authentication. WorkOS app authentication, private CSP and tenant checks remain enforced separately.
 

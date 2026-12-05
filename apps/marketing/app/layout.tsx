@@ -45,7 +45,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           Skip to content
         </a>
         <div
-          className="marketing-site"
+          className={
+            company.website.kind === "product"
+              ? "marketing-site carbon-auto"
+              : "marketing-site"
+          }
           data-website-kind={company.website.kind}
         >
           {children}

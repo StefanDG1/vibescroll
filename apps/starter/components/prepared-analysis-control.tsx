@@ -44,6 +44,7 @@ export function PreparedAnalysisControl({
   ready,
   disabled,
   revision,
+  showAvailability = false,
   call,
   onChange,
 }: {
@@ -51,6 +52,7 @@ export function PreparedAnalysisControl({
   ready: boolean;
   disabled: boolean;
   revision: string;
+  showAvailability?: boolean;
   call: (operation: string, args: unknown) => Promise<any>;
   onChange: () => void;
 }) {
@@ -139,7 +141,12 @@ export function PreparedAnalysisControl({
         }
       />
     );
-  if (!models?.length || !selected) return null;
+  if (!models?.length || !selected)
+    return showAvailability ? (
+      <output>
+        {models ? "VibeScroll credit analysis is unavailable for this post." : "Checking analysis availability…"}
+      </output>
+    ) : null;
   const locked = disabled || state !== "idle";
   return (
     <section

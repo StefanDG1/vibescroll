@@ -152,6 +152,29 @@ it("opens an existing zero-overlap plan with its score and omits unrelated new s
   expect(nodes.some((n) => n.props.children === "Unrelated")).toBe(false);
 });
 
+it("keeps each optional direction with the project it was written for", () => {
+  const projects = [{ id: "alpha", name: "Alpha" }, { id: "beta", name: "Beta" }];
+  const view = () => ProjectProposalComposer({
+    organizationId: "org", sourceId: "source", analysisVersionId: "v1",
+    insight: { id: "i", title: "Title", claim: "Claim" }, projects,
+    compactProjects: projects, suggestions: [], disabled: false, call: vi.fn(), aiFirst: true,
+  });
+  const choose = (name: string) => render(view).find(
+    (node) => node.props["aria-label"] === `Draft proposal for ${name}`,
+  )!.props.onClick();
+  const input = () => render(view).find((node) => node.type === "textarea")!;
+
+  choose("Alpha");
+  input().props.onChange({ target: { value: "Clarify the first import" } });
+  choose("Beta");
+  expect(input().props.value).toBe("");
+  input().props.onChange({ target: { value: "Shorten the report" } });
+  choose("Alpha");
+  expect(input().props.value).toBe("Clarify the first import");
+  choose("Beta");
+  expect(input().props.value).toBe("Shorten the report");
+});
+
 it.each([false, true])(
   "does not let an older HTTP Trends read overwrite a live update or denial: denial=%s",
   async (denied) => {
@@ -169,6 +192,7 @@ it.each([false, true])(
     render(() => TrendsDashboard({ organizationId: "org", call }));
     const cleanups = hooks.effects.splice(0).map((effect) => effect());
     const current = {
+      enabled: true,
       sample: { posts: 7, maximumPosts: 12 },
       totals: { windowLikes: 1, windowSaves: 0, limited: false },
       creators: [],
@@ -183,7 +207,7 @@ it.each([false, true])(
     const nodes = render(() =>
       TrendsDashboard({ organizationId: "org", call }),
     );
-    expect(nodes.some((n) => n.props.title === "Trends unavailable")).toBe(
+    expect(nodes.some((n) => n.props.title === "Save activity unavailable")).toBe(
       denied,
     );
     expect(

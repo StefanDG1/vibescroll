@@ -36,7 +36,13 @@ function originalPlatform(url: URL) {
   return "Web";
 }
 
-export function PostOriginals({ urls }: { urls: string[] }) {
+export function PostOriginals({
+  urls,
+  showLabels = false,
+}: {
+  urls: string[];
+  showLabels?: boolean;
+}) {
   const originals = [...new Set(urls)].flatMap((href) => {
     try {
       const url = new URL(href);
@@ -56,14 +62,23 @@ export function PostOriginals({ urls }: { urls: string[] }) {
         return (
           <a
             key={url.href}
-            className={styles.original}
+            className={
+              showLabels
+                ? `${styles.original} ${styles.labeledOriginal}`
+                : styles.original
+            }
             href={url.href}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open original on ${platform}`}
             title={`Open original on ${platform}`}
           >
-            {Icon ? (
+            {showLabels ? (
+              <>
+                {platform === "Web" ? "Original" : `Original on ${platform}`}
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </>
+            ) : Icon ? (
               <Icon size={16} aria-hidden="true" />
             ) : (
               <span aria-hidden="true">

@@ -127,7 +127,7 @@
 }
 .strip[data-vertical="true"] .card {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) 18px;
+  grid-template-columns: 72px minmax(0, 1fr) 18px;
   align-items: center;
   gap: 12px;
   border: 0;
@@ -143,19 +143,45 @@
 .strip[data-vertical="true"] .fallback {
   font-size: 0;
 }
-.strip[data-vertical="true"] .detail:not([hidden]) {
-  margin: 0;
-  padding: 12px 14px;
-  border-inline-start: 0;
-  border-block-start: 1px solid var(--line);
+.preview {
+  block-size: clamp(9.75rem, 19svh, 11rem);
+  margin-block-start: 8px;
+  overflow: clip;
 }
-.detail:not([hidden]) {
-  margin-top: 5px;
-  padding: 12px 0 12px 12px;
-  border-inline-start: 2px solid var(--teal);
+.detail {
+  block-size: 100%;
+  box-sizing: border-box;
+  border-inline-start: 2px solid color-mix(in srgb, var(--teal) 55%, var(--line));
+  visibility: hidden;
+  opacity: 0;
+}
+.preview[data-open="true"] .detail {
+  visibility: visible;
+  opacity: 1;
+}
+.detailScroll {
+  block-size: 100%;
+  box-sizing: border-box;
+  padding: 12px 15px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+}
+.detailScroll:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+.detail h3 {
+  margin: 0 0 5px;
+  font-size: .9rem;
+  line-height: 1.4;
+  font-weight: 650;
 }
 .detail p {
-  margin-top: 0;
+  margin: 0 0 8px;
+  font-size: .875rem;
   line-height: 1.6;
 }
 .resources {
@@ -171,20 +197,35 @@
   overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .strip {
+    --insight-ease: cubic-bezier(.16, 1, .3, 1);
+    --insight-duration: 180ms;
+  }
   :global(html[data-motion="on"]) .card {
     transition: background-color 150ms ease, border-color 150ms ease;
   }
-  :global(html[data-motion="on"]) .detail:not([hidden]) {
-    animation: reveal-insight 160ms ease-out;
+  :global(html[data-motion="on"]) .disclosure {
+    transition: color 150ms ease, transform var(--insight-duration) var(--insight-ease);
+  }
+  :global(html[data-motion="on"]) .detail {
+    transform: translateY(3px);
+    transition: opacity var(--insight-duration) var(--insight-ease),
+      transform var(--insight-duration) var(--insight-ease),
+      visibility 0s var(--insight-duration);
+  }
+  :global(html[data-motion="on"]) .preview[data-open="true"] .detail {
+    transform: translateY(0);
+    transition-delay: 0s;
+  }
+  :global(html[data-motion="on"]) .preview[data-open="true"] .detailScroll {
+    animation: reveal-insight var(--insight-duration) var(--insight-ease);
   }
   @keyframes reveal-insight {
     from {
-      opacity: .6;
-      transform: translateY(4px);
+      opacity: .72;
     }
     to {
       opacity: 1;
-      transform: translateY(0);
     }
   }
 }

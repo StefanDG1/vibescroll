@@ -159,7 +159,7 @@ export async function installationToken(
 ) {
   const id = process.env.GITHUB_APP_ID,
     key = process.env.GITHUB_APP_PRIVATE_KEY;
-  ensure(id && key, "SETUP_REQUIRED", "Configure the VibeScroller GitHub App.");
+  ensure(id && key, "SETUP_REQUIRED", "Configure the VibeScroll GitHub App.");
   const now = Math.floor(Date.now() / 1000),
     enc = (s: unknown) => Buffer.from(JSON.stringify(s)).toString("base64url");
   const p = `${enc({ alg: "RS256", typ: "JWT" })}.${enc({ iat: now - 30, exp: now + 540, iss: id })}`;
@@ -688,17 +688,17 @@ export async function publish(input: {
     tree: entries,
   });
   const next = await github(`${root}/git/commits`, token, "POST", {
-    message: `VibeScroller: ${input.title}`,
+    message: `VibeScroll: ${input.title}`,
     tree: tree.sha,
     parents: [input.baseSha],
     author: {
-      name: "VibeScroller",
-      email: "noreply@vibescroller.invalid",
+      name: "VibeScroll",
+      email: "noreply@vibescroll.invalid",
       date: new Date(input.createdAt).toISOString(),
     },
     committer: {
-      name: "VibeScroller",
-      email: "noreply@vibescroller.invalid",
+      name: "VibeScroll",
+      email: "noreply@vibescroll.invalid",
       date: new Date(input.createdAt).toISOString(),
     },
   });
@@ -722,7 +722,7 @@ export async function publish(input: {
     head: branch,
     base: repo.default_branch,
     draft: true,
-    body: `${marker}\n\nPrepared from an explicitly approved VibeScroller plan. Benefit remains unmeasured.\n\nPrivate source evidence stays in the authenticated application.\n\nDetailed check output and source evidence remain in the authenticated application. Review the private report before merging.`,
+    body: `${marker}\n\nPrepared from an explicitly approved VibeScroll plan. Benefit remains unmeasured.\n\nPrivate source evidence stays in the authenticated application.\n\nDetailed check output and source evidence remain in the authenticated application. Review the private report before merging.`,
   });
   return {
     number: pr.number,

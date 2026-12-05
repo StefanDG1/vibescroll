@@ -78,7 +78,7 @@ export async function GET(
         "Cache-Control": "private, no-store",
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
-        "Content-Disposition": "attachment; filename=vibescroller-export.json",
+        "Content-Disposition": "attachment; filename=vibescroll-export.json",
       },
     },
   );

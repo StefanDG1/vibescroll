@@ -99,7 +99,7 @@ export function TrendsDashboard({
   if (error)
     return (
       <ErrorState
-        title="Trends unavailable"
+        title="Save activity unavailable"
         detail="Check your current workspace access."
         onRetry={() => setRevision((n) => n + 1)}
       />
@@ -133,10 +133,16 @@ export function TrendsDashboard({
     );
   }
   return (
-    <section className={styles.dashboard} aria-label="Workspace Trends">
+    <section className={styles.dashboard} aria-label="Activity on sampled posts">
       <div className={styles.heading}>
         <div>
-          <h2>Post activity</h2>
+          <h2>Activity on sampled posts</h2>
+          {data && !demo && data.windowEnd > data.windowStart && (
+            <p className={styles.window}>
+              {new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" })
+                .formatRange(new Date(data.windowStart), new Date(data.windowEnd - 1))} UTC
+            </p>
+          )}
         </div>
         <label>
           <span className="sr-only">Activity window</span>
@@ -152,6 +158,10 @@ export function TrendsDashboard({
       </div>
       {!data ? (
         <output className={styles.loading}>Loading activity…</output>
+      ) : !data.enabled || !data.sample.posts ? (
+        <p className={styles.empty}>
+          {data.enabled ? "There are no readable posts in this sample yet." : "Activity tracking is unavailable in this workspace."}
+        </p>
       ) : (
         <>
           <div className={styles.metrics}>
@@ -177,16 +187,15 @@ export function TrendsDashboard({
           </div>
           {data.totals.windowLikes + data.totals.windowSaves === 0 && (
             <p className={styles.empty}>
-              No recorded activity in this sample yet. Likes and requests begin
-              counting from tracking.
+              No likes or first requests were recorded in this window.
             </p>
           )}
           <div className={styles.groups}>
-            {groups("Creator labels", data.creators)}
+            {groups("Creators", data.creators)}
             {groups("Topics", data.categories)}
           </div>
-          <section className={styles.posts}>
-            <h2>Posts in this sample</h2>
+          {!!data.posts.length && <details className={styles.posts}>
+            <summary>Posts in this sample</summary>
             {data.posts.length ? (
               data.posts.map((post) => (
                 <a
@@ -215,7 +224,7 @@ export function TrendsDashboard({
                 Save and analyze a post to start your sample.
               </p>
             )}
-          </section>
+          </details>}
           <details className={styles.method}>
             <summary>About these numbers</summary>
             <p>{data.interpretation}</p>

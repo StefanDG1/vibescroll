@@ -1,4 +1,4 @@
-# VibeScroller foundational document process
+# VibeScroll foundational document process
 
 ## F099: search-first, quiet onboarding, November2
 
@@ -110,10 +110,10 @@ October 7 current brief: [F014](idea-backlog.md#f014-vibescroll-scroll-and-usefu
 
 The four deliverables follow the supplied Mark Builds Brands sequence and original templates. They recommend a narrow initial audience and an evidence-led offer while keeping demand, performance, provider access, and legal status unresolved where evidence is absent.
 
-- [Research](VibeScroller_Foundational_Research.md)
-- [Avatar](VibeScroller_Foundational_Avatar.md)
-- [Offer](VibeScroller_Foundational_Offer.md)
-- [Necessary beliefs](VibeScroller_Foundational_Beliefs.md)
+- [Research](VibeScroll_Foundational_Research.md)
+- [Avatar](VibeScroll_Foundational_Avatar.md)
+- [Offer](VibeScroll_Foundational_Offer.md)
+- [Necessary beliefs](VibeScroll_Foundational_Beliefs.md)
 
 Use all four for app-copy and marketing tasks, as required by [AGENTS.md](../../AGENTS.md). Keep them current through [the review process](COPY-AND-IDEAS.md), [idea backlog](idea-backlog.md) and [change log](change-log.md). Owner ideas can be added directly or reviewed by Codex; conflicts and missing evidence stay visible.
 
@@ -131,7 +131,7 @@ The full adapted prompts and intermediate results are in `outputs/brand/stage-pr
 
 | SOP stage         | Actual input and adapted action                                                                                         | Result and limits                                                                                                                                                                                                               |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Research prompt 1 | Critique the existing VibeScroller sales-page copy as a direct-response software offer for adult EU developers/founders | Reviewed `WEBSITE-AND-COPY.md` and product constraints. No sales-page PDF was supplied. Later live staging visit returned Cloudflare 1102 at 16:12:01 UTC; preserved privately. No visual sales-page review is claimed          |
+| Research prompt 1 | Critique the existing VibeScroll sales-page copy as a direct-response software offer for adult EU developers/founders | Reviewed `WEBSITE-AND-COPY.md` and product constraints. No sales-page PDF was supplied. Later live staging visit returned Cloudflare 1102 at 16:12:01 UTC; preserved privately. No visual sales-page review is claimed          |
 | Research prompt 2 | Read the two original research training documents and identify their usable method for software                         | Completed method analysis covering customer language, alternatives, positives, negatives, objections, curiosity, and evidence limits. Demographics and dramatic narratives require evidence; ecommerce examples do not transfer |
 | Research prompt 3 | Write a detailed research prompt, then conduct source research and compile at least six pages equivalent                | Full prompt retained privately. Manual browser-harness public research completed. Research contains more than 3,500 words, with no fixed page claim for Markdown. No dedicated Deep Research tool was available                 |
 | Avatar prompt 1   | Complete the original Avatar Sheet Template using the research                                                          | Every template section is present. Unknown demographics and unavailable client quotes remain explicit; firsthand public comments are separately attributed                                                                      |
@@ -147,13 +147,13 @@ The initial copy already has the right basic sequence: saved video, project rele
 
 The research training's most useful instruction is to inspect what people already use and preserve their own language. Here that produced both save-and-forget examples and an objection from a person who does not want saving treated as a problem. The conclusion is a behavior-defined developer segment, not all social-media users.
 
-Competitor research changed the argument. Raindrop already advertises searchable YouTube speech. Readwise supports improved synchronized transcripts. SavedThat is a close cross-platform video-library rival. GitHub's current cloud agent researches repositories, plans, changes code, and creates PRs. VibeScroller should demonstrate the continuous source, decision, plan, and outcome record rather than claim to be the first summarizer or agent.
+Competitor research changed the argument. Raindrop already advertises searchable YouTube speech. Readwise supports improved synchronized transcripts. SavedThat is a close cross-platform video-library rival. GitHub's current cloud agent researches repositories, plans, changes code, and creates PRs. VibeScroll should demonstrate the continuous source, decision, plan, and outcome record rather than claim to be the first summarizer or agent.
 
 The Agora transcript's applicable lesson is to explain why the workflow matters before polishing headlines. The draft argument allows no-fit results, existing-tool alternatives, and a rational decision not to buy. Its evidence cannot support revenue guarantees, fixed savings, or a proprietary monopoly.
 
 ## Product authority and current steering
 
-The repository's AGENTS, START-HERE, PRD, decisions, website copy, billing, AI providers, feedback, and implementation-status documents were read. `docs/product.md` is inherited CompanyNerve template context, not VibeScroller's customer brief; it was not used to overwrite VibeScroller requirements.
+The repository's AGENTS, START-HERE, PRD, decisions, website copy, billing, AI providers, feedback, and implementation-status documents were read. `docs/product.md` is inherited CompanyNerve template context, not VibeScroll's customer brief; it was not used to overwrite VibeScroll requirements.
 
 The parent conveyed newer owner steering that supersedes older funding defaults where they conflict. Optional official user ChatGPT-plan funding is preferred only for eligible workloads with consent. Paid remotely hosted access requires official commercial interest/waitlist approval and has not been granted. No raw audio/video/transcription capability follows from text/image Responses access. WorkOS remains the application identity. A founder subscription is never pooled across users.
 

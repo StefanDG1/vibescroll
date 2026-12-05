@@ -1,26 +1,35 @@
-import { PublicPage } from "./site";
+import { PublicIntro, PublicPage } from "./site";
 
-export function PublicLoading({ reader = false }: { reader?: boolean }) {
+export function PublicLoading({
+  title,
+  description,
+  back,
+  reader = false,
+}: {
+  title: string;
+  description?: string;
+  back?: { href: string; label: string };
+  reader?: boolean;
+}) {
   return (
     <PublicPage layout={reader ? "reader" : "standard"}>
-      <section className="public-loading" aria-busy="true">
-        <output className="sr-only">Loading public knowledge</output>
-        <div aria-hidden="true">
-          <span />
-          <span />
-          <div className="public-card-grid">
-            {(reader ? ["evidence"] : ["first", "second", "third"]).map(
-              (key) => (
-                <div key={key} className="public-list-card">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              ),
-            )}
-          </div>
+      <PublicIntro title={title} back={back}>
+        {description && <p>{description}</p>}
+      </PublicIntro>
+      <output className="sr-only">
+        {reader ? "Loading the reader" : "Loading results"}
+      </output>
+      <div className="public-loading" aria-busy="true" aria-hidden="true">
+        <div className={reader ? "public-loading-reader" : "public-card-grid"}>
+          {["first", "second", "third"].map((key) => (
+            <div key={key} className="public-list-card">
+              <span />
+              <span />
+              <span />
+            </div>
+          ))}
         </div>
-      </section>
+      </div>
     </PublicPage>
   );
 }

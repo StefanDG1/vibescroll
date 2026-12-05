@@ -73,17 +73,20 @@ export function SourceProgressPanel({
   now,
   organizationId,
   onReviewAnalysis,
+  alternative,
 }: {
   source: Parameters<typeof sourceProgress>[0];
   now: number;
   organizationId: string;
   onReviewAnalysis?: () => void;
+  alternative?: ReactNode;
 }) {
   const progress = sourceProgress(source, now);
   if (!progress) return null;
   const steps = sourceProgressSteps(source, now);
-  const action = progress.action && (
-    <a
+  const action = (progress.action || alternative) && (
+    <div className="row wrap">
+    {progress.action && <a
       href={
         progress.action === "setup"
           ? `/app/${organizationId}/connections`
@@ -97,9 +100,11 @@ export function SourceProgressPanel({
       }}
     >
       {progress.action === "setup"
-        ? "Open Cloud setup"
+        ? "Open ChatGPT setup"
         : "Review analysis options"}
-    </a>
+    </a>}
+    {alternative}
+    </div>
   );
   return (
     <div data-preparation-stage={source.personalMedia?.stage}>

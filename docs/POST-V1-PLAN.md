@@ -1,4 +1,4 @@
-# VibeScroller plan after V1
+# VibeScroll plan after V1
 
 Mode: reference. Planning baseline: October 3, 2026. Status: proposed, reviewed against the repository. Application implementation, recruitment, publication and spending are not authorized by this planning document.
 
@@ -25,7 +25,7 @@ The existing README, documentation index and local-development guide contain inh
 | Marketing             | Source-to-project demonstrations and observed customer language                                                       | Claims follow evidence; no fabricated testimonials or measured savings                                 |
 | V2                    | Separate proprietary roadmap after recurring V1 value is established                                                  | No autonomous business creation or advertising automation in this work                                 |
 
-The full brief is [Research](foundational/VibeScroller_Foundational_Research.md), [Avatar](foundational/VibeScroller_Foundational_Avatar.md), [Offer](foundational/VibeScroller_Foundational_Offer.md) and [Beliefs](foundational/VibeScroller_Foundational_Beliefs.md). These documents guide experiments, not claims of proven demand.
+The full brief is [Research](foundational/VibeScroll_Foundational_Research.md), [Avatar](foundational/VibeScroll_Foundational_Avatar.md), [Offer](foundational/VibeScroll_Foundational_Offer.md) and [Beliefs](foundational/VibeScroll_Foundational_Beliefs.md). These documents guide experiments, not claims of proven demand.
 
 ## Sequence and dependencies
 
@@ -85,7 +85,7 @@ A production traffic cutover, if later needed, requires its own reviewed operati
 
 Owner: engineer. Dependencies: current product behavior. Priority: first documentation work.
 
-The proposed documentation map gives separate paths to hosted users, personal deployers, contributors and operators. README and `docs/README.md` stop describing the repository primarily as the CompanyNerve starter. `docs/local-development.md` uses actual VibeScroller onboarding, prices, webhook routes and provider configuration. The original handoff remains preserved as provenance.
+The proposed documentation map gives separate paths to hosted users, personal deployers, contributors and operators. README and `docs/README.md` stop describing the repository primarily as the CompanyNerve starter. `docs/local-development.md` uses actual VibeScroll onboarding, prices, webhook routes and provider configuration. The original handoff remains preserved as provenance.
 
 Deliverables include a supported-capability matrix, known limits, a short hosted tutorial, current personal setup, contributor guidance, a security-reporting route, troubleshooting and an operator runbook. Existing documents are reused or corrected before adding duplicates. Each release has one current readiness record with links to historical evidence.
 

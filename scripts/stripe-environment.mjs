@@ -80,7 +80,7 @@ const portal =
   (await client.billingPortal.configurations.create(
     {
       business_profile: {
-        headline: "VibeScroller billing",
+        headline: "VibeScroll billing",
         privacy_policy_url: `${origin}/privacy`,
         terms_of_service_url: `${origin}/terms`,
       },
@@ -158,7 +158,7 @@ if (endpoint) {
       enabled_events: events,
       metadata: { product: "vibescroller", version: "1.1.0" },
       description:
-        "Dedicated VibeScroller subscription and credit reconciliation",
+        "Dedicated VibeScroll subscription and credit reconciliation",
     },
     { idempotencyKey: `vibescroller:webhook:1.1.0:${mode}` },
   );

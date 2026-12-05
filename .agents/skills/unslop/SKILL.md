@@ -1,11 +1,11 @@
 ---
 name: unslop
-description: Cut AI tells from any writing. Must always apply.
+description: Edit VibeScroll prose and interface copy for clarity, specificity and human voice.
 ---
 
 # Unslop
 
-Edit text to remove AI patterns and add human voice.
+Edit text to remove AI patterns and add human voice. Use [the UI copy reference](references/ui-copy.md) for product labels, messages and control states. Apply the prose guidance below to longer writing.
 
 ## Process
 

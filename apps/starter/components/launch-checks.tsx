@@ -1,5 +1,6 @@
 import { ClipboardCheck } from "lucide-react";
 import { AccountSection, AccountStatus } from "./account-layout";
+import { RefreshAccountSection } from "./refresh-account-section";
 import { readLaunchChecks } from "../lib/launchproof";
 
 export async function LaunchChecks({
@@ -8,13 +9,48 @@ export async function LaunchChecks({
   organizationId: string;
 }) {
   const status = await readLaunchChecks(organizationId);
-  if (status.state === "disabled" || status.state === "hidden") return null;
+  if (status.state === "disabled" || status.state === "hidden") {
+    return (
+      <AccountSection
+        title="LaunchProof report unavailable"
+        icon={ClipboardCheck}
+        description="A workspace owner can review the setup below to connect reports."
+      />
+    );
+  }
   return (
-    <AccountSection title="Latest test report" icon={ClipboardCheck}>
-      {"label" in status && <AccountStatus>{status.label}</AccountStatus>}
+    <AccountSection
+      title="Latest test report"
+      icon={ClipboardCheck}
+      trailing={
+        "label" in status && (
+          <AccountStatus
+            tone={
+              status.state === "available" &&
+              status.summary.failed === 0 &&
+              status.summary.unverified === 0
+                ? "positive"
+                : "attention"
+            }
+          >
+            {status.label}
+          </AccountStatus>
+        )
+      }
+    >
       {status.state === "available" ? (
         <>
-          <p>{status.summary.required} required checks in the declared scope</p>
+          <p>
+            {status.summary.required} required checks · Uploaded{" "}
+            <time dateTime={status.uploadedAt}>
+              {new Intl.DateTimeFormat("en-GB", {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: "UTC",
+              }).format(new Date(status.uploadedAt))}{" "}
+              UTC
+            </time>
+          </p>
           <dl className="account-quote">
             <div>
               <dt>Passed</dt>
@@ -40,10 +76,6 @@ export async function LaunchChecks({
               <dd>{status.testedCommit ?? "Unavailable"}</dd>
               <dt>Deployment</dt>
               <dd>{status.testedDeploymentId ?? "Unavailable"}</dd>
-              <dt>Uploaded, UTC</dt>
-              <dd>
-                <time dateTime={status.uploadedAt}>{status.uploadedAt}</time>
-              </dd>
               <dt>Retained until, UTC</dt>
               <dd>
                 <time dateTime={status.retainedUntil}>
@@ -78,11 +110,14 @@ export async function LaunchChecks({
           </a>
         </>
       ) : (
-        <p className="muted">
-          {status.state === "missing"
-            ? "Run approved checks in your own local environment or CI, then upload the sanitized report to the mapped LaunchProof application."
-            : "An owner can review the mapping and summary token in the application server settings. Your projects remain available."}
-        </p>
+        <>
+          <p className="muted">
+            {status.state === "missing"
+              ? "Upload a sanitized report from an approved local or CI run to see its results here."
+              : "An owner can review the workspace mapping and summary token in the application server settings."}
+          </p>
+          <RefreshAccountSection label="Refresh report" />
+        </>
       )}
     </AccountSection>
   );

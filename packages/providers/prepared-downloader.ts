@@ -3,10 +3,10 @@ import { ensure } from "../policy";
 import { readResponseBytes } from "./binary";
 
 export const preparedDownloader = {
-  version: "2026.10.26",
-  bytes: 3073072,
-  sha256: "e51e69e89489f199530f13d32a4342da3ddb2cf34842f364603a066db05afbf3",
-  url: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp",
+  version: "2026.11.23",
+  bytes: 3073120,
+  sha256: "e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256",
+  url: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp",
 };
 
 export async function readPreparedDownloader() {

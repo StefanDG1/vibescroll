@@ -45,7 +45,7 @@ if (PUBLISH_RELEASE === "true") {
     await request("/releases", "POST", {
       tag_name: value.tag,
       target_commitish: value.commit,
-      name: `VibeScroller ${value.version}`,
+      name: `VibeScroll ${value.version}`,
       prerelease: true,
       generate_release_notes: true,
       body: `Alpha build. Commit: ${value.commit}. Required CI passed for this commit. External release gates and production integration evidence remain in docs/implementation-status.md. This release does not certify a complete or legally cleared paid V1.`,

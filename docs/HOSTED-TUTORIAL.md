@@ -4,7 +4,7 @@ The maintained task-based version is [Save and inspect your first insight](help/
 
 Mode: how-to. Updated October 3, 2026. Intended for adult developers and technical founders with practical content to review. The library works before connecting a project.
 
-1. Open [VibeScroller](https://scroll.companynerve.com/app) on phone or desktop. Sign in through Google or an email code and open Library in the default workspace.
+1. Open [VibeScroll](https://scroll.companynerve.com/app) on phone or desktop. Sign in through Google or an email code and open Library in the default workspace.
 2. Paste a permitted public link, upload permitted media or preview an Instagram Saved export. The ZIP imports links/metadata locally, without authorizing private-post access. Inspect duplicates and unavailable records.
 3. Select an eligible analysis route, inspect its credit quote and content permission, then approve. Cloud analysis needs no laptop. Personal analysis needs your eligible online paired computer. Exhausted allowance stops work.
 4. Open the completed source. Read main points and follow transcript/frame references. Coverage describes the sample. Reporting a creator's claim faithfully does not prove their advice true. Record an explicit useful/not-useful judgment where supported; inactivity supplies no judgment.

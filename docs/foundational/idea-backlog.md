@@ -163,7 +163,7 @@ Validation: test permitted workloads, revocation and exhausted allowance, then m
 
 ## F002: ChatGPT entry point
 
-Source: owner's September 30 request. Proposal: capture permitted sources and inspect summaries/proposals/PR status from ChatGPT, with links to VibeScroller for approval.
+Source: owner's September 30 request. Proposal: capture permitted sources and inspect summaries/proposals/PR status from ChatGPT, with links to VibeScroll for approval.
 
 Official MCP/plugin support does not establish marketplace acceptance or plan-funded backend inference. Audience fit is plausible but untested. Offer scope remains web V1; funding, approval and execution stay explicit. Invisible autonomous actions would conflict with the control beliefs.
 

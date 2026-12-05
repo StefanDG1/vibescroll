@@ -24,33 +24,47 @@ import {
   feedBookmarkKey,
   readFeedBookmark,
   newReadyPosts,
+  orderedReadyPosts,
+  rememberSeenPost,
+  seenPostIdentity,
+  seenPostsOnDevice,
 } from "@/lib/feed-continuity";
 import { FeedPostCard } from "./home-feed-post";
 import styles from "./home-feed.module.css";
 
 type Props = {
   organizationId: string;
+  viewerId?: string;
   initialPage?: FeedPage;
   demo?: boolean;
   visible?: boolean;
   readOnly: boolean;
+  localPreview?: boolean;
   call: (operation: string, args: unknown) => Promise<any>;
   onSave: () => void;
-  onPosts: () => void;
+  onPosts: (filter?: string) => void;
 };
 
 export function HomeFeed({
   organizationId,
+  viewerId,
   initialPage,
   demo = false,
   visible = true,
   readOnly,
+  localPreview,
   call,
   onSave,
   onPosts,
 }: Props) {
   const page = demo ? feedDemoPage : initialPage;
   const [posts, setPosts] = useState<FeedPost[]>(page?.items ?? []);
+  const [hasUnanalyzedPosts, setHasUnanalyzedPosts] = useState(
+    page?.hasUnanalyzedPosts ?? false,
+  );
+  const [seenOnEntry, setSeenOnEntry] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
   const [next, setNext] = useState(page?.next ?? null);
   const [loaded, setLoaded] = useState(!!page);
   const [loading, setLoading] = useState(!page);
@@ -89,7 +103,7 @@ export function HomeFeed({
   const gesture = useRef(0);
   const consumedGesture = useRef(-1);
   const liveKeys = useRef(new Map<string, string>());
-  const readyPosts = posts.filter((post) => post.state === "ready");
+  const readyPosts = orderedReadyPosts(posts, seenOnEntry);
   const currentPostId = readyPosts.some((post) => post.id === activeId)
     ? activeId
     : readyPosts[0]?.id;
@@ -113,6 +127,7 @@ export function HomeFeed({
     setDetails({});
     setEngagement({});
     setPosts([]);
+    setHasUnanalyzedPosts(false);
     setNext(null);
     setDenied(true);
     setError("Posts are unavailable. Refresh to check your access.");
@@ -229,7 +244,12 @@ export function HomeFeed({
       pageFlight.current = controller;
       try {
         const response = await fetch(
-          `/api/posts/${encodeURIComponent(organizationId)}${cursor ? `?${new URLSearchParams({ cursor })}` : ""}`,
+          `/api/posts/${encodeURIComponent(organizationId)}?${new URLSearchParams(
+            {
+              ready: "1",
+              ...(cursor ? { cursor } : {}),
+            },
+          )}`,
           {
             cache: "no-store",
             credentials: "same-origin",
@@ -257,6 +277,8 @@ export function HomeFeed({
             : incoming.items,
         );
         setNext(incoming.next === cursor ? null : incoming.next);
+        if (incoming.hasUnanalyzedPosts !== undefined)
+          setHasUnanalyzedPosts(incoming.hasUnanalyzedPosts);
         setLoaded(true);
         setError("");
         return incoming;
@@ -287,7 +309,16 @@ export function HomeFeed({
     } catch {
       /* Optional browser storage. */
     }
-    if (saved && gesture.current === 0) {
+    const seen = viewerId
+      ? seenPostsOnDevice(viewerId, organizationId)
+      : new Set<string>();
+    if (
+      saved &&
+      gesture.current === 0 &&
+      !posts.some(
+        (post) => post.state === "ready" && !seen.has(seenPostIdentity(post)),
+      )
+    ) {
       if (!cursorByPost.current.has(saved.sourceId) && saved.cursor)
         await loadPage(saved.cursor, true, true);
       if (cursorByPost.current.has(saved.sourceId) && gesture.current === 0) {
@@ -300,6 +331,25 @@ export function HomeFeed({
   useEffect(() => {
     void restoreReading();
   }, [readerId, loaded, organizationId, demo, denied]);
+  useEffect(() => {
+    if (visible && viewerId && !demo && !denied) {
+      // Take one snapshot per visit so reading a card does not move it under the user.
+      // oxlint-disable-next-line react/set-state-in-effect
+      setSeenOnEntry(seenPostsOnDevice(viewerId, organizationId));
+    }
+  }, [visible, viewerId, organizationId, demo, denied]);
+  const visibleDetail = activeId ? details[activeId] : undefined;
+  useEffect(() => {
+    if (
+      visible &&
+      viewerId &&
+      visibleDetail &&
+      !denied &&
+      !demo &&
+      !document.hidden
+    )
+      rememberSeenPost(viewerId, organizationId, visibleDetail);
+  }, [visible, viewerId, organizationId, visibleDetail, denied, demo]);
   useEffect(() => {
     const target = restoreTarget.current;
     if (!target) return;
@@ -530,6 +580,15 @@ export function HomeFeed({
       data-home-mode="browse"
       data-paused={!visible}
     >
+      {!demo && hasUnanalyzedPosts && !denied && (
+        <button
+          type="button"
+          className={styles.analysisNotice}
+          onClick={() => onPosts("not_analyzed")}
+        >
+          Review saved posts without analysis
+        </button>
+      )}
       {!demo && loaded && newReadyPosts(posts, recentReady) > 0 && (
         <button
           type="button"
@@ -613,6 +672,7 @@ export function HomeFeed({
           error={detailErrors[post.id]}
           organizationId={organizationId}
           readOnly={readOnly}
+          localPreview={localPreview}
           call={call}
           base={base}
           onVisible={() => {
@@ -645,7 +705,7 @@ export function HomeFeed({
             <Button disabled={readOnly && !demo} onClick={onSave}>
               Save a link
             </Button>
-            <Button variant="ghost" onClick={onPosts}>
+            <Button variant="ghost" onClick={() => onPosts()}>
               View saved posts
             </Button>
           </div>

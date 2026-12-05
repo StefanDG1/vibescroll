@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { Heart, MoreVertical, Users } from "lucide-react";
 import styles from "./post-engagement.module.css";
 
@@ -10,6 +11,7 @@ export function PostEngagement({
   onLike,
   onSettings,
   notice = "",
+  action,
 }: {
   likes?: number;
   requests?: number;
@@ -17,6 +19,7 @@ export function PostEngagement({
   onLike?: () => void;
   onSettings?: () => void;
   notice?: string;
+  action?: ReactNode;
 }) {
   return (
     <>
@@ -61,6 +64,7 @@ export function PostEngagement({
           </span>
           <span aria-hidden="true">{requests ?? "—"}</span>
         </span>
+        {action}
         {onSettings && (
           <button
             type="button"

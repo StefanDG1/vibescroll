@@ -4,7 +4,7 @@ Mode: reference. Decision date: October 3, 2026.
 
 ## Decision
 
-The owner requested Basic build machines after observing build-minute spending. Both VibeScroller Vercel projects now use an explicit Basic machine, fixed selection and disabled on-demand build concurrency. Queued builds retain normal deployment behavior. Fluid Compute, function regions, authentication, deployment protection and other projects are unchanged.
+The owner requested Basic build machines after observing build-minute spending. Both VibeScroll Vercel projects now use an explicit Basic machine, fixed selection and disabled on-demand build concurrency. Queued builds retain normal deployment behavior. Fluid Compute, function regions, authentication, deployment protection and other projects are unchanged.
 
 The production application also uses `scripts/ignore-vercel-build.mjs` through `apps/starter/vercel.json`. Only changes entirely within `docs/`, `README.md`, `AGENTS.md` and `CHANGELOG.md` may skip a build. Legal content, application code, shared packages, dependencies and unknown paths build normally. This is intentionally conservative.
 

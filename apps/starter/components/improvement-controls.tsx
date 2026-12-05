@@ -77,7 +77,7 @@ export function ImprovementControls({
     >
       <summary>
         <Settings2 size={17} aria-hidden="true" />
-        Preferences and continuous operation
+        Automation preferences
       </summary>
       {error && <p role="alert">{error}</p>}
       {open && !demo && !preferences && !error && (

@@ -3,6 +3,22 @@
   --feed-mode-height: 54px;
   --feed-accent: color-mix(in srgb, var(--teal) 8%, var(--panel));
 }
+.analysisNotice {
+  display: block;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-control-radius);
+  background: var(--panel);
+  color: var(--carbon-link);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.analysisNotice:hover {
+  text-decoration: underline;
+}
 .readyNotice {
   position: fixed;
   z-index: 30;
@@ -511,7 +527,7 @@
 .skeleton span {
   min-height: 100px;
   border-radius: 12px;
-  background: var(--soft);
+  background: var(--carbon-skeleton);
 }
 .initialLoading,
 .empty {
@@ -1080,6 +1096,10 @@
   margin: 8px 0;
   color: var(--ink);
 }
+.browseReactions {
+  min-width: 0;
+  grid-column: 1 / -1;
+}
 .post[data-feed-layout] .summary {
   color: var(--subtle);
 }
@@ -1447,6 +1467,11 @@
   .post[data-feed-layout="browse"] .sourceCopy {
     align-self: center;
   }
+  .post[data-feed-layout="browse"] .source:has(.poster[data-has-poster="true"]) {
+    .poster { grid-area: 2 / 1; }
+    .sourceCopy { grid-area: 2 / 2; }
+    .browseReactions { grid-row: 3; }
+  }
   .post[data-feed-layout="browse"] .summary {
     -webkit-line-clamp: 4;
   }
@@ -1457,18 +1482,18 @@
     gap: 4px;
   }
   .post[data-feed-layout="browse"]
-    .sourceCopy
+    .browseReactions
     :global([data-slot="post-engagement"]) {
     column-gap: clamp(6px, 2vw, 10px);
   }
   .post[data-feed-layout="browse"]
-    .sourceCopy
+    .browseReactions
     :global([data-slot="post-engagement"] button) {
     column-gap: 4px;
     white-space: nowrap;
   }
   .post[data-feed-layout="browse"]
-    .sourceCopy
+    .browseReactions
     :global([data-slot="post-engagement"] button svg) {
     flex: none;
   }

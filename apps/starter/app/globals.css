@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@companynerve/design-recipes/styles.css";
+@import "../../../packages/ui/carbon.css";
 @source "../**/*.{ts,tsx}";
 
 .usage-summary {

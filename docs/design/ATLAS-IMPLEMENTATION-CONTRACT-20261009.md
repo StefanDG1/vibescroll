@@ -2,7 +2,9 @@
 
 Mode: reference. October 9, 2026. The owner authorized implementation of the design plan after selecting the branching diagram and an expanded folder alternative.
 
-## Confirmed direction
+The layouts, palettes and dimensions below document the October candidate. Use [the current design workflow](DESIGN-WORKFLOW.md) for new changes. Preserve the access, evidence and recovery requirements where they still apply.
+
+## October direction
 
 Tree is the default Library representation. Folders is an expanded alternative over the same authorized topic IDs, saved parents and exact evidence. The owner's subsequent exact hybrid and expanded Folders images supersede the original layout interpretation under [ADR 096](../adr/096-exact-hybrid-library-and-authored-filing.md). First entry exposes the overview with a current branch preview; later visits restore a branch only after the current authorized page returns it. Personal and Business filing categories are independent of access scopes. Empty filing controls are local templates with no evidence or grant. Legacy team libraries retain Workspace access.
 

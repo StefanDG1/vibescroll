@@ -1,6 +1,5 @@
 "use client";
 import {
-  useEffect,
   useId,
   useRef,
   useState,
@@ -9,7 +8,6 @@ import {
 } from "react";
 import { ArrowUpRight, ChevronDown, FileText } from "lucide-react";
 import type { FeedInsight } from "../lib/home-feed";
-import { useInterfaceMotion } from "./motion-preference";
 import styles from "./post-insight-strip.module.css";
 
 const desktopQuery = "(min-width: 1040px)";
@@ -44,65 +42,19 @@ export function PostInsightStrip({
   );
   const vertical = desktopList && wide;
   const active = insights.find((insight) => insight.id === selected);
-  const detail = useRef<HTMLElement>(null);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusIndex, setFocusIndex] = useState(0);
-  const reveal = useRef<string | null>(null);
-  const motion = useInterfaceMotion();
-  useEffect(() => {
-    if (!selected || reveal.current !== selected) return;
-    reveal.current = null;
-    const panel = detail.current;
-    if (!panel || panel.hidden) return;
-    const edge =
-      panel.closest("dialog[open]")?.getBoundingClientRect().bottom ??
-      window.innerHeight - (window.innerWidth <= 720 ? 55 : 12);
-    const box = panel.getBoundingClientRect();
-    if (box.top + Math.min(box.height, 90) > edge)
-      panel.scrollIntoView({
-        block: "nearest",
-        behavior: motion ? "smooth" : "instant",
-      });
-  }, [selected, motion]);
-  const renderPanel = (panelId: string) => (
-    <section
-      id={panelId}
-      ref={detail}
-      aria-label={active?.title ?? "Insight details"}
-      className={styles.detail}
-      hidden={!active}
-    >
-      {active && (
-        <>
-          <p>{active.claim}</p>
-          {evidence(active)}
-          {!!active.resources?.length && (
-            <div className={styles.resources}>
-              <strong>Resources</strong>
-              {active.resources.map((resource) => (
-                <a
-                  key={resource.url}
-                  href={resource.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {resource.name}
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          )}
-          {children}
-        </>
-      )}
-    </section>
-  );
+  const [lastOpenedId, setLastOpenedId] = useState(active?.id);
+  if (active && active.id !== lastOpenedId) setLastOpenedId(active.id);
+  // Keep the last body for its exit transition. Only the open body is interactive.
+  const displayed = active ?? insights.find((insight) => insight.id === lastOpenedId);
   return (
     <div className={styles.strip} data-vertical={vertical}>
       <div
         className={styles.rail}
-        role={vertical ? undefined : "toolbar"}
+        role="toolbar"
         aria-label="Post insights"
+        aria-orientation={vertical ? "vertical" : "horizontal"}
       >
         {insights.map((insight, index) => (
           <div className={styles.item} key={insight.id ?? index}>
@@ -114,12 +66,8 @@ export function PostInsightStrip({
               className={styles.card}
               data-insight-id={insight.id}
               aria-expanded={active?.id === insight.id}
-              aria-controls={vertical ? `${id}-${index}` : id}
-              tabIndex={
-                vertical || index === Math.min(focusIndex, insights.length - 1)
-                  ? 0
-                  : -1
-              }
+              aria-controls={id}
+              tabIndex={index === Math.min(focusIndex, insights.length - 1) ? 0 : -1}
               onFocus={() => setFocusIndex(index)}
               onKeyDown={(event) => {
                 const last = insights.length - 1;
@@ -136,10 +84,7 @@ export function PostInsightStrip({
                 event.preventDefault();
                 cards.current[destination]?.focus();
               }}
-              onClick={() => {
-                reveal.current = active?.id === insight.id ? null : insight.id;
-                onSelect(insight.id);
-              }}
+              onClick={() => onSelect(insight.id)}
             >
               <span className={styles.image}>
                 {insight.frame ? (
@@ -170,16 +115,45 @@ export function PostInsightStrip({
                 aria-hidden="true"
               />
             </button>
-            {vertical &&
-              (active?.id === insight.id ? (
-                renderPanel(`${id}-${index}`)
-              ) : (
-                <div id={`${id}-${index}`} hidden />
-              ))}
           </div>
         ))}
       </div>
-      {!vertical && renderPanel(id)}
+      <div className={styles.preview} data-open={!!active}>
+        <section
+          id={id}
+          aria-label={active?.title ?? "Insight details"}
+          aria-hidden={!active}
+          inert={!active}
+          className={styles.detail}
+        >
+          {displayed && (
+            <div key={displayed.id} className={styles.detailScroll}>
+              {displayed.title && displayed.title !== displayed.claim && (
+                <h3>{displayed.title}</h3>
+              )}
+              <p>{displayed.claim}</p>
+              {evidence(displayed)}
+              {!!displayed.resources?.length && (
+                <div className={styles.resources}>
+                  <strong>Resources</strong>
+                  {displayed.resources.map((resource) => (
+                    <a
+                      key={resource.url}
+                      href={resource.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {resource.name}
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {children}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

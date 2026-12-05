@@ -1,6 +1,6 @@
 # Home feed and plan review
 
-Mode: implementation plan. Owner requirements R115-R122, October30,2026.
+Mode: historical design review. Owner requirements R115-R122, October 30, 2026. Use the [November 16 Browse review](APP-UI-REVIEW-2026-11-16.md) for the later Home composition and [Design preferences](DESIGN-TASTE.md) for the scoped choices still relevant today.
 
 ## Direction and current scope
 

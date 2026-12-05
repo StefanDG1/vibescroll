@@ -19,11 +19,11 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
 } from "lucide-react";
 import { ProjectMark } from "./project-mark";
 import { useInterfaceMotion } from "./motion-preference";
 import { notificationSourceId, workDate } from "../lib/work-presentation";
+import { listProposalStage, proposalStages, type ProposalStage } from "../lib/proposal-stage";
 import "./work-screens.css";
 
 const workDestinations = [
@@ -31,7 +31,7 @@ const workDestinations = [
   ["proposals", "Proposals", FileText],
   ["runs", "Tasks", GitPullRequest],
   ["inbox", "Activity", Activity],
-  ["improvements", "Improvements", Sparkles],
+  ["improvements", "Outcomes", CheckCircle2],
 ] as const;
 
 export function isWorkView(view: string) {
@@ -50,8 +50,8 @@ export function WorkLoading({ view }: { view: string }) {
       aria-label={`Loading ${label.toLowerCase()}`}
     >
       <SkeletonTheme
-        baseColor="var(--line)"
-        highlightColor="var(--panel)"
+        baseColor="var(--carbon-skeleton)"
+        highlightColor="var(--carbon-skeleton-highlight)"
         enableAnimation={motion}
       >
         <div
@@ -100,22 +100,13 @@ export function WorkNavigation({
         const current =
           active === key || (active === "proposal" && key === "proposals");
         const name =
-          key === "improvements"
-            ? "Improvements and results"
-            : key === "inbox" && unread
+          key === "inbox" && unread
               ? "Activity, unread updates"
               : title;
         const content = (
           <>
             <Icon size={16} aria-hidden="true" />
-            <span
-              className={key === "improvements" ? "work-nav-wide" : undefined}
-            >
-              {title}
-            </span>
-            {key === "improvements" && (
-              <span className="work-nav-compact">Results</span>
-            )}
+            <span>{title}</span>
             {unread && key === "inbox" && (
               <span className="activity-dot" aria-hidden="true" />
             )}
@@ -155,9 +146,13 @@ type Proposal = RecordId & {
   review?: string;
   sourceId?: string;
   updatedAt?: number;
+  workStatus?: { operationState?: string; issueState?: string };
   detail?: {
     currentProblem?: string;
+    reason?: string;
     proposedChange?: string | null;
+    acceptanceCriteria?: string[];
+    handoff?: { publication?: unknown; githubIssue?: unknown };
   };
 };
 type Repository = RecordId & {
@@ -241,7 +236,7 @@ export function WorkEmpty({
     project: FolderGit2,
     proposal: FileText,
     task: GitPullRequest,
-    outcome: Sparkles,
+    outcome: CheckCircle2,
   }[icon];
   return (
     <section className="work-empty">
@@ -277,6 +272,7 @@ export function WorkFilters<T extends string>({
           key={option.value}
           ref={index === 0 ? firstButtonRef : undefined}
           aria-pressed={value === option.value}
+          aria-label={option.count === undefined ? undefined : `${option.label}, ${option.count}`}
           onClick={() => onChange(option.value)}
         >
           {option.label}
@@ -396,16 +392,7 @@ export function WorkProjects({
           {projects.length} selected{" "}
           {projects.length === 1 ? "repository" : "repositories"}
         </p>
-        <div className="work-toolbar-actions">
-          <button
-            className="work-inline-action"
-            type="button"
-            onClick={onManage}
-          >
-            <Link2 size={17} aria-hidden="true" /> Manage repositories
-          </button>
-          {createLink}
-        </div>
+        {createLink && <div className="work-toolbar-actions">{createLink}</div>}
       </div>
       <div className="work-project-grid">
         {projects.map((repo) => {
@@ -413,9 +400,7 @@ export function WorkProjects({
           const linked = proposals.filter(
             (proposal) => proposal.repositoryId === repoId,
           );
-          const pending = linked.filter(
-            (proposal) => proposal.review === "unreviewed",
-          ).length;
+          const pending = linked.filter((proposal) => listProposalStage(proposal) === "review");
           const fullName = repo.fullName ?? repo.name ?? "Repository";
           const slash = fullName.indexOf("/");
           const name = slash < 0 ? fullName : fullName.slice(slash + 1);
@@ -454,7 +439,17 @@ export function WorkProjects({
                     : "Check connection"
                 }
               />
-              {linked.length ? (
+              {pending.length > 0 && (
+                <ProposalRoute
+                  organizationId={organizationId}
+                  proposal={pending[0]}
+                  onOpen={onOpenProposal}
+                  className="work-inline-action work-project-review"
+                >
+                  {pending.length === 1 ? "1 to review" : `Review next · ${pending.length} waiting`}
+                </ProposalRoute>
+              )}
+              {linked.length > 0 && (
                 <details className="work-project-proposals">
                   <summary>
                     <FileText size={16} aria-hidden="true" />
@@ -462,7 +457,6 @@ export function WorkProjects({
                       {linked.length}{" "}
                       {linked.length === 1 ? "proposal" : "proposals"}
                     </span>
-                    {pending > 0 && <small>{pending} to review</small>}
                     <ChevronDown size={16} aria-hidden="true" />
                   </summary>
                   <ul>
@@ -480,8 +474,6 @@ export function WorkProjects({
                     ))}
                   </ul>
                 </details>
-              ) : (
-                <p className="work-project-quiet">No proposals in this list</p>
               )}
             </article>
           );
@@ -519,7 +511,16 @@ export function WorkProjects({
   );
 }
 
-type ProposalFilter = "all" | "unreviewed" | "accepted" | "other";
+type ProposalFilter = "all" | Exclude<ProposalStage, "published">;
+const proposalFilters = [
+  "draft", "review", "approved", "publishing", "generating", "attention", "deferred", "rejected",
+] as const satisfies readonly ProposalFilter[];
+
+function proposalFilter(proposal: Proposal): Exclude<ProposalFilter, "all"> {
+  const stage = listProposalStage(proposal);
+  return stage === "published" ? "approved" : stage;
+}
+
 export function WorkProposals({
   organizationId,
   proposals,
@@ -539,10 +540,6 @@ export function WorkProposals({
   const projectNames = new Map(
     repositories.map((repo) => [workId(repo), repo.fullName ?? repo.name]),
   );
-  const classify = (proposal: Proposal) =>
-    proposal.review === "unreviewed" || proposal.review === "accepted"
-      ? proposal.review
-      : "other";
   const query = search.trim().toLowerCase();
   const matches = proposals.filter(
     (proposal) =>
@@ -555,7 +552,7 @@ export function WorkProposals({
       ].some((text) => text?.toLowerCase().includes(query)),
   );
   const filtered = matches.filter(
-    (item) => filter === "all" || classify(item) === filter,
+    (item) => filter === "all" || proposalFilter(item) === filter,
   );
   if (!proposals.length)
     return (
@@ -579,24 +576,11 @@ export function WorkProposals({
           onChange={setFilter}
           options={[
             { value: "all", label: "All", count: matches.length },
-            {
-              value: "unreviewed",
-              label: "Needs review",
-              count: matches.filter((item) => classify(item) === "unreviewed")
-                .length,
-            },
-            {
-              value: "accepted",
-              label: "Accepted",
-              count: matches.filter((item) => classify(item) === "accepted")
-                .length,
-            },
-            {
-              value: "other",
-              label: "Other",
-              count: matches.filter((item) => classify(item) === "other")
-                .length,
-            },
+            ...proposalFilters.map((value) => ({
+              value,
+              label: proposalStages[value].label,
+              count: matches.filter((item) => proposalFilter(item) === value).length,
+            })).filter(({ count, value }) => count > 0 || filter === value),
           ]}
         />
         <WorkSearch
@@ -614,13 +598,15 @@ export function WorkProposals({
           {filtered.map((proposal) => {
             const project = projectNames.get(proposal.repositoryId ?? "");
             const updated = workDate(proposal.updatedAt);
+            const stage = listProposalStage(proposal);
+            const summary = proposal.detail?.proposedChange ?? proposal.detail?.reason ?? proposal.detail?.currentProblem;
             return (
               <li key={workId(proposal)}>
                 <ProposalRoute
                   organizationId={organizationId}
                   proposal={proposal}
                   onOpen={onOpenProposal}
-                  className="work-record work-record-link"
+                  className="work-record work-record-link work-proposal-row"
                 >
                   <span className="work-record-icon">
                     {project ? (
@@ -632,19 +618,14 @@ export function WorkProposals({
                   <span className="work-record-body">
                     {project && <small>{project}</small>}
                     <strong>{proposal.title ?? "Untitled proposal"}</strong>
-                    {(proposal.detail?.proposedChange ||
-                      proposal.detail?.currentProblem) && (
-                      <span className="work-record-description">
-                        {proposal.detail.proposedChange ||
-                          proposal.detail.currentProblem}
-                      </span>
-                    )}
+                    {summary && <span className="work-record-description">{summary}</span>}
                     {updated && (
                       <span className="work-record-date">{updated}</span>
                     )}
                   </span>
                   <span className="work-record-end">
-                    <WorkStatus value={proposal.review} />
+                    <WorkStatus value={stage} label={proposalStages[stage].label} />
+                    <span className="work-next-action">{proposalStages[stage].action}</span>
                   </span>
                 </ProposalRoute>
               </li>
@@ -681,7 +662,8 @@ function taskCategory(run: Run): TaskCategory {
   if (
     run.state === "failed" ||
     run.state === "awaiting_review" ||
-    run.prState === "access_lost"
+    run.state === "unknown" ||
+    ["access_lost", "unknown"].includes(run.prState ?? "")
   )
     return "attention";
   return run.state === "completed" || run.state === "canceled"
@@ -755,7 +737,23 @@ export function WorkTasks({
         {filtered.length} {filtered.length === 1 ? "task" : "tasks"}
       </output>
       {filtered.length ? (
-        <div className="work-task-list">{filtered.map(render)}</div>
+        filter === "all" ? (
+          <div className="work-task-groups">
+            {([
+              ["attention", "Needs attention"],
+              ["active", "In progress"],
+              ["finished", "Finished"],
+            ] as const).map(([category, title]) => {
+              const rows = filtered.filter((run) => taskCategory(run) === category);
+              return rows.length > 0 && (
+                <section key={category} aria-label={title}>
+                  <h2>{title}</h2>
+                  <div className="work-task-list">{rows.map(render)}</div>
+                </section>
+              );
+            })}
+          </div>
+        ) : <div className="work-task-list">{filtered.map(render)}</div>
       ) : (
         <WorkEmpty
           icon="task"
@@ -799,13 +797,12 @@ function groupedActivity(input: Notification[]) {
     if (!date) continue;
     const source = notificationSourceId(notification.key);
     const groups = days.get(date) ?? [];
-    const previous = groups.at(-1);
-    if (
-      previous &&
-      previous.source === source &&
-      previous.notification.message === notification.message &&
-      previous.notification.read === notification.read
-    ) {
+    const previous = groups.find((group) =>
+      group.source === source &&
+      group.notification.message === notification.message &&
+      group.notification.read === notification.read,
+    );
+    if (previous) {
       previous.count++;
     } else {
       groups.push({ notification, source, count: 1 });
@@ -823,7 +820,6 @@ export function WorkActivity({
   onOpenProposal,
   onConnections,
   onProposals,
-  settings,
 }: {
   organizationId: string;
   notifications: Notification[];
@@ -832,13 +828,10 @@ export function WorkActivity({
   onOpenProposal?: (id: string) => void;
   onConnections: () => void;
   onProposals: () => void;
-  settings: ReactNode;
 }) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const dateListId = useId();
-  const pending = proposals.filter(
-    (proposal) => proposal.review === "unreviewed",
-  );
+  const pending = proposals.filter((proposal) => listProposalStage(proposal) === "review");
   const unread = notifications.filter((notification) => !notification.read);
   const activity = filter === "unread" ? unread : notifications;
   const days = groupedActivity(activity);
@@ -887,7 +880,7 @@ export function WorkActivity({
                     </span>
                   </span>
                   <span className="work-record-end">
-                    <WorkStatus value="unreviewed" />
+                    <WorkStatus value="review" label="Ready for review" />
                   </span>
                 </ProposalRoute>
               </li>
@@ -1010,7 +1003,15 @@ export function WorkActivity({
           }
         />
       )}
-      {settings}
+      <div className="work-activity-preferences">
+        <Link
+          className="work-inline-action"
+          href={`/app/${organizationId}/account#notification-preferences`}
+          prefetch={false}
+        >
+          Notification preferences
+        </Link>
+      </div>
     </section>
   );
 }
@@ -1103,7 +1104,7 @@ export function RecordedWorkOutcomes({
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {run.reverted ? "Original PR" : "Open on GitHub"}
+                      {run.reverted ? "Original pull request" : "Open pull request"}
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </a>
                     {run.reverted && (

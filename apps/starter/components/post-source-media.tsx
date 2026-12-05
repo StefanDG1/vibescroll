@@ -86,7 +86,7 @@ export function PostOriginals({
                   ? "f"
                   : platform === "Vimeo"
                     ? "v"
-                    : "𝕏"}
+                    : "X"}
               </span>
             )}
           </a>

@@ -10,6 +10,7 @@ export function PostThumbnail({
   priority = false,
   resolve,
   fallback,
+  fallbackWhileLoading = true,
 }: {
   candidates: string[];
   kind: string;
@@ -17,6 +18,7 @@ export function PostThumbnail({
   priority?: boolean;
   resolve?: (id: string) => string;
   fallback?: ReactNode;
+  fallbackWhileLoading?: boolean;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
   const [loadedId, setLoadedId] = useState<string>();
@@ -43,7 +45,7 @@ export function PostThumbnail({
           onError={() => setFailed((current) => [...current, frameId])}
         />
       )}
-      {!loaded &&
+      {!loaded && (fallbackWhileLoading || !frameId || demo) &&
         (fallback ?? (kind === "text" ? (
           <FileText size={24} strokeWidth={1.5} />
         ) : kind === "upload" ? (

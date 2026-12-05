@@ -2051,7 +2051,7 @@ export function Console({
                         return (
                           <article key={id(post)} className="library-post-row" data-post-id={id(post)}>
                             <div className="library-post-media" aria-hidden="true">
-                              <PostThumbnail candidates={previewCandidates} kind={post.kind} demo={demo}
+                              <PostThumbnail candidates={previewCandidates} kind={post.kind} demo={demo} fallbackWhileLoading={false}
                                 fallback={<span className="library-post-no-preview">
                                   {post.kind === "text" || (post.state === "ready" && !previewCandidates.length && post.preparedService?.post?.text) ? "Text post" : "No preview"}
                                 </span>}

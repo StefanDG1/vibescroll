@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { AppTheme } from "./app-theme";
 import { MotionPreference } from "./motion-preference";
 import { NavigationIcon } from "./navigation-icon";
+import { AnimatedNavigation } from "./animated-navigation";
 import type { ReactNode } from "react";
 import styles from "./workspace-subpage.module.css";
 
@@ -34,7 +35,7 @@ export function WorkspaceFrame({
         <Link className={styles.brand} href={base} prefetch={false} aria-label="VibeScroll Home">
           <Image src="/icon.svg" alt="" width={28} height={28} />
         </Link>
-        <nav className={styles.navigation} data-workspace-rail aria-label="Application">
+        <AnimatedNavigation className={styles.navigation} data-workspace-rail aria-label="Application">
           {destinations.map(([section, title, href, icon]) => (
             <Link key={section} href={href} prefetch={false}
               className={styles.destination}
@@ -44,7 +45,7 @@ export function WorkspaceFrame({
               <span>{title}</span>
             </Link>
           ))}
-        </nav>
+        </AnimatedNavigation>
       </aside>
       <div className={styles.body}>{children}</div>
     </div>

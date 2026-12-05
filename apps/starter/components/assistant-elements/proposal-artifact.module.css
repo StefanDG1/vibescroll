@@ -770,6 +770,7 @@
 .artifact[data-proposal-popup-artifact] .message[data-author-role="user"] > div { max-width: min(91%, 46ch); }
 .artifact[data-proposal-popup-artifact] .message[data-author-role="user"] p { margin: 0; padding: 8px 12px; border-radius: 12px 12px 3px 12px; }
 .proposalDetails { margin-top: 10px; }
+.artifact[data-proposal-popup-artifact] .header:empty { display: none; }
 .proposalDetails > summary { cursor: pointer; min-height: 32px; align-content: center; font-size: 0.84rem; font-weight: 650; color: var(--subtle); }
 .proposalDetails h4 { margin: 10px 0 5px; }
 .proposalDetails :is(ul,ol) { margin: 0 0 12px; padding-inline-start: 1.25em; font-size: 0.875rem; line-height: 1.55; }

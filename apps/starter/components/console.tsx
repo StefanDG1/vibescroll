@@ -108,6 +108,7 @@ import feedStyles from "./home-feed.module.css";
 import { toFeedDetail } from "@/lib/feed-detail";
 import { HomeFeed } from "./home-feed";
 import { NavigationIcon } from "./navigation-icon";
+import { AnimatedNavigation } from "./animated-navigation";
 import { useWorkspaceNotificationAlerts } from "./workspace-notification-alerts";
 import { defaultPostsStatus, publishedAfterFor, uploadDateFilter } from "@/lib/post-list-filters";
 import { rememberSeenPost } from "@/lib/feed-continuity";
@@ -1624,7 +1625,7 @@ export function Console({
         >
           <Image src="/icon.svg" alt="" width={30} height={30} />
         </Link>
-        <nav aria-label="Application">
+        <AnimatedNavigation aria-label="Application">
           {nav
             .filter(([key]) =>
               ["home", "posts", "save", "projects"].includes(key),
@@ -1657,7 +1658,7 @@ export function Console({
                 {key === "posts" ? "Library" : title}
               </button>
             ))}
-        </nav>
+        </AnimatedNavigation>
         <div className="rail-bottom">
           <AccountMenu
             organizationId={organizationId}
@@ -2737,7 +2738,7 @@ export function Console({
             </>
           )}
         </main>
-        <nav className="mobile-nav" aria-label="Mobile navigation">
+        <AnimatedNavigation className="mobile-nav" aria-label="Mobile navigation">
           {nav.slice(0, 2).map(([key, title]) => (
             <button
               type="button"
@@ -2792,7 +2793,7 @@ export function Console({
             mobile
             active={mobileNavigationGroup(view) === "account"}
           />
-        </nav>
+        </AnimatedNavigation>
       </div>
       {captureOpen && (
         <div className="modal-backdrop">

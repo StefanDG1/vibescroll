@@ -260,7 +260,7 @@ export function ProposalArtifactCore({
       }
     >
       <header className={styles.header}>
-        {reader ? (
+        {reader ? !popup && (
           <div className={styles.readerIdentity}>
             {!webReader && <span className={styles.icon}>
               {name === "VibeScroll" && renderBrandIcon ? (
@@ -589,7 +589,6 @@ export function ProposalArtifactCore({
                 }
               />
             )}
-            {popup && activeGeneration && <ProposalActivity label={live?.operation?.state === "queued" ? "Proposal queued" : "Working on your proposal"} />}
             {live?.operation && (!popup || !activeGeneration) && (!webReader || live.operation.state !== "complete") && (
               <output className={styles.progress}>
                 {live.operation.state === "queued"
@@ -750,6 +749,7 @@ export function ProposalArtifactCore({
         )}
         {popup && popupAction && enabled ? (
           <>
+            {activeGeneration && <ProposalActivity label={live?.operation?.state === "queued" ? "Proposal queued" : "Working on your proposal"} />}
             {popup && activePublication && <ProposalActivity label="Creating tracking issue" />}
             {currentIssuePreview && (
               <div className={styles.handoffReview}>

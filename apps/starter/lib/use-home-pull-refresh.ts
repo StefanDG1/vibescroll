@@ -22,8 +22,9 @@ export function useHomePullRefresh(
 ) {
   const requestRefresh = useEffectEvent(refresh);
   useEffect(() => {
-    const feed = viewport.current;
-    if (!enabled || !feed) return;
+    const element = viewport.current;
+    if (!enabled || !element || typeof element.addEventListener !== "function") return;
+    const feed = element;
     let start: { identifier: number; x: number; y: number; target: Element } | undefined;
     let distance = 0;
     let pulling = false;
@@ -32,16 +33,14 @@ export function useHomePullRefresh(
       start = undefined;
       distance = 0;
       pulling = false;
-      if (feed) {
-        delete feed.dataset.pull;
-        feed.style.removeProperty("--feed-pull-offset");
-        feed.style.removeProperty("--feed-pull-progress");
-      }
+      delete feed.dataset.pull;
+      feed.style.removeProperty("--feed-pull-offset");
+      feed.style.removeProperty("--feed-pull-progress");
     }
 
     function begin(event: TouchEvent) {
       reset();
-      if (!feed || feed.scrollTop > 2 || event.touches.length !== 1 ||
+      if (feed.scrollTop > 2 || event.touches.length !== 1 ||
         !(event.target instanceof Element) ||
         event.target.closest("input, textarea, select, [contenteditable], dialog, video[controls]")) return;
       const touch = event.touches[0];
@@ -49,7 +48,7 @@ export function useHomePullRefresh(
     }
 
     function move(event: TouchEvent) {
-      if (!feed || !start) return;
+      if (!start) return;
       const touch = event.touches[0];
       if (event.touches.length !== 1 || touch.identifier !== start.identifier || !event.cancelable) {
         reset();

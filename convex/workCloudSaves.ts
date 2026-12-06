@@ -130,6 +130,7 @@ export const capture = mutation({
   },
   returns: v.object({
     sourceId: v.id("sources"),
+    alreadySaved: v.boolean(),
     status: v.union(
       v.literal("waiting_for_cloud_setup"),
       v.literal("waiting_for_shared_analysis"),
@@ -207,6 +208,7 @@ export const capture = mutation({
         ...(service?.failureCode ? { blockedReason: service.failureCode } : {}),
         ...(service?.account ? { account: service.account } : {}),
         sourceId,
+        alreadySaved: source.key !== a.key,
         status:
           service?.state === "ready"
             ? ("existing_work_preserved" as const)
@@ -237,6 +239,7 @@ export const capture = mutation({
       );
       return {
         sourceId,
+        alreadySaved: source.key !== a.key,
         status: source.publicImportId
           ? ("reused_shared_analysis" as const)
           : ("existing_work_preserved" as const),
@@ -277,7 +280,7 @@ export const capture = mutation({
       "APPROVAL_STALE",
       "This save key belongs to a different post. Review the link before continuing.",
     );
-    return queueSavedCloudIntent(
+    const receipt = await queueSavedCloudIntent(
       ctx,
       owner.actor,
       owner.organization,
@@ -285,5 +288,7 @@ export const capture = mutation({
       source,
       "app",
     );
+    // The original capture key distinguishes a replay from a new save of an existing post.
+    return { ...receipt, alreadySaved: source.key !== a.key };
   },
 });

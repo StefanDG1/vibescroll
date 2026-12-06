@@ -148,7 +148,8 @@ it.each([11, 12])(
         maximumCredits: 11,
       });
       const confirmed = render(CaptureForm, props);
-      expect(text(confirmed)).toContain("Analysis requested.");
+      expect(text(confirmed)).toContain("Post saved");
+      expect(text(confirmed)).not.toContain("Analysis requested.");
       button(confirmed, "Open post").props.onClick();
       expect(props.onDone).toHaveBeenCalledWith("source-paid-one");
     } else {

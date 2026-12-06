@@ -1576,6 +1576,15 @@
   scrollbar-color: var(--subtle) transparent;
   color: var(--ink);
 }
+.insightSlide:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.feed > .post[data-feed-layout="browse"] .posterWithSummary {
+  flex: 0 0 58%;
+  height: auto;
+  min-height: 7rem;
+}
 .slideFrame {
   position: relative;
   display: grid;
@@ -1697,11 +1706,4 @@
     white-space: nowrap;
   }
   .feed[data-full-post] .creator :global(.post-advanced-trigger) { min-width: 44px; }
-}
-
-.mobileSummary { display: none; }
-@media (max-width: 720px) {
-  .feed > .post[data-feed-layout="browse"] .summary[data-collapse-on-phone] { display: none; }
-  .mobileSummary { display: block; margin-block: 4px 10px; }
-  .mobileSummary > summary { min-height: 32px; align-content: center; cursor: pointer; color: var(--subtle); font-size: 0.84rem; }
 }

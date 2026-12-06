@@ -113,6 +113,38 @@ it("uses the same repository favicon in Home recommendations and saved proposal 
   expect(html).toContain(`/api/github/project-icon/${proposalRepositoryId}`);
 });
 
+it("keeps the preview and linked analysis together on the first Home and full post slide", () => {
+  const detail = {
+    ...feedDemoDetails["feed-demo-0"],
+    summary: "See https://example.com/design for the key design decisions.",
+  };
+  for (const fullReader of [false, true]) {
+    const html = renderToStaticMarkup(createElement(FeedPostCardCore, {
+      post: { id: detail.id, title: detail.title, authorName: null, kind: "instagram", thumbnailAssetIds: [] },
+      detail,
+      active: true,
+      current: true,
+      mode: "browse",
+      demo: true,
+      fullReader,
+      renderImage: ({ src, alt }) => createElement("img", { src, alt }),
+      readOnly: true,
+      organizationId: "workspace",
+      call: async () => ({}),
+      base: "/app/workspace",
+      onReaction: () => {},
+      onVisible: () => {},
+      onRetry: () => {},
+    }));
+    const firstSlide = html.split('data-gallery-slide="0"')[1].split('data-gallery-slide="1"')[0];
+    expect(firstSlide).toMatch(/<img[^>]+>.*data-post-summary/);
+    expect(firstSlide).toContain('href="https://example.com/design"');
+    expect(html.match(/data-post-summary/g)).toHaveLength(1);
+    expect(html.match(/data-gallery-slide="/g)).toHaveLength(detail.insights.length + 1);
+    expect(html).not.toContain(">Post summary<");
+  }
+});
+
 it("puts a text-only original and every insight on separate Home cards with category links", () => {
   const original = feedDemoDetails["feed-demo-0"];
   const detail = { ...original, caption: "A useful excerpt from the original post." };

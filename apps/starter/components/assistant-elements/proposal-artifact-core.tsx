@@ -746,7 +746,7 @@ export function ProposalArtifactCore({
         {popup && popupAction && enabled ? (
           <>
             {activeGeneration && <ProposalActivity label={live?.operation?.state === "queued" ? "Proposal queued" : "Working on your proposal"} />}
-            {popup && activePublication && <ProposalActivity label="Creating tracking issue" />}
+            {activePublication && <ProposalActivity label="Creating tracking issue" />}
             {currentIssuePreview && (
               <div className={styles.handoffReview}>
                 <strong>{issueScope}</strong>
@@ -756,27 +756,29 @@ export function ProposalArtifactCore({
                 </div>
               </div>
             )}
-            <ProposalChatComposer
-              value={work.draft}
-              onChange={work.updateDraft}
-              readOnly={!canWriteMessage || !!currentIssuePreview}
-              action={{ ...popupAction, busy: work.busy }}
-              status={copied ? "Prompt copied. Paste it into your Codex task."
-                : needsContext && !changing && !activeGeneration ? "Add the missing details to continue." : undefined}
-              placeholder={needsContext ? "Add missing context…" : ready ? "Suggest a change…" : "Add direction (optional)…"}
-            />
-            {trackedIssue && <div className={styles.handoffLinks}>
-              <a href={trackedIssue} target="_blank" rel="noreferrer">Tracking issue</a>
-              <button type="button" onClick={() => void copyBrief()}>Copy implementation prompt</button>
-            </div>}
-            {!trackedIssue && writable && !ready && !activeGeneration && !work.uncertain && (
-              <div className={styles.handoffLinks}>
-                <a href={codexUrl} target="_blank" rel="noopener noreferrer" title="Copy draft context and open Codex" onClick={() => void copyBrief()}>
-                  Continue in Codex
-                </a>
-              </div>
-            )}
             {copyFailed && <label>Codex prompt<textarea readOnly rows={5} value={codingPrompt} /></label>}
+            <footer className={styles.chatDock}>
+              <ProposalChatComposer
+                value={work.draft}
+                onChange={work.updateDraft}
+                readOnly={!canWriteMessage || !!currentIssuePreview}
+                action={{ ...popupAction, busy: work.busy }}
+                status={copied ? "Prompt copied. Paste it into your Codex task."
+                  : needsContext && !changing && !activeGeneration ? "Add the missing details to continue." : undefined}
+                placeholder={needsContext ? "Add missing context…" : ready ? "Suggest a change…" : "Add direction (optional)…"}
+              />
+              {trackedIssue && <div className={styles.handoffLinks}>
+                <a href={trackedIssue} target="_blank" rel="noreferrer">Tracking issue</a>
+                <button type="button" onClick={() => void copyBrief()}>Copy implementation prompt</button>
+              </div>}
+              {!trackedIssue && writable && !ready && !activeGeneration && !work.uncertain && (
+                <div className={styles.handoffLinks}>
+                  <a href={codexUrl} target="_blank" rel="noopener noreferrer" title="Copy draft context and open Codex" onClick={() => void copyBrief()}>
+                    Continue in Codex
+                  </a>
+                </div>
+              )}
+            </footer>
           </>
         ) : chatOnly && webReader ? (
           <div className={canReviewPlan || issue ? styles.stageActions : styles.feedFooter}>

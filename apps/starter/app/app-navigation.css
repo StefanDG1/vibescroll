@@ -350,9 +350,6 @@ html:has(.redesigned-shell) {
 .post-reader-actions .post-project-choices > h2 {
   margin: 0 0 10px;
 }
-.post-reader-actions .post-project-choices:has([data-inline-proposal]:not([hidden])) > h2 {
-  display: none;
-}
 .post-reader-actions .post-project-choices > p:last-child {
   margin: 0;
   color: var(--subtle);

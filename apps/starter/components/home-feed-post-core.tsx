@@ -421,12 +421,17 @@ export function FeedPostCardCore({
   const displayPoster = mode === "browse" && candidates.length === 0 && slides.length > 0
     ? [slides[0].id]
     : candidates;
+  const caption = detail?.caption?.trim();
+  const summary = detail?.summary?.trim();
+  const firstSlideSummary = mode === "browse" && (demo || displayPoster.length > 0)
+    ? summary
+    : undefined;
   const fallbackText = (
-    <PostTextCard text={detail?.caption || detail?.summary || title} embedded />
+    <PostTextCard text={caption || (firstSlideSummary ? undefined : summary) || title} embedded />
   );
   const poster = (
     <div
-      className={styles.poster}
+      className={firstSlideSummary ? `${styles.poster} ${styles.posterWithSummary}` : styles.poster}
       data-post-media
       data-has-poster={demo || displayPoster.length > 0}
       data-media-kind={post.kind}
@@ -570,7 +575,15 @@ export function FeedPostCardCore({
             ),
           }))}
         >
-          {poster}
+          {firstSlideSummary ? (
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll the complete post summary.
+            <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
+              {poster}
+              <div className={styles.slideCopy}>
+                <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
+              </div>
+            </section>
+          ) : poster}
         </HomePostSlides>
       ) : poster}
       {mode === "browse" && (preview || engagement || quickApply) && (
@@ -596,15 +609,9 @@ export function FeedPostCardCore({
         ) : (
           <div className={styles.tagSpace} />
         )}
-        {projectComposer && mode === "browse" && detail?.summary && (
-          <details className={styles.mobileSummary}>
-            <summary>Post summary</summary>
-            <p className={styles.summary}><PostLinkText text={detail.summary} /></p>
-          </details>
+        {summary && !firstSlideSummary && (mode !== "browse" || (caption && caption !== summary)) && (
+          <p className={styles.summary} data-post-summary><PostLinkText text={summary} /></p>
         )}
-        <p className={styles.summary} data-collapse-on-phone={!!projectComposer && mode === "browse" || undefined}>
-          <PostLinkText text={detail?.summary ?? ""} />
-        </p>
         {observedState}
         {mode === "browse" && (
           <>

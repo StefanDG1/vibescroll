@@ -2,6 +2,8 @@
 
 ## Start here
 
+- **Save confirmation and Home refresh.** Website `21cc7e1fc634` adds the animated Save check, consistent creator names, and a refresh gesture that begins on the first Home post. [Production verification and thread recheck](evidence/launch-20261206-save-and-home-refresh-production.md)
+
 - **Project favicons across the website.** Website `71d8e84e01b1` and Convex `591e519f1ae` share the connected repository favicon across Home, saved posts, proposals, Work and Add project. Signed-in verification covered desktop and phone widths. [Production verification](evidence/launch-20261206-app-wide-project-favicons-production.md)
 
 - **Checkout.** Use `C:/Code/VibeScroller/.worktrees/carbon-protected-staging-20261201` for the live continuation in [PR 206](https://github.com/StefanDG1/vibescroll/pull/206). Preserve the prior link-intake and production-search checkouts. Verify Git status and the canonical build before editing.

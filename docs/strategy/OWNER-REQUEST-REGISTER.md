@@ -1,5 +1,7 @@
 # Owner request register
 
+December 6 Save confirmation, creator names and first-post refresh. Match creator name styling across profile links and search buttons. Give Save a larger animated check. Refresh Home when a pull begins at the first mobile post. Later posts retain ordinary scrolling. [Design decision](../adr/255-home-post-cards-and-instant-save.md#december-6-refresh-at-the-top-of-home) · [Production verification and thread recheck](../operations/evidence/launch-20261206-save-and-home-refresh-production.md)
+
 December 5 project favicon follow-up. Use the same GitHub favicon wherever the website displays a project mark, including Home. The December 6 production verification covered Home, saved posts, proposal views, Work, repository settings and Add project. [Production verification](../operations/evidence/launch-20261206-app-wide-project-favicons-production.md)
 
 December 5 system-wide extraction follow-up. Diagnose the remaining failed posts and ship verified fixes through the standard production pipeline. The TikTok and X fixes and Assistant retry eligibility are live. The affected video and article reached Ready on their existing saves. [Production verification](../operations/evidence/launch-20261205-system-extraction-production.md)

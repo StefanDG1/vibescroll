@@ -2,6 +2,8 @@
 
 ## Start here
 
+- **Automatic proposal drafts and Codex handoff.** Website `7bdf99a5451a` starts the first eligible proposal on selection, animates drafting, and opens desktop Codex with the selected workspace, proposal and tracking issue. Phone users can copy the same handoff. The signed-in browser verified the flow with controlled responses, and the authenticated connector read an existing retained outcome. [Production verification](evidence/launch-20261206-proposal-start-and-codex.md)
+
 - **Proposal workspace, first-slide summary and Save receipts.** Website and Convex `b1eeb6f9d5f5` open the proposal in a dedicated view, pair summary and media on the first slide, and distinguish existing saves from new saves. Signed-in production verified opening and closing an existing proposal with the composer in view across viewport sizes. [Production verification](evidence/launch-20261206-post-proposal-workspace.md)
 
 - **Post resources and mobile reader.** Website and Convex `dac054181926` add links and repositories under their insights, preview slides, shorter titles, centered mobile thumbnails and shadow-free creator controls. Signed-in production and the Assistant returned the linked resources. [Production verification](evidence/launch-20261206-post-resources-and-mobile-reader.md)

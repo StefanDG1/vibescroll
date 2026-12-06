@@ -18,4 +18,8 @@ Show a larger centered check when the post is saved. Draw the check and play a b
 
 ## December 6 refresh at the top of Home
 
-Pull down from the first Home card to check for newer posts. The refresh indicator follows the pull and shows when it is ready to release. Short pulls settle back. Horizontal swipes, upward swipes, and scrolling inside a panel with room to move keep their current behavior. A refresh uses the existing first-page read and keeps the feed visible while it loads. It applies the normal unread-first ordering, retains the current feed on a transient failure, and offers a retry. The refresh button provides a keyboard alternative.
+Use the browser’s native pull down to reload the page at the top of the mobile feed. A full reload reads the current ready posts and applies the usual unread-first ordering. Mobile Home allows vertical overscroll to reach the browser viewport. The owner superseded the earlier feed-only gesture and its custom loading indicator on December 6. [Earlier release](../operations/evidence/launch-20261206-save-and-home-refresh-production.md)
+
+## December 6 mobile previews
+
+Give Posts a slightly wider 3:4 preview frame on mobile. Show the complete image and reserve the same space for rows without a thumbnail. The preview column stays aligned through the loading state and the list.

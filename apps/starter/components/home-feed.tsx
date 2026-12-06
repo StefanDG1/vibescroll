@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link2, RotateCw } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { Button } from "@companynerve/ui";
 import { ErrorState } from "./assistant-elements/error-state";
 import {
@@ -20,7 +20,6 @@ import {
 } from "@/lib/home-feed";
 import { feedDemoDetails, feedDemoPage } from "@/lib/home-feed-demo";
 import { usePostsLive } from "@/lib/use-source-live";
-import { canScrollInside, useHomePullRefresh } from "@/lib/use-home-pull-refresh";
 import {
   feedBookmarkKey,
   readFeedBookmark,
@@ -66,7 +65,6 @@ export function HomeFeed({
   const [next, setNext] = useState(page?.next ?? null);
   const [loaded, setLoaded] = useState(!!page);
   const [loading, setLoading] = useState(!page);
-  const [refreshStatus, setRefreshStatus] = useState<"idle" | "refreshing" | "done" | "failed">("idle");
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -280,7 +278,7 @@ export function HomeFeed({
         setError("");
         return incoming;
       } catch {
-        if (!controller.signal.aborted && !replace)
+        if (!controller.signal.aborted)
           setError(
             "More posts could not be loaded. Your current post is still here.",
           );
@@ -292,31 +290,6 @@ export function HomeFeed({
       }
     },
     [organizationId, demo, denied, clearAccess],
-  );
-
-  async function refreshPosts() {
-    if (pageFlight.current || !visible || demo || denied || !loaded) return;
-    consumedGesture.current = ++gesture.current;
-    setRefreshStatus("refreshing");
-    setLoading(true);
-    const incoming = await loadPage(undefined, true);
-    if (!incoming) {
-      setRefreshStatus("failed");
-      return;
-    }
-    const first = orderedReadyPosts(incoming.items, seenOnEntry)[0];
-    if (first) {
-      restoreTarget.current = first.id;
-      setActiveId(first.id);
-    }
-    setRefreshStatus("done");
-  }
-
-  useHomePullRefresh(
-    viewport,
-    visible && !demo && !denied && loaded && !loading &&
-      !!currentPostId && currentPostId === readyPosts[0]?.id,
-    refreshPosts,
   );
 
   const restoreReading = useEffectEvent(async () => {
@@ -587,7 +560,12 @@ export function HomeFeed({
       if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
         !(event.target instanceof Element) || event.target.closest("dialog[open]")) return;
       const direction = Math.sign(event.deltaY);
-      if (canScrollInside(event.target, feed, direction)) return;
+      for (let inner: Element | null = event.target; inner && inner !== feed; inner = inner.parentElement) {
+        if (!(inner instanceof HTMLElement) || inner.scrollHeight <= inner.clientHeight + 1 ||
+          !/^(auto|scroll|overlay)$/.test(getComputedStyle(inner).overflowY)) continue;
+        if (direction < 0 ? inner.scrollTop > 1 : inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1)
+          return;
+      }
       const active = feed.querySelector('[data-feed-current="true"]');
       const adjacent = direction > 0 ? active?.nextElementSibling : active?.previousElementSibling;
       if (!(adjacent instanceof HTMLElement) || !adjacent.hasAttribute("data-feed-post")) return;
@@ -644,29 +622,23 @@ export function HomeFeed({
       aria-label="Your analyzed posts"
       data-home-mode="browse"
       data-paused={!visible}
-      data-refresh-status={refreshStatus}
     >
-      {!demo && loaded && !denied && (
-        <>
-          <button type="button" className={styles.feedRefresh}
-            aria-label={refreshStatus === "failed" ? "Retry refresh" : "Refresh posts"}
-            aria-disabled={loading} onClick={() => void refreshPosts()}>
-            <RotateCw aria-hidden="true" size={19} />
-            {refreshStatus === "failed" && <span>Retry refresh</span>}
-          </button>
-          <output className="sr-only">
-            {refreshStatus === "refreshing" ? "Refreshing posts…" :
-              refreshStatus === "done" ? "Posts refreshed." :
-              refreshStatus === "failed" ? "Could not refresh posts. Your current posts are still here." : ""}
-          </output>
-        </>
-      )}
       {!demo && loaded && newReadyPosts(posts, recentReady) > 0 && (
         <button
           type="button"
           className={styles.readyNotice}
           disabled={loading}
-          onClick={() => void refreshPosts()}
+          onClick={() => {
+            setLoading(true);
+            void loadPage(undefined, true).then((incoming) => {
+              const first = incoming?.items.find(
+                (post) => post.state === "ready",
+              );
+              if (!first) return;
+              restoreTarget.current = first.id;
+              setActiveId(first.id);
+            });
+          }}
         >
           New posts ready
         </button>
@@ -780,7 +752,7 @@ export function HomeFeed({
             action={denied ? <a href={base}>Refresh access</a> : undefined}
           />
         )}
-        {loading && loaded && refreshStatus !== "refreshing" && <output>Loading more posts…</output>}
+        {loading && loaded && <output>Loading more posts…</output>}
         {!loading && next && !denied && (
           <Button
             variant="outline"

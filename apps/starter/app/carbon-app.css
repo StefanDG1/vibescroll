@@ -395,8 +395,9 @@
     font-size: var(--carbon-type-compact);
   }
   .posts-toolbar .posts-search-field { grid-column: 1 / -1; }
-  .library-post-row { grid-template-columns: clamp(4.5rem, 24vw, 7rem) minmax(0, 1fr); gap: 2px 10px; }
+  .library-post-row { grid-template-columns: clamp(5.25rem, 28vw, 7.5rem) minmax(0, 1fr); gap: 2px 10px; }
   .library-post-media, .library-post-placeholder-media { grid-row: span 2; }
+  .library-post-row .source-thumb, .library-post-placeholder-media { aspect-ratio: 3 / 4; }
   .library-post-copy h2 button {
     display: -webkit-box;
     -webkit-box-orient: vertical;

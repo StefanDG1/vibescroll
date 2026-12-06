@@ -16,6 +16,8 @@ import { readResponseBytes } from "./binary";
 export const preparedInsightModel = "meta/muse-spark-1.3-contributor" as const;
 export const preparedInsightBody = analysisVersionOutput.pick({
   summary: true,
+  postTitle: true,
+  resources: true,
   warnings: true,
   insights: true,
 });

@@ -36,6 +36,7 @@ import { InsightCardControl } from "./insight-card-control";
 import { PostInsightStrip } from "./post-insight-strip";
 import { HomePostSlides } from "./home-post-slides";
 import { PostLinkText, PostTextCard } from "./post-text-card";
+import { PostInsightResources, PostResourceCard } from "./post-resource-card";
 import { PostEngagement } from "./post-engagement";
 import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
 import type { ProjectMark } from "./project-mark";
@@ -517,6 +518,15 @@ export function FeedPostCardCore({
       {mode === "browse" ? (
         <HomePostSlides
           requestedInsightId={requestedInsightId}
+          resources={detail?.resources?.map((resource) => {
+            const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
+            const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
+            return {
+              id: `resource:${resource.id}`,
+              label: resource.name,
+              card: <PostResourceCard resource={resource} note={note} slide />,
+            };
+          })}
           insights={insights.map((item) => ({
             id: item.id,
             card: (
@@ -549,11 +559,12 @@ export function FeedPostCardCore({
                   </button>
                 )}
                 <div className={styles.slideCopy}>
-                  <h3>{item.title ?? item.claim}</h3>
-                  {item.title && item.title !== item.claim && <p>{item.claim}</p>}
+                  <h3><PostLinkText text={item.title ?? item.claim} /></h3>
+                  {item.title && item.title !== item.claim && <p><PostLinkText text={item.claim} /></p>}
                   {!item.frame && item.hasTranscript && (
                     <a href={`${sourceHref}#source-transcript`}>View transcript</a>
                   )}
+                  <PostInsightResources resources={detail?.resources} insightId={item.id} />
                 </div>
               </div>
             ),

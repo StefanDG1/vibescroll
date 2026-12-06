@@ -19,6 +19,7 @@ import {
   type PostContextPage,
 } from "../../packages/contracts/post-context";
 import { socialAnalysisOutput } from "../../packages/social/analysis";
+import { postResources } from "../../packages/sources/post-resources";
 import { ensure } from "../../packages/policy";
 import { digest } from "../product";
 import { isServicePreparedEvidence } from "../../packages/contracts/prepared-evidence";
@@ -165,6 +166,13 @@ export async function postContextPage(
   const insights = socialAnalysisOutput.shape.insights.parse(
     c.version.output.insights,
   );
+  const resources = postResources({
+    caption: content.post.post?.text ?? content.post.caption,
+    evidence: [...transcript, ...observations],
+    insights,
+    resources: c.version.output.resources,
+    originalUrls: [c.source.canonical, ...(c.source.url ? [c.source.url] : [])],
+  });
   const frames = c.evidence.frames.map(
     ({ frameId, timestampMs, sha256, size, width, height }) => ({
       frameId,
@@ -215,6 +223,7 @@ export async function postContextPage(
         },
       };
     }),
+    ...resources.map((value) => ({ kind: "resource" as const, value })),
   ];
   const binding = await digest(
     JSON.stringify({
@@ -289,6 +298,7 @@ export async function postContextPage(
         transcript: transcript.length,
         observations: observations.length,
         insights: insights.length,
+        ...(resources.length ? { resources: resources.length } : {}),
       },
       items: [],
       offset,

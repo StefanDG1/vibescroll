@@ -1,6 +1,10 @@
 # Owner request register
 
-December 6 Save confirmation, creator names and first-post refresh. Match creator name styling across profile links and search buttons. Give Save a larger animated check. Refresh Home when a pull begins at the first mobile post. Later posts retain ordinary scrolling. [Design decision](../adr/255-home-post-cards-and-instant-save.md#december-6-refresh-at-the-top-of-home) · [Production verification and thread recheck](../operations/evidence/launch-20261206-save-and-home-refresh-production.md)
+December 6 post resources and thumbnail alignment. Show a previous-card preview on the final slide. Associate mentioned links and repositories with the insights they support, preserve their evidence, and give each resource a preview slide. Keep analyzed titles short and center mobile post thumbnails within the row. [Design preferences](../design/DESIGN-TASTE.md)
+
+December 6 native mobile Home reload and larger Posts previews. Use the browser's full reload gesture at the top of Home and fetch the current ready feed. Give phone thumbnails more space while preserving the full media and equal missing-image slots. [Production verification](../operations/evidence/launch-20261206-native-reload-and-mobile-previews.md)
+
+December 6 Save confirmation and creator names. Match creator name styling across profile links and search buttons. Give Save a larger animated check. [Production verification and thread recheck](../operations/evidence/launch-20261206-save-and-home-refresh-production.md)
 
 December 5 project favicon follow-up. Use the same GitHub favicon wherever the website displays a project mark, including Home. The December 6 production verification covered Home, saved posts, proposal views, Work, repository settings and Add project. [Production verification](../operations/evidence/launch-20261206-app-wide-project-favicons-production.md)
 

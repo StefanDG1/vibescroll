@@ -2,7 +2,9 @@
 
 ## Start here
 
-- **Save confirmation and Home refresh.** Website `21cc7e1fc634` adds the animated Save check, consistent creator names, and a refresh gesture that begins on the first Home post. [Production verification and thread recheck](evidence/launch-20261206-save-and-home-refresh-production.md)
+- **Native mobile Home reload and Posts previews.** Website `e3c92efbf6da` allows the browser's pull-to-reload gesture at the top of Home. Posts previews use a taller, wider frame on phones. Signed-in production returned the ready feed after a full document reload. [Production verification](evidence/launch-20261206-native-reload-and-mobile-previews.md)
+
+- **Save confirmation and creator names.** Website `21cc7e1fc634` adds the animated Save check and consistent creator names. [Production verification and thread recheck](evidence/launch-20261206-save-and-home-refresh-production.md)
 
 - **Project favicons across the website.** Website `71d8e84e01b1` and Convex `591e519f1ae` share the connected repository favicon across Home, saved posts, proposals, Work and Add project. Signed-in verification covered desktop and phone widths. [Production verification](evidence/launch-20261206-app-wide-project-favicons-production.md)
 

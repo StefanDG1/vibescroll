@@ -2,6 +2,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../convex/_generated/api";
 import type { ProjectSuggestions } from "./project-suggestions";
 import { defaultVocabulary } from "../../../packages/categories";
+import type { PostResource } from "../../../packages/sources/post-resources";
 import {
   cloudCitationForDisplay,
   sourceEvidenceFrames,
@@ -149,6 +150,7 @@ export type FeedDetail = {
   thumbnailAssetIds: string[];
   analysisVersionId: string | null;
   insights: FeedInsight[];
+  resources?: PostResource[];
   proposals: FeedProposal[];
   suggestions: ProjectSuggestions;
   projects: { id: string; name: string }[];

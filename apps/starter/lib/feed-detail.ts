@@ -2,6 +2,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../convex/_generated/api";
 import { postDisplayTitle } from "../../../packages/sources/display";
 import { postThumbnailCandidates } from "../../../packages/sources/thumbnail";
+import { postResources } from "../../../packages/sources/post-resources";
 import {
   feedInsightEvidence,
   orderedFeedMedia,
@@ -26,6 +27,16 @@ export function toFeedDetail(
   recommendations?: ProjectSuggestions | null,
   now = Date.now(),
 ): FeedDetail {
+  const caption = source.preparedService?.post?.text ?? source.orderedMedia?.post?.caption ??
+    (source.kind === "text" ? source.originalText ?? source.text : undefined) ??
+    source.acquisition?.description;
+  const resources = postResources({
+    caption: caption ?? source.originalText ?? source.text,
+    evidence: source.preparedService?.observations ?? source.sharedCloud?.observations ?? source.orderedMedia?.evidence,
+    insights: source.analysis?.insights ?? [],
+    resources: source.analysis?.resources,
+    originalUrls: source.originalLinks ?? [source.url ?? source.canonical],
+  });
   return {
     id: source._id,
     generation: source.generation,
@@ -34,12 +45,7 @@ export function toFeedDetail(
     ...(source.creator && source.creator.generation === source.generation
       ? { creatorKey: source.creator.key }
       : {}),
-    caption:
-      source.preparedService?.post?.text ??
-      (source.kind === "text"
-        ? (source.originalText ?? source.text)
-        : undefined) ??
-      source.acquisition?.description,
+    caption,
     slides: orderedFeedMedia(source),
     url: source.url ?? null,
     originalLinks: source.originalLinks,
@@ -51,6 +57,7 @@ export function toFeedDetail(
     categoryKeys: postTopics(source),
     thumbnailAssetIds: postThumbnailCandidates(source),
     analysisVersionId: source.analysisVersion?.id ?? null,
+    resources,
     insights: (source.analysis?.insights ?? []).map((insight: any) => ({
       id: insight.id,
       title: insight.title,

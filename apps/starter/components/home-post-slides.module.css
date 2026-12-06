@@ -17,12 +17,11 @@
 .track[data-multiple="true"] {
   column-gap: var(--card-gap);
 }
-.track[data-multiple="true"]::after {
-  content: "";
-  flex: 0 0 calc(var(--card-peek) - var(--card-gap));
-}
 .track[data-multiple="true"] .slide {
   flex-basis: calc(100% - var(--card-peek));
+}
+.track[data-multiple="true"] .slide:last-child {
+  scroll-snap-align: end;
 }
 .track::-webkit-scrollbar { display: none; }
 .slide {

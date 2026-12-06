@@ -1,46 +1,14 @@
 import { Fragment } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { findPostLinks } from "../../../packages/sources/post-resources";
 import styles from "./post-text-card.module.css";
 
-type LinkPart = { text: string; href: string; hostname: string; label: string };
-const urlPattern = /(?<![\p{L}\p{N}_@/:.])(?:https?:\/\/|www\.)[^\s<>"'`]+/giu;
-
-function findLinks(text: string) {
-  return [...text.matchAll(urlPattern)].flatMap((match) => {
-    let raw = match[0].replace(/[.,!?;:’”]+$/u, "");
-    // Keep balanced parentheses in URLs such as wiki article names.
-    while (raw.endsWith(")") && raw.split(")").length > raw.split("(").length) {
-      raw = raw.slice(0, -1);
-    }
-    try {
-      const url = new URL(/^www\./i.test(raw) ? `https://${raw}` : raw);
-      if (
-        !["http:", "https:"].includes(url.protocol) ||
-        url.username ||
-        url.password
-      )
-        return [];
-      const hostname = url.hostname.replace(/^www\./, "");
-      const lastSegment = url.pathname.split("/").filter(Boolean).at(-1);
-      let label = lastSegment?.replace(/[-_]+/g, " ") || hostname;
-      try {
-        label = decodeURIComponent(label);
-      } catch {
-        /* Use the literal path. */
-      }
-      return [
-        { text: raw, href: url.href, hostname, label, index: match.index },
-      ];
-    } catch {
-      return [];
-    }
-  });
-}
+type LinkPart = ReturnType<typeof findPostLinks>[number];
 
 function PostLink({ link, preview }: { link: LinkPart; preview?: boolean }) {
   return (
     <a
-      href={link.href}
+      href={link.url}
       target="_blank"
       rel="noopener noreferrer"
       className={preview ? styles.preview : styles.link}
@@ -48,8 +16,8 @@ function PostLink({ link, preview }: { link: LinkPart; preview?: boolean }) {
       {preview ? (
         <>
           <span>
-            <strong>{link.label}</strong>
-            {link.label !== link.hostname && <small>{link.hostname}</small>}
+            <strong>{link.name}</strong>
+            {link.name !== link.hostname && <small>{link.hostname}</small>}
           </span>
           <ArrowUpRight size={17} aria-hidden="true" />
         </>
@@ -61,7 +29,7 @@ function PostLink({ link, preview }: { link: LinkPart; preview?: boolean }) {
 }
 
 export function PostLinkText({ text }: { text: string }) {
-  const links = findLinks(text);
+  const links = findPostLinks(text);
   const parts = links.map((link, index) => {
     const previous = links[index - 1];
     const before = text.slice(
@@ -96,10 +64,10 @@ export function PostTextCard({
   // preview target. Its label comes from the destination, without a fetch.
   const lines = text.trim().split(/\r?\n/);
   const standalone = lines.findIndex(
-    (line) => findLinks(line.trim())[0]?.text === line.trim(),
+    (line) => findPostLinks(line.trim())[0]?.text === line.trim(),
   );
   const featured =
-    standalone < 0 ? undefined : findLinks(lines[standalone].trim())[0];
+    standalone < 0 ? undefined : findPostLinks(lines[standalone].trim())[0];
   return (
     <section
       className={styles.card}

@@ -63,7 +63,16 @@ export function ProposalChatComposer({
 }: {
   value: string;
   onChange: (value: string) => void;
-  action: { label: string; run?: () => void; href?: string; disabled?: boolean; busy?: boolean; title?: string };
+  action: {
+    label: string;
+    shortLabel?: string;
+    run?: () => void;
+    href?: string;
+    copyHandoff?: () => void;
+    disabled?: boolean;
+    busy?: boolean;
+    title?: string;
+  };
   status?: ReactNode;
   placeholder: string;
   readOnly?: boolean;
@@ -84,12 +93,19 @@ export function ProposalChatComposer({
       <footer className={styles.chatControls}>
         <output id={statusId}>{status}</output>
         {action.href ? (
-          <a className={styles.chatAction} href={action.href} target="_blank" rel="noopener noreferrer" onClick={action.run}>
-            {action.label}<ArrowUpRight size={16} aria-hidden="true" />
-          </a>
-        ) : <button className={styles.chatAction} type="submit" disabled={action.disabled || action.busy} aria-busy={action.busy} title={action.title}>
-          {action.label}
-          {action.busy ? <Loader2 className={styles.chatSpinner} size={16} aria-hidden="true" /> : <ArrowUp size={16} aria-hidden="true" />}
+          <>
+            <a className={styles.chatAction} href={action.href}
+              target={action.copyHandoff ? undefined : "_blank"} rel="noopener noreferrer" onClick={action.run}>
+              {action.label}<ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            {action.copyHandoff && <button className={styles.chatAction} type="button" data-mobile-handoff
+              onClick={action.copyHandoff}>Copy Codex handoff</button>}
+          </>
+        ) : <button className={styles.chatAction} type="submit" disabled={action.disabled || action.busy}
+          aria-busy={action.busy} aria-label={action.label} title={action.title}>
+          {action.shortLabel ?? action.label}
+          {action.busy ? <Loader2 className={styles.chatSpinner} size={16} aria-hidden="true" />
+            : action.shortLabel === "" && <ArrowUp size={18} aria-hidden="true" />}
         </button>}
       </footer>
     </form>

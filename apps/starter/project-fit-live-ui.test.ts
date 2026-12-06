@@ -296,3 +296,38 @@ it("does not restore an older initial proposal snapshot after a live access deni
   expect(current.error).toContain("access changed");
   for (const cleanup of cleanups) if (typeof cleanup === "function") cleanup();
 });
+
+it.each(["new", "queued", "failed", "finished"] as const)(
+  "starts only the first unattempted proposal on open (%s)",
+  async (state) => {
+    let operation = state === "queued" || state === "failed" ? { kind: "generation", state } : null;
+    const snapshot = () => ({
+      actorId: "actor", version: 1, current: true, review: "unreviewed",
+      generatedVersion: state === "finished" ? 1 : null, discussionRevision: 0,
+      body: { disposition: "needs_context" },
+      messages: { page: [], isDone: true },
+      operation,
+    });
+    const call = vi.fn(async (name: string, _args: unknown) => {
+      if (name === "proposalDiscussion") return snapshot();
+      if (name === "proposalPlanQuote") return { version: 1, discussionRevision: 0, quoteId: "quote", maximumCredits: 3 };
+      if (name === "proposalPlanStart") {
+        operation = { kind: "generation", state: "queued" };
+        return { operation };
+      }
+    });
+    const storage = { getItem: vi.fn(() => null), setItem: vi.fn(), removeItem: vi.fn() };
+    const settle = async () => {
+      hooks.index = 0;
+      useProposalWork("first-plan-test", true, call, "web", storage, true, true, true);
+      for (const effect of hooks.effects.splice(0)) effect();
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+    for (let renderCount = 0; renderCount < 5; renderCount++) await settle();
+    const launches = call.mock.calls.filter(([name]) => name === "proposalPlanStart");
+    expect(launches).toEqual(state === "new" ? [
+      ["proposalPlanStart", { proposalId: "first-plan-test", key: "first_plan_1_0", expectedVersion: 1, maximumCredits: 3, quoteId: "quote" }],
+    ] : []);
+  },
+);

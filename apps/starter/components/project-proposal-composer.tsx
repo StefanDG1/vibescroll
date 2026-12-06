@@ -99,7 +99,6 @@ export function ProjectProposalComposer({
   const [uncertain, setUncertain] = useState(false);
   const [savedId, setSavedId] = useState<string>();
   const [chatProposal, setChatProposal] = useState<FeedProposal>();
-  const [confirmedDraftId, setConfirmedDraftId] = useState<string>();
   const pickedProject = projects.find((project) => project.id === projectId);
   const pickedName = projectLabel(
     chatProposal?.projectName ?? pickedProject?.name ?? "your project",
@@ -224,7 +223,6 @@ export function ProjectProposalComposer({
       if (!result?.proposalId) throw Error("Save was not confirmed.");
       setSavedId(result.proposalId);
       if (aiFirst && selectedProject) {
-        setConfirmedDraftId(result.proposalId);
         setChatProposal({
           ...pending.current.body,
           id: result.proposalId,
@@ -556,7 +554,6 @@ export function ProjectProposalComposer({
               key={chatProposal.id}
               presentation="reader"
               popup
-              draftConfirmed={chatProposal.id === confirmedDraftId}
               localPreview={localPreview}
               proposal={chatProposal}
               enabled={!localPreview}

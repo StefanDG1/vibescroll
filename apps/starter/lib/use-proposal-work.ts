@@ -30,6 +30,7 @@ export function useProposalWork(
   draftStorage?: ProposalDraftStorage,
   quoteFirstDraft = false,
   quoteGeneratedPlan = true,
+  startOnOpen = false,
 ) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>();
   const [error, setError] = useState("");
@@ -44,6 +45,7 @@ export function useProposalWork(
   const [older, setOlder] = useState<any[]>([]);
   const [olderCursor, setOlderCursor] = useState<string | null>();
   const flight = useRef(false);
+  const automaticAttempt = useRef<string | null>(null);
   const liveRevision = useRef(0);
   const pending = useRef<PendingProposalRequest | null>(null);
   const draftKey = snapshot?.actorId
@@ -373,6 +375,38 @@ export function useProposalWork(
       setError("Message saved. Could not refresh the discussion.");
     }
   }
+  async function generate(key: string = crypto.randomUUID()) {
+    if (!quote || !snapshot || quote.version !== snapshot.version ||
+        quote.discussionRevision !== snapshot.discussionRevision) return;
+    await run(async () => {
+      await mutate("proposalPlanStart", {
+        proposalId,
+        expectedVersion: quote.version,
+        quoteId: quote.quoteId,
+        maximumCredits: quote.maximumCredits,
+        key,
+      });
+      setQuote(undefined);
+      await refresh();
+    });
+  }
+  const shouldStart = startOnOpen && enabled && connected && !!snapshot?.current &&
+    snapshot.review === "unreviewed" && !snapshot.generatedVersion &&
+    !snapshot.body.proposedChange && !snapshot.operation && !snapshot.handoff &&
+    !snapshot.recentOperations?.some((operation) => operation?.kind === "generation") &&
+    !draft.trim() && !uncertain && !error;
+  const startFirstProposal = useEffectEvent(() => {
+    if (!shouldStart || !quote || !snapshot || quote.version !== snapshot.version ||
+        quote.discussionRevision !== snapshot.discussionRevision || flight.current ||
+        pending.current || automaticAttempt.current === proposalId) return;
+    automaticAttempt.current = proposalId;
+    void generate(`first_plan_${quote.version}_${quote.discussionRevision}`);
+  });
+  useEffect(() => {
+    if (shouldStart) startFirstProposal();
+  }, [proposalId, shouldStart, quote, busy]);
+  const starting = startOnOpen && enabled && connected && !error && !uncertain &&
+    (snapshot === undefined || shouldStart);
   const visibleOutgoing = outgoing?.status === "sent" && snapshot &&
     (outgoing.messageId
       ? snapshot.messages.page.some((message) => message.id === outgoing.messageId)
@@ -384,6 +418,7 @@ export function useProposalWork(
     : outgoing;
   return {
     snapshot,
+    starting,
     error,
     recovery,
     busy,
@@ -458,19 +493,7 @@ export function useProposalWork(
         await refresh();
         if (call) setQuote(await call("proposalPlanQuote", { proposalId }));
       }),
-    generate: () =>
-      run(async () => {
-        if (!quote) return;
-        await mutate("proposalPlanStart", {
-          proposalId,
-          expectedVersion: quote.version,
-          quoteId: quote.quoteId,
-          maximumCredits: quote.maximumCredits,
-          key: crypto.randomUUID(),
-        });
-        setQuote(undefined);
-        await refresh();
-      }),
+    generate: () => generate(),
     previewIssue: () =>
       run(async () => {
         if (call)

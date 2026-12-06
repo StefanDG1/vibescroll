@@ -277,7 +277,12 @@ async function sourceInput(
       revision: null,
       evidence: [],
     };
-    const serialized = canonicalJson(input);
+    let serialized = canonicalJson(input);
+    if (bound && await digest(serialized) !== bound.cloud.inputHash) {
+      // Earlier jobs approved the same evidence with the prior output schema.
+      input.outputSchema = canonicalJson(z.toJSONSchema(socialAnalysisOutput.omit({ postTitle: true, resources: true })));
+      serialized = canonicalJson(input);
+    }
     ensure(
       new TextEncoder().encode(serialized).byteLength <= 120000 &&
         !containsSecret(serialized),

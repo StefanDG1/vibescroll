@@ -22,7 +22,8 @@ it.each([
   { name: "ready", draft: "", action: "Implement proposal" },
   { name: "revision", draft: "Change the integration scope", action: "Update proposal" },
   { name: "issue preview", draft: "", action: "Create tracking issue" },
-  { name: "tracked", draft: "", action: "Open Codex" },
+  { name: "tracked", draft: "", action: "Open in Codex" },
+  { name: "starting", draft: "", action: "Working on your proposal" },
   { name: "generating", draft: "", action: "Working on your proposal" },
 ])("shows the correct next action for a $name proposal", ({ name, draft, action }) => {
   const issue = { url: "https://github.com/example/project/issues/1" };
@@ -35,6 +36,7 @@ it.each([
       handoff: name === "tracked" ? { publication: issue } : undefined,
     },
     draft, messages: [], updateDraft: vi.fn(), quote: { version: 2, discussionRevision: 1, maximumCredits: 3 },
+    starting: name === "starting",
     issuePreview: name === "issue preview" ? { version: 2, contextHash: "context", visibility: "private", repository: "example/project" } : undefined,
   };
   const html = renderToStaticMarkup(createElement(ProposalArtifactCore, {
@@ -44,8 +46,21 @@ it.each([
   expect(html).toContain(action);
   expect(html).not.toContain("Checking availability");
   if (name === "issue preview") expect(html).toContain("Private GitHub issue");
-  if (name === "tracked") expect(html).toContain("https://chatgpt.com/codex/cloud");
-  if (name === "generating") expect(html).not.toContain("Generating plan");
+  if (name === "tracked") {
+    const encoded = html.match(/href="(codex:\/\/[^"]+)"/)?.[1];
+    expect(encoded).toBeDefined();
+    const launch = new URL(encoded!.replaceAll("&amp;", "&"));
+    expect(launch.searchParams.get("originUrl")).toBe("https://github.com/example/project.git");
+    const prompt = launch.searchParams.get("prompt");
+    expect(prompt).toContain("https://github.com/example/project/issues/1");
+    expect(prompt).toContain("https://scroll.companynerve.com/app/org/proposals/proposal");
+    expect(prompt).toContain("Use profileId org");
+    expect(prompt).toContain("report_project_outcome");
+  }
+  if (name === "starting" || name === "generating") {
+    expect(html).not.toContain("Generate proposal");
+    expect(html).not.toContain("data-proposal-chat-input");
+  }
 });
 
 it("renders the Assistant UI proposal input beside one primary action", () => {

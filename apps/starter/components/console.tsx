@@ -2906,8 +2906,7 @@ export function CaptureForm({
   const [showAnalysisOptions, setShowAnalysisOptions] = useState(false);
   const [saving, setSaving] = useState(false);
   const [linkError, setLinkError] = useState("");
-  const [existingPost, setExistingPost] = useState<string>();
-  const [saved, setSaved] = useState<{ id: string; detail: string }>();
+  const [saved, setSaved] = useState<{ id: string; alreadySaved: boolean; detail?: string }>();
   const captureForm = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -3026,8 +3025,20 @@ export function CaptureForm({
   }, [autoLink, demo, kind, optionsError, preparing, workCloudAutomatic]);
   if (saved) return (
     <div className="capture-confirmed">
-      <span className="capture-confirmed-icon"><Check size={24} aria-hidden="true" /></span>
-      <output><strong>Post saved</strong><p>{saved.detail}</p></output>
+      <span className="capture-confirmed-visual" aria-hidden="true">
+        <span className="capture-confirmed-icon"><Check size={44} strokeWidth={2.4} /></span>
+        <svg className="capture-confirmed-sparks" viewBox="0 0 120 96" fill="currentColor" focusable="false">
+          <path d="M22 9c0 3-2 5-5 5 3 0 5 2 5 5 0-3 2-5 5-5-3 0-5-2-5-5Z" />
+          <path d="M99 62c0 4-2 6-6 6 4 0 6 2 6 6 0-4 2-6 6-6-4 0-6-2-6-6Z" />
+          <circle cx="105" cy="30" r="2.5" />
+          <circle cx="11" cy="57" r="2" />
+          <circle cx="33" cy="85" r="2" />
+        </svg>
+      </span>
+      <output>
+        <strong>{saved.alreadySaved ? "Already saved" : "Post saved"}</strong>
+        {saved.detail && <p>{saved.detail}</p>}
+      </output>
       <button className="primary" type="button" onClick={() => onDone(saved.id)}>Open post</button>
     </div>
   );
@@ -3143,13 +3154,11 @@ export function CaptureForm({
             });
             if (result?.sourceId) {
               onDraftChange?.(null);
-              if (result.status === "existing_work_preserved")
-                setExistingPost(result.sourceId);
-              else setSaved({ id: result.sourceId, detail: result.status === "waiting_for_cloud_setup"
-                ? "Complete your Assistant setup to start analysis."
-                : result.status === "processing_blocked"
-                ? "Analysis needs attention. Open the post for details."
-                : result.status === "reused_shared_analysis" ? "Analysis is ready." : "Analysis requested." });
+              setSaved({
+                id: result.sourceId,
+                alreadySaved: result.alreadySaved ?? (result.status === "existing_work_preserved"),
+                ...(result.status === "processing_blocked" ? { detail: "Analysis needs attention." } : {}),
+              });
             }
             return;
           }
@@ -3162,7 +3171,7 @@ export function CaptureForm({
           if (!sourceId) return;
           onDraftChange?.(null);
           if (result.alreadySaved) {
-            setExistingPost(sourceId);
+            setSaved({ id: sourceId, alreadySaved: true });
             return;
           }
           if (personalAutomatic || cloudAutomatic) {
@@ -3196,13 +3205,11 @@ export function CaptureForm({
                   })()
                 : await call("process", { id: sourceId, maxCredits: 10 });
             if (queued === undefined) {
-              setSaved({ id: sourceId, detail: "Analysis needs attention. Open the post for details." });
+              setSaved({ id: sourceId, alreadySaved: false, detail: "Analysis needs attention." });
               return;
             }
           }
-          setSaved({ id: sourceId, detail: personalAutomatic || cloudAutomatic
-            ? "Analysis requested."
-            : "Open the post to see the available analysis options." });
+          setSaved({ id: sourceId, alreadySaved: false });
         } catch (error) {
           setImportError(
             error instanceof Error
@@ -3351,7 +3358,6 @@ export function CaptureForm({
               editedInput.current = true;
               setAutoLink("");
               setLinkError("");
-              setExistingPost(undefined);
               onDraftChange?.(event.target.value);
             }}
             placeholder="Paste a link"
@@ -3367,7 +3373,6 @@ export function CaptureForm({
                 inputRef.current.value = url;
                 onDraftChange?.(url);
                 setLinkError("");
-                setExistingPost(undefined);
                 setAutoLink(automaticClipboard ? url : "");
               } else {
                 setLinkError("No supported post link on the clipboard.");
@@ -3559,12 +3564,7 @@ export function CaptureForm({
           <button type="button" className="secondary" onClick={onRetryOptions}>Try again</button>
         )}
       </div>}
-      {existingPost ? (
-        <div className="row wrap">
-          <output>Already saved</output>
-          <button type="button" className="primary" onClick={() => onDone(existingPost)}>Open post</button>
-        </div>
-      ) : <button
+      <button
         className="primary"
         disabled={
           saving || preparing || Boolean(optionsError) ||
@@ -3589,8 +3589,8 @@ export function CaptureForm({
             : saving
               ? "Saving..."
               : "Save"}
-      </button>}
-      {kind === "url" && !existingPost && (
+      </button>
+      {kind === "url" && (
         <button type="button" className="capture-import-option" disabled={saving} onClick={() => {
           setLinkDraft(inputRef.current?.value);
           setAutoLink("");

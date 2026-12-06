@@ -36,6 +36,7 @@ import { InsightCardControl } from "./insight-card-control";
 import { PostInsightStrip } from "./post-insight-strip";
 import { HomePostSlides } from "./home-post-slides";
 import { PostLinkText, PostTextCard } from "./post-text-card";
+import { PostInsightResources, PostResourceCard } from "./post-resource-card";
 import { PostEngagement } from "./post-engagement";
 import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
 import type { ProjectMark } from "./project-mark";
@@ -420,12 +421,17 @@ export function FeedPostCardCore({
   const displayPoster = mode === "browse" && candidates.length === 0 && slides.length > 0
     ? [slides[0].id]
     : candidates;
+  const caption = detail?.caption?.trim();
+  const summary = detail?.summary?.trim();
+  const firstSlideSummary = mode === "browse" && (demo || displayPoster.length > 0)
+    ? summary
+    : undefined;
   const fallbackText = (
-    <PostTextCard text={detail?.caption || detail?.summary || title} embedded />
+    <PostTextCard text={caption || (firstSlideSummary ? undefined : summary) || title} embedded />
   );
   const poster = (
     <div
-      className={styles.poster}
+      className={firstSlideSummary ? `${styles.poster} ${styles.posterWithSummary}` : styles.poster}
       data-post-media
       data-has-poster={demo || displayPoster.length > 0}
       data-media-kind={post.kind}
@@ -517,6 +523,15 @@ export function FeedPostCardCore({
       {mode === "browse" ? (
         <HomePostSlides
           requestedInsightId={requestedInsightId}
+          resources={detail?.resources?.map((resource) => {
+            const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
+            const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
+            return {
+              id: `resource:${resource.id}`,
+              label: resource.name,
+              card: <PostResourceCard resource={resource} note={note} slide />,
+            };
+          })}
           insights={insights.map((item) => ({
             id: item.id,
             card: (
@@ -549,17 +564,26 @@ export function FeedPostCardCore({
                   </button>
                 )}
                 <div className={styles.slideCopy}>
-                  <h3>{item.title ?? item.claim}</h3>
-                  {item.title && item.title !== item.claim && <p>{item.claim}</p>}
+                  <h3><PostLinkText text={item.title ?? item.claim} /></h3>
+                  {item.title && item.title !== item.claim && <p><PostLinkText text={item.claim} /></p>}
                   {!item.frame && item.hasTranscript && (
                     <a href={`${sourceHref}#source-transcript`}>View transcript</a>
                   )}
+                  <PostInsightResources resources={detail?.resources} insightId={item.id} />
                 </div>
               </div>
             ),
           }))}
         >
-          {poster}
+          {firstSlideSummary ? (
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll the complete post summary.
+            <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
+              {poster}
+              <div className={styles.slideCopy}>
+                <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
+              </div>
+            </section>
+          ) : poster}
         </HomePostSlides>
       ) : poster}
       {mode === "browse" && (preview || engagement || quickApply) && (
@@ -585,15 +609,9 @@ export function FeedPostCardCore({
         ) : (
           <div className={styles.tagSpace} />
         )}
-        {projectComposer && mode === "browse" && detail?.summary && (
-          <details className={styles.mobileSummary}>
-            <summary>Post summary</summary>
-            <p className={styles.summary}><PostLinkText text={detail.summary} /></p>
-          </details>
+        {summary && !firstSlideSummary && (mode !== "browse" || (caption && caption !== summary)) && (
+          <p className={styles.summary} data-post-summary><PostLinkText text={summary} /></p>
         )}
-        <p className={styles.summary} data-collapse-on-phone={!!projectComposer && mode === "browse" || undefined}>
-          <PostLinkText text={detail?.summary ?? ""} />
-        </p>
         {observedState}
         {mode === "browse" && (
           <>

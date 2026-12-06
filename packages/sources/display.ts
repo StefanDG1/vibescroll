@@ -1,10 +1,22 @@
 export const defaultLinkTitle = "Imported video link";
+export const analyzedPostTitleLimit = 78;
+
+export function compactPostTitle(value: string) {
+  const title = value.trim().replace(/\s+/gu, " ");
+  const characters = Array.from(title);
+  if (characters.length <= analyzedPostTitleLimit) return title;
+  const prefix = characters.slice(0, analyzedPostTitleLimit - 1).join("");
+  const wholeWords = prefix.replace(/\s+\S*$/u, "");
+  return `${wholeWords.length >= 40 ? wholeWords : prefix}…`;
+}
 
 export function postDisplayTitle(source: {
   title?: string;
   url?: string;
   canonical?: string;
   summary?: string;
+  state?: string;
+  analysis?: { postTitle?: string };
   linkPreview?: { title?: string };
 }) {
   let generated = false;
@@ -40,13 +52,9 @@ export function postDisplayTitle(source: {
     generated;
   const mediaFallback = /^(?:video by .+|tiktok photo post|saved video|imported video link)$/i;
   const title = placeholder ? source.linkPreview?.title || source.title : source.title;
-  if (title && mediaFallback.test(title)) {
-    const opening = source.summary?.trim().split(/[.!?](?=\s|$)/, 1)[0];
-    if (opening) {
-      if (opening.length <= 105) return opening;
-      const short = opening.slice(0, 100).replace(/\s+\S*$/, "").trim();
-      if (short.length >= 30) return `${short}…`;
-    }
-  }
-  return title || "Untitled post";
+  const opening = title && mediaFallback.test(title)
+    ? source.summary?.trim().split(/[.!?](?=\s|$)/, 1)[0]
+    : undefined;
+  const display = source.analysis?.postTitle?.trim() || opening || title || "Untitled post";
+  return source.state === "ready" || opening ? compactPostTitle(display) : display;
 }

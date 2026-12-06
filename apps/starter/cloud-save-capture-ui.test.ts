@@ -215,6 +215,31 @@ it("keeps a saved link when the existing Cloud monitor is unavailable", async ()
   expect(done).toHaveBeenCalledExactlyOnceWith("saved-only");
 });
 
+it.each([true, false])("shows the correct confirmation for an automatic save, already saved=%s", async (alreadySaved) => {
+  const done = vi.fn();
+  const props = {
+    organizationId: "workspace",
+    preferredRoute: "work_cloud",
+    workCloud: { configured: true, available: true, grantId: "grant", grantVersion: 3 },
+    call: vi.fn(async () => ({ sourceId: "saved-source", alreadySaved, status: "preparing_evidence" })),
+    onDone: done,
+  };
+  vi.stubGlobal("FormData", class {
+    get(name: string) {
+      return name === "url" ? "https://www.instagram.com/reel/Example/" : null;
+    }
+  });
+  await CaptureForm(props).props.onSubmit({ preventDefault() {}, currentTarget: {} });
+  hooks.index = 0;
+  const confirmed = elements(CaptureForm(props));
+  const output = confirmed.find((node) => node.type === "output");
+  expect(elements(output).find((node) => node.type === "strong")?.props.children)
+    .toBe(alreadySaved ? "Already saved" : "Post saved");
+  expect(elements(output).some((node) => node.type === "p")).toBe(false);
+  confirmed.find((node) => node.props.children === "Open post")?.props.onClick();
+  expect(done).toHaveBeenCalledExactlyOnceWith("saved-source");
+});
+
 function elements(value: any): Node[] {
   if (Array.isArray(value)) return value.flatMap(elements);
   if (!isValidElement(value)) return [];

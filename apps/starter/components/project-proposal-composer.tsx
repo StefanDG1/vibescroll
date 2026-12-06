@@ -83,6 +83,7 @@ export function ProjectProposalComposer({
 }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
+  const [animateEntry, setAnimateEntry] = useState(false);
   const [projectId, setProjectId] = useState(
     suggestions[0]?.id ?? projects[0]?.id ?? "",
   );
@@ -98,7 +99,6 @@ export function ProjectProposalComposer({
   const [uncertain, setUncertain] = useState(false);
   const [savedId, setSavedId] = useState<string>();
   const [chatProposal, setChatProposal] = useState<FeedProposal>();
-  const [confirmedDraftId, setConfirmedDraftId] = useState<string>();
   const pickedProject = projects.find((project) => project.id === projectId);
   const pickedName = projectLabel(
     chatProposal?.projectName ?? pickedProject?.name ?? "your project",
@@ -109,19 +109,11 @@ export function ProjectProposalComposer({
   const flight = useRef(false);
   const projectChoices = useRef<HTMLDivElement>(null);
   const projectChoicesHeading = useRef<HTMLHeadingElement>(null);
-  const inlineEditor = useRef<HTMLElement>(null);
-  const editorHeading = useRef<HTMLHeadingElement>(null);
   const editorId = `${uid}-proposal-editor`;
   const locked = submitting || uncertain || !!savedId;
 
-  function revealEditor(keyboard: boolean) {
-    requestAnimationFrame(() => {
-      inlineEditor.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
-      if (keyboard) editorHeading.current?.focus({ preventScroll: true });
-    });
-  }
   function revealProjects(keyboard = false) {
-    const target = projectChoices.current ?? inlineEditor.current;
+    const target = projectChoicesHeading.current ?? projectChoices.current;
     target?.scrollIntoView({ block: "nearest", behavior: "instant" });
     if (keyboard) projectChoicesHeading.current?.focus({ preventScroll: true });
   }
@@ -170,7 +162,7 @@ export function ProjectProposalComposer({
     if (!locked || (aiFirst && savedId)) setProjectId(id);
     setOpen(true);
     if (aiFirst) {
-      revealEditor(keyboard);
+      setAnimateEntry(!keyboard);
       const selectedProject = projects.find((project) => project.id === id);
       if (selectedProject && id !== chatProposal?.projectId && !localPreview)
         void save(undefined, selectedProject);
@@ -186,8 +178,8 @@ export function ProjectProposalComposer({
       setError("");
       pending.current = null;
     }
+    setAnimateEntry(!keyboard);
     setOpen(true);
-    revealEditor(keyboard);
   }
   async function save(event?: React.FormEvent, selectedProject = pickedProject) {
     event?.preventDefault();
@@ -231,7 +223,6 @@ export function ProjectProposalComposer({
       if (!result?.proposalId) throw Error("Save was not confirmed.");
       setSavedId(result.proposalId);
       if (aiFirst && selectedProject) {
-        setConfirmedDraftId(result.proposalId);
         setChatProposal({
           ...pending.current.body,
           id: result.proposalId,
@@ -357,6 +348,7 @@ export function ProjectProposalComposer({
               (aiFirst && locked && !savedId && project.id !== projectId)
             }
             aria-controls={aiFirst ? editorId : undefined}
+            aria-haspopup={aiFirst ? "dialog" : undefined}
             onClick={(event) => choose(project.id, event.detail === 0)}
           >
             {contents}
@@ -411,7 +403,7 @@ export function ProjectProposalComposer({
                 {listedProposals.map((proposal) => (
                   <li key={proposal.id}>
                     <button className={compact.tile} type="button" aria-controls={editorId}
-                      aria-current={proposal.id === chatProposal?.id || undefined}
+                      aria-haspopup="dialog"
                       disabled={submitting || uncertain}
                       onClick={(event) => openDiscussion(proposal, event.detail === 0)}>
                       <ProjectMark name={proposal.projectName} repositoryId={showRepositoryIcons ? proposal.projectId : undefined} />
@@ -543,18 +535,25 @@ export function ProjectProposalComposer({
         </>
       )}
       {aiFirst && (
-        <section id={editorId} ref={inlineEditor} className={compact.inlineEditor}
-          hidden={!open} data-inline-proposal aria-labelledby={`${editorId}-title`}>
-          {open && <>
-          <h3 className={compact.conversationTitle} id={`${editorId}-title`} ref={editorHeading} tabIndex={-1}>
-            {pickedName}
-          </h3>
-          {chatProposal ? (
+        <SettingsPanel
+          title={pickedName}
+          triggerLabel="Open proposal"
+          trigger={false}
+          open={open}
+          onOpenChange={setOpen}
+          dialogId={editorId}
+          variant="proposal-workspace"
+          animateEntry={animateEntry}
+          leadingAction={(chatProposal || pickedProject) && (
+            <ProjectMark name={chatProposal?.projectName ?? pickedProject?.name ?? pickedName}
+              repositoryId={showRepositoryIcons ? chatProposal?.projectId ?? pickedProject?.id : undefined} />
+          )}
+        >
+          {open && (chatProposal ? (
             <ProposalArtifactCore
               key={chatProposal.id}
               presentation="reader"
               popup
-              draftConfirmed={chatProposal.id === confirmedDraftId}
               localPreview={localPreview}
               proposal={chatProposal}
               enabled={!localPreview}
@@ -574,9 +573,8 @@ export function ProjectProposalComposer({
             </div>
           ) : (
             <ProposalActivity label="Preparing proposal" />
-          )}
-          </>}
-        </section>
+          ))}
+        </SettingsPanel>
       )}
       {!aiFirst && (
         <SettingsPanel

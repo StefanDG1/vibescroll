@@ -183,7 +183,7 @@ it("lists existing proposals and new recommendations together before Apply is us
   expect(call).not.toHaveBeenCalled();
 });
 
-it("opens the prepared proposal inside a web post after one project selection", async () => {
+it("opens the proposal workspace after one project selection", async () => {
   const project = { id: "project-one", name: "One project" };
   const call = vi.fn(async (operation: string) => {
     if (operation === "projectPlanningContext")
@@ -198,26 +198,31 @@ it("opens the prepared proposal inside a web post after one project selection", 
     insight: { id: "insight-one", title: "Test a smaller change", claim: "Keep it easy to test." },
     projects: [project], compactProjects: [project], suggestions: [], disabled: false, call, aiFirst: true, applyRef,
   });
-  vi.stubGlobal("requestAnimationFrame", vi.fn());
   expect(render(view).find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBeUndefined();
   applyRef.current!.open();
   const opened = render(view);
   expect(opened.find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBeUndefined();
-  expect(opened.find((node) => node.props["data-inline-proposal"] === true)?.props.hidden).toBe(true);
+  const workspace = (nodes: Node[]) => nodes.find((node) => node.props.variant === "proposal-workspace")!;
+  expect(workspace(opened).props.open).toBe(false);
   expect(call).not.toHaveBeenCalled();
   chooseDraft(opened, "One project");
-  let editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
-  expect(editor.props.hidden).toBe(false);
+  let editor = workspace(render(view));
+  expect(editor.props.open).toBe(true);
+  expect(editor.props.animateEntry).toBe(true);
   expect(elements(editor.props.children).some((node) => node.type === "textarea")).toBe(false);
   expect(elements(editor.props.children).some((node) => node.props.label === "Preparing proposal")).toBe(true);
   await vi.waitFor(() => {
-    editor = render(view).find((node) => node.props["data-inline-proposal"] === true)!;
+    editor = workspace(render(view));
     expect(elements(editor.props.children).some((node) => node.props.proposal?.id === "new-proposal" && node.props.popup)).toBe(true);
   });
   expect(call.mock.calls.map(([operation]) => operation)).toEqual([
     "projectPlanningContext",
     "projectProposalSave",
   ]);
+  editor.props.onOpenChange(false);
+  const closed = render(view);
+  expect(workspace(closed).props.open).toBe(false);
+  expect(closed.find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBeUndefined();
 });
 
 it.each([false, true])(
@@ -291,3 +296,38 @@ it("does not restore an older initial proposal snapshot after a live access deni
   expect(current.error).toContain("access changed");
   for (const cleanup of cleanups) if (typeof cleanup === "function") cleanup();
 });
+
+it.each(["new", "queued", "failed", "finished"] as const)(
+  "starts only the first unattempted proposal on open (%s)",
+  async (state) => {
+    let operation = state === "queued" || state === "failed" ? { kind: "generation", state } : null;
+    const snapshot = () => ({
+      actorId: "actor", version: 1, current: true, review: "unreviewed",
+      generatedVersion: state === "finished" ? 1 : null, discussionRevision: 0,
+      body: { disposition: "needs_context" },
+      messages: { page: [], isDone: true },
+      operation,
+    });
+    const call = vi.fn(async (name: string, _args: unknown) => {
+      if (name === "proposalDiscussion") return snapshot();
+      if (name === "proposalPlanQuote") return { version: 1, discussionRevision: 0, quoteId: "quote", maximumCredits: 3 };
+      if (name === "proposalPlanStart") {
+        operation = { kind: "generation", state: "queued" };
+        return { operation };
+      }
+    });
+    const storage = { getItem: vi.fn(() => null), setItem: vi.fn(), removeItem: vi.fn() };
+    const settle = async () => {
+      hooks.index = 0;
+      useProposalWork("first-plan-test", true, call, "web", storage, true, true, true);
+      for (const effect of hooks.effects.splice(0)) effect();
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+    for (let renderCount = 0; renderCount < 5; renderCount++) await settle();
+    const launches = call.mock.calls.filter(([name]) => name === "proposalPlanStart");
+    expect(launches).toEqual(state === "new" ? [
+      ["proposalPlanStart", { proposalId: "first-plan-test", key: "first_plan_1_0", expectedVersion: 1, maximumCredits: 3, quoteId: "quote" }],
+    ] : []);
+  },
+);

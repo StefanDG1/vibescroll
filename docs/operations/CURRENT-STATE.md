@@ -2,9 +2,19 @@
 
 ## Start here
 
+- **Automatic proposal drafts and Codex handoff.** Website `7bdf99a5451a` starts the first eligible proposal on selection, animates drafting, and opens desktop Codex with the selected workspace, proposal and tracking issue. Phone users can copy the same handoff. The signed-in browser verified the flow with controlled responses, and the authenticated connector read an existing retained outcome. [Production verification](evidence/launch-20261206-proposal-start-and-codex.md)
+
+- **Proposal workspace, first-slide summary and Save receipts.** Website and Convex `b1eeb6f9d5f5` open the proposal in a dedicated view, pair summary and media on the first slide, and distinguish existing saves from new saves. Signed-in production verified opening and closing an existing proposal with the composer in view across viewport sizes. [Production verification](evidence/launch-20261206-post-proposal-workspace.md)
+
+- **Post resources and mobile reader.** Website and Convex `dac054181926` add links and repositories under their insights, preview slides, shorter titles, centered mobile thumbnails and shadow-free creator controls. Signed-in production and the Assistant returned the linked resources. [Production verification](evidence/launch-20261206-post-resources-and-mobile-reader.md)
+
+- **Native mobile Home reload and Posts previews.** Website `e3c92efbf6da` allows the browser's pull-to-reload gesture at the top of Home. Posts previews use a taller, wider frame on phones. Signed-in production returned the ready feed after a full document reload. [Production verification](evidence/launch-20261206-native-reload-and-mobile-previews.md)
+
+- **Save confirmation and creator names.** Website `21cc7e1fc634` adds the animated Save check and consistent creator names. [Production verification and thread recheck](evidence/launch-20261206-save-and-home-refresh-production.md)
+
 - **Project favicons across the website.** Website `71d8e84e01b1` and Convex `591e519f1ae` share the connected repository favicon across Home, saved posts, proposals, Work and Add project. Signed-in verification covered desktop and phone widths. [Production verification](evidence/launch-20261206-app-wide-project-favicons-production.md)
 
-- **Checkout.** Use `C:/Code/VibeScroller/.worktrees/carbon-protected-staging-20261201` for the live continuation in [PR 206](https://github.com/StefanDG1/vibescroll/pull/206). Preserve the prior link-intake and production-search checkouts. Verify Git status and the canonical build before editing.
+- **Checkout.** Use `C:/Code/VibeScroller/.worktrees/save-success-20261206` for the live continuation in [PR 210](https://github.com/StefanDG1/vibescroll/pull/210). Preserve the older Carbon checkout, its private operating records, and the prior link-intake and production-search checkouts. Verify Git status and the canonical build before editing.
 - **Production backup.** The updated scheduled workflow completed a full production backup with 4,625 encrypted images, zero skips and two verified artifact uploads. [Verification](evidence/launch-20261205-backup-verification.md)
 - **GitHub project favicons.** Website and Convex `748baf8965f1` detect favicons in common repository paths and on the recorded project website. Signed-in Work showed four favicons and two initials fallbacks among six projects at 390 and 1440 pixels. Repository detail displayed the detected icon. [Production verification](evidence/launch-20261205-project-favicons-production.md)
 - **Live hosted extraction.** Convex `58d8be96f11a` resolves legacy TikTok share redirects, extracts X article text and ordered images, and reports hosted retry eligibility through the Assistant. The formerly failing X article and TikTok video reached Ready on their original saves. [Production verification](evidence/launch-20261205-system-extraction-production.md)

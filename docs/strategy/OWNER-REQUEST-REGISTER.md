@@ -1,5 +1,15 @@
 # Owner request register
 
+December 6 proposal generation and Codex continuation. Start an eligible first proposal when the user selects the project or opens its draft. Use a simple, shadow-free conversation with clear drafting motion. Open Codex with the selected repository, saved proposal and tracked issue, and attach observed work to that proposal. [Decision](../adr/261-proposal-start-and-codex-handoff.md) · [Production verification](../operations/evidence/launch-20261206-proposal-start-and-codex.md)
+
+December 6 proposal workspace, first-slide summary and Save receipts. Use the supplied phone recording as inspiration for opening the selected proposal into a spacious conversation with the composer in reach. Keep the existing proposals and project shortlist on the post. Place the summary directly beneath the media in the first slide. Distinguish an existing save from a new one and omit routine analysis-requested copy. [Design preferences](../design/DESIGN-TASTE.md) · [Production verification](../operations/evidence/launch-20261206-post-proposal-workspace.md)
+
+December 6 post resources and mobile reader polish. Show a previous-card preview on the final slide. Associate mentioned links and repositories with the insights they support, preserve their evidence, and give each resource a preview slide. Keep analyzed titles short, center mobile post thumbnails within the row, and remove shadows from creator names and source icons. [Design preferences](../design/DESIGN-TASTE.md) · [Production verification](../operations/evidence/launch-20261206-post-resources-and-mobile-reader.md)
+
+December 6 native mobile Home reload and larger Posts previews. Use the browser's full reload gesture at the top of Home and fetch the current ready feed. Give phone thumbnails more space while preserving the full media and equal missing-image slots. [Production verification](../operations/evidence/launch-20261206-native-reload-and-mobile-previews.md)
+
+December 6 Save confirmation and creator names. Match creator name styling across profile links and search buttons. Give Save a larger animated check. [Production verification and thread recheck](../operations/evidence/launch-20261206-save-and-home-refresh-production.md)
+
 December 5 project favicon follow-up. Use the same GitHub favicon wherever the website displays a project mark, including Home. The December 6 production verification covered Home, saved posts, proposal views, Work, repository settings and Add project. [Production verification](../operations/evidence/launch-20261206-app-wide-project-favicons-production.md)
 
 December 5 system-wide extraction follow-up. Diagnose the remaining failed posts and ship verified fixes through the standard production pipeline. The TikTok and X fixes and Assistant retry eligibility are live. The affected video and article reached Ready on their existing saves. [Production verification](../operations/evidence/launch-20261205-system-extraction-production.md)

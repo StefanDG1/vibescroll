@@ -79,9 +79,11 @@ export function StandaloneProposal({
           acceptanceCriteria: proposal.detail?.acceptanceCriteria ?? [],
         }}
         href={`/app/${organizationId}/proposals/${proposal._id}`}
+        sourceHref={`/app/${organizationId}/posts/${proposal.sourceId}`}
         fit={fit}
         initiallyOpen
         presentation="reader"
+        startOnOpen
         enabled={discussionEnabled}
         call={call}
         readOnly={readOnly}

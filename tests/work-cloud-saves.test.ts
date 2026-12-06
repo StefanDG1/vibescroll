@@ -1027,6 +1027,7 @@ it("records a finite exact app-Save intent without creating a job, lease or rese
   const result = await s.capture();
   expect(result).toMatchObject({
     status: "waiting_for_cloud_setup",
+    alreadySaved: false,
     intentId: expect.stringMatching(/^[a-f0-9]{64}$/),
     expiresAt: Date.now() + 86400000,
   });
@@ -1054,6 +1055,10 @@ it("records a finite exact app-Save intent without creating a job, lease or rese
   });
   vi.advanceTimersByTime(1000);
   expect(await s.capture()).toEqual(result);
+  await expect(s.owner.mutation(api.workCloudSaves.capture, {
+    ...s.captureArgs,
+    key: "cloud-save-fixture-duplicate",
+  })).resolves.toEqual({ ...result, alreadySaved: true });
 });
 it.each(
   ["Imported video link", "Saved video", "My saved source"].flatMap((title) =>

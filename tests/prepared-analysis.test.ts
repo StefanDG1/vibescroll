@@ -804,7 +804,18 @@ it("uses Gateway's strict required-property subset, preserving local citation va
   const s = await fixture(),
     { runId } = await s.begin(),
     { prepared } = await retain(s, runId);
-  const expected = output(s, runId, prepared),
+  const baseline = output(s, runId, prepared),
+    expected = {
+      ...baseline,
+      postTitle: "Compare prototype approaches",
+      resources: [{
+        name: "example/tool",
+        kind: "repository" as const,
+        url: "https://github.com/example/tool",
+        mentions: [{ evidenceId: "frame-1", quote: "github.com/example/tool" }],
+        insights: [{ insightId: baseline.insights[0].id, note: "The creator compares this prototype." }],
+      }],
+    },
     requests: any[] = [],
     receipts: any[] = [],
     outputs: any[] = [],
@@ -848,6 +859,8 @@ it("uses Gateway's strict required-property subset, preserving local citation va
     if (invalidCitation) result.insights[0].evidence[0].id = "invented-frame";
     const body = {
       summary: result.summary,
+      postTitle: result.postTitle,
+      resources: result.resources,
       warnings: result.warnings,
       insights: result.insights,
     };
@@ -884,6 +897,8 @@ it("uses Gateway's strict required-property subset, preserving local citation va
   ).toContain("topics");
   expect(requests[0].response_format.json_schema.schema.required).toEqual([
     "summary",
+    "postTitle",
+    "resources",
     "warnings",
     "insights",
   ]);

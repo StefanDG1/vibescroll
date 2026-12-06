@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { socialAnalysisOutput } from "../social/analysis";
+import { postResourceRead } from "../sources/post-resources";
 
 const id = z.string().min(1).max(100);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -50,6 +51,7 @@ export const postContextItem = z.union([
     kind: z.literal("insight"),
     value: socialAnalysisOutput.shape.insights.element,
   }),
+  z.strictObject({ kind: z.literal("resource"), value: postResourceRead }),
 ]);
 export const postContextDataOutput = z.strictObject({
   schemaVersion: z.literal("post-context-v1"),
@@ -90,6 +92,7 @@ export const postContextDataOutput = z.strictObject({
     transcript: position,
     observations: position,
     insights: position,
+    resources: position.optional(),
   }),
   items: z.array(postContextItem).max(100),
   offset: position,

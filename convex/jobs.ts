@@ -34,6 +34,8 @@ import { improvementCurrent, runPolicyCurrent } from "./lib/improvementContext";
 import { query, internalQuery } from "./_generated/server";
 import { mutation, internalMutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
+import { postResources } from "../packages/sources/post-resources";
+import { retainedEvidenceContent } from "./lib/analysisHistory";
 import { access, fail, writeAccess, recentAuthentication } from "./lib";
 import {
   customerModels,
@@ -1237,6 +1239,23 @@ export const exportPage = query({
           )
         )
           continue;
+        if (a.section === "analysisVersions" && "output" in history && history.state === "ready" && history.output?.insights) {
+          try {
+            const content = retainedEvidenceContent(evidence);
+            const resources = postResources({
+              caption: content.post.post?.text ?? content.post.caption,
+              evidence: [...(content.transcript ?? []), ...(content.observations ?? [])],
+              insights: history.output.insights,
+              resources: history.output.resources,
+              originalUrls: [source.canonical, ...(source.url ? [source.url] : [])],
+            });
+            permitted.push(resources.length ? { ...row, mentionedResources: resources } : row);
+          } catch {
+            // Legacy evidence can lack a supported nested format. Retain the authorized export row.
+            permitted.push(row);
+          }
+          continue;
+        }
       }
       if (
         (a.section === "publicImports" || a.section === "publicGeography") &&
@@ -1359,6 +1378,18 @@ export const exportPage = query({
           });
           continue;
         }
+      }
+      if (a.section === "sources" && "generation" in row && "rightsAttested" in row &&
+          row.state === "ready" && !row.publicImportId && !row.selectedAnalysisVersionId && row.analysis?.insights) {
+        const resources = postResources({
+          caption: row.orderedMedia?.post?.caption ?? row.originalText ?? row.text ?? row.acquisition?.description,
+          evidence: row.orderedMedia?.evidence,
+          insights: row.analysis.insights,
+          resources: row.analysis.resources,
+          originalUrls: [row.canonical, ...(row.url ? [row.url] : [])],
+        });
+        permitted.push(resources.length ? { ...row, mentionedResources: resources } : row);
+        continue;
       }
       if (
         a.section === "subscriptionTrials" &&

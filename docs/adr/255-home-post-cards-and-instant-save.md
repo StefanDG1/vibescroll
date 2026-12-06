@@ -9,3 +9,13 @@ Apply is a filled button beside the Home reaction controls and in the full reade
 The Save popup opens and focuses the link field before the app checks the analysis route. A permitted clipboard result can fill the field. Edits take precedence over a delayed clipboard read. The selected route and permissions must resolve before submission. A failed check offers a retry and preserves the draft. The save receipt can appear while the rest of the workspace refreshes.
 
 See the [implementation plan](../design/VIBESCROLL-UX-IMPLEMENTATION-PLAN-2026-12-05.md#7-fit-one-post-to-the-screen-and-open-save-immediately) and [scored audit](../design/VIBESCROLL-UX-AUDIT-2026-12-05.md).
+
+## December 6 Save confirmation and creator names
+
+Give creator names in Posts the same weight and color. A creator profile link opens the profile. A name without a current profile link searches the saved posts. Both controls keep the same hover and keyboard affordances.
+
+Show a larger centered check when the post is saved. Draw the check and play a brief burst once, then settle on a static badge. Reduced motion and the app’s motion preference show the completed check immediately. Keep Open post available while the confirmation animates. The receipt continues to describe the actual state of analysis.
+
+## December 6 refresh at the top of Home
+
+Pull down from the first Home card to check for newer posts. The refresh indicator follows the pull and shows when it is ready to release. Short pulls spring back. Horizontal swipes, upward swipes, and scrolling inside a panel with room to move keep their current behavior. A refresh uses the existing first-page read and keeps the feed visible while it loads. It applies the normal unread-first ordering, retains the current feed on a transient failure, and offers a retry. The refresh button provides a keyboard alternative.

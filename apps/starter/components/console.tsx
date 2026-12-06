@@ -3026,7 +3026,16 @@ export function CaptureForm({
   }, [autoLink, demo, kind, optionsError, preparing, workCloudAutomatic]);
   if (saved) return (
     <div className="capture-confirmed">
-      <span className="capture-confirmed-icon"><Check size={24} aria-hidden="true" /></span>
+      <span className="capture-confirmed-visual" aria-hidden="true">
+        <span className="capture-confirmed-icon"><Check size={44} strokeWidth={2.4} /></span>
+        <svg className="capture-confirmed-sparks" viewBox="0 0 120 96" fill="currentColor" focusable="false">
+          <path d="M22 9c0 3-2 5-5 5 3 0 5 2 5 5 0-3 2-5 5-5-3 0-5-2-5-5Z" />
+          <path d="M99 62c0 4-2 6-6 6 4 0 6 2 6 6 0-4 2-6 6-6-4 0-6-2-6-6Z" />
+          <circle cx="105" cy="30" r="2.5" />
+          <circle cx="11" cy="57" r="2" />
+          <circle cx="33" cy="85" r="2" />
+        </svg>
+      </span>
       <output><strong>Post saved</strong><p>{saved.detail}</p></output>
       <button className="primary" type="button" onClick={() => onDone(saved.id)}>Open post</button>
     </div>

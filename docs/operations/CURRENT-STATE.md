@@ -2,6 +2,8 @@
 
 ## Start here
 
+- **Proposal workspace, first-slide summary and Save receipts.** Website and Convex `b1eeb6f9d5f5` open the proposal in a dedicated view, pair summary and media on the first slide, and distinguish existing saves from new saves. Signed-in production verified opening and closing an existing proposal with the composer in view across viewport sizes. [Production verification](evidence/launch-20261206-post-proposal-workspace.md)
+
 - **Post resources and mobile reader.** Website and Convex `dac054181926` add links and repositories under their insights, preview slides, shorter titles, centered mobile thumbnails and shadow-free creator controls. Signed-in production and the Assistant returned the linked resources. [Production verification](evidence/launch-20261206-post-resources-and-mobile-reader.md)
 
 - **Native mobile Home reload and Posts previews.** Website `e3c92efbf6da` allows the browser's pull-to-reload gesture at the top of Home. Posts previews use a taller, wider frame on phones. Signed-in production returned the ready feed after a full document reload. [Production verification](evidence/launch-20261206-native-reload-and-mobile-previews.md)

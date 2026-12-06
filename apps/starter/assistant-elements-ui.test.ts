@@ -54,6 +54,7 @@ it.each([
     const prompt = launch.searchParams.get("prompt");
     expect(prompt).toContain("https://github.com/example/project/issues/1");
     expect(prompt).toContain("https://scroll.companynerve.com/app/org/proposals/proposal");
+    expect(prompt).toContain("Use profileId org");
     expect(prompt).toContain("report_project_outcome");
   }
   if (name === "starting" || name === "generating") {

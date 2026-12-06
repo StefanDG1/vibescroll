@@ -190,7 +190,7 @@ export function ProposalArtifactCore({
   const trackedIssue = issue ? githubWorkUrl(issue.url, "issues") : null;
   const trackedPullRequest = pullRequest ? githubWorkUrl(pullRequest.url, "pull") : null;
   const codex = proposalCodexHandoff({
-    id: proposal.id, version: proposal.version, repo: proposal.projectName, href, sourceHref, issueUrl: trackedIssue,
+    id: proposal.id, version: proposal.version, repo: live?.handoff?.repository ?? proposal.projectName, href, sourceHref, issueUrl: trackedIssue,
   });
 
   const issueScope = currentIssuePreview && `${currentIssuePreview.visibility === "public" ? "Public" : "Private"} GitHub issue · ${currentIssuePreview.repository}`;

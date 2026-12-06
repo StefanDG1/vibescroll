@@ -312,7 +312,12 @@ export function HomeFeed({
     setRefreshStatus("done");
   }
 
-  useHomePullRefresh(viewport, visible && !demo && !denied && loaded && !loading && readyPosts.length > 0, refreshPosts);
+  useHomePullRefresh(
+    viewport,
+    visible && !demo && !denied && loaded && !loading &&
+      !!currentPostId && currentPostId === readyPosts[0]?.id,
+    refreshPosts,
+  );
 
   const restoreReading = useEffectEvent(async () => {
     if (demo || !readerId || !loaded || denied) return;
@@ -643,7 +648,8 @@ export function HomeFeed({
     >
       {!demo && loaded && !denied && (
         <>
-          <button type="button" className={styles.feedRefresh} aria-label="Refresh posts"
+          <button type="button" className={styles.feedRefresh}
+            aria-label={refreshStatus === "failed" ? "Retry refresh" : "Refresh posts"}
             aria-disabled={loading} onClick={() => void refreshPosts()}>
             <RotateCw aria-hidden="true" size={19} />
             {refreshStatus === "failed" && <span>Retry refresh</span>}

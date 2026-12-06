@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, type RefObject } from "react";
 
 const refreshDistance = 84;
 const directionThreshold = 8;
+const topTolerance = 16;
 
 export function canScrollInside(target: Element, boundary: Element, direction: number) {
   for (let inner: Element | null = target; inner && inner !== boundary; inner = inner.parentElement) {
@@ -40,7 +41,7 @@ export function useHomePullRefresh(
 
     function begin(event: TouchEvent) {
       reset();
-      if (feed.scrollTop > 2 || event.touches.length !== 1 ||
+      if (feed.scrollTop > topTolerance || event.touches.length !== 1 ||
         !(event.target instanceof Element) ||
         event.target.closest("input, textarea, select, [contenteditable], dialog, video[controls]")) return;
       const touch = event.touches[0];
@@ -58,7 +59,7 @@ export function useHomePullRefresh(
       const y = touch.clientY - start.y;
       if (!pulling) {
         if (x + Math.abs(y) < directionThreshold) return;
-        if (y <= x * 1.25 || feed.scrollTop > 2 || canScrollInside(start.target, feed, -1)) {
+        if (y <= x * 1.25 || feed.scrollTop > topTolerance || canScrollInside(start.target, feed, -1)) {
           reset();
           return;
         }

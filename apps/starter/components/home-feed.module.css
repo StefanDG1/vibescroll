@@ -1494,6 +1494,7 @@
 }
 .feed > .post[data-feed-layout="browse"] .creator {
   grid-area: creator;
+  text-shadow: none;
 }
 .source > [data-post-carousel] { grid-area: gallery; }
 .feed > .post[data-feed-layout="browse"] .poster {

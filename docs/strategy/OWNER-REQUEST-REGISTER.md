@@ -1,5 +1,7 @@
 # Owner request register
 
+December 7 post headlines and proposal recovery. Use a short headline written independently of the summary and fill missing headlines using retained evidence. Keep titles readable on desktop and phones. Explain a stale project snapshot when implementation cannot start. [Production verification](../operations/evidence/launch-20261207-post-headlines-and-proposal-recovery.md)
+
 December 6 proposal generation and Codex continuation. Start an eligible first proposal when the user selects the project or opens its draft. Use a simple, shadow-free conversation with clear drafting motion. Open Codex with the selected repository, saved proposal and tracked issue, and attach observed work to that proposal. [Decision](../adr/261-proposal-start-and-codex-handoff.md) · [Production verification](../operations/evidence/launch-20261206-proposal-start-and-codex.md)
 
 December 6 proposal workspace, first-slide summary and Save receipts. Use the supplied phone recording as inspiration for opening the selected proposal into a spacious conversation with the composer in reach. Keep the existing proposals and project shortlist on the post. Place the summary directly beneath the media in the first slide. Distinguish an existing save from a new one and omit routine analysis-requested copy. [Design preferences](../design/DESIGN-TASTE.md) · [Production verification](../operations/evidence/launch-20261206-post-proposal-workspace.md)

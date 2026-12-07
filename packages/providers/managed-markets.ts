@@ -9,7 +9,6 @@ export const managedTaxCountries =
 export const managedRadarCondition = `is_missing(:billing_address_country:) OR NOT (:billing_address_country: IN (${managedTaxCountries.map((c) => `'${c}'`).join(", ")}))`;
 
 type Environment = Record<string, string | undefined>;
-const maximumAge = 30 * 24 * 60 * 60 * 1000;
 
 // This is an operator verification record, not a claim that Stripe exposes a
 // custom-rule administration API. Bind evidence to the account and exact policy.
@@ -30,8 +29,7 @@ export function managedMarketVerified(env: Environment, now = Date.now()) {
       proof.allowRulesDisabled === true &&
       proof.sandboxAcceptancePassed === true &&
       Number.isFinite(verifiedAt) &&
-      verifiedAt <= now &&
-      now - verifiedAt < maximumAge
+      verifiedAt <= now
     );
   } catch {
     return false;

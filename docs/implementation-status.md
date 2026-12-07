@@ -1,5 +1,9 @@
 # Implementation status
 
+## December 7 Stripe Radar review
+
+Checkout no longer uses the age of the Radar verification as a release gate. The account, mode, policy, rule, enforcement, sandbox acceptance and timestamp validation still apply. The billing regression covers live readiness with a verification older than 30 days. [Decision](adr/035-managed-tax-covered-markets.md)
+
 ## December 5 hosted extraction and recovery
 
 Hosted extraction and recovery are live for eligible users. The production Instagram retry passed its earlier worker startup stage and returned a specific metadata failure, with zero credits charged. [Production verification](operations/evidence/launch-20261205-extraction-reliability-production.md)

@@ -1,5 +1,7 @@
 # Owner request register
 
+December 7 Stripe Radar review. Remove the automatic checkout shutdown based on the age of the Radar verification and update the billing documentation. Continue to require evidence for the configured Stripe account, the exact rule and the approved markets. [Decision](../adr/035-managed-tax-covered-markets.md)
+
 December 7 post headlines and proposal recovery. Use a short headline written independently of the summary and fill missing headlines using retained evidence. Keep titles readable on desktop and phones. Explain a stale project snapshot when implementation cannot start. [Production verification](../operations/evidence/launch-20261207-post-headlines-and-proposal-recovery.md)
 
 December 6 proposal generation and Codex continuation. Start an eligible first proposal when the user selects the project or opens its draft. Use a simple, shadow-free conversation with clear drafting motion. Open Codex with the selected repository, saved proposal and tracked issue, and attach observed work to that proposal. [Decision](../adr/261-proposal-start-and-codex-handoff.md) · [Production verification](../operations/evidence/launch-20261206-proposal-start-and-codex.md)

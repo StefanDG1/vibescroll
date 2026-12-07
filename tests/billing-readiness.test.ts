@@ -118,6 +118,17 @@ it("closes new sales during the approved policy cutover until the exact new rele
       .liveEnabled,
   ).toBe(true);
 });
+it("keeps live checkout enabled with verified Radar evidence older than 30 days", () => {
+  expect(
+    billingReadiness({
+      ...env,
+      STRIPE_MANAGED_COUNTRY_RULE_PROOF: JSON.stringify({
+        ...JSON.parse(env.STRIPE_MANAGED_COUNTRY_RULE_PROOF),
+        verifiedAt: new Date(Date.now() - 31 * 86400000).toISOString(),
+      }),
+    }).liveEnabled,
+  ).toBe(true);
+});
 it("exposes sandbox checkout independently of live activation and never treats legacy prices as a V1 catalogue", () => {
   expect(
     billingReadiness({

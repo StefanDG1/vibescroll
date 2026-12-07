@@ -25,7 +25,7 @@ const env = {
   STRIPE_MANAGED_COUNTRY_RULE_PROOF: JSON.stringify(proof),
 };
 
-it("requires exact account, mode, policy, rule, coverage, acceptance and current operator evidence", () => {
+it("requires exact account, mode, policy, rule, coverage and verified operator evidence", () => {
   expect(managedMarketVerified(env, now)).toBe(true);
   for (const change of [
     { accountId: "acct_other" },
@@ -38,7 +38,6 @@ it("requires exact account, mode, policy, rule, coverage, acceptance and current
     { sandboxAcceptancePassed: false },
     { verifiedAt: "invalid" },
     { verifiedAt: new Date(now + 1).toISOString() },
-    { verifiedAt: new Date(now - 30 * 86400000).toISOString() },
   ])
     expect(
       managedMarketVerified(

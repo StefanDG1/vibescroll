@@ -227,6 +227,7 @@
   min-height: 26px;
   font: inherit;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
   text-decoration: none;
 }
 .library-post-copy h2 .source-hitarea::after {

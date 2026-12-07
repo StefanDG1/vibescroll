@@ -3,6 +3,7 @@ import {
   verifyPrivateEvidenceAssets,
 } from "./preparedEvidenceAccess";
 import { resultRetained } from "../../packages/contracts/result-retention";
+import { usablePostHeadline } from "../../packages/sources/display";
 import {
   isServicePreparedEvidence,
   servicePreparedEvidence,
@@ -524,10 +525,14 @@ export async function recordSelection(
   );
   if (source.selectedAnalysisVersionId === version._id)
     return { revision: expectedRevision, changed: false };
+  const headline = usablePostHeadline(version.output.postTitle);
   await ctx.db.patch(source._id, {
     selectedAnalysisVersionId: version._id,
     analysisSelectionRevision: expectedRevision + 1,
     selectedAnalysisSummary: version.summary,
+    ...(headline && {
+      postHeadline: { text: headline, generation: source.generation, analysisVersionId: version._id },
+    }),
     selectedAnalysisInsightCount: version.insightCount,
     selectedAnalysisMainPoints: version.output.insights
       .slice(0, 3)

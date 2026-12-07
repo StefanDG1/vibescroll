@@ -9,6 +9,7 @@ import { admitCloudMediaJob } from "./lib/workCloudAdmission";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { z } from "zod";
+import { usablePostHeadline } from "../packages/sources/display";
 import { query, internalQuery } from "./_generated/server";
 import { mutation, internalMutation } from "./lib/projectedMutations";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
@@ -1220,6 +1221,7 @@ export const dispatch = internalMutation({
         !c.source.selectedAnalysisVersionId &&
         !c.source.analysis &&
         !c.source.publicImportId;
+      const headline = usablePostHeadline("postTitle" in output ? output.postTitle : undefined);
       await ctx.db.patch(c.source._id, {
         ...(select
           ? {
@@ -1231,6 +1233,9 @@ export const dispatch = internalMutation({
               selectedAnalysisVersionId: versionId,
               analysisSelectionRevision: 0,
               selectedAnalysisSummary: output.summary,
+              ...(headline && {
+                postHeadline: { text: headline, generation: c.source.generation, analysisVersionId: versionId },
+              }),
               selectedAnalysisInsightCount: output.insights.length,
               selectedAnalysisMainPoints: output.insights
                 .slice(0, 3)

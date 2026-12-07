@@ -2043,7 +2043,7 @@ export function Console({
                       filtered.map((post) => {
                         const creator = post.linkPreview?.authorName ?? post.authorName;
                         const creatorKey = post.creator?.generation === post.generation ? post.creator?.key : undefined;
-                        const title = postDisplayTitle(post);
+                        const title = post.displayTitle ?? postDisplayTitle(post);
                         const topic = post.categoryNames?.[0] ?? (post.categoryKeys?.[0] ? postTopicName(post.categoryKeys[0]) : post.tags?.[0]);
                         const summary = post.searchMatch?.excerpt || post.summary;
                         const repeatsTitle = summary?.startsWith(title.replace(/…$/, ""));

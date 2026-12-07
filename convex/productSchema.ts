@@ -406,6 +406,11 @@ export const productTables = {
     ),
     nextAnalysisVersionNumber: v.optional(v.number()),
     selectedAnalysisSummary: v.optional(v.string()),
+    postHeadline: v.optional(v.object({
+      text: v.string(),
+      generation: v.number(),
+      analysisVersionId: v.optional(v.id("analysisVersions")),
+    })),
     selectedAnalysisInsightCount: v.optional(v.number()),
     selectedAnalysisMainPoints: v.optional(v.array(v.string())),
     analysisPipelineVersion: v.optional(v.string()),

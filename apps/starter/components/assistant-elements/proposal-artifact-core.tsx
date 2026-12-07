@@ -194,6 +194,7 @@ export function ProposalArtifactCore({
   });
 
   const issueScope = currentIssuePreview && `${currentIssuePreview.visibility === "public" ? "Public" : "Private"} GitHub issue · ${currentIssuePreview.repository}`;
+  const projectHref = href.replace(/\/proposals\/[^/?#]+(?:[?#].*)?$/, `/projects/${encodeURIComponent(proposal.projectId)}`);
   async function copyBrief() {
     try {
       await navigator.clipboard.writeText(popup ? codex.prompt : brief);
@@ -207,8 +208,8 @@ export function ProposalArtifactCore({
   function getPopupAction() {
     if (work.uncertain) return { label: "Check previous request", run: work.retryPending };
     if (live?.operation?.state === "unknown") return { label: "Check proposal status", run: work.refresh };
-    if (live?.issueOperation?.errorCode === "BASE_CHANGED")
-      return { label: "Review project changes", run: () => window.location.assign(href) };
+    if (live?.issueOperation?.errorCode === "BASE_CHANGED" || work.recovery?.action === "review_project")
+      return { label: "Review project", href: projectHref };
     if (activePublication) return { label: "Create tracking issue", disabled: true };
     if (issuePending || live?.issueOperation?.state === "failed") {
       return { label: "Check GitHub status", run: work.retryIssue };
@@ -527,7 +528,9 @@ export function ProposalArtifactCore({
                 title={work.recovery?.title ?? "Plan action needs attention"}
                 detail={work.error}
                 action={
-                  popup ? undefined : work.uncertain && work.outgoing ? (
+                  popup ? undefined : work.recovery?.action === "review_project" ? (
+                    renderLink ? renderLink(projectHref, "Review project") : <a href={projectHref}>Review project</a>
+                  ) : work.uncertain && work.outgoing ? (
                     <button type="button" onClick={() => void work.refresh()}>
                       Refresh plan status
                     </button>

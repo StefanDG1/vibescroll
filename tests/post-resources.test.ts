@@ -93,11 +93,10 @@ describe("resources mentioned in a post", () => {
     ).toEqual(["https://github.com/acme/cards", "https://example.org/a_(b)"]);
   });
 
-  it("caps ready display titles and uses a concise title supplied by the analysis", () => {
-    expect(
-      postDisplayTitle({ state: "ready", title: "A long headline ".repeat(12) })
-        .length,
-    ).toBeLessThanOrEqual(analyzedPostTitleLimit);
+  it("keeps full source titles and prioritizes concise analysis headlines", () => {
+    const title = "A complete headline about creating reusable layouts for desktop and mobile readers";
+    expect(title.length).toBeGreaterThan(analyzedPostTitleLimit);
+    expect(postDisplayTitle({ state: "ready", title })).toBe(title);
     expect(
       postDisplayTitle({
         state: "ready",
@@ -105,5 +104,20 @@ describe("resources mentioned in a post", () => {
         analysis: { postTitle: "Design reusable slide layouts" },
       }),
     ).toBe("Design reusable slide layouts");
+  });
+
+  it("uses current backfilled headlines and never promotes the summary opening", () => {
+    const source = {
+      title: "Imported video link",
+      url: "https://www.instagram.com/reel/Example/",
+      kind: "video",
+      summary: "The creator suggests researching how an onboarding funnel works.",
+      generation: 2,
+      postHeadline: { text: "App onboarding with early wins", generation: 2 },
+      analysis: { postTitle: "The creator suggests…" },
+    };
+    expect(postDisplayTitle(source)).toBe("App onboarding with early wins");
+    expect(postDisplayTitle({ ...source, generation: 3 })).toBe("Instagram reel");
+    expect(postDisplayTitle({ ...source, generation: 3, mainPoints: ["Measure activation during onboarding"] })).toBe("Measure activation during onboarding");
   });
 });

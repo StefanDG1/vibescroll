@@ -35,6 +35,7 @@ export function useProposalWork(
   const [snapshot, setSnapshot] = useState<Snapshot | null>();
   const [error, setError] = useState("");
   const [recovery, setRecovery] = useState<ProcessingRecovery>();
+  const [quoteFailure, setQuoteFailure] = useState<{ binding: string; recovery: ProcessingRecovery }>();
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
   const [outgoing, setOutgoing] = useState<OutgoingMessage>();
@@ -202,27 +203,37 @@ export function useProposalWork(
     };
   }, [proposalId, transport, enabled, connected]);
   const quoteBinding = snapshot
-    ? `${snapshot.version}:${snapshot.discussionRevision}`
+    ? `${proposalId}:${snapshot.version}:${snapshot.discussionRevision}`
     : "";
+  const changing = !!draft.trim();
+  const shouldStart = startOnOpen && enabled && connected && !!snapshot?.current &&
+    snapshot.review === "unreviewed" && !snapshot.generatedVersion &&
+    !snapshot.body.proposedChange && !snapshot.operation && !snapshot.handoff &&
+    !snapshot.recentOperations?.some((operation) => operation?.kind === "generation") &&
+    !changing && !uncertain && !error;
   const autoQuote =
-    enabled &&
-    !!snapshot && (quoteFirstDraft || (quoteGeneratedPlan && !!snapshot.generatedVersion)) &&
-    !!snapshot.current &&
+    enabled && connected && !uncertain && !!snapshot?.current &&
+    (shouldStart || (changing && (quoteFirstDraft || quoteGeneratedPlan && !!snapshot.generatedVersion))) &&
     !snapshot.handoff &&
     !["queued", "running", "unknown"].includes(snapshot.operation?.state ?? "");
+  const quoteError = autoQuote && quoteFailure?.binding === quoteBinding
+    ? quoteFailure.recovery
+    : undefined;
   useEffect(() => {
     if (!autoQuote) return;
     let current = true;
     void invoke("proposalPlanQuote", { proposalId })
       .then((value) => {
-        if (current) setQuote(value);
+        if (current) {
+          setQuote(value);
+          setQuoteFailure(undefined);
+        }
       })
       .catch((error) => {
         if (current) {
           const reason = processingRecovery(error, "quote");
           setQuote(undefined);
-          setRecovery(reason);
-          setError(reason.detail);
+          setQuoteFailure({ binding: quoteBinding, recovery: reason });
         }
       });
     return () => {
@@ -242,6 +253,7 @@ export function useProposalWork(
   }, [proposalId, quote]);
   function updateDraft(text: string) {
     setDraft(text);
+    if (!text.trim()) setQuoteFailure(undefined);
     setOutgoing((message) => message?.status === "failed" && message.text !== text.trim()
       ? undefined : message);
     if (draftKey) proposalDraftMemory.draft(draftKey, text);
@@ -260,7 +272,7 @@ export function useProposalWork(
     const value = await call("proposalDiscussion", { proposalId });
     if (revision === liveRevision.current) receive(value);
   }
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<void>, phase: "quote" | "issue" = "quote") {
     if (flight.current || !call) return;
     flight.current = true;
     setBusy(true);
@@ -285,7 +297,9 @@ export function useProposalWork(
         setError(detail);
         return;
       }
-      const reason = processingRecovery(e, pending.current ? "start" : "quote");
+      const reason = phase === "issue"
+        ? issuePreviewRecovery(e)
+        : processingRecovery(e, pending.current ? "start" : "quote");
       setRecovery(reason);
       setError(reason.detail);
     } finally {
@@ -390,11 +404,6 @@ export function useProposalWork(
       await refresh();
     });
   }
-  const shouldStart = startOnOpen && enabled && connected && !!snapshot?.current &&
-    snapshot.review === "unreviewed" && !snapshot.generatedVersion &&
-    !snapshot.body.proposedChange && !snapshot.operation && !snapshot.handoff &&
-    !snapshot.recentOperations?.some((operation) => operation?.kind === "generation") &&
-    !draft.trim() && !uncertain && !error;
   const startFirstProposal = useEffectEvent(() => {
     if (!shouldStart || !quote || !snapshot || quote.version !== snapshot.version ||
         quote.discussionRevision !== snapshot.discussionRevision || flight.current ||
@@ -405,7 +414,7 @@ export function useProposalWork(
   useEffect(() => {
     if (shouldStart) startFirstProposal();
   }, [proposalId, shouldStart, quote, busy]);
-  const starting = startOnOpen && enabled && connected && !error && !uncertain &&
+  const starting = startOnOpen && enabled && connected && !error && !quoteError && !uncertain &&
     (snapshot === undefined || shouldStart);
   const visibleOutgoing = outgoing?.status === "sent" && snapshot &&
     (outgoing.messageId
@@ -419,14 +428,14 @@ export function useProposalWork(
   return {
     snapshot,
     starting,
-    error,
-    recovery,
+    error: error || quoteError?.detail || "",
+    recovery: error ? recovery : quoteError,
     busy,
     draft,
     outgoing: visibleOutgoing,
     updateDraft,
     quote,
-    quoteExpired: !quote && !!quoteBinding && expiredQuoteBinding === `${proposalId}:${quoteBinding}`,
+    quoteExpired: !quote && !!quoteBinding && expiredQuoteBinding === quoteBinding,
     issuePreview,
     cancelIssuePreview: () => setIssuePreview(undefined),
     uncertain,
@@ -452,8 +461,8 @@ export function useProposalWork(
       run(async () => {
         if (!snapshot || !draft.trim()) return;
         const paidReply = reviseWithAi || !!snapshot.generatedVersion;
-        if (paidReply && !quote)
-          throw Error("Wait for the current reply quote or refresh this plan.");
+        if (paidReply && (!quote || quote.version !== snapshot.version ||
+          quote.discussionRevision !== snapshot.discussionRevision)) return;
         const operation = paidReply ? "proposalReply" : "proposalComment";
         await sendMessage(operation, pending.current?.operation === operation
           ? pending.current.args : {
@@ -490,6 +499,7 @@ export function useProposalWork(
     getQuote: () =>
       run(async () => {
         setQuote(undefined);
+        setQuoteFailure(undefined);
         await refresh();
         if (call) setQuote(await call("proposalPlanQuote", { proposalId }));
       }),
@@ -498,7 +508,7 @@ export function useProposalWork(
       run(async () => {
         if (call)
           setIssuePreview(await call("proposalIssuePreview", { proposalId }));
-      }),
+      }, "issue"),
     approve: () =>
       run(async () => {
         if (!issuePreview) return;
@@ -522,5 +532,21 @@ export function useProposalWork(
         });
         await refresh();
       }),
+  };
+}
+
+function issuePreviewRecovery(error: unknown): ProcessingRecovery {
+  const code = error instanceof Error && "code" in error ? error.code : undefined;
+  const access = ["ISSUES_PERMISSION_REQUIRED", "RECONNECT_REQUIRED", "FORBIDDEN"].includes(String(code));
+  const stale = ["APPROVAL_STALE", "BASE_CHANGED"].includes(String(code));
+  return {
+    title: stale ? "Repository snapshot needs review" : "Could not prepare implementation",
+    detail: access
+      ? "Check the project's GitHub connection and Issues permissions, then try Implement again."
+      : stale
+        ? "Refresh the repository snapshot in this project, then review a proposal against the new commit."
+        : "Try Implement again to check the project's GitHub access. Your proposal is saved.",
+    action: stale ? "review_project" : access ? "review_access" : "refresh_status",
+    confirmedRejection: true,
   };
 }

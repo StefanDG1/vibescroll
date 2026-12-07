@@ -1,7 +1,7 @@
 export type ProcessingRecovery = {
   title: string;
   detail: string;
-  action: "refresh_quote" | "refresh_status" | "billing" | "review_access";
+  action: "refresh_quote" | "refresh_status" | "billing" | "review_access" | "review_project";
   confirmedRejection: boolean;
 };
 const rejectedCodes = new Set([

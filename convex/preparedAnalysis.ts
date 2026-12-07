@@ -3,6 +3,7 @@ import { enqueueCreatorMatching } from "./lib/creatorMatching";
 import { preparedMediaContentKey } from "../packages/social/prepared-post";
 import { readAdminProcessingAllowance } from "./lib/adminProcessingAllowance";
 import { z } from "zod";
+import { usablePostHeadline } from "../packages/sources/display";
 import { v } from "convex/values";
 import { engagementEnabled } from "./lib/postEngagement";
 import { readPostEngagement } from "./lib/postEngagementRead";
@@ -1011,6 +1012,7 @@ export const finishGateway = internalMutation({
       !c.source.selectedAnalysisVersionId &&
       !c.source.analysis &&
       !c.source.publicImportId;
+    const headline = usablePostHeadline(output.postTitle);
     await ctx.db.patch(c.source._id, {
       nextAnalysisVersionNumber: number + 1,
       ...(select
@@ -1023,6 +1025,9 @@ export const finishGateway = internalMutation({
             selectedAnalysisVersionId: versionId,
             analysisSelectionRevision: 0,
             selectedAnalysisSummary: output.summary,
+            ...(headline && {
+              postHeadline: { text: headline, generation: c.source.generation, analysisVersionId: versionId },
+            }),
             selectedAnalysisInsightCount: output.insights.length,
             selectedAnalysisMainPoints: output.insights
               .slice(0, 3)

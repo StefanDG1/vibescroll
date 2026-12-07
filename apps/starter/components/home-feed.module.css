@@ -1116,6 +1116,8 @@
 
 .post[data-feed-layout] .sourceCopyInner > :is(h1, h2) {
   font-size: clamp(1.125rem, 2vw, 1.5rem);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
   letter-spacing: -0.025em;
   margin-block-end: 8px;
 }

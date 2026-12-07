@@ -53,6 +53,7 @@ import { inspectedContextValidator } from "../packages/repositories/context";
 import { query, internalQuery } from "./_generated/server";
 import { mutation, internalMutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
+import { postDisplayTitle } from "../packages/sources/display";
 import { workflow } from "./workflows";
 import { validateRepositoryEvidence } from "../packages/repositories/context";
 import { selectionCurrent } from "../packages/repositories/selection";
@@ -627,6 +628,13 @@ export const library = query({
             });
             return {
               ...source,
+              postHeadline: shared?.available === false ? undefined : source.postHeadline,
+              displayTitle: postDisplayTitle({
+                ...source,
+                postHeadline: shared?.available === false ? undefined : source.postHeadline,
+                analysis: shared ? undefined : analysis,
+                mainPoints: shared?.mainPoints ?? _selectedPoints,
+              }),
               ...(shared ? { sharedAvailable: shared.available } : {}),
               summary: shared
                 ? shared.summary
@@ -2217,6 +2225,7 @@ export async function redactSource(ctx: MutationCtx, id: Id<"sources">) {
     selectedAnalysisSummary: undefined,
     selectedAnalysisInsightCount: undefined,
     selectedAnalysisMainPoints: undefined,
+    postHeadline: undefined,
     typedAnalysisActor: undefined,
     sourceRetentionUntil: undefined,
     repositorySelection: undefined,

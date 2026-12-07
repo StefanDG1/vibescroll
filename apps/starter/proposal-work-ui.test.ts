@@ -44,6 +44,7 @@ const snapshot = {
   version: 1,
   review: "unreviewed",
   current: true,
+  discussionRevision: 0,
   contextHash: "a".repeat(64),
   body: {},
   messages: { page: [], isDone: true, continueCursor: "" },
@@ -276,7 +277,7 @@ it("sends a paid plan reply through one atomic operation using the current visib
     version: 2,
     discussionRevision: 1,
   };
-  const quote = { quoteId: "q".repeat(64), maximumCredits: 3, version: 2 };
+  const quote = { quoteId: "q".repeat(64), maximumCredits: 3, version: 2, discussionRevision: 1 };
   const call = vi.fn(async (op: string) =>
     op === "proposalPlanQuote"
       ? quote
@@ -287,11 +288,12 @@ it("sends a paid plan reply through one atomic operation using the current visib
   render(call);
   await flush();
   let value = render(call);
+  expect(call.mock.calls.map(([op]) => op)).toEqual(["proposalDiscussion"]);
+  value.updateDraft("Simplify the first step.");
+  render(call);
   await flush();
   value = render(call);
   expect(value.quote.maximumCredits).toBe(3);
-  value.updateDraft("Simplify the first step.");
-  value = render(call);
   await value.send();
   const writes = call.mock.calls.filter(([op]) => op === "proposalReply");
   expect(writes).toHaveLength(1);
@@ -360,16 +362,19 @@ it("surfaces automatic quote capacity errors and never dispatches a paid reply w
   });
   render(call);
   await flush();
+  let value = render(call);
+  expect(value.error).toBe("");
+  value.updateDraft("Keep this feedback until a quote is available.");
   render(call);
   await flush();
-  let value = render(call);
+  value = render(call);
   expect(value.recovery?.title).toBe("Processing budget unavailable");
   expect(value.error).not.toBe("");
   expect(value.quote).toBeUndefined();
-  value.updateDraft("Keep this feedback until a quote is available.");
-  value = render(call);
   await value.send();
   expect(call.mock.calls.some(([op]) => op === "proposalReply")).toBe(false);
+  render(call).updateDraft("");
+  expect(render(call).error).toBe("");
 });
 
 it("clears a proven funding rejection's pending mutation while keeping the unsent draft", async () => {
@@ -396,9 +401,22 @@ it("clears a proven funding rejection's pending mutation while keeping the unsen
   );
 });
 
+it("routes a stale implementation preview to the project without requesting a generation quote", async () => {
+  storage();
+  const call = vi.fn(async (op: string) => {
+    if (op === "proposalDiscussion") return { ...snapshot, generatedVersion: 1 };
+    throw Object.assign(new Error("Repository base changed"), { code: "BASE_CHANGED", outcome: "rejected" });
+  });
+  render(call);
+  await flush();
+  await render(call).previewIssue();
+  expect(render(call).recovery).toMatchObject({ title: "Repository snapshot needs review", action: "review_project" });
+  expect(call.mock.calls.map(([op]) => op)).toEqual(["proposalDiscussion", "proposalIssuePreview"]);
+});
+
 it("updates a first draft in one quoted reply when the in-post composer asks for changes", async () => {
   storage();
-  const quote = { quoteId: "quoted-first-reply", version: 1, maximumCredits: 3 };
+  const quote = { quoteId: "quoted-first-reply", version: 1, maximumCredits: 3, discussionRevision: 0 };
   const call = vi.fn(async (operation: string, _args: unknown) =>
     operation === "proposalPlanQuote"
       ? quote

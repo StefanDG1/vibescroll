@@ -95,7 +95,12 @@ export const recent = query({
               thumbnailAssetIds.push(shared.thumbnailReference);
             return {
               id: source._id,
-              title: postDisplayTitle(source),
+              title: postDisplayTitle({
+                ...source,
+                postHeadline: shared?.available === false ? undefined : source.postHeadline,
+                analysis: shared ? undefined : source.analysis,
+                mainPoints: shared?.mainPoints ?? source.selectedAnalysisMainPoints,
+              }),
               authorName: source.linkPreview?.authorName ?? null,
               kind: source.kind,
               state:

@@ -63,7 +63,7 @@ export function postDisplayTitle(source: {
   }
   const title = source.title?.trim();
   const nativeTitle = source.linkPreview?.title?.trim();
-  const placeholder = /^(?:(?:instagram reel|tiktok video)(?: [\w-]+)?|(?:x post|video) by .+|tiktok photo post|saved video|imported video link)$/i;
+  const placeholder = /^(?:instagram reel|tiktok video|(?:x post|video) by .+|tiktok photo post|saved video|imported video link)$/i;
   if (title && !generated && !placeholder.test(title)) return title;
   if (nativeTitle && !placeholder.test(nativeTitle)) return nativeTitle;
   const insightTitle = (source.mainPoints ?? source.analysis?.insights?.map((insight) => insight.title) ?? [])

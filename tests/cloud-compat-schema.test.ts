@@ -280,6 +280,15 @@ it("preserves historical schemas/config while admitting reviewed empty proposal/
     }
     const nextFields = current.documentType.value,
       oldFields = prior.documentType.value;
+    expect(nextFields.postHeadline).toEqual({
+      fieldType: (defineTable({ value: v.object({
+        text: v.string(),
+        generation: v.number(),
+        analysisVersionId: v.optional(v.id("analysisVersions")),
+      }) }) as any).export().documentType.value.value.fieldType,
+      optional: true,
+    });
+    delete nextFields.postHeadline;
     current.indexes = current.indexes.filter(
       (index: { indexDescriptor: string }) =>
         ![

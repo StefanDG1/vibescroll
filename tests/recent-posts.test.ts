@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { convexTest } from "convex-test";
+import { makeFunctionReference } from "convex/server";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
 import { postDisplayTitle } from "../packages/sources/display";
@@ -132,6 +133,29 @@ it("denies anonymous, other-tenant, MCP and recovery-locked requests", async () 
   await expect(
     owner.query(api.posts.recent, { organizationId: org }),
   ).rejects.toThrow();
+});
+
+it("backfills a missing headline without rewriting retained analysis or crossing workspaces", async () => {
+  const { t, owner, org, ids } = await setup();
+  const [actor, other] = await t.run((ctx) => ctx.db.query("users").collect());
+  const backfill = makeFunctionReference<"mutation">("postHeadlines:backfill");
+  const item = { sourceId: ids[40], generation: 0, updatedAt: 40, selectionRevision: 0, text: "Designing a clearer onboarding flow" };
+  const apply = (actorId: typeof actor._id) => t.mutation(backfill, {
+    organizationId: org, actorId,
+    headlines: [item, { ...item, sourceId: ids[39] }],
+  });
+  await expect(apply(other._id)).rejects.toThrow("FORBIDDEN");
+  await expect(apply(actor._id)).resolves.toEqual({ written: 1, kept: 0, changed: [ids[39]] });
+  await expect(apply(actor._id)).resolves.toEqual({ written: 0, kept: 1, changed: [ids[39]] });
+  const source = await t.run((ctx) => ctx.db.get(ids[40]));
+  expect(source?.analysis).toEqual({ private: "PRIVATE_ANALYSIS" });
+  expect(source?.updatedAt).toBe(40);
+  const [home, library] = await Promise.all([
+    owner.query(api.posts.recent, { organizationId: org }),
+    owner.query(api.product.library, { organizationId: org }),
+  ]);
+  expect(home.items[0].title).toBe(item.text);
+  expect(library.items[0].displayTitle).toBe(item.text);
 });
 
 it("keeps incomplete posts outside Home and applies upload dates independently of date added", async () => {

@@ -2,33 +2,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CompanionSetup } from "./companion-setup";
+import { TaskRuntimePicker } from "./task-runtime-picker";
 import type {
   SetupSnapshot,
   SetupAction,
 } from "../../../packages/onboarding/companion-setup";
-import type { pairingConfiguration } from "../../../packages/onboarding/pairing-configuration";
-import type {
-  ProjectBuilderJourney,
-  SkillRecommendation,
-} from "../../../packages/onboarding/project-builder-journey";
-import { journeyStateSchema } from "../../../packages/onboarding/project-builder-journey";
 type Progress = {
   version: number;
   snapshot: SetupSnapshot;
-  journey?: ProjectBuilderJourney | null;
-  skillRecommendations?: {
-    status: "ready" | "unavailable" | "needs_context";
-    recommendations: readonly SkillRecommendation[];
-    explanation: string;
-  };
-  pairingConfiguration?: ReturnType<typeof pairingConfiguration>;
-  localPreflight?: {
-    readyToConnect?: boolean;
-    passed: boolean;
-    reportedAt: number;
-    provenance: "user_provided";
-    processingReady: "unverified";
-  } | null;
+  workCloud?: { available: boolean; configured: boolean } | null;
 };
 export function SetupJourney({
   organizationId,
@@ -36,25 +18,14 @@ export function SetupJourney({
   onNavigate,
   onSave,
   disabled = false,
-  skillRecommendations,
-  skillRecommendationStatus,
-  followingAvailable = false,
 }: {
   organizationId: string;
   call: (operation: string, args: any) => Promise<any>;
   onNavigate: (view: string) => void;
   onSave: () => void;
   disabled?: boolean;
-  skillRecommendations?: readonly SkillRecommendation[];
-  skillRecommendationStatus?: "ready" | "unavailable" | "needs_context";
-  followingAvailable?: boolean;
 }) {
-  const [loaded, setLoaded] = useState<{
-    organizationId: string;
-    value: Progress | null;
-  } | null>(null);
-  const progress =
-    loaded?.organizationId === organizationId ? loaded.value : null;
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState("");
   const [routeReview, setRouteReview] = useState(false);
   const [instruction, setInstruction] = useState("");
@@ -66,11 +37,7 @@ export function SetupJourney({
       throw Error(
         "Setup progress is unavailable. Check your current workspace access.",
       );
-    setLoaded((current) =>
-      current?.organizationId === organizationId
-        ? { organizationId, value: result }
-        : current,
-    );
+    setProgress(result);
   }
   async function save(changes: Record<string, unknown>) {
     if (!progress || disabled || saving) return false;
@@ -86,25 +53,7 @@ export function SetupJourney({
         throw Error(
           "The setup change was not confirmed. Reload current progress before retrying.",
         );
-      if (
-        changes.journeyAction !== undefined &&
-        Object.keys(changes).length === 1 &&
-        result.journey &&
-        result.version === progress.version + 1
-      ) {
-        const journey = journeyStateSchema.parse(result.journey);
-        // Confirmed metadata only, never an optimistic readiness update. Ignore
-        // late replies after workspace/version changes and avoid a broad read.
-        setLoaded((current) =>
-          current?.organizationId === organizationId &&
-          current.value?.version === progress.version
-            ? {
-                organizationId,
-                value: { ...current.value, version: result.version, journey },
-              }
-            : current,
-        );
-      } else await reload();
+      await reload();
       return true;
     } catch (failure) {
       setError(
@@ -112,14 +61,6 @@ export function SetupJourney({
           ? failure.message
           : "Setup could not be saved. Review current progress.",
       );
-      if (changes.journeyAction !== undefined) {
-        // Reconcile a stale/failed metadata save once; never retry the mutation.
-        try {
-          await reload();
-        } catch {
-          /* Keep the original actionable error. */
-        }
-      }
       return false;
     } finally {
       setSaving(false);
@@ -127,10 +68,9 @@ export function SetupJourney({
   }
   useEffect(() => {
     let active = true;
-    setLoaded({ organizationId, value: null });
     call("setupJourney", { organizationId })
       .then((value) => {
-        if (active) setLoaded({ organizationId, value });
+        if (active) setProgress(value);
       })
       .catch(() => {
         if (active) setError("Setup progress could not be loaded. Try again.");
@@ -149,8 +89,7 @@ export function SetupJourney({
         ?.scrollIntoView({ block: "start" });
       return;
     }
-    if (action === "source") return onSave();
-    if (action === "sample") return onNavigate("library");
+    if (action === "source" || action === "sample") return onSave();
     if (action === "route") return setRouteReview(true);
     if (action === "assistant") return onNavigate("connections");
     if (action === "project") return onNavigate("projects");
@@ -161,170 +100,105 @@ export function SetupJourney({
       return;
     }
     const commands: Partial<Record<SetupAction, string>> = {
-      preflight: 'node scripts/companion.mjs preflight "ABSOLUTE_CONFIG_PATH"',
-      account: 'node scripts/companion.mjs run "ABSOLUTE_CONFIG_PATH"',
-      worker: 'node scripts/companion.mjs run "ABSOLUTE_CONFIG_PATH"',
-      pause: 'node scripts/companion.mjs pause "ABSOLUTE_CONFIG_PATH"',
+      preflight: "node scripts/companion.mjs preflight ABSOLUTE_CONFIG_PATH",
+      account:
+        "Complete the documented official account connection on your paired computer, then start the companion.",
+      worker: "node scripts/companion.mjs run ABSOLUTE_CONFIG_PATH",
+      pause: "node scripts/companion.mjs pause ABSOLUTE_CONFIG_PATH",
       resume:
-        'node scripts/companion.mjs resume "ABSOLUTE_CONFIG_PATH" --allow-approved-work',
+        "node scripts/companion.mjs resume ABSOLUTE_CONFIG_PATH --allow-approved-work",
       startup_enable:
-        'node scripts/companion.mjs startup-enable "ABSOLUTE_CONFIG_PATH" --start-at-sign-in',
+        "node scripts/companion.mjs startup-enable ABSOLUTE_CONFIG_PATH --start-at-sign-in",
       startup_disable:
-        'node scripts/companion.mjs startup-disable "ABSOLUTE_CONFIG_PATH"',
+        "node scripts/companion.mjs startup-disable ABSOLUTE_CONFIG_PATH",
     };
     setInstruction(
       commands[action] ?? "Review the companion setup guide on your computer.",
     );
   }
   return (
-    <details
-      className="panel"
-      open={
-        !progress?.snapshot.sampleCited ||
-        Boolean(
-          progress.journey &&
-          (!progress.journey.finishedAt || progress.journey.chapter !== 5),
-        )
-      }
-    >
+    <details className="panel" open={!progress?.snapshot.sampleCited}>
       <summary>Continue setup</summary>
       <p>
-        Use the browser to save, review and approve work. The paired-computer
-        own-plan route needs your eligible account and an awake paired Windows
-        computer with its supported isolated runtime. Your subscription
-        allowance does not cover every preparation, storage or platform cost.
-        Review each task's route and maximum before approval.
+        Save and review posts in your browser. Choose where analysis runs below.
+        Each option shows its setup and costs. Saving a preference starts no
+        work.
       </p>
-      <a
-        href="/help/connect-your-computer"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Set up your computer step by step
-      </a>
+      <Link href="/help/processing-and-recovery" prefetch={false}>
+        Help choosing where tasks run
+      </Link>
       {progress && (
         <>
           <p>
             Saved route:{" "}
             {progress.snapshot.route === "local"
-              ? "Your paired computer"
+              ? "Local machine"
               : progress.snapshot.route === "cloud"
-                ? "Managed cloud"
-                : progress.snapshot.route === "save_only"
-                  ? "Save for later"
-                  : "Not selected"}
-            . Own-plan account eligibility:{" "}
-            {progress.snapshot.localEligible ? "available" : "unavailable"}.
-            Managed processing:{" "}
-            {progress.snapshot.cloudAvailable ? "available" : "unavailable"}.
-            Availability still requires the task's current checks and approval.
+                ? "VibeScroll's servers"
+                : progress.snapshot.route === "work_cloud"
+                  ? "My own Cloud Work"
+                  : progress.snapshot.route === "save_only"
+                    ? "Save for later"
+                    : "Not selected"}
+            . Review task limits before starting analysis.
           </p>
-          <p>
-            Experimental Work Cloud text:{" "}
-            {progress.snapshot.workCloudTextState === "available_unverified"
-              ? "Available for text review; processing connection unverified."
-              : progress.snapshot.workCloudTextState === "unavailable"
-                ? "Not available for this account."
-                : "Text-review availability unverified."}{" "}
-            Review a supported text handoff without GitHub or a paired computer.
-            Successful host execution and video processing remain unverified.{" "}
-            <Link href="/help/work-cloud-text-review" prefetch={false}>
-              Read the text handoff guide
-            </Link>
-            .
-          </p>
+          <TaskRuntimePicker
+            organizationId={organizationId}
+            value={
+              progress.snapshot.route === "save_only"
+                ? undefined
+                : progress.snapshot.route
+            }
+            onChange={(route) => {
+              void save({ route });
+            }}
+            serverAvailable={progress.snapshot.cloudAvailable}
+            workCloudAvailable={progress.workCloud?.available}
+            workCloudConfigured={progress.workCloud?.configured}
+            localAvailable={progress.snapshot.localEligible}
+            localConfigured={progress.snapshot.paired}
+            localStatus={
+              !progress.snapshot.paired
+                ? "setup_required"
+                : !progress.snapshot.workerAvailable
+                  ? "offline"
+                  : !progress.snapshot.accountConnected ||
+                      !progress.snapshot.prerequisitesChecked
+                    ? "setup_required"
+                    : "check_before_running"
+            }
+            disabled={disabled || saving}
+          />
         </>
-      )}
-      {progress && !progress.journey && (
-        <section
-          className="form-grid"
-          aria-label="Optional project-builder guide"
-        >
-          <h3>Build your source-to-project workflow</h3>
-          <p>
-            Review processing, optional GitHub and skills, sharing and the
-            Instagram export lesson in six saved chapters. The lesson is
-            required only if you choose this new guide; existing Library access
-            and optional imports stay available.
-          </p>
-          <button
-            type="button"
-            className="secondary"
-            disabled={disabled || saving || !progress.snapshot.purposeSaved}
-            onClick={() => void save({ journeyAction: { type: "start" } })}
-          >
-            Start project-builder guide
-          </button>
-          {!progress.snapshot.purposeSaved && (
-            <p>
-              Save your library purpose first so the guide can extend your
-              existing setup.
-            </p>
-          )}
-        </section>
       )}
       {progress && (
         <CompanionSetup
           snapshot={progress.snapshot}
           onAction={act}
           disabled={disabled || saving}
-          journey={progress.journey}
-          onJourneyAction={async (action) => {
-            if (!(await save({ journeyAction: action })))
-              throw Error("Journey save not confirmed");
-          }}
-          onJourneyNavigate={(view) => {
-            if (view === "home") void act("purpose");
-            else onNavigate(view);
-          }}
-          onJourneySave={onSave}
-          skillRecommendations={
-            skillRecommendations ??
-            progress.skillRecommendations?.recommendations
-          }
-          skillRecommendationStatus={
-            skillRecommendationStatus ?? progress.skillRecommendations?.status
-          }
-          skillRecommendationExplanation={
-            progress.skillRecommendations?.explanation
-          }
-          followingAvailable={followingAvailable}
         />
       )}
       {routeReview && progress && (
         <fieldset disabled={disabled || saving} className="form-grid">
-          <legend>Choose your processing route</legend>
-          <p>
-            Saving alone starts no inference. Every analysis still requires its
-            own current approval and maximum. A saved preference cannot enable
-            an unavailable route.
-          </p>
-          {(["save_only", "local", "cloud"] as const).map((route) => (
-            <button
-              type="button"
-              className="secondary"
-              key={route}
-              aria-pressed={progress.snapshot.route === route}
-              onClick={async () => {
-                if (await save({ route })) setRouteReview(false);
-              }}
-            >
-              {route === "save_only"
-                ? "Save for later"
-                : route === "local"
-                  ? "Use my paired computer"
-                  : "Review managed cloud"}
-            </button>
-          ))}
+          <legend>Save without analysis</legend>
+          <p>Choose a task location above, or keep links saved for later.</p>
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={progress.snapshot.route === "save_only"}
+            onClick={async () => {
+              if (await save({ route: "save_only" })) setRouteReview(false);
+            }}
+          >
+            Save for later
+          </button>
         </fieldset>
       )}
       {instruction && (
         <div>
           <output>
-            Run this on your paired computer. This page has not started a worker
-            or changed its local state. Run only one companion. The connection
-            step offers official consent if needed; a saved login is not proof
-            of a working model request.
+            Run this on your paired computer. This page has not changed its
+            local state.
           </output>
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
             {instruction}
@@ -335,85 +209,13 @@ export function SetupJourney({
             page.
           </p>
           <a
-            href="/help/connect-your-computer"
+            href="/help/processing-and-recovery"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Computer setup and recovery
+            Companion and recovery help
           </a>
         </div>
-      )}
-      {progress?.snapshot.route === "local" && (
-        <section className="form-grid" aria-label="New computer configuration">
-          <h3>Prepare a new computer</h3>
-          <p>
-            Download this workspace's unpaired configuration and keep it in a
-            private local file. It contains setup metadata, no login token or
-            device credential. Choose your own computer name and the required
-            pinned media/transcription settings using the guide. Pairing creates
-            the protected device credential separately.
-          </p>
-          <button
-            type="button"
-            className="secondary"
-            disabled={disabled || saving || !progress.pairingConfiguration}
-            onClick={() => {
-              const configuration = progress.pairingConfiguration;
-              if (!configuration || disabled || saving) return;
-              const {
-                server,
-                workspaceId,
-                protocolVersion,
-                credentialVaultAdapter,
-                deviceName,
-              } = configuration;
-              const blob = new Blob(
-                [
-                  JSON.stringify(
-                    {
-                      server,
-                      workspaceId,
-                      protocolVersion,
-                      credentialVaultAdapter,
-                      deviceName,
-                    },
-                    null,
-                    2,
-                  ) + "\n",
-                ],
-                { type: "application/json" },
-              );
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = "vibescroll-unpaired-config.json";
-              link.click();
-              URL.revokeObjectURL(url);
-            }}
-          >
-            Download new computer configuration
-          </button>
-          <p>
-            Save with a new filename. Never overwrite an existing paired
-            configuration or copy it to a different computer. This download
-            installs nothing, pairs nothing and starts no work.
-          </p>
-          {!progress.pairingConfiguration && (
-            <output>
-              Configuration is unavailable because the deployment's matching
-              setup origins could not be verified. Keep your source saved and
-              follow the deployment-configuration repair in the guide. Do not
-              guess the backend address.
-            </output>
-          )}
-          <a
-            href="/help/connect-your-computer"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Configuration and runtime instructions
-          </a>
-        </section>
       )}
       {progress?.snapshot.route === "local" && (
         <form
@@ -453,18 +255,6 @@ export function SetupJourney({
             grants no startup, processing or account permission. Do not paste
             the private configuration or raw command logs.
           </p>
-          {progress.localPreflight && (
-            <p>
-              Recorded user-provided report:{" "}
-              {progress.localPreflight.passed
-                ? "full local prerequisite checks passed"
-                : progress.localPreflight.readyToConnect
-                  ? "local prerequisites permit official connection; full checks remain incomplete"
-                  : "local prerequisites need attention"}
-              . This acknowledgement expires after 24 hours. Processing and
-              actual account/model access remain unverified by this report.
-            </p>
-          )}
           <button type="submit" disabled={disabled || saving || !report.trim()}>
             Save local prerequisite report
           </button>

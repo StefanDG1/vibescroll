@@ -7,11 +7,9 @@ import {
   short,
   limit,
   audit,
-  billingFor,
   paid,
   writeAccess,
 } from "./lib";
-import { company, isPaid } from "../packages/company-config";
 export const list = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, { organizationId }) => {
@@ -39,49 +37,24 @@ export const save = mutation({
     name: v.string(),
     description: v.string(),
   },
+  returns: v.id("projects"),
   handler: async (ctx, args) => {
     const a = await writeAccess(ctx, args.organizationId, ["owner", "admin"]);
+    if (!args.id) fail("New projects must come from GitHub.");
     await limit(ctx, `project:${a.actor._id}`);
     const name = short(args.name);
     if (args.description.length > 2000)
       fail("Description must be 2,000 characters or fewer.");
-    if (args.id) {
-      const old = await ctx.db.get(args.id);
-      if (!old || old.organizationId !== args.organizationId)
-        fail("Project unavailable.");
-      await ctx.db.patch(args.id, {
-        name,
-        description: args.description.trim(),
-        updatedAt: Date.now(),
-      });
-      await audit(
-        ctx,
-        args.organizationId,
-        a.actor._id,
-        "project.updated",
-        args.id,
-      );
-      return args.id;
-    }
-    const rows = await ctx.db
-      .query("projects")
-      .withIndex("by_org", (q) => q.eq("organizationId", args.organizationId))
-      .take(100);
-    const plan = isPaid(await billingFor(ctx, args.organizationId))
-      ? "pro"
-      : "free";
-    if (rows.length >= company.plans[plan].projects)
-      fail("Project limit reached for this plan.");
-    const id = await ctx.db.insert("projects", {
-      organizationId: args.organizationId,
+    const old = await ctx.db.get(args.id);
+    if (!old || old.organizationId !== args.organizationId)
+      fail("Project unavailable.");
+    await ctx.db.patch(args.id, {
       name,
       description: args.description.trim(),
-      createdBy: a.actor._id,
-      createdAt: Date.now(),
       updatedAt: Date.now(),
     });
-    await audit(ctx, args.organizationId, a.actor._id, "project.created", id);
-    return id;
+    await audit(ctx, args.organizationId, a.actor._id, "project.updated", args.id);
+    return args.id;
   },
 });
 export const remove = mutation({

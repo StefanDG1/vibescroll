@@ -1,11 +1,39 @@
+import { visibleOriginals } from "./lib/creatorLinks";
+import { notificationPreview } from "./lib/notificationPreview";
+import { platformPostKey } from "../packages/sources/post-identity";
+import {
+  readAdminProcessingAllowance,
+  refreshAdminProcessingAllowance,
+} from "./lib/adminProcessingAllowance";
 import { unclaimedCloudHandoff } from "./workCloudAnalysis";
+import { billingRiskHeld } from "./lib/billingRisk";
+import { singleProConfigured } from "../packages/billing/credit-policy";
+import { cloudRetryEligible } from "../packages/contracts/cloud-retry";
+import {
+  selectedAnalysis,
+  chatProposalEvidenceReadable,
+} from "./lib/analysisHistory";
+import { isChatProposalDetail } from "../packages/contracts/chat-proposals";
+import {
+  attachCloudCache,
+  cloudSourceMetadata,
+  catalogConfiguration,
+} from "./lib/cloudCatalog";
+import { notifyVideoLinkSaved } from "./lib/assistantEvents";
+import { recordPostSave } from "./lib/postEngagement";
+import { savedCloudRoute } from "./lib/workCloudSave";
+import { preparedServiceConfiguration } from "./lib/preparedServicePolicy";
+import { preparedRunCanRetry } from "./lib/preparedLifecycle";
+import { privateCloudMediaIdentity } from "../packages/social/contracts";
 import { workCloudSourceEligible } from "./lib/workCloudSourceAccess";
+import { currentOrderedSource } from "./lib/workCloudMediaSource";
+import {
+  workCloudTextAllowed,
+  workCloudMediaAllowed,
+} from "./lib/personalAccess";
 import { presentAnalysis } from "../packages/insights/presentation";
 import { classifySourceUrl } from "../packages/sources/classify";
-import {
-  socialPostUrl,
-  socialPostAliases,
-} from "../packages/social/identity.mjs";
+import { defaultLinkTitle } from "../packages/sources/display";
 import { validateEvidenceRegistry } from "../packages/sources/evidence";
 import { sourcePolicyCurrent } from "./lib/sourcePolicy";
 import { retainedSourceRevision, sourceRetained } from "./lib/sourceAuthority";
@@ -14,18 +42,7 @@ import {
   type SourceProposal,
 } from "../packages/proposals/evidence";
 import { sharedTypedCitations } from "./lib/sourceCitations";
-import { currentOrderedSource } from "./lib/orderedSource";
-import { buildProjectSourceContent } from "./lib/projectSourceContent";
-import { proposalGroup } from "../packages/proposals/group";
-import { socialPipelineVersion } from "../packages/social/prompts";
-import { personalOrderedInputSchema } from "../packages/social/ordered-intake";
-import { providedMediaMetadata } from "../packages/social/contracts";
-import { canonicalJson } from "../packages/contracts/canonical-json.mjs";
 import { invalidatePublicSource } from "./publicKnowledge";
-import {
-  preservesServiceArtifact,
-  type ServiceInvalidationReason,
-} from "../packages/social/catalog-authority";
 import { filing } from "./librarySpaces";
 import { repositoryContent } from "./lib/repositoryContent";
 import { repositoryManifest } from "./lib/repositoryManifest";
@@ -36,6 +53,7 @@ import { inspectedContextValidator } from "../packages/repositories/context";
 import { query, internalQuery } from "./_generated/server";
 import { mutation, internalMutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
+import { postDisplayTitle } from "../packages/sources/display";
 import { workflow } from "./workflows";
 import { validateRepositoryEvidence } from "../packages/repositories/context";
 import { selectionCurrent } from "../packages/repositories/selection";
@@ -58,12 +76,7 @@ import {
   processingReceipt,
   speechProvenance,
 } from "../packages/media/provenance";
-import {
-  personalAllowed,
-  workCloudTextAllowed,
-  workCloudMediaAllowed,
-} from "./lib/personalAccess";
-import { sourceEligibility } from "./lib/privateSourceAnalysis";
+import { personalAllowed } from "./lib/personalAccess";
 import {
   hostedMediaAllowed,
   hostedSourceAllowed,
@@ -75,8 +88,20 @@ import {
   acquisitionManifest,
   acquisitionPolicy,
 } from "../packages/media/acquisition";
+import { readProjectRecommendations } from "./projectRecommendations";
+
 const org = { organizationId: v.id("organizations") };
-export async function wallet(ctx: MutationCtx, id: Id<"organizations">) {
+export async function wallet(
+  ctx: MutationCtx,
+  id: Id<"organizations">,
+  initialAllowance: "legacy_trial" | "none" = "legacy_trial",
+) {
+  const organization = await ctx.db.get(id);
+  ensure(
+    organization?.memberSubscriptionPolicy !== "individual_pro_v1",
+    "PERSONAL_FUNDING_REQUIRED",
+    "Analyze from your personal account using your own credits, then share the result with your team.",
+  );
   let w = await ctx.db
     .query("wallets")
     .withIndex("by_org", (q) => q.eq("organizationId", id))
@@ -98,7 +123,10 @@ export async function wallet(ctx: MutationCtx, id: Id<"organizations">) {
       .query("trialClaims")
       .withIndex("by_identity", (q) => q.eq("identityHash", identityHash))
       .unique();
-    const granted = claim ? 0 : 30;
+    const granted =
+      claim || initialAllowance === "none" || singleProConfigured(process.env)
+        ? 0
+        : 30;
     if (!claim)
       await ctx.db.insert("trialClaims", {
         identityHash,
@@ -119,6 +147,28 @@ export async function wallet(ctx: MutationCtx, id: Id<"organizations">) {
     });
     w = (await ctx.db.get(key))!;
   }
+  if (await readAdminProcessingAllowance(ctx, undefined, id)) {
+    // Materialize only the same legacy balance that reserve would have used,
+    // before adding a new monthly pool. Existing spending/holds stay allocated.
+    const existing = await ctx.db
+      .query("creditPools")
+      .withIndex("by_org", (q) => q.eq("organizationId", id))
+      .take(1);
+    if (!existing.length && w.tier === "trial")
+      await ctx.db.insert("creditPools", {
+        organizationId: id,
+        key: `trial:${id}`,
+        kind: "included",
+        granted: w.granted,
+        spent: w.spent,
+        reserved: w.reserved,
+        expiresAt: w.periodEnd,
+        createdAt: w.createdAt,
+        updatedAt: Date.now(),
+      });
+    if (await refreshAdminProcessingAllowance(ctx, id))
+      w = (await ctx.db.get(w._id))!;
+  }
   return w;
 }
 export async function reserve(
@@ -126,6 +176,7 @@ export async function reserve(
   id: Id<"organizations">,
   key: string,
   max: number,
+  funding: "standard" | "included" | "admin_monthly" = "standard",
 ) {
   ensure(
     Number.isSafeInteger(max) && max >= 0 && max <= 10000,
@@ -144,7 +195,19 @@ export async function reserve(
     );
     return old._id;
   }
+  ensure(
+    !(await billingRiskHeld(ctx, id)),
+    "PAYMENT_REVIEW_REQUIRED",
+    "New funded work is paused for payment review. Existing results and reservations are preserved.",
+  );
   const w = await wallet(ctx, id);
+  if (funding === "admin_monthly") {
+    ensure(
+      !!(await readAdminProcessingAllowance(ctx, undefined, id)),
+      "FORBIDDEN",
+      "Current admin funding is required.",
+    );
+  }
   const billing = await ctx.db
     .query("billing")
     .withIndex("by_org", (q) => q.eq("organizationId", id))
@@ -174,7 +237,11 @@ export async function reserve(
     pools = [(await ctx.db.get(poolId))!];
   }
   const valid = pools
-    .filter((p) => p.expiresAt === undefined || p.expiresAt > Date.now())
+    .filter(
+      (p) =>
+        (funding === "standard" || p.kind === funding) &&
+        (p.expiresAt === undefined || p.expiresAt > Date.now()),
+    )
     .sort((a, b) => (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity));
   ensure(
     valid.reduce(
@@ -207,12 +274,12 @@ export async function reserve(
   const operatorReviewFunded =
     max > 0 &&
     owner?.status === "active" &&
-    personalAllowed(owner.subject) &&
-    allocations.every(
-      (allocation) =>
-        valid.find((pool) => pool._id === allocation.poolId)?.kind ===
-        "operator_quality_review",
-    );
+    (personalAllowed(owner.subject) ||
+      !!(await readAdminProcessingAllowance(ctx, owner, id))) &&
+    allocations.every((allocation) => {
+      const kind = valid.find((pool) => pool._id === allocation.poolId)?.kind;
+      return kind === "operator_quality_review" || kind === "admin_monthly";
+    });
   const month = new Date().toISOString().slice(0, 7);
   const operatorKeys = [
     `all:${month}`,
@@ -363,12 +430,7 @@ export const libraryContext = query({
     for (const p of proposals)
       if (
         !p.references ||
-        (await referencesCurrent(
-          ctx,
-          organizationId,
-          p.references,
-          p.privateEvaluationOrigin,
-        ))
+        (await referencesCurrent(ctx, organizationId, p.references))
       )
         current.push({ _id: p._id, review: p.review });
     return {
@@ -384,26 +446,22 @@ export const libraryContext = query({
         }),
       ),
       proposals: current,
-      notifications: notifications.map(({ _id, read }) => ({ _id, read })),
+      notifications: notifications.map(notificationPreview),
     };
   },
 });
 export const library = query({
   args: {
     ...org,
-    search: v.optional(v.string()),
     state: v.optional(v.string()),
     category: v.optional(v.string()),
     sort: v.optional(v.string()),
+    publishedAfter: v.optional(v.number()),
     cursor: v.optional(v.string()),
   },
   handler: async (ctx, a) => {
+    ctx = knowledgeReadContext(ctx);
     await access(ctx, a.organizationId);
-    ensure(
-      !a.search || a.search.length <= 200,
-      "INVALID_INPUT",
-      "Search is too long.",
-    );
     const sourceState = [
       "saved",
       "needs_upload",
@@ -444,51 +502,7 @@ export const library = query({
     );
     const direction = sort === "title" || sort === "oldest" ? "asc" : "desc";
     let result;
-    if (a.search?.trim() && a.category) {
-      const links = await ctx.db
-        .query("sourceCategories")
-        .withSearchIndex("category_search", (q) =>
-          q
-            .search("searchable", a.search!.trim())
-            .eq("organizationId", a.organizationId)
-            .eq("categoryKey", a.category!),
-        )
-        .paginate({ numItems: 30, cursor: a.cursor ?? null });
-      const sources = await Promise.all(
-        links.page.map((link) => ctx.db.get(link.sourceId)),
-      );
-      result = {
-        ...links,
-        page: sources.filter(
-          (s) =>
-            s && s.organizationId === a.organizationId && s.state !== "deleted",
-        ),
-      };
-    } else if (a.search?.trim()) {
-      result = await ctx.db
-        .query("sources")
-        .withSearchIndex("source_search", (q) =>
-          q
-            .search("searchable", a.search!.trim())
-            .eq("organizationId", a.organizationId),
-        )
-        .filter((q) =>
-          sourceState
-            ? q.eq(q.field("state"), sourceState)
-            : notAnalyzed
-              ? q.and(
-                  q.neq(q.field("state"), "ready"),
-                  q.neq(q.field("state"), "deleted"),
-                )
-              : inProgress
-                ? q.or(
-                    q.eq(q.field("state"), "queued"),
-                    q.eq(q.field("state"), "processing"),
-                  )
-                : q.neq(q.field("state"), "deleted"),
-        )
-        .paginate({ numItems: 30, cursor: a.cursor ?? null });
-    } else if (a.category) {
+    if (a.category) {
       const index =
         sort === "published"
           ? "by_category_published"
@@ -507,7 +521,12 @@ export const library = query({
             .eq("categoryKey", a.category!),
         )
         .order(direction)
-        .paginate({ numItems: 30, cursor: a.cursor ?? null });
+        .paginate({
+          numItems: 30,
+          cursor: a.cursor ?? null,
+          maximumRowsRead: 150,
+          maximumBytesRead: 6 * 1024 * 1024,
+        });
       const sources = await Promise.all(
         links.page.map((link) => ctx.db.get(link.sourceId)),
       );
@@ -534,26 +553,46 @@ export const library = query({
         .withIndex(index, (q) => q.eq("organizationId", a.organizationId))
         .order(direction)
         .filter((q) =>
-          sourceState
-            ? q.eq(q.field("state"), sourceState)
-            : notAnalyzed
-              ? q.and(
-                  q.neq(q.field("state"), "ready"),
-                  q.neq(q.field("state"), "deleted"),
-                )
-              : inProgress
-                ? q.or(
-                    q.eq(q.field("state"), "queued"),
-                    q.eq(q.field("state"), "processing"),
+          q.and(
+            sourceState
+              ? q.eq(q.field("state"), sourceState)
+              : notAnalyzed
+                ? q.and(
+                    q.neq(q.field("state"), "ready"),
+                    q.neq(q.field("state"), "deleted"),
                   )
-                : q.neq(q.field("state"), "deleted"),
+                : inProgress
+                  ? q.or(
+                      q.eq(q.field("state"), "queued"),
+                      q.eq(q.field("state"), "processing"),
+                    )
+                  : q.neq(q.field("state"), "deleted"),
+            ...(a.publishedAfter === undefined
+              ? []
+              : [q.gte(q.field("publishedAt"), a.publishedAfter)]),
+          ),
         )
-        .paginate({ numItems: 30, cursor: a.cursor ?? null });
+        .paginate({
+          numItems: 30,
+          cursor: a.cursor ?? null,
+          maximumRowsRead: 150,
+          maximumBytesRead: 6 * 1024 * 1024,
+        });
     }
     const page = [];
     for (const source of result.page) {
       if (!source || (sourceState && source.state !== sourceState)) continue;
-      if (!sourceRetained(source)) continue;
+      if (
+        a.publishedAfter !== undefined &&
+        (source.publishedAt === undefined ||
+          source.publishedAt < a.publishedAfter)
+      )
+        continue;
+      if (
+        source.sourceRetentionUntil &&
+        source.sourceRetentionUntil <= Date.now()
+      )
+        continue;
       if (notAnalyzed && source.state === "ready") continue;
       if (inProgress && !["queued", "processing"].includes(source.state))
         continue;
@@ -569,55 +608,61 @@ export const library = query({
         page.push(source);
     }
     return {
-      items: page.map(
-        ({
-          text: _text,
-          analysis,
-          privateSourceAnalysis: _privateSourceAnalysis,
-          privateSourceAnalysisRunId: _privateSourceAnalysisRunId,
-          objectKey: _objectKey,
-          personalOrderedInput: _personalOrderedInput,
-          searchable: _searchable,
-          ...source
-        }) => ({
-          ...source,
-          insightCount: analysis?.insights?.length ?? 0,
-          mainPoints:
-            analysis?.insights?.slice(0, 3).map((i: any) => i.title) ?? [],
-        }),
+      items: await Promise.all(
+        page.map(
+          async ({
+            text: _text,
+            analysis,
+            objectKey: _objectKey,
+            searchable: _searchable,
+            selectedAnalysisSummary: _selectedSummary,
+            selectedAnalysisInsightCount: _selectedCount,
+            selectedAnalysisMainPoints: _selectedPoints,
+            ...source
+          }) => {
+            const shared = await cloudSourceMetadata(ctx, {
+              ...source,
+              selectedAnalysisSummary: _selectedSummary,
+              selectedAnalysisInsightCount: _selectedCount,
+              selectedAnalysisMainPoints: _selectedPoints,
+            });
+            return {
+              ...source,
+              postHeadline: shared?.available === false ? undefined : source.postHeadline,
+              displayTitle: postDisplayTitle({
+                ...source,
+                postHeadline: shared?.available === false ? undefined : source.postHeadline,
+                analysis: shared ? undefined : analysis,
+                mainPoints: shared?.mainPoints ?? _selectedPoints,
+              }),
+              ...(shared ? { sharedAvailable: shared.available } : {}),
+              summary: shared
+                ? shared.summary
+                : (_selectedSummary ?? source.summary),
+              insightCount:
+                (shared ? shared.insightCount : _selectedCount) ??
+                analysis?.insights?.length ??
+                0,
+              mainPoints:
+                (shared ? shared.mainPoints : _selectedPoints) ??
+                analysis?.insights?.slice(0, 3).map((i: any) => i.title) ??
+                [],
+            };
+          },
+        ),
       ),
       next: result.isDone ? null : result.continueCursor,
       total: result.isDone && !a.cursor ? page.length : null,
     };
   },
 });
-export const backfillSearch = internalMutation({
-  args: { cursor: v.optional(v.string()) },
-  handler: async (ctx, a) => {
-    const result = await ctx.db
-      .query("sources")
-      .paginate({ numItems: 20, cursor: a.cursor ?? null });
-    for (const source of result.page)
-      await ctx.db.patch(source._id, {
-        searchable:
-          source.state === "deleted"
-            ? ""
-            : [source.title, source.summary, source.text, ...source.tags]
-                .filter(Boolean)
-                .join(" "),
-      });
-    if (!result.isDone)
-      await ctx.scheduler.runAfter(0, internal.product.backfillSearch, {
-        cursor: result.continueCursor,
-      });
-  },
-});
 export const detail = query({
   args: {
     id: v.id("sources"),
     organizationId: v.optional(v.id("organizations")),
+    includePostProjects: v.optional(v.boolean()),
   },
-  handler: async (ctx, { id, organizationId }) => {
+  handler: async (ctx, { id, organizationId, includePostProjects }) => {
     ctx = knowledgeReadContext(ctx);
     const s = await ctx.db.get(id);
     if (
@@ -628,7 +673,7 @@ export const detail = query({
       fail("Source unavailable.");
     const reader = await access(ctx, s.organizationId);
     ensure(
-      sourceRetained(s),
+      !s.sourceRetentionUntil || s.sourceRetentionUntil > Date.now(),
       "SOURCE_UNAVAILABLE",
       "The retained source evidence expired. Recover it with permitted supplied text.",
     );
@@ -659,6 +704,15 @@ export const detail = query({
         "The retained source permission expired or changed.",
       );
     }
+    if (s.personalAnalysis?.executor === "work_cloud")
+      ensure(
+        s.rightsAttested,
+        "SOURCE_UNAVAILABLE",
+        "Source permission changed.",
+      );
+    const selected = await selectedAnalysis(ctx, s);
+    if (!selected && s.orderedMedia && s.state === "ready")
+      await currentOrderedSource(s);
     const analysisHash = s.analysis
       ? await digest(JSON.stringify(s.analysis))
       : undefined;
@@ -693,23 +747,146 @@ export const detail = query({
         reader.organization,
         reader.actor._id,
       ));
+    let automaticVideoSupported = false;
+    try {
+      automaticVideoSupported =
+        s.kind === "url" &&
+        ["instagram", "tiktok", "x"].includes(
+          privateCloudMediaIdentity(s.url ?? s.canonical).platform,
+        );
+    } catch {
+      /* Other source routes keep their own setup. */
+    }
+    const serverPrepared =
+      cloudSourceEligible &&
+      !!preparedServiceConfiguration(reader.actor.subject)
+        ?.automaticOwnSubscriptionPreparation;
+    const preparedRunId =
+      serverPrepared &&
+      s.personalMedia?.version === "service-preparation-progress-v1" &&
+      ["failed", "unknown"].includes(s.personalMedia.stage) &&
+      typeof s.personalMedia.runId === "string"
+        ? ctx.db.normalizeId("mediaPreparations", s.personalMedia.runId)
+        : null;
+    const preparedRun = preparedRunId ? await ctx.db.get(preparedRunId) : null;
+    const preparedRetry =
+      preparedRun?.actor === reader.actor._id &&
+      preparedRun.sourceId === s._id &&
+      preparedRun.generation === s.generation &&
+      (await preparedRunCanRetry(ctx, preparedRun));
+    const workCloudRetryEligible =
+      cloudSourceEligible && (cloudRetryEligible(s) || preparedRetry);
+    const automaticRoute =
+      cloudSourceEligible && automaticVideoSupported
+        ? await savedCloudRoute(
+            ctx,
+            reader.actor,
+            reader.organization,
+            workCloudRetryEligible || serverPrepared
+              ? "work_cloud_waiting"
+              : "video_link_saved",
+          )
+        : null;
+    const automaticGrant = automaticRoute?.grantId
+      ? await ctx.db.get(automaticRoute.grantId)
+      : null;
+    const postProjects = includePostProjects
+      ? {
+          repositories: repositories.map(
+            ({ _id, fullName, enabled, confirmed, status, profile }) => ({
+              _id,
+              fullName,
+              enabled,
+              confirmed,
+              status,
+              profile,
+            }),
+          ),
+          suggestions:
+            s.state === "ready"
+              ? await readProjectRecommendations(
+                  ctx,
+                  s,
+                  reader.actor._id,
+                  selected,
+                  repositories,
+                ).catch(() => null)
+              : null,
+        }
+      : undefined;
     return {
+      ...(postProjects ? { postProjects } : {}),
       ...s,
-      privateSourceAnalysis: undefined,
-      privateSourceAnalysisRunId: undefined,
-      privateSourceEligibility:
-        reader.organization.privateOwnerId === reader.actor._id
-          ? await sourceEligibility(ctx, s, reader.actor._id)
-          : undefined,
-      workCloudPrivateLibraryRequired:
-        !cloudSourceEligible &&
-        !reader.organization.privateOwnerId &&
-        reader.membership.role === "owner" &&
-        workCloudMediaAllowed(reader.actor.subject),
-      workCloudTextEnabled:
-        cloudSourceEligible && workCloudTextAllowed(reader.actor.subject),
-      workCloudMediaEnabled:
-        cloudSourceEligible && workCloudMediaAllowed(reader.actor.subject),
+      ...(s.creator?.contentKey
+        ? { originalLinks: await visibleOriginals(ctx, s) }
+        : {}),
+      workCloudLinkSetup: automaticRoute
+        ? {
+            configured: automaticRoute.configured,
+            monitorReady: automaticRoute.available,
+            serverPrepared,
+            chatLinksEnabled:
+              automaticGrant?.cloudSaveDefaults?.version ===
+              "link-save-cloud-v2",
+          }
+        : null,
+      workCloudRetryEligible,
+      catalogContributionAvailable:
+        !!catalogConfiguration() &&
+        selected?.metadata.origin === "private" &&
+        selected.metadata.provenance === "authenticated_host_reported",
+      ...(selected && "shared" in selected && selected.shared
+        ? {
+            sharedCloud: {
+              version: "shared-cloud-detail-v1",
+              canonical: selected.shared.prepared.canonical,
+              evidenceHash: selected.shared.prepared.evidenceHash,
+              sourceRevisionHash: selected.shared.prepared.sourceRevisionHash,
+              transcript: selected.shared.prepared.segments,
+              observations: selected.shared.prepared.observations,
+              retainUntil: selected.shared.evidence.retainUntil,
+              ...(selected.shared.evidence.resultRetention
+                ? { resultRetention: selected.shared.evidence.resultRetention }
+                : {}),
+              selectionMode: s.selectedAnalysisVersionId
+                ? "pinned"
+                : "recommended",
+              recommendationRevision: selected.shared.family.selectionRevision,
+              notesVersionId: selected.metadata.id,
+              notesUpdatedAt: selected.shared.layer.updatedAt,
+              privateNote:
+                selected.shared.layer.actor === reader.actor._id
+                  ? (selected.shared.layer.notesHistory.find(
+                      (note) => note.versionId === selected.metadata.id,
+                    )?.privateNote ?? "")
+                  : "",
+              corrections:
+                selected.shared.layer.actor === reader.actor._id
+                  ? (selected.shared.layer.notesHistory.find(
+                      (note) => note.versionId === selected.metadata.id,
+                    )?.corrections ?? [])
+                  : [],
+              canEditNotes: selected.shared.layer.actor === reader.actor._id,
+              frames: selected.shared.evidence.frames.map((f) => ({
+                id: f.frameId,
+                timestampMs: f.timestampMs,
+                reference: `catalog~${s._id}~${selected.metadata.id}~${f.frameId}`,
+              })),
+            },
+          }
+        : {}),
+      ...(selected
+        ? {
+            ...("preparedService" in selected && selected.preparedService
+              ? { preparedService: selected.preparedService }
+              : {}),
+            analysis: selected.output,
+            summary: selected.output.summary,
+            analysisVersion: selected.metadata,
+            analysisHash: undefined,
+            analysisReview: undefined,
+          }
+        : {}),
       workCloudHandoff:
         reader.membership.role === "owner"
           ? ((await unclaimedCloudHandoff(
@@ -725,7 +902,19 @@ export const detail = query({
         ? await filing(ctx, id)
         : undefined,
       privateLibrary: Boolean(reader.organization.privateOwnerId),
-      analysisHash,
+      workCloudPrivateLibraryRequired:
+        !cloudSourceEligible &&
+        !reader.organization.privateOwnerId &&
+        reader.membership.role === "owner" &&
+        workCloudMediaAllowed(reader.actor.subject),
+      workCloudTextEnabled:
+        cloudSourceEligible && workCloudTextAllowed(reader.actor.subject),
+      workCloudMediaEnabled:
+        cloudSourceEligible && workCloudMediaAllowed(reader.actor.subject),
+      analysisHash:
+        selected && selected.metadata.provenance !== "legacy_recorded"
+          ? undefined
+          : analysisHash,
       analysisReview: currentReview?.qualityVerdict
         ? {
             verdict: currentReview.qualityVerdict,
@@ -749,12 +938,7 @@ export const detail = query({
           proposals.map(async (p) =>
             p.organizationId === s.organizationId &&
             (!p.references ||
-              (await referencesCurrent(
-                ctx,
-                s.organizationId,
-                p.references,
-                p.privateEvaluationOrigin,
-              )))
+              (await referencesCurrent(ctx, s.organizationId, p.references)))
               ? p
               : null,
           ),
@@ -832,185 +1016,21 @@ export const capture = mutation({
   },
   handler: (ctx, a) => captureOne(ctx, a),
 });
-export const captureOrdered = mutation({
-  args: {
-    ...org,
-    key: v.string(),
-    title: v.string(),
-    assets: v.array(
-      v.object({ key: v.string(), index: v.number(), sha256: v.string() }),
-    ),
-    originalUrl: v.optional(v.string()),
-    caption: v.optional(v.string()),
-    rightsAttested: v.boolean(),
-  },
-  handler: async (ctx, a) => {
-    const actor = await writeAccess(ctx, a.organizationId);
-    ensure(
-      process.env.DISABLE_CAPTURE !== "true",
-      "POLICY_BLOCKED",
-      "Capture is paused.",
-    );
-    ensure(
-      a.rightsAttested,
-      "RIGHTS_REQUIRED",
-      "Confirm that you may submit this content.",
-    );
-    ensure(
-      a.key.length >= 8 &&
-        a.key.length <= 100 &&
-        a.title.length > 0 &&
-        a.title.length <= 160 &&
-        a.assets.length >= 1 &&
-        a.assets.length <= 35 &&
-        a.assets.every(
-          (asset, index) =>
-            asset.index === index &&
-            /^[a-f0-9]{64}$/.test(asset.sha256) &&
-            asset.key.startsWith(`${a.organizationId}/`) &&
-            asset.key.length <= 1024,
-        ) &&
-        new Set(a.assets.map((asset) => asset.key)).size === a.assets.length,
-      "INVALID_INPUT",
-      "Use between one and 35 distinct ordered files.",
-    );
-    const caption = a.caption ?? "";
-    ensure(
-      caption.length <= 60000 &&
-        !containsSecret(caption) &&
-        !containsSecret(a.title),
-      "POLICY_BLOCKED",
-      "Supplied text is too large or contains a credential.",
-    );
-    ensure(
-      !a.originalUrl ||
-        (a.originalUrl.length <= 2048 && !containsSecret(a.originalUrl)),
-      "INVALID_INPUT",
-      "The original reference is invalid or contains a credential.",
-    );
-    const originalUrl = a.originalUrl ? new URL(a.originalUrl).href : null;
-    const old = await ctx.db
-      .query("sources")
-      .withIndex("by_key", (q) =>
-        q.eq("organizationId", a.organizationId).eq("key", a.key),
-      )
-      .unique();
-    if (old) {
-      const prior = personalOrderedInputSchema.safeParse(
-        old.personalOrderedInput,
-      );
-      ensure(
-        old.state !== "deleted" &&
-          prior.success &&
-          prior.data.metadata.schemaVersion === "provided-media-v1" &&
-          old.title === a.title &&
-          prior.data.metadata.caption === caption &&
-          prior.data.metadata.originalUrl === originalUrl &&
-          canonicalJson(
-            prior.data.assets.map(({ key, index, sha256 }) => ({
-              key,
-              index,
-              sha256,
-            })),
-          ) === canonicalJson(a.assets),
-        "INPUT_CHANGED",
-        "This save key already belongs to a different submission. Start a new save.",
-      );
-      return old._id;
-    }
-    const now = Date.now();
-    const rows = [];
-    for (const item of a.assets) {
-      const row = await ctx.db
-        .query("assets")
-        .withIndex("by_key", (q) => q.eq("key", item.key))
-        .unique();
-      ensure(
-        row &&
-          row.organizationId === a.organizationId &&
-          row.state === "complete" &&
-          !row.sourceId &&
-          row.kind === undefined &&
-          row.etag &&
-          row.etag.length <= 512 &&
-          Number.isSafeInteger(row.size) &&
-          row.size > 0 &&
-          row.size <= 250000000 &&
-          row.expiresAt !== undefined &&
-          row.expiresAt > now &&
-          [
-            "image/jpeg",
-            "image/png",
-            "image/webp",
-            "video/mp4",
-            "video/webm",
-          ].includes(row.type) &&
-          !(await ctx.db
-            .query("objectDeletions")
-            .withIndex("by_key", (q) => q.eq("key", item.key))
-            .unique()),
-        "UPLOAD_INVALID",
-        "Complete each unbound, current upload in this workspace first.",
-      );
-      rows.push(row);
-    }
-    ensure(
-      rows.reduce((sum, row) => sum + row.size, 0) <= 250000000,
-      "UNSUPPORTED_UPLOAD",
-      "The ordered files together must fit within 250 MB.",
-    );
-    const submissionId = crypto.randomUUID();
-    const metadata = providedMediaMetadata.parse({
-      schemaVersion: "provided-media-v1",
-      submissionId,
-      originalUrl,
-      publishedAt: null,
-      observedAt: now,
-      dateReliability: "unknown",
-      provenance: "user_supplied_unverified",
-      caption,
-      expectedAssetCount: rows.length,
+export const saveLink = mutation({
+  args: { ...org, key: v.string(), url: v.string() },
+  returns: v.object({ sourceId: v.id("sources"), alreadySaved: v.boolean() }),
+  handler: async (ctx, args) => {
+    const actor = await access(ctx, args.organizationId, ["owner", "admin", "member"]);
+    let alreadySaved = false;
+    const sourceId = await captureAuthorized(ctx, {
+      ...args,
+      kind: "url",
+      title: defaultLinkTitle,
+      rightsAttested: true,
+    }, actor, false, false, false, () => {
+      alreadySaved = true;
     });
-    const input = personalOrderedInputSchema.parse({
-      schemaVersion: "ordered-personal-input-v1",
-      metadata,
-      assets: rows.map((row, index) => ({
-        id: `child_${index}`,
-        index,
-        kind: row.type.startsWith("image/") ? "image" : "video",
-        key: row.key,
-        bytes: row.size,
-        sha256: a.assets[index].sha256,
-      })),
-    });
-    // Reuse the existing source allowance, counter, capture audit and upload
-    // binding. This operation schedules neither preparation nor inference.
-    const id = await captureAuthorized(
-      ctx,
-      {
-        organizationId: a.organizationId,
-        key: a.key,
-        title: a.title,
-        kind: "upload",
-        objectKey: rows[0].key,
-        rightsAttested: true,
-      },
-      actor,
-      false,
-      true,
-    );
-    await ctx.db.patch(id, {
-      canonical: `provided:${submissionId}`,
-      personalOrderedInput: input,
-      searchable: [a.title, caption].filter(Boolean).join(" "),
-    });
-    for (const row of rows)
-      await ctx.db.patch(row._id, {
-        sourceId: id,
-        sourceGeneration: 0,
-        updatedAt: now,
-      });
-    return id;
+    return { sourceId, alreadySaved };
   },
 });
 export async function captureOne(
@@ -1042,12 +1062,29 @@ export async function captureAuthorized(
   actor: Awaited<ReturnType<typeof access>>,
   bulk = false,
   suppressPreview = false,
+  suppressSavedEvent = false,
+  onExisting?: () => void,
 ) {
   ensure(
     actor.organization._id === a.organizationId,
     "FORBIDDEN",
     "Capture scope mismatch.",
   );
+  ensure(
+    process.env.LINK_ONLY_CAPTURE_ENABLED !== "true" ||
+      (a.kind === "url" && !a.text && !a.objectKey),
+    "UNSUPPORTED_SOURCE",
+    "Save the original post link.",
+  );
+  const saved = async (id: Id<"sources">) => {
+    if (!bulk)
+      await recordPostSave(ctx, (await ctx.db.get(id))!, actor.actor._id);
+    return id;
+  };
+  const existing = (id: Id<"sources">) => {
+    onExisting?.();
+    return saved(id);
+  };
   ensure(
     process.env.DISABLE_CAPTURE !== "true",
     "POLICY_BLOCKED",
@@ -1078,7 +1115,13 @@ export async function captureAuthorized(
       q.eq("organizationId", a.organizationId).eq("key", a.key),
     )
     .unique();
-  if (old && old.state !== "deleted") return old._id;
+  if (old && old.state !== "deleted") {
+    if (a.kind === "url" && (await attachCloudCache(ctx, old, actor.actor._id)))
+      return existing(old._id);
+    if (!bulk && !suppressSavedEvent && a.kind === "url")
+      await notifyVideoLinkSaved(ctx, old, actor.actor._id);
+    return existing(old._id);
+  }
   const classified = a.kind === "url" ? classifySourceUrl(a.url ?? "") : null;
   let canonical =
     a.kind === "url"
@@ -1086,13 +1129,6 @@ export async function captureAuthorized(
       : a.kind === "text"
         ? `text:${await digest(a.text ?? "")}`
         : `object:${a.objectKey}`;
-  if (a.kind === "url" && classified?.sourceType === "media") {
-    try {
-      canonical = socialPostUrl(canonical).canonical;
-    } catch {
-      /* Other supported media retains its existing canonical form. */
-    }
-  }
   ensure(
     !a.text || (a.text.length <= 60000 && !containsSecret(a.text)),
     "POLICY_BLOCKED",
@@ -1119,78 +1155,42 @@ export async function captureAuthorized(
         asset.organizationId === a.organizationId &&
         asset.state === "complete" &&
         asset.expiresAt !== undefined &&
-        asset.expiresAt > Date.now() &&
-        !(await ctx.db
-          .query("objectDeletions")
-          .withIndex("by_key", (q) => q.eq("key", asset.key))
-          .unique()),
+        asset.expiresAt > Date.now(),
       "UPLOAD_INVALID",
       "Complete a verified upload first.",
     );
-    if (asset.sourceId) {
-      const bound = await ctx.db.get(asset.sourceId);
-      ensure(
-        bound &&
-          bound.organizationId === a.organizationId &&
-          bound.state !== "deleted" &&
-          bound.kind === "upload" &&
-          bound.objectKey === asset.key &&
-          bound.canonical === `object:${asset.key}` &&
-          !bound.personalOrderedInput &&
-          !bound.orderedMedia &&
-          !bound.orderedPreparation &&
-          !bound.serviceIntent &&
-          sourceRetained(bound),
-        "UPLOAD_INVALID",
-        "This upload already belongs to a source. Open that source instead.",
-      );
-      return bound._id;
-    }
   }
-  const dup = await ctx.db
-    .query("sources")
-    .withIndex("by_canonical", (q) =>
-      q.eq("organizationId", a.organizationId).eq("canonical", canonical),
-    )
-    .unique();
-  if (dup && dup.state !== "deleted") return dup._id;
-  let socialIdentity:
-    { platform: "instagram" | "tiktok"; postKey: string } | undefined;
-  if (a.kind === "url" && classified?.sourceType === "media") {
-    try {
-      const identity = socialPostUrl(canonical);
-      socialIdentity = {
-        platform: identity.platform,
-        postKey: identity.postKey,
-      };
-    } catch {
-      /* Other supported media keeps its existing identity. */
-    }
-    if (socialIdentity) {
-      const stable = await ctx.db
+  const stablePostKey =
+    classified?.sourceType === "media" ? platformPostKey(canonical) : undefined;
+  const duplicates = stablePostKey
+    ? await ctx.db
         .query("sources")
-        .withIndex("by_social_identity", (q) =>
+        .withIndex("by_org_platform_post", (q) =>
           q
             .eq("organizationId", a.organizationId)
-            .eq("socialIdentity.platform", socialIdentity!.platform)
-            .eq("socialIdentity.postKey", socialIdentity!.postKey),
+            .eq("platformPostKey", stablePostKey),
         )
-        .unique();
-      if (stable && stable.state !== "deleted") return stable._id;
-      for (const alias of socialPostAliases(canonical)) {
-        if (alias === canonical) continue;
-        const legacy = await ctx.db
-          .query("sources")
-          .withIndex("by_canonical", (q) =>
-            q.eq("organizationId", a.organizationId).eq("canonical", alias),
-          )
-          .unique();
-        if (legacy && legacy.state !== "deleted") {
-          await ctx.db.patch(legacy._id, { socialIdentity });
-          return legacy._id;
-        }
-      }
-    }
+        .take(8)
+    : [];
+  const dup =
+    duplicates.find(
+      (candidate) =>
+        candidate.state !== "deleted" &&
+        candidate.kind === "url" &&
+        sourceRetained(candidate.sourceRetentionUntil),
+    ) ??
+    (await ctx.db
+      .query("sources")
+      .withIndex("by_canonical", (q) =>
+        q.eq("organizationId", a.organizationId).eq("canonical", canonical),
+      )
+      .unique());
+  if (dup && dup.state !== "deleted") {
+    if (a.kind === "url" && (await attachCloudCache(ctx, dup, actor.actor._id)))
+      return existing(dup._id);
+    if (!bulk && !suppressSavedEvent && a.kind === "url")
+      await notifyVideoLinkSaved(ctx, dup, actor.actor._id);
+    return existing(dup._id);
   }
   const w = await wallet(ctx, a.organizationId);
   let counts = await ctx.db
@@ -1232,15 +1232,16 @@ export async function captureAuthorized(
   const id = await ctx.db.insert("sources", {
     ...a,
     canonical,
-    ...(socialIdentity ? { socialIdentity } : {}),
+    ...(stablePostKey ? { platformPostKey: stablePostKey } : {}),
     sourceType:
       classified?.sourceType ?? (a.kind === "text" ? "supplied_text" : "media"),
     ...(classified && classified.sourceType !== "media"
       ? { retrievalState: "saved" as const }
       : {}),
-    searchable: [a.title, a.text].filter(Boolean).join(" "),
     state:
-      a.kind === "url" && classified?.sourceType === "media"
+      a.kind === "url" &&
+      classified?.sourceType === "media" &&
+      process.env.LINK_ONLY_CAPTURE_ENABLED !== "true"
         ? "needs_upload"
         : "saved",
     coverage: a.kind === "text" ? "caption_only" : "metadata_only",
@@ -1264,16 +1265,17 @@ export async function captureAuthorized(
       .query("assets")
       .withIndex("by_key", (q) => q.eq("key", a.objectKey!))
       .unique();
-    if (asset)
-      await ctx.db.patch(asset._id, {
-        sourceId: id,
-        sourceGeneration: 0,
-        updatedAt: now,
-      });
+    if (asset) await ctx.db.patch(asset._id, { sourceId: id, updatedAt: now });
   }
   await audit(ctx, a.organizationId, actor.actor._id, "source.captured", id);
+  const reusedCatalog =
+    a.kind === "url" &&
+    (await attachCloudCache(ctx, (await ctx.db.get(id))!, actor.actor._id));
+  if (!bulk && !suppressSavedEvent && a.kind === "url" && !reusedCatalog)
+    await notifyVideoLinkSaved(ctx, (await ctx.db.get(id))!, actor.actor._id);
   if (
     a.kind === "url" &&
+    !reusedCatalog &&
     classified?.sourceType === "media" &&
     !suppressPreview &&
     process.env.LINK_PREVIEWS_ENABLED === "true"
@@ -1288,7 +1290,7 @@ export async function captureAuthorized(
         context: null,
       },
     );
-  return id;
+  return saved(id);
 }
 export async function queueLinkPreview(ctx: MutationCtx, id: Id<"sources">) {
   if (process.env.LINK_PREVIEWS_ENABLED !== "true") return false;
@@ -1373,14 +1375,6 @@ export async function startSource(
     "POLICY_BLOCKED",
     "Open the current saved public artifact. Saving it does not start inference.",
   );
-  ensure(
-    !s.orderedMedia &&
-      !s.orderedPreparation &&
-      !s.serviceIntent &&
-      !s.personalOrderedInput,
-    "POLICY_BLOCKED",
-    "Ordered posts require their reviewed ordered-media route and current rights. No legacy media fallback was used.",
-  );
   const typedRevision = s.currentRevisionId
     ? await ctx.db.get(s.currentRevisionId)
     : null;
@@ -1399,7 +1393,7 @@ export async function startSource(
     );
     ensure(
       registry.revision.contentHash === typedRevision.contentHash &&
-        sourceRetained(s),
+        sourceRetained(s.sourceRetentionUntil),
       "INVALID_EVIDENCE",
       "The current retained content changed.",
     );
@@ -1483,6 +1477,7 @@ export async function startSource(
   );
   await ctx.db.patch(s._id, {
     state: "queued",
+    orderedMedia: undefined,
     generation: s.generation + 1,
     managedAnalysisActor:
       s.kind !== "text" && !typedRevision ? actor._id : undefined,
@@ -1604,7 +1599,7 @@ export const workerSourceRevision = internalQuery({
     );
     ensure(
       registry.revision.contentHash === row!.contentHash &&
-        sourceRetained(source),
+        sourceRetained(source.sourceRetentionUntil),
       "INVALID_EVIDENCE",
       "The retained source content changed.",
     );
@@ -1696,16 +1691,11 @@ export const commitAnalysis = internalMutation({
         "INVALID_EVIDENCE",
         "A typed source cannot fall back to legacy media evidence.",
       );
-      const ordered = Boolean(
-        s.orderedMedia || a.output?.schemaVersion === "3.0.0",
+      analysis = presentAnalysis(
+        (typedRevision ? sourceInsightOutput : insightOutput).parse(
+          a.output,
+        ) as any,
       );
-      analysis = ordered
-        ? (await currentOrderedSource(s, a.output)).analysis
-        : presentAnalysis(
-            (typedRevision ? sourceInsightOutput : insightOutput).parse(
-              a.output,
-            ) as any,
-          );
       ensure(
         analysis.sourceId === s._id &&
           analysis.processingRunId === `${s._id}:${a.generation}`,
@@ -1713,14 +1703,12 @@ export const commitAnalysis = internalMutation({
         "Wrong source reference.",
       );
       ensure(
-        ordered
-          ? analysis.coverage === "ordered_media"
-          : typedRevision
-            ? analysis.coverage === "source_text"
-            : s.kind === "text"
-              ? analysis.coverage === "caption_only"
-              : ["upload", "url"].includes(s.kind) &&
-                analysis.coverage === s.mediaCoverage,
+        typedRevision
+          ? analysis.coverage === "source_text"
+          : s.kind === "text"
+            ? analysis.coverage === "caption_only"
+            : ["upload", "url"].includes(s.kind) &&
+              analysis.coverage === s.mediaCoverage,
         "INVALID_EVIDENCE",
         "Analysis coverage does not match verified processing.",
       );
@@ -1731,7 +1719,7 @@ export const commitAnalysis = internalMutation({
       );
       if (typedRevision) {
         ensure(
-          s.rightsAttested && sourceRetained(s),
+          s.rightsAttested && sourceRetained(s.sourceRetentionUntil),
           "RIGHTS_REQUIRED",
           "Source rights or retention changed before completion.",
         );
@@ -1757,7 +1745,7 @@ export const commitAnalysis = internalMutation({
         );
         ensure(
           registry.revision.contentHash === typedRevision.contentHash &&
-            sourceRetained(s),
+            sourceRetained(s.sourceRetentionUntil),
           "INVALID_EVIDENCE",
           "The retained source content changed.",
         );
@@ -1794,7 +1782,7 @@ export const commitAnalysis = internalMutation({
       for (const i of analysis.insights)
         for (const e of i.evidence)
           ensure(
-            ordered || typedRevision
+            typedRevision
               ? true
               : s.kind === "text"
                 ? e.id === "supplied_text" &&
@@ -1844,16 +1832,11 @@ export const commitAnalysis = internalMutation({
       state: analysis ? "ready" : "failed",
       analysis,
       analysisPipelineVersion: analysis
-        ? s.orderedMedia
-          ? (s.serviceIntent?.pipelineVersion ?? socialPipelineVersion)
-          : s.currentRevisionId
-            ? "cited-source-v2"
-            : "legacy-media-text-v1"
+        ? s.currentRevisionId
+          ? "cited-source-v2"
+          : "legacy-media-text-v1"
         : undefined,
       summary: analysis?.summary,
-      searchable: [s.title, analysis?.summary, s.text, ...s.tags]
-        .filter(Boolean)
-        .join(" "),
       coverage: analysis?.coverage ?? s.coverage,
       error: a.error,
       processingReceipt: receipt,
@@ -1984,9 +1967,6 @@ export const editSource = mutation({
     }
     await ctx.db.patch(s._id, {
       summary: a.summary,
-      searchable: [s.title, a.summary, a.correctedText ?? s.text, ...a.tags]
-        .filter(Boolean)
-        .join(" "),
       tags: a.tags,
       ...(corrected
         ? {
@@ -2020,6 +2000,11 @@ export const attachSource = mutation({
     const s = await ctx.db.get(a.id);
     ensure(s && s.state !== "deleted", "FORBIDDEN", "Source unavailable.");
     const { actor } = await writeAccess(ctx, s.organizationId);
+    ensure(
+      process.env.LINK_ONLY_CAPTURE_ENABLED !== "true",
+      "UNSUPPORTED_SOURCE",
+      "This post uses its original link.",
+    );
     ensure(
       !s.publicImportId &&
         !s.currentRevisionId &&
@@ -2059,11 +2044,7 @@ export const attachSource = mutation({
         "UPLOAD_INVALID",
         "Upload unavailable.",
       );
-      await ctx.db.patch(asset._id, {
-        sourceId: s._id,
-        sourceGeneration: s.generation + 1,
-        updatedAt: Date.now(),
-      });
+      await ctx.db.patch(asset._id, { sourceId: s._id, updatedAt: Date.now() });
     }
     const proposals = await ctx.db
       .query("proposals")
@@ -2108,19 +2089,16 @@ export const attachSource = mutation({
       coverage: a.text ? "caption_only" : "metadata_only",
       summary: undefined,
       analysis: undefined,
-      searchable: [s.title, a.text, ...s.tags].filter(Boolean).join(" "),
       personalAnalysis: undefined,
+      workCloudSaveIntent: undefined,
       personalMedia: undefined,
+      orderedMedia: undefined,
       acquisition: undefined,
       processingReceipt: undefined,
       processingStartedAt: undefined,
       speechProvenance: undefined,
       mediaEvidence: undefined,
       originalMediaEvidence: undefined,
-      orderedMedia: undefined,
-      personalOrderedInput: undefined,
-      orderedPreparation: undefined,
-      serviceIntent: undefined,
       mediaCoverage: undefined,
       error: undefined,
       generation: s.generation + 1,
@@ -2134,23 +2112,12 @@ export const deleteSource = mutation({
     const s = await ctx.db.get(id);
     if (!s) return;
     await writeAccess(ctx, s.organizationId);
-    await redactSource(ctx, id, "association_remove");
+    await redactSource(ctx, id);
   },
 });
-export async function redactSource(
-  ctx: MutationCtx,
-  id: Id<"sources">,
-  reason: ServiceInvalidationReason = "unspecified",
-) {
-  await invalidatePublicSource(ctx, id, reason);
+export async function redactSource(ctx: MutationCtx, id: Id<"sources">) {
+  await invalidatePublicSource(ctx, id);
   const trialSource = await ctx.db.get(id);
-  if (trialSource)
-    await ctx.scheduler.runAfter(0, internal.privateSourceAnalysis.scrub, {
-      organizationId: trialSource.organizationId,
-      sourceId: id,
-      maxGeneration: trialSource.generation,
-      cursor: null,
-    });
   if (trialSource)
     await ctx.scheduler.runAfter(0, internal.subscriptionTrials.redact, {
       organizationId: trialSource.organizationId,
@@ -2179,22 +2146,17 @@ export async function redactSource(
         active: Math.max(0, counts.active - 1),
       });
   }
-  const tombstone = await ctx.db
-    .query("tombstones")
-    .withIndex("by_target", (q) => q.eq("target", id))
-    .first();
-  if (!tombstone)
+  if (
+    !(await ctx.db
+      .query("tombstones")
+      .withIndex("by_target", (q) => q.eq("target", id))
+      .first())
+  )
     await ctx.db.insert("tombstones", {
       organizationId: s.organizationId,
       target: id,
       at: Date.now(),
-      ...(preservesServiceArtifact(reason)
-        ? { catalogDisposition: "personal-association-v1" as const }
-        : {}),
     });
-  else if (!preservesServiceArtifact(reason) && tombstone.catalogDisposition)
-    // A later safety erasure must never be weakened by personal-marker replay.
-    await ctx.db.patch(tombstone._id, { catalogDisposition: undefined });
   const proposals = await ctx.db
     .query("proposals")
     .withIndex("by_source", (q) => q.eq("sourceId", id))
@@ -2230,14 +2192,10 @@ export async function redactSource(
   await ctx.db.patch(id, {
     state: "deleted",
     canonical: `deleted:${id}`,
-    socialIdentity: undefined,
-    orderedMedia: undefined,
-    personalOrderedInput: undefined,
-    orderedPreparation: undefined,
-    serviceIntent: undefined,
     key: `deleted:${id}`,
     title: "Deleted source",
-    searchable: "",
+    creator: undefined,
+    platformPostKey: undefined,
     summary: undefined,
     text: undefined,
     analysis: undefined,
@@ -2251,14 +2209,23 @@ export async function redactSource(
     originalMediaEvidence: undefined,
     correctionAuthor: undefined,
     personalAnalysis: undefined,
-    privateSourceAnalysis: undefined,
-    privateSourceAnalysisRunId: undefined,
+    workCloudSaveIntent: undefined,
     personalMedia: undefined,
+    orderedMedia: undefined,
     acquisition: undefined,
     currentRevisionId: undefined,
     retrievalState: undefined,
     analysisPipelineVersion: undefined,
     publicImportId: undefined,
+    selectedAnalysisVersionId: undefined,
+    analysisSelectionRevision: undefined,
+    pendingAnalysisAttemptId: undefined,
+    pendingAnalysisAttemptState: undefined,
+    nextAnalysisVersionNumber: undefined,
+    selectedAnalysisSummary: undefined,
+    selectedAnalysisInsightCount: undefined,
+    selectedAnalysisMainPoints: undefined,
+    postHeadline: undefined,
     typedAnalysisActor: undefined,
     sourceRetentionUntil: undefined,
     repositorySelection: undefined,
@@ -2281,6 +2248,11 @@ export async function redactSource(
     cursor: null,
   });
   await ctx.db.patch(id, { categoryOverride: undefined });
+  await ctx.scheduler.runAfter(0, internal.analysisVersions.eraseSource, {
+    sourceId: id,
+    organizationId: s.organizationId,
+    stage: "versions",
+  });
   for (const asset of await ctx.db
     .query("assets")
     .withIndex("by_org_source", (q) =>
@@ -2392,19 +2364,43 @@ export const proposals = query({
       .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
       .order("desc")
       .take(100);
-    const permitted = [];
+    type OperationState = Doc<"proposalOperations">["state"];
+    const permitted: (Doc<"proposals"> & {
+      workStatus?: { operationState?: OperationState; issueState?: OperationState };
+    })[] = [];
     for (const p of rows) {
       if (
-        p.references &&
-        !(await referencesCurrent(
-          ctx,
-          p.organizationId,
-          p.references,
-          p.privateEvaluationOrigin,
-        ))
+        isChatProposalDetail(p.detail) &&
+        !(await chatProposalEvidenceReadable(ctx, p))
       )
         continue;
-      permitted.push(p);
+      if (
+        p.references &&
+        !(await referencesCurrent(ctx, p.organizationId, p.references))
+      )
+        continue;
+      if (!isChatProposalDetail(p.detail) || !p.detail.work) {
+        permitted.push(p);
+        continue;
+      }
+      const readState = async (id: string | undefined, kind: string) => {
+        const operationId = id && ctx.db.normalizeId("proposalOperations", id);
+        const operation = operationId ? await ctx.db.get(operationId) : null;
+        if (operation?.proposalId === p._id &&
+          operation.organizationId === a.organizationId && operation.kind === kind)
+          return operation.state;
+      };
+      const [operationState, issueState] = await Promise.all([
+        readState(p.detail.work.pendingOperationId, "generation"),
+        readState(p.detail.work.issueOperationId, "issue"),
+      ]);
+      permitted.push({
+        ...p,
+        workStatus: {
+          ...(operationState ? { operationState } : {}),
+          ...(issueState ? { issueState } : {}),
+        },
+      });
     }
     return permitted;
   },
@@ -2416,13 +2412,14 @@ export const proposal = query({
     if (!p) fail("Proposal unavailable.");
     await access(ctx, p.organizationId);
     ensure(
+      !isChatProposalDetail(p.detail) ||
+        (await chatProposalEvidenceReadable(ctx, p)),
+      "FORBIDDEN",
+      "The proposal's retained evidence is unavailable.",
+    );
+    ensure(
       !p.references ||
-        (await referencesCurrent(
-          ctx,
-          p.organizationId,
-          p.references,
-          p.privateEvaluationOrigin,
-        )),
+        (await referencesCurrent(ctx, p.organizationId, p.references)),
       "FORBIDDEN",
       "Proposal evidence unavailable.",
     );
@@ -2579,10 +2576,9 @@ export async function currentMatchingProposal(
   source: Doc<"sources">,
   repo: Doc<"repositories">,
   actorId?: Id<"users">,
-  proposalId = job.proposalId,
 ) {
   if (
-    !proposalId ||
+    !job.proposalId ||
     !job.actor ||
     (actorId && job.actor !== actorId) ||
     job.organizationId !== source.organizationId ||
@@ -2595,17 +2591,11 @@ export async function currentMatchingProposal(
     job.sourceRevision !== source.updatedAt ||
     source.state !== "ready" ||
     !source.rightsAttested ||
-    !sourceRetained(source) ||
+    !sourceRetained(source.sourceRetentionUntil) ||
     !(await actorCurrent(ctx, source.organizationId, job.actor))
   )
     return null;
-  if (
-    job.projectContentHash &&
-    (await buildProjectSourceContent(ctx, source)).binding.contentHash !==
-      job.projectContentHash
-  )
-    return null;
-  const proposal = await ctx.db.get(proposalId);
+  const proposal = await ctx.db.get(job.proposalId);
   if (
     !proposal ||
     proposal.organizationId !== source.organizationId ||
@@ -2696,255 +2686,162 @@ export const addProposal = internalMutation({
     inspectedContext: v.optional(inspectedContextValidator),
     inspectionManifest: v.optional(inspectionManifestValidator),
   },
-  handler: (ctx, a) => addProposalCore(ctx, a),
-});
-type AddProposalArgs = {
-  sourceId: Id<"sources">;
-  repositoryId: Id<"repositories">;
-  detail: any;
-  matchKey?: string;
-  sourceGeneration?: number;
-  inspectedContext?: any;
-  inspectionManifest?: any;
-};
-async function addProposalCore(
-  ctx: MutationCtx,
-  a: AddProposalArgs,
-  group = false,
-) {
-  const s = await ctx.db.get(a.sourceId),
-    r = await repositoryContent(ctx, await ctx.db.get(a.repositoryId));
-  const matchingJob = a.matchKey
-    ? await ctx.db
-        .query("matchingJobs")
-        .withIndex("by_key", (q) => q.eq("key", a.matchKey!))
-        .unique()
-    : null;
-  if (
-    !s ||
-    s.state === "deleted" ||
-    !r ||
-    s.organizationId !== r.organizationId ||
-    !r.enabled
-  )
-    return;
-  ensure(
-    a.sourceGeneration === undefined || s.generation === a.sourceGeneration,
-    "APPROVAL_STALE",
-    "Source context changed during matching.",
-  );
-  const insights = (s.analysis?.insights ?? []).filter(
-    (i: any) =>
-      !matchingJob?.insightIds || matchingJob.insightIds.includes(i.id),
-  );
-  const typedRequired =
-    !!s.currentRevisionId ||
-    ["github_repository", "reddit_thread"].includes(s.sourceType ?? "") ||
-    s.analysis?.schemaVersion === "2.0.0";
-  if (typedRequired)
-    ensure(
-      await sharedTypedCitations(ctx, s),
-      "INVALID_EVIDENCE",
-      "Typed proposal context changed before completion.",
-    );
-  if (matchingJob) {
-    ensure(
-      matchingJob.organizationId === s.organizationId &&
-        matchingJob.sourceId === s._id &&
-        matchingJob.repositoryId === r._id &&
-        matchingJob.actor &&
-        (await actorCurrent(ctx, s.organizationId, matchingJob.actor)) &&
-        matchingJob.sourceGeneration === s.generation &&
-        matchingJob.sourceRevision === s.updatedAt &&
-        s.state === "ready" &&
-        s.rightsAttested &&
-        sourceRetained(s) &&
-        r.confirmed,
-      "APPROVAL_STALE",
-      "Matching authority or source context changed.",
-    );
-    if (matchingJob.projectContentHash)
-      ensure(
-        (await buildProjectSourceContent(ctx, s)).binding.contentHash ===
-          matchingJob.projectContentHash,
-        "APPROVAL_STALE",
-        "The approved transcript or images changed before completion.",
-      );
-    ensure(
-      group === (matchingJob.multipleProposals === true),
-      "APPROVAL_STALE",
-      "The approved proposal mode changed.",
-    );
-    if (matchingJob.proposalId && !group) {
-      const cached = await currentMatchingProposal(ctx, matchingJob, s, r);
-      ensure(
-        cached,
-        "APPROVAL_STALE",
-        "The completed proposal is no longer current.",
-      );
-      return cached._id;
-    }
-    ensure(
-      matchingJob.state === "pending",
-      "APPROVAL_STALE",
-      "The matching attempt is no longer active.",
-    );
-  }
-  let d: any;
-  if (s.currentRevisionId) {
-    const row = await ctx.db.get(s.currentRevisionId);
-    const registry = row ? await retainedSourceRevision(ctx, row) : null;
-    ensure(
-      s.state === "ready" &&
-        registry &&
-        sourcePolicyCurrent(registry.revision) &&
-        matchingJob?.actor &&
-        (await actorCurrent(ctx, s.organizationId, matchingJob.actor)) &&
-        matchingJob.sourceGeneration === s.generation &&
-        matchingJob.sourceRevision === s.updatedAt &&
-        matchingJob.sourceRevisionId === row!._id &&
-        matchingJob.sourceContentHash === row!.contentHash,
-      "APPROVAL_STALE",
-      "Source or matching authority changed.",
-    );
-    d = await validateTypedProposal(a.detail, {
-      sourceId: s._id,
-      sourceRevisionId: row!._id,
-      sourceContentHash: row!.contentHash,
-      ...registry,
-      insights,
-    });
-  } else d = proposalOutput.parse(a.detail);
-  ensure(
-    d.baseSha === r.sha &&
-      d.repositoryId === r._id &&
-      d.profileVersion === r.profileVersion,
-    "BASE_CHANGED",
-    "Matching context changed.",
-  );
-  if (a.inspectedContext)
-    validateInspectedContext(
-      a.inspectedContext,
-      a.inspectionManifest ?? r.manifestEntries ?? [],
-    );
-  validateRepositoryEvidence(
-    d.repositoryEvidence,
-    a.inspectedContext ?? r.contextExcerpts ?? [],
-  );
-  const insightIds = new Set(insights.map((i: any) => i.id));
-  const evidenceKey = (e: any) =>
-    JSON.stringify([e.kind, e.id, e.startMs, e.endMs]);
-  const evidence = new Set(
-    insights
-      .filter((i: any) => d.insightIds.includes(i.id))
-      .flatMap((i: any) => i.evidence.map(evidenceKey)),
-  );
-  ensure(
-    d.insightIds.every((id: string) => insightIds.has(id)),
-    "INVALID_EVIDENCE",
-    "Invented insight reference.",
-  );
-  ensure(
-    d.sourceEvidence.every((e: any) => evidence.has(evidenceKey(e))),
-    "INVALID_EVIDENCE",
-    "Invented source evidence.",
-  );
-  const now = Date.now();
-  const proposalId = await ctx.db.insert("proposals", {
-    organizationId: s.organizationId,
-    createdAt: now,
-    updatedAt: now,
-    sourceId: s._id,
-    ...(s.currentRevisionId
-      ? {
-          references: d.insightIds.map((insightId: string) => ({
-            sourceId: s._id,
-            generation: s.generation,
-            revision: s.updatedAt,
-            insightId,
-          })),
-        }
-      : {}),
-    repositoryId: r._id,
-    baseSha: r.sha,
-    profileVersion: r.profileVersion,
-    disposition: d.disposition,
-    title: d.title,
-    detail: d,
-    review: "unreviewed",
-    version: 1,
-  });
-  if (matchingJob && !group)
-    await ctx.db.patch(matchingJob._id, {
-      proposalId,
-      state: "completed",
-      updatedAt: Date.now(),
-    });
-  return proposalId;
-}
-export const addProposalGroup = internalMutation({
-  args: {
-    sourceId: v.id("sources"),
-    repositoryId: v.id("repositories"),
-    output: v.any(),
-    matchKey: v.string(),
-    sourceGeneration: v.number(),
-    inspectedContext: inspectedContextValidator,
-    inspectionManifest: inspectionManifestValidator,
-  },
   handler: async (ctx, a) => {
-    const details = proposalGroup(a.output);
-    const job = await ctx.db
-      .query("matchingJobs")
-      .withIndex("by_key", (q) => q.eq("key", a.matchKey))
-      .unique();
-    const source = await ctx.db.get(a.sourceId),
-      repo = await ctx.db.get(a.repositoryId);
+    const s = await ctx.db.get(a.sourceId),
+      r = await repositoryContent(ctx, await ctx.db.get(a.repositoryId));
+    const matchingJob = a.matchKey
+      ? await ctx.db
+          .query("matchingJobs")
+          .withIndex("by_key", (q) => q.eq("key", a.matchKey!))
+          .unique()
+      : null;
+    if (
+      !s ||
+      s.state === "deleted" ||
+      !r ||
+      s.organizationId !== r.organizationId ||
+      !r.enabled
+    )
+      return;
     ensure(
-      job?.multipleProposals &&
-        source &&
-        repo &&
-        job.sourceId === source._id &&
-        job.repositoryId === repo._id,
+      a.sourceGeneration === undefined || s.generation === a.sourceGeneration,
       "APPROVAL_STALE",
-      "Review the exact post and project group.",
+      "Source context changed during matching.",
     );
-    if (job.proposalIds?.length) {
+    const insights = (s.analysis?.insights ?? []).filter(
+      (i: any) =>
+        !matchingJob?.insightIds || matchingJob.insightIds.includes(i.id),
+    );
+    const typedRequired =
+      !!s.currentRevisionId ||
+      ["github_repository", "reddit_thread"].includes(s.sourceType ?? "") ||
+      s.analysis?.schemaVersion === "2.0.0";
+    if (typedRequired)
       ensure(
-        job.proposalIds.length === details.length,
-        "APPROVAL_STALE",
-        "The completed proposal group changed.",
+        await sharedTypedCitations(ctx, s),
+        "INVALID_EVIDENCE",
+        "Typed proposal context changed before completion.",
       );
-      for (let i = 0; i < job.proposalIds.length; i++) {
-        const old = await currentMatchingProposal(
-          ctx,
-          job,
-          source,
-          repo,
-          undefined,
-          job.proposalIds[i],
-        );
+    if (matchingJob) {
+      ensure(
+        matchingJob.organizationId === s.organizationId &&
+          matchingJob.sourceId === s._id &&
+          matchingJob.repositoryId === r._id &&
+          matchingJob.actor &&
+          (await actorCurrent(ctx, s.organizationId, matchingJob.actor)) &&
+          matchingJob.sourceGeneration === s.generation &&
+          matchingJob.sourceRevision === s.updatedAt &&
+          s.state === "ready" &&
+          s.rightsAttested &&
+          sourceRetained(s.sourceRetentionUntil) &&
+          r.confirmed,
+        "APPROVAL_STALE",
+        "Matching authority or source context changed.",
+      );
+      if (matchingJob.proposalId) {
+        const cached = await currentMatchingProposal(ctx, matchingJob, s, r);
         ensure(
-          old && canonicalJson(old.detail) === canonicalJson(details[i]),
+          cached,
           "APPROVAL_STALE",
-          "The completed proposal group changed.",
+          "The completed proposal is no longer current.",
         );
+        return cached._id;
       }
-      return job.proposalIds;
+      ensure(
+        matchingJob.state === "pending",
+        "APPROVAL_STALE",
+        "The matching attempt is no longer active.",
+      );
     }
-    const proposalIds: Id<"proposals">[] = [];
-    for (const detail of details) {
-      const id = await addProposalCore(ctx, { ...a, detail }, true);
-      ensure(id, "APPROVAL_STALE", "The post or project was removed.");
-      proposalIds.push(id);
-    }
-    await ctx.db.patch(job._id, {
-      proposalId: proposalIds[0],
-      proposalIds,
-      state: "completed",
-      updatedAt: Date.now(),
+    let d: any;
+    if (s.currentRevisionId) {
+      const row = await ctx.db.get(s.currentRevisionId);
+      const registry = row ? await retainedSourceRevision(ctx, row) : null;
+      ensure(
+        s.state === "ready" &&
+          registry &&
+          sourcePolicyCurrent(registry.revision) &&
+          matchingJob?.actor &&
+          (await actorCurrent(ctx, s.organizationId, matchingJob.actor)) &&
+          matchingJob.sourceGeneration === s.generation &&
+          matchingJob.sourceRevision === s.updatedAt &&
+          matchingJob.sourceRevisionId === row!._id &&
+          matchingJob.sourceContentHash === row!.contentHash,
+        "APPROVAL_STALE",
+        "Source or matching authority changed.",
+      );
+      d = await validateTypedProposal(a.detail, {
+        sourceId: s._id,
+        sourceRevisionId: row!._id,
+        sourceContentHash: row!.contentHash,
+        ...registry,
+        insights,
+      });
+    } else d = proposalOutput.parse(a.detail);
+    ensure(
+      d.baseSha === r.sha &&
+        d.repositoryId === r._id &&
+        d.profileVersion === r.profileVersion,
+      "BASE_CHANGED",
+      "Matching context changed.",
+    );
+    if (a.inspectedContext)
+      validateInspectedContext(
+        a.inspectedContext,
+        a.inspectionManifest ?? r.manifestEntries ?? [],
+      );
+    validateRepositoryEvidence(
+      d.repositoryEvidence,
+      a.inspectedContext ?? r.contextExcerpts ?? [],
+    );
+    const insightIds = new Set(insights.map((i: any) => i.id));
+    const evidenceKey = (e: any) =>
+      JSON.stringify([e.kind, e.id, e.startMs, e.endMs]);
+    const evidence = new Set(
+      insights.flatMap((i: any) => i.evidence.map(evidenceKey)),
+    );
+    ensure(
+      d.insightIds.every((id: string) => insightIds.has(id)),
+      "INVALID_EVIDENCE",
+      "Invented insight reference.",
+    );
+    ensure(
+      d.sourceEvidence.every((e: any) => evidence.has(evidenceKey(e))),
+      "INVALID_EVIDENCE",
+      "Invented source evidence.",
+    );
+    const now = Date.now();
+    const proposalId = await ctx.db.insert("proposals", {
+      organizationId: s.organizationId,
+      createdAt: now,
+      updatedAt: now,
+      sourceId: s._id,
+      ...(s.currentRevisionId
+        ? {
+            references: d.insightIds.map((insightId: string) => ({
+              sourceId: s._id,
+              generation: s.generation,
+              revision: s.updatedAt,
+              insightId,
+            })),
+          }
+        : {}),
+      repositoryId: r._id,
+      baseSha: r.sha,
+      profileVersion: r.profileVersion,
+      disposition: d.disposition,
+      title: d.title,
+      detail: d,
+      review: "unreviewed",
+      version: 1,
     });
-    return proposalIds;
+    if (matchingJob)
+      await ctx.db.patch(matchingJob._id, {
+        proposalId,
+        state: "completed",
+        updatedAt: Date.now(),
+      });
+    return proposalId;
   },
 });
 export const reviewAnalysis = mutation({

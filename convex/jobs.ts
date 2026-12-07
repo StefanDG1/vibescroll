@@ -1,3 +1,4 @@
+import { resultRetained } from "../packages/contracts/result-retention";
 import { workspaceReadable } from "./lib/workspacePrivacy";
 import {
   repositoryManifest,
@@ -11,11 +12,8 @@ import {
 } from "./lib/repositoryContent";
 import { RETRIEVAL_VERSION } from "../packages/repositories/retrieval";
 import { selectedInsights } from "../packages/insights/scope";
-import {
-  buildProjectSourceContent,
-  currentProjectSourceImage,
-} from "./lib/projectSourceContent";
 import { canonicalJson } from "../packages/contracts/canonical-json.mjs";
+import { privateCloudMediaCanonicalMatches } from "../packages/social/contracts";
 import {
   contentExportSections,
   exportRecord,
@@ -24,13 +22,11 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { sourceRetained, retainedSourceRevision } from "./lib/sourceAuthority";
 import { sourcePolicyCurrent } from "./lib/sourcePolicy";
 import { sharedTypedCitations } from "./lib/sourceCitations";
-import { readSourceTaskResult } from "./lib/privateSourceAnalysis";
 import {
   editionCurrent,
   publicEdition,
   reusableArtifact,
 } from "./lib/publicKnowledge";
-import { retainedServiceArtifactCopy } from "./lib/serviceArtifacts";
 import { internal } from "./_generated/api";
 import { workflow } from "./workflows";
 import { actorCurrent, referencesCurrent } from "./knowledge";
@@ -38,6 +34,8 @@ import { improvementCurrent, runPolicyCurrent } from "./lib/improvementContext";
 import { query, internalQuery } from "./_generated/server";
 import { mutation, internalMutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
+import { postResources } from "../packages/sources/post-resources";
+import { retainedEvidenceContent } from "./lib/analysisHistory";
 import { access, fail, writeAccess, recentAuthentication } from "./lib";
 import {
   customerModels,
@@ -93,10 +91,11 @@ export const authorizeOwner = query({
   handler: (ctx, a) => access(ctx, a.organizationId, ["owner", "admin"]),
 });
 export const authorizeCredential = query({
-  args: org,
+  args: { ...org, readOnly: v.optional(v.literal(true)) },
   handler: async (ctx, a) => {
     const actor = await access(ctx, a.organizationId, ["owner"]);
-    await recentAuthentication(ctx);
+    if (!a.readOnly)
+      await recentAuthentication(ctx, "change_provider_credential");
     return actor.actor._id;
   },
 });
@@ -217,20 +216,26 @@ export const saveRepository = internalMutation({
       return old._id;
     }
     const entitlement = await wallet(ctx, a.organizationId);
-    const connected = await ctx.db
-      .query("repositories")
-      .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
-      .collect();
     const organization = await ctx.db.get(a.organizationId);
     const owner = organization
       ? await ctx.db.get(organization.createdBy)
       : null;
-    ensure(
-      connected.filter((repo) => repo.enabled).length <
-        repositoryAllowance(entitlement.tier, owner?.subject ?? ""),
-      "REPOSITORY_LIMIT",
-      "Your repository allowance is full. Disconnect a repository before adding another.",
+    const repositoryLimit = repositoryAllowance(
+      entitlement.tier,
+      owner?.subject ?? "",
     );
+    if (repositoryLimit !== null) {
+      const connected = await ctx.db
+        .query("repositories")
+        .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
+        .take(1001);
+      ensure(
+        connected.length < 1001 &&
+          connected.filter((repo) => repo.enabled).length < repositoryLimit,
+        "REPOSITORY_LIMIT",
+        "Your repository allowance is full. Disconnect a repository before adding another.",
+      );
+    }
     const id = await ctx.db.insert("repositories", {
       ...(Object.fromEntries(
         Object.entries(a).filter(
@@ -454,7 +459,7 @@ export const connections = query({
 export const revoke = mutation({
   args: { ...org, provider: v.string() },
   handler: async (ctx, a) => {
-    await writeAccess(ctx, a.organizationId, ["owner"]);
+    await writeAccess(ctx, a.organizationId, ["owner"], true);
     const rows = await ctx.db
       .query("connections")
       .withIndex("by_provider", (q) =>
@@ -507,8 +512,6 @@ export const reserveMatch = mutation({
     repositoryId: v.id("repositories"),
     maxCredits: v.number(),
     insightIds: v.optional(v.array(v.string())),
-    includeSourceContent: v.optional(v.boolean()),
-    multipleProposals: v.optional(v.boolean()),
   },
   handler: async (ctx, a) => {
     const source = await ctx.db.get(a.id),
@@ -522,7 +525,7 @@ export const reserveMatch = mutation({
       fail("Matching context unavailable.");
     const { actor } = await writeAccess(ctx, source.organizationId);
     ensure(
-      source.rightsAttested && sourceRetained(source),
+      source.rightsAttested && sourceRetained(source.sourceRetentionUntil),
       "SOURCE_CHANGED",
       "Source evidence is no longer available.",
     );
@@ -574,38 +577,20 @@ export const reserveMatch = mutation({
     );
     const scopedSource = {
       ...source,
-      privateSourceAnalysis: undefined,
-      privateSourceAnalysisRunId: undefined,
       analysis: { ...source.analysis, insights },
     };
     const suffix =
       insights.length === source.analysis.insights.length
         ? ""
         : `:scope:${await digest(JSON.stringify(insights.map((i: any) => i.id)))}`;
-    const sourceContent =
-      a.includeSourceContent === true
-        ? await buildProjectSourceContent(ctx, source)
-        : undefined;
-    const applySuffix =
-      a.multipleProposals === true || a.includeSourceContent !== undefined
-        ? `:apply-v2:${a.multipleProposals === true ? "distinct" : "single"}:${sourceContent?.binding.contentHash ?? "insights-only"}`
-        : "";
-    const semanticKey = `match:${RETRIEVAL_VERSION}:${source._id}:${source.generation}:${source.updatedAt}:${repo._id}:${repo.sha}:${repo.profileVersion}${suffix}${applySuffix}`;
+    const semanticKey = `match:${RETRIEVAL_VERSION}:${source._id}:${source.generation}:${source.updatedAt}:${repo._id}:${repo.sha}:${repo.profileVersion}${suffix}`;
     const old = await ctx.db
       .query("matchingJobs")
       .withIndex("by_key", (q) => q.eq("key", semanticKey))
       .unique();
     if (
       old?.proposalId &&
-      (await currentMatchingProposal(ctx, old, source, repo, actor._id)) &&
-      (!old.proposalIds ||
-        (
-          await Promise.all(
-            old.proposalIds.map((id) =>
-              currentMatchingProposal(ctx, old, source, repo, actor._id, id),
-            ),
-          )
-        ).every(Boolean))
+      (await currentMatchingProposal(ctx, old, source, repo, actor._id))
     )
       return {
         source: scopedSource,
@@ -614,7 +599,6 @@ export const reserveMatch = mutation({
         semanticKey,
         cached: true,
         sourceRevisionRegistry,
-        sourceContent,
       };
     ensure(
       old?.state !== "pending",
@@ -635,9 +619,6 @@ export const reserveMatch = mutation({
         attempt,
         reservationKey: key,
         proposalId: undefined,
-        proposalIds: undefined,
-        multipleProposals: a.multipleProposals === true,
-        projectContentHash: sourceContent?.binding.contentHash,
         insightIds: insights.map((i: any) => i.id),
         actor: actor._id,
         sourceGeneration: source.generation,
@@ -655,8 +636,6 @@ export const reserveMatch = mutation({
         state: "pending",
         attempt,
         reservationKey: key,
-        multipleProposals: a.multipleProposals === true,
-        projectContentHash: sourceContent?.binding.contentHash,
         insightIds: insights.map((i: any) => i.id),
         actor: actor._id,
         sourceGeneration: source.generation,
@@ -673,75 +652,7 @@ export const reserveMatch = mutation({
       semanticKey,
       cached: false,
       sourceRevisionRegistry,
-      sourceContent,
     };
-  },
-});
-export const matchingContext = internalQuery({
-  args: {
-    key: v.string(),
-    reservationKey: v.string(),
-    baseSha: v.string(),
-    profileVersion: v.number(),
-    imageId: v.optional(v.string()),
-  },
-  handler: async (ctx, a) => {
-    const job = await ctx.db
-      .query("matchingJobs")
-      .withIndex("by_key", (q) => q.eq("key", a.key))
-      .unique();
-    const source = job && (await ctx.db.get(job.sourceId)),
-      repo = job && (await ctx.db.get(job.repositoryId));
-    ensure(
-      process.env.RESTORE_LOCK !== "true" &&
-        process.env.DISABLE_INFERENCE !== "true" &&
-        job?.state === "pending" &&
-        job.reservationKey === a.reservationKey &&
-        job.actor &&
-        source &&
-        repo &&
-        job.organizationId === source.organizationId &&
-        repo.organizationId === source.organizationId &&
-        source.state === "ready" &&
-        source.rightsAttested &&
-        sourceRetained(source) &&
-        source.generation === job.sourceGeneration &&
-        source.updatedAt === job.sourceRevision &&
-        repo.enabled &&
-        repo.confirmed &&
-        repo.sha === a.baseSha &&
-        repo.profileVersion === a.profileVersion &&
-        (await actorCurrent(ctx, job.organizationId, job.actor)),
-      "APPROVAL_STALE",
-      "Matching permissions or source/project context changed before processing.",
-    );
-    if (source.currentRevisionId || source.orderedMedia)
-      await sharedTypedCitations(ctx, source);
-    if (a.imageId) {
-      ensure(
-        job.projectContentHash,
-        "APPROVAL_STALE",
-        "No image disclosure was approved.",
-      );
-      return { image: await currentProjectSourceImage(ctx, source, a.imageId) };
-    }
-    const content = job.projectContentHash
-      ? await buildProjectSourceContent(ctx, source)
-      : null;
-    ensure(
-      !content || content.binding.contentHash === job.projectContentHash,
-      "APPROVAL_STALE",
-      "The approved retained transcript or images changed before processing.",
-    );
-    const image = a.imageId
-      ? content?.images.find((item) => item.id === a.imageId)
-      : undefined;
-    ensure(
-      !a.imageId || image,
-      "APPROVAL_STALE",
-      "The approved image is unavailable or expired.",
-    );
-    return image ? { image } : {};
   },
 });
 export const finishMatch = internalMutation({
@@ -1292,22 +1203,59 @@ export const exportPage = query({
       .paginate({ cursor: a.cursor, numItems: 5 });
     const permitted = [];
     for (const row of rows.page) {
-      if (a.section === "localLibraryRuns" && "sources" in row) {
-        const run = row as Doc<"localLibraryRuns">;
+      if (
+        ["analysisEvidence", "analysisVersions", "analysisAttempts"].includes(
+          a.section,
+        )
+      ) {
+        const history = row as
+          | Doc<"analysisEvidence">
+          | Doc<"analysisVersions">
+          | Doc<"analysisAttempts">;
+        const source = history.sourceId
+          ? await ctx.db.get(history.sourceId)
+          : null;
+        const evidence =
+          "evidenceId" in history
+            ? await ctx.db.get(history.evidenceId)
+            : (history as Doc<"analysisEvidence">);
         if (
-          ((run.task && ["2.0.0", "3.0.0"].includes(run.task.schemaVersion)) ||
-            run.sourceTaskResult) &&
-          run.actor !== actor._id
+          !source ||
+          source.organizationId !== a.organizationId ||
+          source.state === "deleted" ||
+          !source.rightsAttested ||
+          !sourceRetained(source.sourceRetentionUntil) ||
+          !evidence ||
+          source.state !== "ready" ||
+          source.generation !== evidence.extractionGeneration ||
+          evidence.owner !== "private" ||
+          evidence.organizationId !== source.organizationId ||
+          evidence.sourceId !== source._id ||
+          evidence.state !== "retained" ||
+          !resultRetained(evidence) ||
+          !privateCloudMediaCanonicalMatches(
+            source.canonical,
+            evidence.canonical,
+          )
         )
           continue;
-        const current = run.sourceTaskResult
-          ? await readSourceTaskResult(ctx, run)
-          : null;
-        permitted.push({
-          ...run,
-          sourceTaskResult: current ? run.sourceTaskResult : undefined,
-        });
-        continue;
+        if (a.section === "analysisVersions" && "output" in history && history.state === "ready" && history.output?.insights) {
+          try {
+            const content = retainedEvidenceContent(evidence);
+            const resources = postResources({
+              caption: content.post.post?.text ?? content.post.caption,
+              evidence: [...(content.transcript ?? []), ...(content.observations ?? [])],
+              insights: history.output.insights,
+              resources: history.output.resources,
+              originalUrls: [source.canonical, ...(source.url ? [source.url] : [])],
+            });
+            permitted.push(resources.length ? { ...row, mentionedResources: resources } : row);
+          } catch {
+            // Legacy evidence can lack a supported nested format. Retain the authorized export row.
+            permitted.push(row);
+          }
+          continue;
+        }
       }
       if (
         (a.section === "publicImports" || a.section === "publicGeography") &&
@@ -1315,20 +1263,6 @@ export const exportPage = query({
         row.actor !== actor._id
       )
         continue;
-      if (
-        a.section === "publicImports" &&
-        "origin" in row &&
-        row.origin === "service"
-      ) {
-        // Cancellation does not revoke an earned private copy. Export only the
-        // validated retained DTO, never a fresh catalog read or internal grant.
-        const savedAnalysis = await retainedServiceArtifactCopy(
-          ctx,
-          row as Extract<Doc<"publicImports">, { origin: "service" }>,
-        );
-        permitted.push({ ...row, savedAnalysis: savedAnalysis ?? undefined });
-        continue;
-      }
       if (
         a.section === "sourceRevisions" &&
         "evidence" in row &&
@@ -1405,33 +1339,57 @@ export const exportPage = query({
         const registry = revision
           ? await retainedSourceRevision(ctx, revision)
           : null;
+        let orderedCurrent = true;
+        if (row.orderedMedia || row.analysis?.schemaVersion === "3.0.0") {
+          try {
+            orderedCurrent =
+              row.state === "ready" && !!(await sharedTypedCitations(ctx, row));
+          } catch {
+            orderedCurrent = false;
+          }
+        }
         const registryCurrent = row.currentRevisionId
           ? !!registry && sourcePolicyCurrent(registry.revision)
           : !registryRequired;
-        if (!row.rightsAttested || !sourceRetained(row) || !registryCurrent) {
+        if (
+          !row.rightsAttested ||
+          !sourceRetained(row.sourceRetentionUntil) ||
+          !registryCurrent ||
+          !orderedCurrent
+        ) {
           permitted.push({
             ...row,
-            title: "Unavailable source",
             state: "needs_upload",
             coverage: "metadata_only",
             text: undefined,
             originalText: undefined,
             summary: undefined,
+            selectedAnalysisSummary: undefined,
+            selectedAnalysisMainPoints: undefined,
+            selectedAnalysisInsightCount: undefined,
             analysis: undefined,
             mediaEvidence: undefined,
             originalMediaEvidence: undefined,
             personalMedia: undefined,
             orderedMedia: undefined,
-            serviceIntent: undefined,
-            speechProvenance: undefined,
-            processingReceipt: undefined,
-            localAnalysisReceipt: undefined,
             acquisition: undefined,
             searchable: undefined,
             repositorySelection: undefined,
           });
           continue;
         }
+      }
+      if (a.section === "sources" && "generation" in row && "rightsAttested" in row &&
+          row.state === "ready" && !row.publicImportId && !row.selectedAnalysisVersionId && row.analysis?.insights) {
+        const resources = postResources({
+          caption: row.orderedMedia?.post?.caption ?? row.originalText ?? row.text ?? row.acquisition?.description,
+          evidence: row.orderedMedia?.evidence,
+          insights: row.analysis.insights,
+          resources: row.analysis.resources,
+          originalUrls: [row.canonical, ...(row.url ? [row.url] : [])],
+        });
+        permitted.push(resources.length ? { ...row, mentionedResources: resources } : row);
+        continue;
       }
       if (
         a.section === "subscriptionTrials" &&
@@ -1452,19 +1410,11 @@ export const exportPage = query({
       if (
         "references" in row &&
         row.references !== undefined &&
-        !(await referencesCurrent(
-          ctx,
-          a.organizationId,
-          row.references,
-          "privateEvaluationOrigin" in row
-            ? row.privateEvaluationOrigin
-            : undefined,
-        ))
+        !(await referencesCurrent(ctx, a.organizationId, row.references))
       ) {
         permitted.push({
           ...row,
           output: undefined,
-          opportunityGroup: undefined,
           ...("goal" in row
             ? { title: "Unavailable improvement", goal: "" }
             : {}),

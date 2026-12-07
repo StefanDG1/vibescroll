@@ -10,13 +10,14 @@ import { GET } from "./app/api/workspace/[org]/route";
 afterEach(() => {
   vi.resetAllMocks();
 });
-it("loads Usage through two required queries and strips raw private ledger and workspace content", async () => {
+it("loads Usage and header Save setup through three scoped queries and strips raw private ledger and workspace content", async () => {
   const names: string[] = [];
   state.query.mockImplementation(async (reference) => {
     const name = getFunctionName(reference);
     names.push(name);
     if (name === "organizations:details")
       return { name: "Synthetic", private: true, role: "owner" };
+    if (name === "aiPreferences:read") return { workCloud: null };
     if (name === "product:usage")
       return {
         wallet: { tier: "trial", _id: "private-wallet" },
@@ -43,7 +44,11 @@ it("loads Usage through two required queries and strips raw private ledger and w
   );
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe("no-store");
-  expect(names.sort()).toEqual(["organizations:details", "product:usage"]);
+  expect(names.sort()).toEqual([
+    "aiPreferences:read",
+    "organizations:details",
+    "product:usage",
+  ]);
   const body = await response.json();
   expect(body).toMatchObject({
     workspaceSlice: "usage",
@@ -56,14 +61,14 @@ it("loads Usage through two required queries and strips raw private ledger and w
   expect(JSON.stringify(body)).not.toContain("private-");
 });
 it("denies Usage on loader authorization failure without disclosing private records", async () => {
-  state.query.mockRejectedValue(Error("Private permission diagnostic"));
+  state.query.mockRejectedValue(Error("Organization unavailable."));
   const response = await GET(
     new Request(
       "https://synthetic.example.test/api/workspace/foreign?view=usage",
     ),
     { params: Promise.resolve({ org: "foreign" }) },
   );
-  expect(response.status).toBe(404);
+  expect(response.status).toBe(403);
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(await response.json()).toEqual({ error: "Workspace unavailable." });
 });
@@ -164,14 +169,14 @@ it("loads Library context without hidden source, runner, wallet or full-editor q
   });
 });
 it("clears Library context on actual access failure without returning cached payloads or diagnostics", async () => {
-  state.query.mockRejectedValue(Error("Private permission diagnostic"));
+  state.query.mockRejectedValue(Error("Your own active Pro subscription is required."));
   const response = await GET(
     new Request(
       "https://synthetic.example.test/api/workspace/owner?view=library",
     ),
     { params: Promise.resolve({ org: "owner" }) },
   );
-  expect(response.status).toBe(404);
+  expect(response.status).toBe(403);
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(await response.json()).toEqual({ error: "Workspace unavailable." });
 });
@@ -211,15 +216,15 @@ it("loads Connections through exactly four required queries and omits library, t
     usage: null,
   });
 });
-it("denies Connections on real loader authorization failure without private diagnostics", async () => {
-  state.query.mockRejectedValue(Error("Private permission diagnostic"));
+it("returns a retryable status on a transient Connections loader failure without private diagnostics", async () => {
+  state.query.mockRejectedValue(Error("Private upstream diagnostic"));
   const response = await GET(
     new Request(
       "https://synthetic.example.test/api/workspace/foreign?view=connections",
     ),
     { params: Promise.resolve({ org: "foreign" }) },
   );
-  expect(response.status).toBe(404);
+  expect(response.status).toBe(503);
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(await response.json()).toEqual({ error: "Workspace unavailable." });
 });

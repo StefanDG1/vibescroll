@@ -4,7 +4,21 @@ import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
-import { Console } from "./components/console";
+// Inspect settings contents for source/evidence authorization tests. The real
+// drawer's closed/open rendering is checked separately, plus browser acceptance.
+vi.mock("./components/settings-panel", async () => {
+  const { createElement } = await import("react");
+  return {
+    SettingsPanel: ({
+      children,
+      title,
+    }: {
+      children: import("react").ReactNode;
+      title: string;
+    }) => createElement("section", { "aria-label": title }, children),
+  };
+});
+import { Console, SourceDetail } from "./components/console";
 import Demo from "./app/demo/page";
 import { libraryDemoDrafts, libraryDemoSources } from "./lib/library-demo";
 const initial = {
@@ -20,45 +34,7 @@ function saveButtons(html: string) {
     (match) => match[2].replace(/<[^>]*>/g, "").trim() === "Save",
   );
 }
-it.each(["personalOrderedInput", "orderedMedia"])(
-  "shows truthful provided-file provenance from existing %s data",
-  (field) => {
-    const metadata = {
-      schemaVersion: "provided-media-v1",
-      expectedAssetCount: 2,
-      originalUrl: "https://example.test/user-reference",
-      caption: "User <caption>",
-    };
-    const source = {
-      _id: "synthetic-provided",
-      title: "Provided files",
-      kind: "upload",
-      state: "saved",
-      generation: 0,
-      [field]:
-        field === "personalOrderedInput" ? { metadata } : { post: metadata },
-    };
-    const html = renderToStaticMarkup(
-      createElement(Console, {
-        initial,
-        organizationId: "demo",
-        demo: true,
-        readOnly: true,
-        initialView: "source",
-        initialSource: source,
-      }),
-    );
-    expect(html).toContain("2 files saved in your chosen order");
-    expect(html).toContain(
-      "publication date and post completeness are unverified",
-    );
-    expect(html).toContain('href="https://example.test/user-reference"');
-    expect(html).toContain("Original link supplied by you");
-    expect(html).toContain("User &lt;caption&gt;");
-    expect(html).not.toContain("User <caption>");
-  },
-);
-it("renders a reachable Save entry in the synthetic demo without mislabelling it viewer access", () => {
+it("renders a reachable Save entry with no synthetic-data or viewer-access banner", () => {
   const html = renderToStaticMarkup(
     createElement(Console, {
       initial,
@@ -70,7 +46,8 @@ it("renders a reachable Save entry in the synthetic demo without mislabelling it
   const buttons = saveButtons(html);
   expect(buttons.length).toBeGreaterThan(0);
   expect(buttons.some((match) => !match[1].includes("disabled"))).toBe(true);
-  expect(html).toContain("Synthetic data only");
+  expect(html).not.toContain("Synthetic data only");
+  expect(html).not.toContain("demo-banner");
   expect(html).not.toContain("Viewer access.");
 });
 it("preserves viewer read-only Save restrictions in an actual workspace", () => {
@@ -85,43 +62,8 @@ it("preserves viewer read-only Save restrictions in an actual workspace", () => 
   expect(buttons.length).toBeGreaterThan(0);
   expect(buttons.every((match) => match[1].includes("disabled"))).toBe(true);
   expect(html).toContain("Viewer access.");
+  expect(html).toContain("workspace-access-notice");
 });
-it.each(["orderedPreparation", "orderedMedia", "serviceIntent"])(
-  "does not offer legacy cloud analysis for an ordered source marked by %s",
-  (field) => {
-    const source = {
-      _id: "synthetic-ordered",
-      kind: "url",
-      state: "saved",
-      generation: 1,
-      title: "Synthetic ordered source",
-      url: "https://www.instagram.com/p/synthetic/",
-      [field]: { state: "pending" },
-    };
-    const html = renderToStaticMarkup(
-      createElement(Console, {
-        initial: {
-          ...initial,
-          aiPreference: {
-            cloudAnalysisEnabled: true,
-            personalAlphaEnabled: false,
-            preferChatGPTPlan: false,
-            hostedStatus: "synthetic",
-            active: true,
-          },
-        },
-        organizationId: "synthetic-workspace",
-        initialView: "source",
-        initialSource: source,
-      }),
-    );
-    expect(html).toContain(
-      "Ordered-media analysis is awaiting its supported route",
-    );
-    expect(html).not.toContain("Analyze in cloud, up to 10 credits");
-    expect(html).not.toContain("Transcribe and analyze video");
-  },
-);
 
 async function renderDemo(params: {
   view?: string;
@@ -134,20 +76,27 @@ async function renderDemo(params: {
   );
 }
 
+it("applies the saved theme before rendering the public demo controls", async () => {
+  const html = await renderDemo({ view: "posts" });
+  const preference = html.indexOf("vibescroll-theme");
+  expect(preference).toBeGreaterThanOrEqual(0);
+  expect(preference).toBeLessThan(html.indexOf("atlas-shell"));
+});
+
 it("opens the actual source evidence reached from a demo library link", async () => {
   const source = libraryDemoSources[0];
   const html = await renderDemo({ view: "library", source: source._id });
-  expect(html).toContain("Back to list");
-  expect(html).toContain("AI summary");
-  expect(html).toContain("Main points");
+  expect(html).not.toContain("product-detail-return");
+  expect(html).toContain("Insights");
+  expect(html).toContain("post-insight-reader");
   expect(html).toContain(source.summary);
 });
 
 it("leaves an unknown source on the ordinary demo library", async () => {
   const html = await renderDemo({ view: "library", source: "unknown-source" });
-  expect(html).not.toContain("AI summary");
-  expect(html).not.toContain("Back to list");
-  expect(html).toContain('<h1 class="sr-only">Library</h1>');
+  expect(html).not.toContain("post-insight-reader");
+  expect(html).not.toContain("product-detail-return");
+  expect(html).toContain("<h1>Knowledge</h1>");
 });
 
 it.each(["loading", "error", "empty"])(
@@ -158,8 +107,8 @@ it.each(["loading", "error", "empty"])(
       source: libraryDemoSources[0]._id,
       uiState,
     });
-    expect(html).not.toContain("AI summary");
-    expect(html).not.toContain("Back to list");
+    expect(html).not.toContain("post-insight-reader");
+    expect(html).not.toContain("product-detail-return");
     if (uiState === "loading") expect(html).toContain('aria-busy="true"');
     if (uiState === "error")
       expect(html).toContain("Synthetic request failure.");
@@ -169,14 +118,15 @@ it.each(["loading", "error", "empty"])(
 
 it("opens the demo Connections view without granting assistant access", async () => {
   const html = await renderDemo({ view: "connections" });
-  expect(html).toContain("Use saved ideas in your assistant");
-  expect(html).toContain("Assistant access needs your own signed-in account.");
+  expect(html).toContain("Where tasks run");
+  expect(html).toContain("My own Cloud Work");
+  expect(html).toContain("Advanced settings");
 });
 
 it("opens the exact existing issue draft targeted by a project proposal link", async () => {
   const draft = libraryDemoDrafts[0];
   const html = await renderDemo({ view: "projects", proposal: draft._id });
-  expect(html).toContain("Explore project evidence");
+  expect(html).toContain("Project evidence");
   expect(html).toContain(
     '<details class="knowledge-result" open=""><summary><span>' + draft.title,
   );
@@ -226,8 +176,10 @@ it.each([
     expect(html).toContain('id="source-transcript"');
     expect(html).toContain("Original &lt;source&gt; passage");
     expect(html).toContain("Current user correction: Corrected source passage");
-    expect(html).toContain("user note · Supplied text");
-    expect(html).not.toContain("user note · 0.0s");
+    expect(html).toContain("Inspect the original passage");
+    expect(html).toMatch(/aria-expanded="true"[^>]*aria-controls=/);
+    expect(html).not.toContain("Select an insight to read its details.");
+    expect(html).not.toContain("user note Â· 0.0s");
   },
 );
 
@@ -288,3 +240,115 @@ it.each([true, false])(
     } else expect(panel).toContain("Original transcript is unavailable.");
   },
 );
+it("shares the Home card and keeps retained Cloud evidence and automatic project matches available", () => {
+  const source = {
+    ...libraryDemoSources[0],
+    _id: "synthetic-cloud-source",
+    kind: "url",
+    state: "ready",
+    generation: 2,
+    analysisVersion: { id: "current" },
+    categoryKeys: ["coding"],
+    rightsAttested: true,
+    originalMediaEvidence: [
+      { kind: "frame", id: "old-local-frame", startMs: 0, endMs: 0 },
+    ],
+    analysis: {
+      insights: [
+        {
+          id: "cited",
+          title: "Cited Cloud evidence",
+          claim: "Fixture claim",
+          evidence: [
+            {
+              kind: "video_observation",
+              id: "frame-1",
+              startMs: 12000,
+              endMs: 12001,
+            },
+            {
+              kind: "video_observation",
+              id: "speech",
+              startMs: 0,
+              endMs: 1000,
+            },
+          ],
+        },
+      ],
+    },
+    orderedMedia: {
+      post: {
+        schemaVersion: "work-cloud-observed-media-v1",
+        segments: [
+          { id: "speech", startMs: 0, endMs: 1000, text: "Retained speech" },
+        ],
+        frames: [
+          { id: "frame-1", sha256: "hash", bytes: 100, timestampMs: 12000 },
+        ],
+      },
+      evidence: [
+        {
+          kind: "video_observation",
+          id: "frame-1",
+          startMs: 12000,
+          endMs: 12001,
+          basis: "visible",
+        },
+        {
+          kind: "video_observation",
+          id: "speech",
+          startMs: 0,
+          endMs: 1000,
+          basis: "transcript",
+        },
+      ],
+    },
+    personalAnalysis: {
+      executor: "work_cloud",
+      generation: 2,
+      state: "completed",
+      cloud: {
+        media: { preparationHash: "prepared", retainUntil: Date.now() + 60000 },
+      },
+    },
+    personalMedia: {
+      cloudFrames: {
+        generation: 2,
+        preparationHash: "prepared",
+        frames: [
+          {
+            frameId: "frame-1",
+            assetId: "cloud-frame-asset",
+            sha256: "hash",
+            size: 100,
+            timestampMs: 12000,
+          },
+        ],
+      },
+    },
+  };
+  const html = renderToStaticMarkup(
+    createElement(SourceDetail, {
+      source,
+      authoritative: true,
+      demo: false,
+      readOnly: true,
+      org: { _id: "synthetic-org" },
+      repos: [{ _id: "project", fullName: "example/frontend", enabled: true, confirmed: true, status: "connected", profile: "Purpose: Build a TypeScript web application." }],
+      projectSuggestions: { versionId: "previous", items: [{ id: "stale", name: "example/stale-match", fit: { matched: 1 } }] },
+      devices: [],
+      call: vi.fn(),
+      strictCall: vi.fn(),
+    }),
+  );
+  expect(html).toContain("/api/evidence/cloud-frame-asset?inline=true");
+  expect(html).toContain("12.0");
+  expect(html).not.toContain("/api/evidence/old-local-frame");
+  expect(html).toContain('id="source-transcript"');
+  expect(html).toContain("data-post-carousel");
+  expect(html).not.toContain("Open full post");
+  expect(html).toContain("Recommended projects");
+  expect(html).toContain("frontend");
+  expect(html).not.toContain("stale-match");
+  expect(html).not.toContain("maximum 10 credits");
+});

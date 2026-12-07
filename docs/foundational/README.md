@@ -1,28 +1,68 @@
-# VibeScroller foundational document process
+# VibeScroll foundational document process
+
+## F099: search-first, quiet onboarding, November2
+
+R145 replaces mandatory quiz screens with search and scrolling through the authorized real ready collection, followed by an optional short Home tutorial. Remove the mascot, redundant labels and onboarding dropdowns. Preserve one complete preview, account before Pro, current prices, user data and each user's funding. This is the owner's design preference, not measured conversion or semantic/global search evidence. [Refinement](../design/SEARCH-FIRST-ONBOARDING.md).
+
+## F096: paid-credit production launch, November1
+
+R133 enables the approved Pro offer and EUR17/200credits or EUR35/500credits top-ups in production after zero live charges/invoices/subscriptions were verified. Eight unused old prices are archived. One exact live EUR35checkout was opened and expired unpaid; no card, charge, customer revenue or willingness to pay is established. Paid processing uses each member's own Pro/credits and finite existing provider funding, with no Auto Reload or operator purchase. Preserve requested-post cache access, private project isolation and honest measured claims. Public offer availability is distinct from independent paid-customer acceptance or demonstrated profitability. [Decision](../adr/224-paid-credit-launch-without-operator-purchases.md).
+
+## F095: approved live Pro offer and terms, November1
+
+The owner explicitly approves EUR35/month with300monthly credits, EUR350/year with300credits granted monthly, and EUR17every seven days with75credits, plus the reviewed fair-use terms. Three prices and a safe portal are created and configured under the existing live product; old price records remain unchanged. Website/backend480e9fc publish the matching terms after24staged/24canonical checks. Sales remain explicitly closed pending funded customer admission. Keep the prior policy bundle, admin/test balances and valid results. [ADR223](../adr/223-approved-pro-offer-and-published-terms.md) separates publication from funded customer admission. The actual processing configuration is still an owner-only finite pilot. Do not claim general paid availability, independent customer acceptance, unlimited resources or proven margins. This approval is not a provider purchase, automatic top-up or reset of existing pilot counters.
+
+## F094: one Pro offer without advertised resource quotas, November1
+
+R131 reports no real customers and removes advertised storage and the Pro repository-count quota. Prepare one Pro offer at EUR35/month or EUR350/year with300credits granted monthly, or EUR17every seven days with75credits. Include requested-post cache reuse and individual-Pro workspaces; full-catalog browsing stays separate. Keep expensive work bounded by credits, concurrency and restrained fair use. Do not promise unlimited storage or compute. Preserve admin/test balances, valid results and old billing history. The owner decision is not evidence of willingness to pay, performance or general availability. Live new prices and terms still need the concrete review. [Implementation decision](../adr/222-single-pro-offer-and-project-capacity.md).
+
+## F091: prepared single-Pro euro prices, October31
+
+The owner selected preparation of EUR35/month, EUR350/year and EUR17/week. Monthly/annual target300 credits granted monthly; the weekly grant remains under review. This supersedes F087's EUR8/week candidate, not historical receipts or current runtime/Stripe terms. The isolated [pricing preview](../../contracts/pro-pricing-candidate.json) and [standing plan](../strategy/PRO-PRICING-AND-CREDITS.md) preserve existing customers/purchases, one personal pool across teams and requested-post cache access. No live price, checkout, customer migration, profit claim or campaign follows. Audience, evidence requirements and six beliefs remain unchanged.
+
+## F090: saved-post feed and plan review, October30
+
+The owner requests a personal analyzed-post Home feed, three desktop columns and content-first custom mobile screens without a repeated app banner. Connect insights to a small set of project plans, expose real generation/ready states, keep comments/refinement in a continuous tab-free plan conversation, and remove the separate Needs changes/X action under R121. The owner explicitly chose one Approve & create issue action, followed by an issue link/copyable work prompt rather than automatic coding. Likes and VibeScroll intake counts can inform later creator/category/subcategory analytics; popularity is not measured quality or benefit. Three generated concepts use sample data. The owner selected A's desktop taste/expanding cards, B's tab-free plan conversation and C's mobile media overlay; matching light/dark refinements precede interface changes. The full151-item assistant-ui catalogue is inventoried, with only suitable combinations proposed. [Standing plan](../design/HOME-FEED-AND-PLAN-REVIEW.md), [catalogue review](../design/ASSISTANT-UI-CATALOGUE-REVIEW-2026-10-30.md). This is requested product direction, not new production or customer evidence. Existing audience, prices and six beliefs remain unchanged.
+
+## F089: explain progress, credits and project fit, October30
+
+The owner requests assistant-ui-style observed analysis stages/errors, a credit-use meter and project-fit breakdowns that encourage useful proposals. Start with real job states, exact balances and explicit topic coverage. Similar-proposal history, importance and outcomes need authorized data before scoring. Do not inflate a baseline or claim improved conversion, successful implementation or a success probability. Keep extra detail behind disclosures, preserve Library Tree/Folders and use shared website/MCP controls. Provider logos are presentation, not proof of model support. [Implementation plan](../design/ASSISTANT-ELEMENTS-AND-PROJECT-FIT.md). The first status/credit/topic-coverage subset is live atb8162b5. Richer scoring remains a plan, without customer-validation evidence. Prices, audience, authority and six beliefs remain unchanged.
+
+## F088: show a synthetic product result in the hero, October30
+
+The owner selected VibeScroll marketing/styling for a real saved-insight-to-issue trial. The retained before-after visual idea supports an explicitly unvalidated design hypothesis: a compact source tile beside reusable expandable insight cards may explain the product more clearly than decorative stacks. The public example uses authored synthetic text, no private media or creator imagery, and no conversion/performance claim. Audience, offer, prices, permissions and the six beliefs are unchanged.
+
+Issue196 and its exact frozen body received a real signed opened callback in the same saved proposal. This is engineering workflow evidence, not customer validation or proof of marketing effectiveness. The hero is live atb8162b5 with desktop/phone keyboard/focus acceptance; this does not establish marketing effectiveness. [Implementation note](../design/LANDING-HERO-INSIGHTS-2026-10-30.md), [provider trial](../operations/evidence/launch-20261030-live-project-issue-production.json).
+
+## F087: one hosted Pro, model bands and pricing research, October29
+
+The owner selects one hosted Pro with workspaces/all implemented features and paid shared-cache access; free distribution is self-hosted code without that dataset. Later corrections consider 300 versus 500 monthly credits, premium weekly billing, Muse 1.3 Contributor at 1×, more credits for better API models, rounded cost groups priced for high reasoning and digital-root-8 prices. The working comparison is EUR8/week (50 credits), EUR35/month (300) and EUR350/year (300 granted monthly). Prices/allowance remain proposals pending the measured pipeline and versioned billing migration. Existing runtime/Stripe prices and balances are unchanged.
+
+[ADR192](../adr/192-single-hosted-pro-duration-credits.md) and the [standing pricing plan](../strategy/PRO-PRICING-AND-CREDITS.md) preserve customer terms and distinguish observed Muse cost from maximum-token stress reservations, gross/contribution/operating margins and unsupported profit claims. Audience and six beliefs are unchanged. Simpler choice, willingness to pay and cache value remain hypotheses; no campaign, real price change or independent self-host acceptance follows.
+
+## F086: normal-session routine workflows, October 28
+
+The owner rejects repeated five-minute sign-in for normal permissions, saving, analysis and setup. [ADR183](../adr/183-normal-session-assistant-preferences.md) removes that hurdle from routine actions and retains it for the explicit high-risk actions. Those actions navigate directly through sign-in and back to the page without replaying the operation. The separate [shared-intelligence strategy](../strategy/SHARED-INTELLIGENCE-MOAT.md) preserves backend-first delivery, automatic eligible catalog reuse, safe retries, reliable post metadata and a separate recent Posts page. These changes are a locally tested candidate until the release record says otherwise. The owner's objection is not measured conversion evidence. Actual OAuth, roles, provider/funding authority, prices and audience remain unchanged.
+
+## F085: ordinary ChatGPT links, October 28
+
+The owner expects the existing MCP app to use Cloud analysis by default without reviewing every video in the website. [ADR182](../adr/182-automatic-mcp-cloud-link-default.md) records the V2 preference and native Events dispatch, whose controls are now published at `f6ecf74`. Old app-only consent requires one review before broader use. Results return to the post and configured Work task; arbitrary-chat automatic selection or unsolicited completion is not claimed. Preserve the audience, prices, six beliefs and provider/privacy gates. Production acceptance of this ordinary-chat path remains pending.
+
+## Current plan: F083 versioned shared analysis, October 28
+
+All four briefs now record the owner's [versioned Cloud link-to-insights priority](../adr/180-versioned-cloud-analysis-and-shared-selection.md). Immutable history, evidence reuse, comparison and rollback precede widget work. Model superiority, a shared-database advantage and willingness to pay remain hypotheses until their stated tests pass. Prices, audience, six beliefs, privacy/provider gates and current finite spending authority stay unchanged. These are planning updates, not customer-facing availability claims.
+
+## F082: automatic Reel accepted in the private owner pilot, October27
+
+An actual app Save completed automatic native Work Cloud analysis with its ChatGPT tabs closed. The protected result has52 matching transcript segments,8 byte/hash-verified JPEGs, a matching thumbnail and6 insights with57 evidence references. The live setup prepares a verified disposable runtime before source authority. No new MCP app or repeated OAuth consent was needed. [Automatic evidence](../operations/evidence/launch-20261027-automatic-reel-accepted.json) and [production receipt](../operations/evidence/launch-20261027-bootstrap-production.json).
+
+This permits a narrow owner-pilot capability statement. It does not establish manually certified transcription accuracy, universal Instagram/TikTok support, cold customer onboarding, exact provider retention/model attestation or general commercial release. Keep the same audience, offer, six beliefs, private data, provider/privacy gates and no-paid-fallback rule. The current finite future-save allowance and subscription quota still limit execution. Earlier disabled/pending statements below are historical where superseded by this evidence.
 
 ## F070: exact private Cloud requests through MCP, October 25
 
 [ADR 150](../adr/150-explicit-mcp-cloud-analysis-requests.md) adds a reviewed connection opt-in for exact private video requests through MCP, without another app approval for each post. Old grants gain no authority. Reuse the existing job/lease, fixed media limits, zero API maximum and explicit requested settings; GitHub and a paired computer are unnecessary for this handoff. The host still needs supported tools and restricted Internet access.
 
-The private request controls are now published at compatible source `f2495e7`; [the production receipt](../operations/evidence/launch-20261025-cloud-mcp-production.json) records exact-head CI, guarded backend publication and canonical version checks. Actual Cloud video return, automatic wake-up, public commercial release, customer results and speed remain unverified. Preserve source/privacy, paid/Pro, provider and cumulative USD3 gates. The one private-profile read returned unavailable authorization and changed no source/job/grant. Keep the existing audience, offer and six beliefs. Root prepares the exact remaining setup and acceptance steps.
-
-## F069: share a link and follow its result, October 24
-
-The owner requires link-only normal processing after one-time supported standing setup: current eligible reuse or one Cloud job, truthful visible stages and automatic post-page result display. Home owns lightweight analytics and recent expandable/direct-open cards; Library defaults to extracted insights with Posts/search/filter/sort, while project evaluations stay with Projects. Require bounded projected reads, protected cache invalidation and matching page/action loaders.
-
-[ADR 149](../adr/149-automatic-link-analysis-and-insight-first-navigation.md) and the [current execution index](../launch-plan/2026-10-23/README.md) preserve all original P/R/N/C/M scope. Existing completion-only events, manual handoff and cached tools do not establish automatic execution. Keep one-time consent, private project data, paid/Pro boundaries, source rights and USD3. These are authorized requirements, not live capability, measured latency or customer evidence. No new audience, price, allowance or campaign follows.
-
-## F068: catalog-first insights and paid hosted entry, October 24
-
-The owner requires payment after account creation and before hosted app access. Nonpayment locks product access while preserving account/data for a later return. Generic analysis should use the existing shared catalog without a workspace destination choice; keep the earlier Pro-only catalog rule, private project/personal work and open-source deployment isolation. An inviteable default Full Name's team and existing additional named teams support collaboration behind that simpler journey.
-
-[ADR 148](../adr/148-catalog-first-insights-and-paid-hosted-entry.md) records the integrated account/billing/processing/contribution dependencies. This is authorized direction, not implemented access or completed Cloud acceptance. Preserve existing private material, consent, rights/retention rules and the same USD 3 cap. No new price, allowance, customer outcome, speed or campaign claim follows.
-
-## F067: live controls and pending Cloud results, October 24
-
-Compatible source `63a071d` is published. Reconnection exposes six Cloud execution tools. The live preview correctly refused a second private library; an active private library already exists. Reuse it. No source, ownership, grant or analysis mutation followed. [The production receipt](../operations/evidence/launch-20261024-private-library-production.json) separates publication from the still-pending real source-to-cited-result test.
-
-Keep optional GitHub, explicit source authority and the same US$3 cap. A connected tool does not prove analyzed media, speed, commercial availability or beginner success. Full-main, provider and independent acceptance remain separate. Audience, prices, allowances, beliefs and proprietary catalog decisions are unchanged. No campaign or customer outcome follows.
+This is an implementation candidate, not a completed production video, automatic wake-up, public commercial release, customer result or speed claim. Preserve source/privacy, paid/Pro, provider and cumulative USD3 gates. The one private-profile read returned unavailable authorization and changed no source/job/grant. Keep the existing audience, offer and six beliefs. Root prepares the exact remaining setup and acceptance steps.
 
 ## F066: preserve older saved posts through explicit privacy repair, October 24
 
@@ -36,93 +76,7 @@ Compatible source `bcb8662` is live, with the Posts navigation repair and privat
 
 A repository-free founder Cloud environment has verified prerequisites. Provider registration now includes the separate execution permission; actual renewed consent, tool exposure and a real cited video return remain pending. Configuration and prepared tools do not establish working public Cloud processing, speed, accuracy, provider attestation or beginner success. Keep the same audience, prices, purchased allowances, six beliefs, private/proprietary catalog decisions and release gates. No campaign, customer result or new spending is claimed.
 
-Current candidate brief: [F063](idea-backlog.md#f063-whole-post-context-and-distinct-project-proposals-october-24) records the authorized retained-content toggle, distinct project proposals and readiness-before-analysis ordering. Candidate tests do not establish production Cloud acceptance.
-
-## October 24: private Work Cloud media candidate
-
-[F062](idea-backlog.md#f062-private-work-cloud-media-observations-october-24) and [ADR 143](../adr/143-private-work-cloud-media-observations.md) update all four briefs for the frozen, default-off private media-v2 candidate. Authenticated client-reported sampled observations do not attest host policy, runtime, model, bytes or provider cleanup. The no-GitHub probe exposed tools but did no service/media/production operation and left a requested/reported model discrepancy unresolved. Final combined checks and actual Cloud media acceptance remain pending.
-
-Separate audio-only canonical verification and private local media output retain their narrow scope. PR 155's merged release and PR 156's compatible merge are code publication, not deployment. Whole-post extracted-insight grouping still lacks full transcript/image project context and automatic multiple proposals per post/project. Audience, prices, allowances and six beliefs remain unchanged; earlier checkpoints below are historical.
-
-## October 24: private text result candidate
-
-[F061](idea-backlog.md#f061-separate-private-text-reanalysis-october-24) and [ADR 138](../adr/138-private-source-text-results-on-existing-runs.md) keep private source results separate from generic analysis through existing run ownership, explicit v2 runtime admission and rights-aware reading/cleanup. All four briefs retain actual-text coverage, cost limits and unverified live/model acceptance.
-
-## October 24: distinct setup availability
-
-[F060](idea-backlog.md#f060-distinct-setup-availability-october-24) and [ADR 137](../adr/137-distinct-processing-availability-in-setup.md) keep paired subscription, managed media and experimental text review distinct. All four briefs retain current claims and the difference between feature availability and actual host execution.
-
-## October 24: private evaluation context candidate
-
-[F059](idea-backlog.md#f059-private-evaluation-context-october-24) and [ADR 136](../adr/136-private-evaluation-brief-origin.md) synchronize private personalization with neutral source evidence, cache/history isolation and existing explicit review. All four briefs preserve current claims, offer and provider/release gates.
-
-## October 24: readable public explanations
-
-[F058](idea-backlog.md#f058-readable-explanations-and-scoped-help-reads-october-24) and [ADR 135](../adr/135-optional-readable-scroll-emphasis.md) synchronize the four briefs for opt-in readable emphasis and bounded Help build tracing. Keep static alternatives and separate native-browser/production acceptance.
-
-## October 24: purchased allowance candidate
-
-[F057](idea-backlog.md#f057-purchased-allowances-and-honest-offer-limits-october-24) and [ADR 134](../adr/134-purchased-allowance-commitments.md) keep purchased quantities independent of future offer edits through the existing billing owners. All four briefs preserve current contracts and distinguish offline protection from live payment acceptance. No quantity, new price or published policy is selected.
-
-Current candidate brief: [F056](idea-backlog.md#f056-accurate-prepared-media-and-offer-limits-october-24) records truthful media preparation and the review-only allowance packet. F050 remains the latest narrow production checkpoint.
-
-Current candidate brief: [F055](idea-backlog.md#f055-verified-ordered-preparation-reuse-candidate-october-24) records exact media reuse under fresh preflight, not free model inference or a production pass.
-
-Current candidate brief: [F054](idea-backlog.md#f054-inspect-existing-examples-with-controlled-motion-october-24) records navigation/motion over existing examples, without new processing or outcome claims. F050 remains the latest narrow production receipt.
-
-Current candidate brief: [F053](idea-backlog.md#f053-gated-text-handoff-and-honest-creator-progress-october-24) distinguishes private text execution, actual host/media acceptance and current creator status. F050 remains the latest narrow production checkpoint.
-
-Current candidate brief: [F052](idea-backlog.md#f052-pro-discovery-candidate-and-honest-coverage-october-24) records generic search and checked-page map/list implementation with its actual coverage and release gaps. F050 remains the latest narrow production checkpoint.
-
-Current candidate brief: [F051](idea-backlog.md#f051-bounded-pro-catalog-candidate-october-24) records bounded Library browse/inspect/save and its actual local limits. F050 remains the latest narrow production receipt. No new catalog availability or market claim follows.
-
-Current live evidence: [F050](idea-backlog.md#f050-compatible-frontend-live-october-24) records the narrowly verified PR 141 frontend publication. F048/F049 and the full product plan remain; backend and new route acceptance are still pending.
-
 Current release brief: [F049](idea-backlog.md#f049-compatible-public-experience-and-security-release-october-24) applies ADR 126 to the compatible public/security stage. Complete newer product work remains in [PR 140](https://github.com/StefanDG1/vibescroll/pull/140), with provider, migration, production and independent evidence still distinct.
-
-Current brief: [F048](idea-backlog.md#f048-resumed-budget-direct-work-cloud-candidate-and-later-lifetime-offer-october-24) records ADR 125, the resumed US$3 cumulative ceiling, later lifetime offer and partial no-GitHub Work Cloud readiness. It supersedes earlier cap/lifetime launch ordering only; production processing and market claims still require evidence.
-
-## Current brief, October 24: F047 minimal setup and optional GitHub
-
-[F047](idea-backlog.md#f047-recommended-github-and-minimal-analysis-setup-october-24) and [ADR 124](../adr/124-recommended-github-and-minimal-processing-setup.md) require recommended-but-skippable GitHub and supported source analysis with no user GitHub account/repository. Preserve repository-specific permission boundaries and all source/provider/privacy/Pro/budget controls. Root minimizes setup through supported automation, real readiness and explicit consent. No-GitHub Cloud and beginner usability remain pending actual acceptance. All other F046/F045 scope remains; no runtime or live offer change follows.
-
-## Earlier brief, October 24: F046 integrated marketing and offer
-
-[F046](idea-backlog.md#f046-scrollshow-handoff-and-ongoing-pro-offer-october-24) and [ADR 123](../adr/123-scrollshow-handoff-and-integrated-offer-planning.md) integrate the final supplied ScrollShow handoff. Original A/B scenes, scoped public emerald/mint design and the product-first story preserve existing app behavior and all launch requirements. The future Pro EUR 35 monthly/EUR 350 yearly/EUR 800 ongoing-access choices each include a defined monthly AI allowance. This replaces the new three-year-pass target and older initial-balance-only draft; concrete sustainable allowance/terms/legacy migration remain gated. ADR 122, existing prices/purchases, privacy, approved demos and cumulative US$2 remain. The [integration record](../launch-plan/2026-10-23/SCROLLSHOW-INTEGRATION.md) supplies conflicts, ownership, parallel execution and acceptance. No application, offer activation or production result is implied.
-
-## Earlier brief, October 24: F045 proprietary Pro catalog
-
-[F045](idea-backlog.md#f045-proprietary-pro-insight-catalog-october-24) and [ADR 122](../adr/122-proprietary-pro-insight-catalog.md) synchronize all four briefs for proprietary Pro-only catalog access, all-plan contribution and readable saved copies after cancellation. New catalog access/reuse/updates require current Pro. F044's free public dataset direction is historical and superseded; official user-owned Cloud, private work, exact approved demo editions, software MIT and full launch acceptance remain. The [owner checklist](../launch-plan/2026-10-23/OWNER-CHECKLIST.md) separates human/provider prerequisites from root engineering. This is a product decision and copy hypothesis, not deployed entitlements, measured demand or new spending.
-
-## Earlier brief, October 23: F044 Cloud-first direction
-
-[F044](idea-backlog.md#f044-codex-cloud-first-and-a-public-insight-library-october-23) synchronizes all four foundations for official user-owned Codex Cloud, permitted real-link analysis, eligible public generic contribution and private customization. [ADR 121](../adr/121-codex-cloud-first-and-public-neutral-library.md) and the [current remaining-work addendum](../launch-plan/2026-10-23/CLOUD-FIRST.md) preserve provider/rights/review/budget gates and every original R/P/N requirement. Subscriber selection/failover and benefit claims need evidence. Local/managed work is conditionally deferred only after Cloud succeeds. Earlier briefs retain their dated evidence and route priorities.
-
-## Earlier brief, October 23: F043 authorization
-
-[F043](idea-backlog.md#f043-authorized-creator-and-onboarding-implementation-october-23) synchronizes the four foundations after explicit N0-N7 implementation authorization. [ADR 119](../adr/119-authorized-complete-creator-and-onboarding-implementation.md) supersedes the earlier planning-only boundary. Implementation continues through existing systems. Provider rights, the original cumulative US$2 cap, privacy, release and actual live/independent acceptance remain separate gates. No new result or benefit is claimed. Earlier briefs below remain historical.
-
-## F042: local companion and source-gate corrections, October 23
-
-The application tree committed as `58df6ec` passed 1,001 local tests with three hosted skips, all types, zero-warning lint and both production builds. It separates GitHub/Reddit release gates, validates advertised account capabilities and reported quota, serializes existing app-source and assistant work through one owned controller, halts after uncertain dispatch, and separates pairing/connection/full-check setup with workspace-safe configuration. [The receipt](../operations/evidence/launch-20261023-local-completion.json) preserves the corrected review finding, earlier test failures, unchanged formatting failures and blocked native browser review.
-
-This is partial local engineering evidence. Complete own-plan project/plan production, retry reuse, portable runtime preparation, provider access, production and independent acceptance remain open. F041's creator/onboarding additions remain planning-only; the seven reviewed insights retain their existing publication/save/reuse approval. No new source discovery, customer, measured benefit, deployment or provider job ran. The original cumulative US$2 cap and unknown holds remain unchanged, with US$1.679289 conservatively retained. Audience, prices, allowances and six beliefs remain unchanged.
-
-## F041: creator and onboarding planning reconciliation, October 23
-
-The owner selected daily public TikTok/Instagram creator monitoring without creator cooperation, including video, image, TikTok photo and ordered/mixed carousel evidence, eligible neutral shared ideas/lessons/summaries with private personalization, eligible local own-subscription and approved cloud routes, future posts by default and optional latest ten. These are planning-only additions. [ADR 118](../adr/118-creator-and-guided-onboarding-planning-boundary.md) and the [single remaining-work plan](../launch-plan/2026-10-23/README.md#creator-and-onboarding-reconciliation) require later implementation authorization and extend existing setup, jobs, source contracts and public artifact/reuse systems.
-
-The new project-builder journey connects processing, offers optional GitHub and three verified relevant skill recommendations, introduces scrolling, teaches explicit VibeScroll invocation through ChatGPT with copy/paste fallback, completes required Instagram export education and offers optional following. Skill installation is skippable. Guide acknowledgement is separate from later export request/import, actual readiness and first useful result; returning libraries stay accessible. No new supplier, price, allowance, recurring collection, installation or spending is authorized. Existing seven-insight review/save/reuse approval and R0-R13 fixes remain valid. Provider rights, commercial subscription access, new shared-analysis lifecycle and real-device/live/independent evidence remain pending. No new demand, savings or customer outcome is claimed; audience, prices and six beliefs remain unchanged.
-
-## F040: complete per-user workflow and GitHub first, October 23
-
-The owner approved all seven actual README insights for use and allows readers to save/reuse the reviewed published insights. Exact edition preview/hash, attribution, permission expiry and private-layer exclusion still govern publication. Direct GitHub release may proceed first; Reddit remains independently gated. The owner requests each eligible user's own subscription for video analysis and selected-repository evaluation, proposals and editable plans inside VibeScroll. The immediate route uses the user's own awake paired computer; computer-free hosted use follows provider approval.
-
-The new audit found real engineering gaps in worker selection/controller ownership, first pairing, task-stage funding/model readiness, plan generation, retry preparation reuse and public moderation/provenance. These are planned corrections, not already deployed capabilities. Independent testers will be observed later in production; no independent result or customer benefit is claimed. The [October 23 completion plan](../launch-plan/2026-10-23/README.md) retains the complete original scope and [ADR 117](../adr/117-github-first-and-complete-own-subscription-workflows.md) records superseding decisions.
-
-The owner permits relevant VibeScroll and Exponential Education examples, with unrelated private material excluded. Images are optional and must explain the example without publishing private evidence. Audience, prices, allowances and six beliefs remain unchanged. Subscription allowance does not eliminate preparation/platform costs or establish commercial provider permission. The original cumulative US$2 ceiling remains; unfunded live tests stay pending. Root High is explicitly authorized for this continuation, with Ultra off.
-
-Decision: adopt the owner's scope and publication/reuse choices; implement the documented gaps and preserve provider/privacy/spending controls. Counterargument: a paired runtime and reviewed founder example still do not prove independent setup or usefulness. Validate those later with real participants and exact live evidence. No new price, campaign, public activation or spending follows from this brief.
 
 ## F039: live contrast verification, October 22
 
@@ -156,10 +110,10 @@ October 7 current brief: [F014](idea-backlog.md#f014-vibescroll-scroll-and-usefu
 
 The four deliverables follow the supplied Mark Builds Brands sequence and original templates. They recommend a narrow initial audience and an evidence-led offer while keeping demand, performance, provider access, and legal status unresolved where evidence is absent.
 
-- [Research](VibeScroller_Foundational_Research.md)
-- [Avatar](VibeScroller_Foundational_Avatar.md)
-- [Offer](VibeScroller_Foundational_Offer.md)
-- [Necessary beliefs](VibeScroller_Foundational_Beliefs.md)
+- [Research](VibeScroll_Foundational_Research.md)
+- [Avatar](VibeScroll_Foundational_Avatar.md)
+- [Offer](VibeScroll_Foundational_Offer.md)
+- [Necessary beliefs](VibeScroll_Foundational_Beliefs.md)
 
 Use all four for app-copy and marketing tasks, as required by [AGENTS.md](../../AGENTS.md). Keep them current through [the review process](COPY-AND-IDEAS.md), [idea backlog](idea-backlog.md) and [change log](change-log.md). Owner ideas can be added directly or reviewed by Codex; conflicts and missing evidence stay visible.
 
@@ -177,7 +131,7 @@ The full adapted prompts and intermediate results are in `outputs/brand/stage-pr
 
 | SOP stage         | Actual input and adapted action                                                                                         | Result and limits                                                                                                                                                                                                               |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Research prompt 1 | Critique the existing VibeScroller sales-page copy as a direct-response software offer for adult EU developers/founders | Reviewed `WEBSITE-AND-COPY.md` and product constraints. No sales-page PDF was supplied. Later live staging visit returned Cloudflare 1102 at 16:12:01 UTC; preserved privately. No visual sales-page review is claimed          |
+| Research prompt 1 | Critique the existing VibeScroll sales-page copy as a direct-response software offer for adult EU developers/founders | Reviewed `WEBSITE-AND-COPY.md` and product constraints. No sales-page PDF was supplied. Later live staging visit returned Cloudflare 1102 at 16:12:01 UTC; preserved privately. No visual sales-page review is claimed          |
 | Research prompt 2 | Read the two original research training documents and identify their usable method for software                         | Completed method analysis covering customer language, alternatives, positives, negatives, objections, curiosity, and evidence limits. Demographics and dramatic narratives require evidence; ecommerce examples do not transfer |
 | Research prompt 3 | Write a detailed research prompt, then conduct source research and compile at least six pages equivalent                | Full prompt retained privately. Manual browser-harness public research completed. Research contains more than 3,500 words, with no fixed page claim for Markdown. No dedicated Deep Research tool was available                 |
 | Avatar prompt 1   | Complete the original Avatar Sheet Template using the research                                                          | Every template section is present. Unknown demographics and unavailable client quotes remain explicit; firsthand public comments are separately attributed                                                                      |
@@ -193,13 +147,13 @@ The initial copy already has the right basic sequence: saved video, project rele
 
 The research training's most useful instruction is to inspect what people already use and preserve their own language. Here that produced both save-and-forget examples and an objection from a person who does not want saving treated as a problem. The conclusion is a behavior-defined developer segment, not all social-media users.
 
-Competitor research changed the argument. Raindrop already advertises searchable YouTube speech. Readwise supports improved synchronized transcripts. SavedThat is a close cross-platform video-library rival. GitHub's current cloud agent researches repositories, plans, changes code, and creates PRs. VibeScroller should demonstrate the continuous source, decision, plan, and outcome record rather than claim to be the first summarizer or agent.
+Competitor research changed the argument. Raindrop already advertises searchable YouTube speech. Readwise supports improved synchronized transcripts. SavedThat is a close cross-platform video-library rival. GitHub's current cloud agent researches repositories, plans, changes code, and creates PRs. VibeScroll should demonstrate the continuous source, decision, plan, and outcome record rather than claim to be the first summarizer or agent.
 
 The Agora transcript's applicable lesson is to explain why the workflow matters before polishing headlines. The draft argument allows no-fit results, existing-tool alternatives, and a rational decision not to buy. Its evidence cannot support revenue guarantees, fixed savings, or a proprietary monopoly.
 
 ## Product authority and current steering
 
-The repository's AGENTS, START-HERE, PRD, decisions, website copy, billing, AI providers, feedback, and implementation-status documents were read. `docs/product.md` is inherited CompanyNerve template context, not VibeScroller's customer brief; it was not used to overwrite VibeScroller requirements.
+The repository's AGENTS, START-HERE, PRD, decisions, website copy, billing, AI providers, feedback, and implementation-status documents were read. `docs/product.md` is inherited CompanyNerve template context, not VibeScroll's customer brief; it was not used to overwrite VibeScroll requirements.
 
 The parent conveyed newer owner steering that supersedes older funding defaults where they conflict. Optional official user ChatGPT-plan funding is preferred only for eligible workloads with consent. Paid remotely hosted access requires official commercial interest/waitlist approval and has not been granted. No raw audio/video/transcription capability follows from text/image Responses access. WorkOS remains the application identity. A founder subscription is never pooled across users.
 
@@ -222,10 +176,6 @@ The document check verifies four deliverables, original template coverage, six b
 Next evidence needed is recurring customer behavior, willingness to pay, a comparative workflow pilot, source-access reliability, a benchmark on rights-cleared sources, complete production and funding-route tests, and the remaining applicable tax and publication confirmation. Original operator records remain private. No research interview, paying-customer quote, measured time saving, conversion rate, or achieved operating margin was manufactured to close those gaps.
 
 October 3 current scope: individuals and businesses may buy Starter or Pro through verified tax-covered Managed Payments markets when release gates pass. Custom Business scope remains enquiry-only; no direct-billing fallback or enterprise entitlement follows. See [F006](idea-backlog.md) and [ADR 039](../adr/039-managed-individual-and-business-buyers.md).
-
-## F062: private variant project integration, October 24
-
-The four foundational documents record explicitly selected earned private text insights for existing project evaluation and plans. [ADR 139](../adr/139-private-variant-project-references.md) defines actual run/output provenance, separate runtime admission and privacy. Candidate implementation is in progress; real model usefulness, media/skills/Cloud and production remain unverified. This is not a shared catalog contribution or marketing outcome.
 
 ## F064: compatible private Cloud preparation, October 24
 

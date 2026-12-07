@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { safeSourceUrl, ensure } from "./acquisition-policy.mjs";
 import { containsSecret } from "../policy/secrets.mjs";
+import {
+  instagramPostShortcode,
+  isInstagramSharePath,
+} from "./instagram-identity.mjs";
 
 // Only supported post identifiers enter the isolated downloader. A platform
 // home page, arbitrary URL path, playlist or supplied CDN URL is not a job.
@@ -12,8 +16,10 @@ export function acquisitionPolicy(raw: string) {
   );
   const url = new URL(safeSourceUrl(raw));
   const host = url.hostname.replace(/^www\./, "");
-  let platform: "youtube" | "instagram" | "vimeo" | "tiktok";
-  if (host === "youtube.com" || host === "youtu.be") {
+  let platform: "youtube" | "instagram" | "vimeo" | "tiktok" | "x";
+  if (host === "x.com") {
+    platform = "x";
+  } else if (host === "youtube.com" || host === "youtu.be") {
     platform = "youtube";
     ensure(
       host === "youtu.be"
@@ -27,7 +33,10 @@ export function acquisitionPolicy(raw: string) {
   } else if (host === "instagram.com") {
     platform = "instagram";
     ensure(
-      /^\/(p|reel|reels)\/[A-Za-z0-9_-]{5,30}\/?$/.test(url.pathname),
+      isInstagramSharePath(url.pathname) ||
+        /^[A-Za-z0-9_-]{5,30}$/.test(
+          instagramPostShortcode(url.pathname) ?? "",
+        ),
       "UNSUPPORTED_SOURCE",
       "Use an Instagram post or reel link.",
     );
@@ -41,10 +50,10 @@ export function acquisitionPolicy(raw: string) {
   } else {
     platform = "tiktok";
     ensure(
-      host === "vm.tiktok.com"
+      ["vm.tiktok.com", "vt.tiktok.com"].includes(host)
         ? /^\/[A-Za-z0-9]{5,30}\/?$/.test(url.pathname)
         : host === "tiktok.com" &&
-            /^\/@[A-Za-z0-9_.]{1,40}\/video\/[0-9]{10,25}\/?$/.test(
+            /^(?:\/@[A-Za-z0-9_.]{1,40}\/(?:video|photo)\/[0-9]{10,25}|\/t\/[A-Za-z0-9]{5,30})\/?$/.test(
               url.pathname,
             ),
       "UNSUPPORTED_SOURCE",
@@ -52,6 +61,14 @@ export function acquisitionPolicy(raw: string) {
     );
   }
   const domains = {
+    x: [
+      "x.com",
+      "api.x.com",
+      "abs.twimg.com",
+      "api.fxtwitter.com",
+      "pbs.twimg.com",
+      "video.twimg.com",
+    ],
     youtube: [
       "youtube.com",
       "*.youtube.com",
@@ -129,13 +146,13 @@ export function acquisitionMessage(status: string) {
   return (
     {
       needs_auth:
-        "This platform requires sign-in to retrieve this post. No login or access restriction was bypassed. Keep the link or attach permitted media.",
+        "The platform requires sign-in to retrieve this post. Your link is saved.",
       rate_limited:
-        "The platform temporarily blocked link retrieval with a rate limit. Your link is saved. Retry later or attach permitted media; no sign-in restriction was bypassed.",
+        "A platform rate limit blocked link retrieval. Your link is saved. Try again later.",
       unavailable:
         "This post could not be retrieved. It may be private, removed, or blocked by the platform. The saved link is still available.",
       unsupported:
-        "This post's format is not supported by the link downloader. Keep the link or attach permitted media.",
+        "This post format could not be retrieved from its link. Your link is saved.",
       over_limit: "This post exceeds the 250 MB or 10-minute processing limit.",
       failed:
         "Link retrieval did not finish. Review its status before retrying; no alternate AI provider was used.",

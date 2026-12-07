@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { sharingRegions } from "../../../packages/sources/geography";
 import { PublicEditionContent } from "./public-edition-content";
 import type { PublicPayload } from "@/lib/public-knowledge-display";
 
@@ -12,8 +11,6 @@ export type PublishableSource = {
   updatedAt: number;
   title: string;
   state: string;
-  kind?: string;
-  sourceRevision?: { sourceType: string };
   publicImportId?: string;
   analysis?: { insights: { id: string; title: string }[] };
 };
@@ -72,18 +69,14 @@ function Panel({
     editions: string[];
   } | null>(null);
   const [collectionApproved, setCollectionApproved] = useState(false);
-  const [region, setRegion] = useState(""),
-    [regionConsent, setRegionConsent] = useState(false);
   async function act(operation: string, args: Record<string, unknown>) {
     if (!enabled || readOnly || busy) return null;
-    const createsPublicAuthority =
-      [
-        "prepareEdition",
-        "publishEdition",
-        "saveCollection",
-        "publishCollection",
-      ].includes(operation) ||
-      (operation === "setGeography" && args.cell !== null);
+    const createsPublicAuthority = [
+      "prepareEdition",
+      "publishEdition",
+      "saveCollection",
+      "publishCollection",
+    ].includes(operation);
     if (createsPublicAuthority && own?.enabled !== true) {
       setError(
         "Public publication is unavailable. Load current status before preparing a new edition or opting into discovery. Withdrawal remains available.",
@@ -159,8 +152,8 @@ function Panel({
       {!canPublish && (
         <p>
           Load your publication status to check availability. A closed
-          publication gate prevents new public editions, collections and
-          geographic opt-in; you can still withdraw existing sharing.
+          publication gate prevents new public editions and collections; you can
+          still withdraw existing sharing.
         </p>
       )}
       {originalReady && canPublish && !preview && (
@@ -182,15 +175,6 @@ function Panel({
               permissionExpiresAt: new Date(
                 String(fields.get("expires")),
               ).getTime(),
-              ...(fields.get("suppliedReference")
-                ? {
-                    suppliedReference: {
-                      url: fields.get("suppliedReference"),
-                      explicitlyReviewed:
-                        fields.get("referenceReviewed") === "on",
-                    },
-                  }
-                : {}),
             });
             if (result) {
               setPreview(result);
@@ -254,31 +238,6 @@ function Panel({
             Permission record, without private credentials
             <input name="permissionReference" required maxLength={500} />
           </label>
-          {(source.kind === "text" ||
-            source.sourceRevision?.sourceType === "supplied_text") && (
-            <fieldset>
-              <legend>Optional reference for supplied text</legend>
-              <label>
-                GitHub file URL pinned to its full commit
-                <input
-                  name="suppliedReference"
-                  type="url"
-                  maxLength={2048}
-                  placeholder="https://github.com/owner/repo/blob/40-character-commit/README.md"
-                />
-              </label>
-              <label className="check">
-                <input name="referenceReviewed" type="checkbox" />I reviewed
-                this exact reference against my supplied text. It is an
-                owner-supplied reference, not verified provider retrieval.
-              </label>
-              <p>
-                The reference and selected claims are included in the exact
-                preview you approve. Leave it blank when no supported reference
-                is available.
-              </p>
-            </fieldset>
-          )}
           <label>
             Review permission by
             <input name="expires" type="date" required />
@@ -564,52 +523,11 @@ function Panel({
           )}
         </>
       )}
-      <h3>Voluntary broad sharing region</h3>
+      <h3>Previous region sharing</h3>
       <p>
-        This describes where contributors choose to share from, not a source
-        creator's location. No device or IP location is requested. Regions
-        appear only after the contributor threshold; exact counts and activity
-        times are not shown.
+        Region sharing has been retired. You can withdraw any region you
+        previously shared.
       </p>
-      <label>
-        Broad region
-        <select
-          value={region}
-          onChange={(event) => setRegion(event.target.value)}
-        >
-          <option value="">Choose a region</option>
-          {sharingRegions.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={regionConsent}
-          onChange={(event) => setRegionConsent(event.target.checked)}
-        />
-        I choose to contribute this broad region to public aggregation.
-      </label>
-      <button
-        disabled={busy || !region || !regionConsent || !canPublish}
-        onClick={async () => {
-          if (
-            await act("setGeography", {
-              organizationId,
-              cell: region,
-              explicitlyOptedIn: true,
-            })
-          ) {
-            setRegionConsent(false);
-            setOwn(null);
-          }
-        }}
-      >
-        Share selected region
-      </button>
       <button
         disabled={busy}
         onClick={async () => {
@@ -620,8 +538,6 @@ function Panel({
               explicitlyOptedIn: false,
             })
           ) {
-            setRegion("");
-            setRegionConsent(false);
             setOwn(null);
           }
         }}

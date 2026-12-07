@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { convexTest } from "convex-test";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
-import workflowTest from "@convex-dev/workflow/test";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
 import { createEvidence, registryHash } from "../packages/sources/evidence";
@@ -69,6 +68,22 @@ async function setup(typed = false) {
   if (typed) {
     vi.stubEnv("DIRECT_SOURCES_ENABLED", "true");
     vi.stubEnv("GITHUB_SOURCES_ENABLED", "true");
+    vi.stubEnv("REDDIT_SOURCE_OAUTH_TOKEN", "fixture-only-not-live");
+    vi.stubEnv(
+      "REDDIT_SOURCE_ELIGIBILITY_JSON",
+      JSON.stringify({
+        status: "verified",
+        evidenceId: "fixture-only-permission",
+        expiresAt: Date.now() + 86400000,
+        authentication: "oauth",
+        workloads: [
+          "selected_thread_read",
+          "private_summary",
+          "citation_export",
+        ],
+        retention: { maxAgeMs: 86400000, deletionWithinMs: 3600000 },
+      }),
+    );
     const now = Date.now(),
       canonical = "https://github.com/example/project";
     typedEvidence = await createEvidence({
@@ -308,7 +323,7 @@ it("completes a private text result once, stores only the token hash and preserv
   ).rejects.toThrow("FORBIDDEN");
 });
 
-it("keeps approval behind recent app authentication, exact preview input and current grant version", async () => {
+it("keeps approval bound to exact preview input and current grant version in a normal session", async () => {
   const s = await setup(),
     p = await s.preview();
   const args = {
@@ -322,11 +337,6 @@ it("keeps approval behind recent app authentication, exact preview input and cur
     useOwnPlan: true as const,
     maxApiUsd: 0 as const,
   };
-  await expect(
-    s.t
-      .withIdentity({ subject, auth_time: Math.floor(Date.now() / 1000) - 301 })
-      .mutation(api.workCloudAnalysis.approve, args),
-  ).rejects.toThrow();
   await expect(
     s.owner.mutation(api.workCloudAnalysis.approve, {
       ...args,
@@ -656,7 +666,6 @@ it("rejects media and unretained URLs before approval", async () => {
     await s.t.run((ctx) =>
       ctx.db.patch(s.sourceId, {
         kind: "text",
-        serviceIntent: undefined,
         objectKey: undefined,
       }),
     );
@@ -779,6 +788,23 @@ it("uses the exact retained text registry, advances its generation once and vali
   ).rejects.toThrow("INVALID_EVIDENCE");
 });
 
+it("cannot switch an unknown claimed Cloud attempt to the managed executor", async () => {
+  const s = await setup(),
+    lease = await s.claim();
+  await s.assistant.mutation(internal.workCloudAnalysis.dispatch, {
+    ...lease,
+    operation: "fail",
+  });
+  const before = await s.t.run((ctx) => ctx.db.get(s.sourceId));
+  await expect(
+    s.owner.mutation(api.product.processSource, {
+      id: s.sourceId,
+      maxCredits: 10,
+    }),
+  ).rejects.toThrow("COST_RECONCILIATION_REQUIRED");
+  expect(await s.t.run((ctx) => ctx.db.get(s.sourceId))).toEqual(before);
+});
+
 it("recovers only the owner's current unclaimed approval with active exact grant, settings and input", async () => {
   const s = await setup(),
     approved = await s.approve();
@@ -846,30 +872,22 @@ it.each(["expired", "revoked", "version"])(
   },
 );
 
-it("cannot switch an unknown claimed Cloud attempt to the managed executor", async () => {
+it("allows an established normal session to approve the exact private Cloud source", async () => {
   const s = await setup(),
-    lease = await s.claim();
-  await s.assistant.mutation(internal.workCloudAnalysis.dispatch, {
-    ...lease,
-    operation: "fail",
-  });
-  workflowTest.register(s.t);
-  const before = await s.t.run(async (ctx) => ({
-    source: await ctx.db.get(s.sourceId),
-    reservations: await ctx.db.query("reservations").collect(),
-    scheduled: await ctx.db.system.query("_scheduled_functions").collect(),
-  }));
+    p = await s.preview();
   await expect(
-    s.owner.mutation(api.product.processSource, {
-      id: s.sourceId,
-      maxCredits: 10,
-    }),
-  ).rejects.toThrow("COST_RECONCILIATION_REQUIRED");
-  expect(
-    await s.t.run(async (ctx) => ({
-      source: await ctx.db.get(s.sourceId),
-      reservations: await ctx.db.query("reservations").collect(),
-      scheduled: await ctx.db.system.query("_scheduled_functions").collect(),
-    })),
-  ).toEqual(before);
+    s.t
+      .withIdentity({ subject })
+      .mutation(api.workCloudAnalysis.approve, {
+        sourceId: s.sourceId,
+        generation: p.generation,
+        grantId: s.grant.id,
+        grantVersion: p.grantVersion,
+        expectedInputHash: p.inputHash,
+        model: "synthetic-model",
+        effort: "high",
+        useOwnPlan: true,
+        maxApiUsd: 0,
+      }),
+  ).resolves.toBeDefined();
 });

@@ -12,7 +12,6 @@ import type { Doc } from "./_generated/dataModel";
 import { knowledgeReadContext } from "./lib/knowledgeReadContext";
 import { sourceAuthority, sourceRetained } from "./lib/sourceAuthority";
 import { recoveryQuarantineSections } from "../packages/recovery/quarantine";
-import { preserveLegacyEditionModeration } from "./lib/publicModeration";
 
 export async function retainedFrame(ctx: QueryCtx, key: string, asOf: number) {
   ensure(
@@ -40,7 +39,7 @@ export async function retainedFrame(ctx: QueryCtx, key: string, asOf: number) {
     !source ||
     source.organizationId !== asset.organizationId ||
     source.state === "deleted" ||
-    !sourceRetained(source) ||
+    !sourceRetained(source.sourceRetentionUntil) ||
     organization?.status !== "active"
   )
     return null;
@@ -164,7 +163,6 @@ export const evidenceRestoreCurrent = internalQuery({
   },
 });
 const entry = v.object({
-  catalogDisposition: v.optional(v.literal("personal-association-v1")),
   kind: v.union(
     v.literal("source"),
     v.literal("workspace"),
@@ -208,7 +206,6 @@ export const markerPage = internalQuery({
               kind: "source" as const,
               target: row.target,
               organizationId: row.organizationId,
-              catalogDisposition: row.catalogDisposition,
               at: row.at,
             },
       ),
@@ -248,36 +245,18 @@ export const applyMarkers = internalMutation({
           "FORBIDDEN",
           "Deletion marker belongs to another workspace.",
         );
-        if (source)
-          await redactSource(
-            ctx,
-            id,
-            marker.catalogDisposition === "personal-association-v1"
-              ? "association_remove"
-              : "unspecified",
-          );
-        else {
-          const tombstone = await ctx.db
+        if (source) await redactSource(ctx, id);
+        else if (
+          !(await ctx.db
             .query("tombstones")
             .withIndex("by_target", (q) => q.eq("target", id))
-            .first();
-          ensure(
-            !tombstone || tombstone.organizationId === organizationId,
-            "FORBIDDEN",
-            "Deletion marker belongs to another workspace.",
-          );
-          if (!tombstone)
-            await ctx.db.insert("tombstones", {
-              target: id,
-              organizationId,
-              at: marker.at,
-              catalogDisposition: marker.catalogDisposition,
-            });
-          else if (!marker.catalogDisposition && tombstone.catalogDisposition)
-            await ctx.db.patch(tombstone._id, {
-              catalogDisposition: undefined,
-            });
-        }
+            .first())
+        )
+          await ctx.db.insert("tombstones", {
+            target: id,
+            organizationId,
+            at: marker.at,
+          });
       } else if (marker.kind === "workspace") {
         const id = ctx.db.normalizeId("organizations", marker.target);
         ensure(id, "INVALID_INPUT", "Invalid workspace deletion identifier.");
@@ -326,30 +305,12 @@ export const applyMarkers = internalMutation({
 });
 
 async function quarantineSource(ctx: MutationCtx, source: Doc<"sources">) {
-  if (source.privateSourceAnalysis || source.privateSourceAnalysisRunId)
-    await ctx.db.patch(source._id, {
-      privateSourceAnalysis: undefined,
-      privateSourceAnalysisRunId: undefined,
-    });
   const provider =
-    Boolean(
-      source.orderedMedia ||
-      source.orderedPreparation ||
-      source.personalOrderedInput,
-    ) ||
     source.sourceType === "github_repository" ||
     source.sourceType === "reddit_thread" ||
     source.sourceRetentionUntil !== undefined;
-  if (!provider && !source.currentRevisionId && !source.publicImportId) {
-    // Retained local preparation is temporary execution state, including on
-    // otherwise preserved uploads. A restored snapshot cannot authorize reuse.
-    if (source.personalMedia?.preparation)
-      await ctx.db.patch(source._id, { personalMedia: undefined });
-    return;
-  }
+  if (!provider && !source.currentRevisionId && !source.publicImportId) return;
   const retainedContent =
-    source.personalOrderedInput ||
-    source.orderedPreparation ||
     source.currentRevisionId ||
     source.analysis ||
     source.summary ||
@@ -366,18 +327,7 @@ async function quarantineSource(ctx: MutationCtx, source: Doc<"sources">) {
   )
     return;
   await ctx.db.patch(source._id, {
-    rightsAttested: provider ? false : source.rightsAttested,
-    objectKey:
-      source.personalOrderedInput ||
-      source.orderedMedia ||
-      source.orderedPreparation
-        ? undefined
-        : source.objectKey,
     currentRevisionId: undefined,
-    orderedMedia: undefined,
-    personalOrderedInput: undefined,
-    orderedPreparation: undefined,
-    serviceIntent: undefined,
     sourceRetentionUntil: undefined,
     state:
       source.state === "deleted"
@@ -391,13 +341,23 @@ async function quarantineSource(ctx: MutationCtx, source: Doc<"sources">) {
     originalText: undefined,
     summary: undefined,
     analysis: undefined,
+    selectedAnalysisVersionId: undefined,
+    analysisSelectionRevision: undefined,
+    pendingAnalysisAttemptId: undefined,
+    pendingAnalysisAttemptState: undefined,
+    nextAnalysisVersionNumber: undefined,
+    selectedAnalysisSummary: undefined,
+    selectedAnalysisInsightCount: undefined,
+    selectedAnalysisMainPoints: undefined,
     mediaEvidence: undefined,
     originalMediaEvidence: undefined,
     personalMedia: undefined,
+    orderedMedia: undefined,
     acquisition: undefined,
     personalAnalysis: undefined,
+    workCloudSaveIntent: undefined,
     repositorySelection: undefined,
-    searchable: source.title,
+    searchable: undefined,
     coverage: "metadata_only",
     updatedAt: Math.max(Date.now(), source.updatedAt + 1),
   });
@@ -419,57 +379,17 @@ export const quarantinePage = internalMutation({
       .query(a.section)
       .paginate({ cursor: a.cursor, numItems: 25 });
     for (const row of page.page) {
-      if (a.section === "creatorWatches") {
-        const watch = row as Doc<"creatorWatches">;
-        await ctx.db.patch(watch._id, {
-          state: "quarantined",
-          generation: watch.generation + 1,
-          lease: undefined,
-          leaseUntil: undefined,
-          checkpoint: undefined,
-          reservationKey: undefined,
-          updatedAt: Date.now(),
-        });
-      } else if (a.section === "creatorPosts") {
-        await ctx.db.patch(row._id as Doc<"creatorPosts">["_id"], {
-          state: "removed",
-          metadata: { removed: true },
-          updatedAt: Date.now(),
-        });
-      } else if (a.section === "creatorSubscriptions") {
-        await ctx.db.patch(row._id as Doc<"creatorSubscriptions">["_id"], {
-          state: "quarantined",
-          watchId: undefined,
-          rightsAttested: false,
-          catchUpSince: undefined,
-          updatedAt: Date.now(),
-        });
-      } else if (a.section === "creatorDeliveries") {
-        await ctx.db.patch(row._id as Doc<"creatorDeliveries">["_id"], {
-          state: "withdrawn",
-          reason: "recovery_quarantined",
-          updatedAt: Date.now(),
-        });
-      } else if (a.section === "localLibraryRuns") {
-        const run = row as Doc<"localLibraryRuns">;
-        if (
-          run.task &&
-          run.task.schemaVersion !== "2.0.0" &&
-          run.task.proposal
-        ) {
-          const p = await ctx.db.get(run.task.proposal.id);
-          if (p?.localPlanRunId === run._id)
-            await ctx.db.patch(p._id, { localPlanRunId: undefined });
-        }
-        await ctx.db.patch(run._id, {
-          state: "canceled",
-          task: undefined,
-          sourceTaskResult: undefined,
-          updatedAt: Date.now(),
-        });
-      } else if (a.section === "devices") {
-        // Includes new catalogue/profile snapshots: restored devices never
-        // retain pairing, account readiness or task dispatch authority.
+      if (
+        [
+          "analysisEvidence",
+          "analysisVersions",
+          "analysisAttempts",
+          "catalogContributions",
+          "catalogAliases",
+          "catalogFamilies",
+        ].includes(a.section)
+      ) {
+        // Restored evidence and execution credentials cannot regain authority.
         await ctx.db.delete(row._id);
       } else if (a.section === "pilotPaymentObservations") {
         // Keep the opaque dedup key: old verified webhook replay must not
@@ -478,15 +398,9 @@ export const quarantinePage = internalMutation({
           state: "withdrawn",
           updatedAt: Date.now(),
         });
-      } else if (a.section === "publicImports") {
-        const layer = row as Doc<"publicImports">;
-        if (layer.origin === "service")
-          await ctx.db.patch(layer._id, { snapshot: undefined });
-        // Authored notes survive restoration. A restored retained copy cannot
-        // bypass the quarantined source, artifact or provider authority.
       } else if (
+        a.section === "publicImports" ||
         a.section === "publicReports" ||
-        a.section === "publicModerationBlocks" ||
         a.section === "publicCorrections"
       ) {
         // Preserve authored personal layers/report history. Their restored base
@@ -494,7 +408,6 @@ export const quarantinePage = internalMutation({
         continue;
       } else if (a.section === "publicEditions") {
         const edition = row as Doc<"publicEditions">;
-        await preserveLegacyEditionModeration(ctx, edition);
         await ctx.db.patch(edition._id, {
           state: "removed",
           payload: {
@@ -547,17 +460,10 @@ export const quarantinePage = internalMutation({
           state: "paused",
           version: row.version + 1,
         });
-      else if (
-        a.section === "knowledgeEvaluations" ||
-        "topicVersion" in row ||
-        "policyVersion" in row
-      )
+      else if ("topicVersion" in row || "policyVersion" in row)
         await ctx.db.patch(row._id, {
           state: "quarantined",
           output: undefined,
-          ...(a.section === "knowledgeEvaluations"
-            ? { opportunityGroup: undefined }
-            : {}),
           updatedAt: Date.now(),
         });
       else if ("draftVersion" in row)

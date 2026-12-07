@@ -2,13 +2,16 @@ import { storageUsage, insertAsset, deleteAsset } from "./lib/storageUsage";
 import { query } from "./_generated/server";
 import { mutation, internalMutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
-import { sourceRetained } from "./lib/sourceAuthority";
 import { access, limit, fail, writeAccess } from "./lib";
 import { ensure } from "../packages/policy";
 import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { cloudFrameAssetCurrent } from "../packages/media/cloud-frames";
+import { sourceRetained } from "./lib/sourceAuthority";
 import { wallet } from "./product";
 import { hostedSourceAllowed } from "./lib/hostedMediaAccess";
+import { preparedAssetCurrent } from "./lib/preparedEvidenceAccess";
 export async function queueDeletion(ctx: MutationCtx, key: string) {
   await dispatchDeletion(ctx, key, false);
 }
@@ -124,6 +127,11 @@ export const grant = mutation({
   },
   handler: async (ctx, a) => {
     const u = await writeAccess(ctx, a.organizationId);
+    ensure(
+      process.env.LINK_ONLY_CAPTURE_ENABLED !== "true",
+      "UNSUPPORTED_SOURCE",
+      "Save the original post link.",
+    );
     await limit(ctx, `upload:${u.actor._id}`, 10);
     const entitlement = await wallet(ctx, a.organizationId);
     const retainedBytes = (await storageUsage(ctx, a.organizationId)).bytes;
@@ -171,93 +179,6 @@ export const grant = mutation({
     });
     await ctx.scheduler.runAfter(86400000, internal.assets.expireAsset, { id });
     return id;
-  },
-});
-// One bounded submission consumes one request from the existing upload limit.
-// All rows and their storage reservation commit together, or none do.
-export const grantBatch = mutation({
-  args: {
-    organizationId: v.id("organizations"),
-    files: v.array(
-      v.object({ key: v.string(), size: v.number(), type: v.string() }),
-    ),
-  },
-  handler: async (ctx, a) => {
-    const u = await writeAccess(ctx, a.organizationId);
-    ensure(
-      process.env.DISABLE_CAPTURE !== "true",
-      "CAPTURE_DISABLED",
-      "Capture is paused.",
-    );
-    ensure(
-      a.files.length >= 1 &&
-        a.files.length <= 35 &&
-        new Set(a.files.map((file) => file.key)).size === a.files.length,
-      "INVALID_INPUT",
-      "Choose between 1 and 35 distinct files.",
-    );
-    const total = a.files.reduce((sum, file) => sum + file.size, 0);
-    ensure(
-      Number.isSafeInteger(total) &&
-        total > 0 &&
-        total <= 250_000_000 &&
-        a.files.every(
-          (file) =>
-            Number.isSafeInteger(file.size) &&
-            file.size > 0 &&
-            [
-              "image/jpeg",
-              "image/png",
-              "image/webp",
-              "video/mp4",
-              "video/webm",
-            ].includes(file.type) &&
-            file.key.startsWith(`${a.organizationId}/`) &&
-            file.key.length <= 1024 &&
-            file.key.split("/").length === 2 &&
-            /^[a-zA-Z0-9_-]+$/.test(file.key.split("/")[1]),
-        ),
-      "UNSUPPORTED_UPLOAD",
-      "Use JPEG, PNG, WebP, MP4 or WebM files within 250 MB together.",
-    );
-    await limit(ctx, `upload:${u.actor._id}`, 10);
-    const entitlement = await wallet(ctx, a.organizationId);
-    const retainedBytes = (await storageUsage(ctx, a.organizationId)).bytes;
-    ensure(
-      retainedBytes + total <=
-        (entitlement.tier === "pro" ? 5 : 1) * 1_000_000_000,
-      "STORAGE_LIMIT",
-      "Your retained storage allowance is full. Delete sources or wait for temporary uploads to expire.",
-    );
-    for (const file of a.files) {
-      ensure(
-        !(await ctx.db
-          .query("objectDeletions")
-          .withIndex("by_key", (q) => q.eq("key", file.key))
-          .unique()) &&
-          !(await ctx.db
-            .query("assets")
-            .withIndex("by_key", (q) => q.eq("key", file.key))
-            .unique()),
-        "UPLOAD_INVALID",
-        "Upload keys cannot be reused.",
-      );
-    }
-    const now = Date.now();
-    for (const file of a.files) {
-      const id = await insertAsset(ctx, {
-        ...file,
-        organizationId: a.organizationId,
-        state: "pending",
-        createdAt: now,
-        updatedAt: now,
-        expiresAt: now + 86400000,
-      });
-      await ctx.scheduler.runAfter(86400000, internal.assets.expireAsset, {
-        id,
-      });
-    }
-    return { count: a.files.length };
   },
 });
 export const complete = internalMutation({
@@ -339,13 +260,22 @@ export const evidence = query({
     )
       fail("Evidence unavailable.");
     await access(ctx, asset.organizationId);
+    ensure(
+      asset.kind !== "cloud_catalog_frame",
+      "FORBIDDEN",
+      "Use the catalog's current version and access checks to read shared images.",
+    );
     if (asset.sourceId) {
       const source = await ctx.db.get(asset.sourceId);
       if (
         !source ||
         source.organizationId !== asset.organizationId ||
-        !sourceRetained(source) ||
-        source.state === "deleted"
+        !sourceRetained(source.sourceRetentionUntil) ||
+        source.state === "deleted" ||
+        (asset.kind === "work_cloud_frame" &&
+          !cloudFrameAssetCurrent(source, asset)) ||
+        (asset.kind === "prepared_frame" &&
+          !(await preparedAssetCurrent(ctx, source, asset)))
       )
         fail("Evidence unavailable.");
     }
@@ -361,70 +291,82 @@ export const registerEvidence = internalMutation({
     size: v.number(),
     etag: v.string(),
   },
-  handler: async (ctx, a) => {
-    const source = await ctx.db.get(a.sourceId);
-    if (
-      !source ||
-      source.state === "deleted" ||
-      source.generation !== a.generation ||
-      !sourceRetained(source) ||
-      (source.managedAnalysisActor && !(await hostedSourceAllowed(ctx, source)))
-    ) {
-      await queueDeletion(ctx, a.key);
-      return null;
-    }
-    ensure(
-      a.key.startsWith(`${source.organizationId}/`) &&
-        a.size > 0 &&
-        a.size <= 1000000,
-      "INVALID_EVIDENCE",
-      "Invalid bounded frame object.",
-    );
-    if (
-      await ctx.db
-        .query("objectDeletions")
-        .withIndex("by_key", (q) => q.eq("key", a.key))
-        .unique()
-    ) {
-      await queueDeletion(ctx, a.key);
-      return null;
-    }
-    const existing = await ctx.db
-      .query("assets")
-      .withIndex("by_key", (q) => q.eq("key", a.key))
-      .unique();
-    if (existing) {
-      ensure(
-        existing.sourceId === source._id &&
-          existing.size === a.size &&
-          existing.etag === a.etag &&
-          existing.state === "complete",
-        "INVALID_EVIDENCE",
-        "Evidence key is already bound to different bytes.",
-      );
-      return existing._id;
-    }
-    const entitlement = await wallet(ctx, source.organizationId);
-    const bytes = (await storageUsage(ctx, source.organizationId)).bytes;
-    if (bytes + a.size > (entitlement.tier === "pro" ? 5 : 1) * 1000000000) {
-      await queueDeletion(ctx, a.key);
-      return null;
-    }
-    return insertAsset(ctx, {
-      organizationId: source.organizationId,
-      sourceId: source._id,
-      sourceGeneration: source.generation,
-      key: a.key,
-      size: a.size,
-      etag: a.etag,
-      type: "image/jpeg",
-      state: "complete",
-      kind: "evidence",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-  },
+  handler: (ctx, a) => registerEvidenceAsset(ctx, a),
 });
+export async function registerEvidenceAsset(
+  ctx: MutationCtx,
+  a: {
+    sourceId: Id<"sources">;
+    generation: number;
+    key: string;
+    size: number;
+    etag: string;
+  },
+  options?: { kind: "work_cloud_frame"; expiresAt: number },
+) {
+  const source = await ctx.db.get(a.sourceId);
+  if (
+    !source ||
+    source.state === "deleted" ||
+    source.generation !== a.generation ||
+    !sourceRetained(source.sourceRetentionUntil) ||
+    (source.managedAnalysisActor && !(await hostedSourceAllowed(ctx, source)))
+  ) {
+    await queueDeletion(ctx, a.key);
+    return null;
+  }
+  ensure(
+    a.key.startsWith(`${source.organizationId}/`) &&
+      a.size > 0 &&
+      a.size <= 1000000,
+    "INVALID_EVIDENCE",
+    "Invalid bounded frame object.",
+  );
+  if (
+    await ctx.db
+      .query("objectDeletions")
+      .withIndex("by_key", (q) => q.eq("key", a.key))
+      .unique()
+  ) {
+    await queueDeletion(ctx, a.key);
+    return null;
+  }
+  const existing = await ctx.db
+    .query("assets")
+    .withIndex("by_key", (q) => q.eq("key", a.key))
+    .unique();
+  if (existing) {
+    ensure(
+      existing.sourceId === source._id &&
+        existing.size === a.size &&
+        existing.etag === a.etag &&
+        existing.state === "complete",
+      "INVALID_EVIDENCE",
+      "Evidence key is already bound to different bytes.",
+    );
+    return existing._id;
+  }
+  const entitlement = await wallet(ctx, source.organizationId);
+  const bytes = (await storageUsage(ctx, source.organizationId)).bytes;
+  if (bytes + a.size > (entitlement.tier === "pro" ? 5 : 1) * 1000000000) {
+    await queueDeletion(ctx, a.key);
+    return null;
+  }
+  return insertAsset(ctx, {
+    organizationId: source.organizationId,
+    sourceId: source._id,
+    sourceGeneration: source.generation,
+    key: a.key,
+    size: a.size,
+    etag: a.etag,
+    type: "image/jpeg",
+    state: "complete",
+    kind: options?.kind ?? "evidence",
+    ...(options ? { expiresAt: options.expiresAt } : {}),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  });
+}
 export const registerNormalized = internalMutation({
   args: {
     sourceId: v.id("sources"),
@@ -438,8 +380,7 @@ export const registerNormalized = internalMutation({
     if (
       !source ||
       source.state === "deleted" ||
-      source.generation !== a.generation ||
-      !sourceRetained(source)
+      source.generation !== a.generation
     ) {
       await queueDeletion(ctx, a.key);
       return null;
@@ -485,7 +426,6 @@ export const registerNormalized = internalMutation({
     const id = await insertAsset(ctx, {
       organizationId: source.organizationId,
       sourceId: source._id,
-      sourceGeneration: source.generation,
       key: a.key,
       size: a.size,
       etag: a.etag,

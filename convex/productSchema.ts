@@ -1,16 +1,9 @@
-import { defineTable } from "convex/server";
 import { personalAnalysisValue } from "./personalAnalysisSchema";
+import { postAuthorProofValue } from "./creatorIdentitySchema";
+import { defineTable } from "convex/server";
+import { cloudSaveIntent } from "./workCloudSaveSchema";
 import { v } from "convex/values";
-import { privateEvaluationOriginValue } from "../packages/contracts/private-evaluation-context";
-import { evaluationEvidenceRef } from "./knowledgeSchema";
-import {
-  privateSourcePointerValue,
-  localTaskRuntimeSnapshotValue,
-} from "../packages/contracts/private-source-analysis";
-import { allowancePolicyValue } from "../packages/billing/allowance-policy";
 import { sourceType, retrievalState } from "./sourceSchema";
-import { subscriptionCapabilitiesValue } from "./localLibrarySchema";
-import { creatorRightsValue } from "./creatorSchema";
 import {
   revertEvidenceValidator,
   revertStatusValidator,
@@ -113,11 +106,7 @@ export const productTables = {
       "organizationId",
       "categoryKey",
       "publishedAt",
-    ])
-    .searchIndex("category_search", {
-      searchField: "searchable",
-      filterFields: ["organizationId", "categoryKey"],
-    }),
+    ]),
   mediaStages: defineTable({
     ...tenant,
     sourceId: v.id("sources"),
@@ -145,9 +134,6 @@ export const productTables = {
     attempt: v.number(),
     reservationKey: v.string(),
     proposalId: v.optional(v.id("proposals")),
-    proposalIds: v.optional(v.array(v.id("proposals"))),
-    multipleProposals: v.optional(v.boolean()),
-    projectContentHash: v.optional(v.string()),
     insightIds: v.optional(v.array(v.string())),
     actor: v.optional(v.id("users")),
     sourceGeneration: v.optional(v.number()),
@@ -234,12 +220,6 @@ export const productTables = {
     actor: v.id("users"),
     termsVersion: v.string(),
     immediateService: v.boolean(),
-    checkoutKey: v.optional(v.string()),
-    checkoutCustomerId: v.optional(v.string()),
-    providerAccountId: v.optional(v.string()),
-    providerMode: v.optional(v.union(v.literal("test"), v.literal("live"))),
-    allowancePolicy: v.optional(allowancePolicyValue),
-    paidSubscriptionId: v.optional(v.string()),
   }).index("by_org", ["organizationId"]),
   refundRequests: defineTable({
     ...tenant,
@@ -252,10 +232,10 @@ export const productTables = {
     bytes: v.number(),
   }).index("by_org", ["organizationId"]),
   assets: defineTable({
+    sourceGeneration: v.optional(v.number()),
     ...tenant,
     key: v.string(),
     sourceId: v.optional(v.id("sources")),
-    sourceGeneration: v.optional(v.number()),
     size: v.number(),
     type: v.string(),
     state: v.string(),
@@ -267,23 +247,205 @@ export const productTables = {
     .index("by_org_source", ["organizationId", "sourceId"])
     .index("by_key", ["key"])
     .index("by_expiry", ["expiresAt"]),
-  sources: defineTable({
-    ...tenant,
-    privateSourceAnalysis: v.optional(privateSourcePointerValue),
-    privateSourceAnalysisRunId: v.optional(v.id("localLibraryRuns")),
-    sourceType: v.optional(sourceType),
-    currentRevisionId: v.optional(v.id("sourceRevisions")),
-    socialIdentity: v.optional(
+  creatorAccountLinks: defineTable({
+    organizationId: v.id("organizations"),
+    accountKey: v.string(),
+    groupKey: v.string(),
+    verifiedEvidenceHash: v.string(),
+    linkedAt: v.number(),
+  })
+    .index("by_org", ["organizationId"])
+    .index("by_org_account", ["organizationId", "accountKey"])
+    .index("by_org_group", ["organizationId", "groupKey"]),
+  creatorPoolRuns: defineTable({
+    creatorKey: v.string(),
+    postKey: v.string(),
+    sponsorId: v.id("users"),
+    organizationId: v.id("organizations"),
+    periodEnd: v.number(),
+    dayStart: v.number(),
+    maxCredits: v.number(),
+    maximumProviderNanoUsd: v.number(),
+    chargedCredits: v.optional(v.number()),
+    runId: v.id("mediaPreparations"),
+    sourceId: v.id("sources"),
+    state: v.union(
+      v.literal("active"),
+      v.literal("ready"),
+      v.literal("failed"),
+    ),
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postKey"])
+    .index("by_source", ["sourceId"])
+    .index("by_org", ["organizationId"])
+    .index("by_sponsor_period", ["sponsorId", "periodEnd"])
+    .index("by_sponsor_day", ["sponsorId", "dayStart"])
+    .index("by_day", ["dayStart"]),
+  creatorWatches: defineTable({
+    creatorKey: v.string(),
+    handle: v.optional(v.string()),
+    profileUrl: v.optional(v.string()),
+    profile: v.optional(
       v.object({
-        platform: v.union(v.literal("instagram"), v.literal("tiktok")),
-        postKey: v.string(),
+        key: v.string(),
+        handle: v.string(),
+        links: v.array(v.string()),
+        observedAt: v.number(),
       }),
     ),
+    profileLease: v.optional(
+      v.object({ token: v.string(), expiresAt: v.number() }),
+    ),
+    dueAt: v.number(),
+    leaseUntil: v.optional(v.number()),
+    lastSuccessAt: v.optional(v.number()),
+    cursor: v.optional(v.union(v.number(), v.string())),
+    windowStartAt: v.optional(v.number()),
+    state: v.union(
+      v.literal("checking"),
+      v.literal("ready"),
+      v.literal("incomplete"),
+      v.literal("unavailable"),
+    ),
+  })
+    .index("by_key", ["creatorKey"])
+    .index("by_profile_url", ["profileUrl"])
+    .index("by_due", ["dueAt"]),
+  creatorCatalogPosts: defineTable({
+    creatorKey: v.string(),
+    handle: v.string(),
+    familyId: v.id("catalogFamilies"),
+    artifactId: v.id("publicArtifacts"),
+    canonical: v.string(),
+    title: v.string(),
+    sortAt: v.number(),
+    contentKey: v.string(),
+    signature: v.any(),
+    identityProof: v.optional(postAuthorProofValue),
+    publishedAt: v.union(v.number(), v.null()),
+    updatedAt: v.number(),
+  })
+    .index("by_family", ["familyId"])
+    .index("by_creator_caption", ["creatorKey", "signature.captionHash"])
+    .index("by_creator_published", ["creatorKey", "sortAt", "familyId"]),
+  creatorDiscoveries: defineTable({
+    creatorKey: v.string(),
+    postKey: v.string(),
+    url: v.string(),
+    publishedAt: v.number(),
+    durationMs: v.optional(v.number()),
+    providerMediaId: v.optional(v.string()),
+    observedAt: v.number(),
+  })
+    .index("by_creator_post", ["creatorKey", "postKey"])
+    .index("by_post_key", ["postKey"])
+    .index("by_creator_published", ["creatorKey", "publishedAt"])
+    .index("by_observed", ["observedAt"]),
+  creatorFollows: defineTable({
+    organizationId: v.id("organizations"),
+    actorId: v.id("users"),
+    creatorKey: v.string(),
+    state: v.union(v.literal("following"), v.literal("unfollowed")),
+    firstFollowedAt: v.number(),
+    activeSince: v.optional(v.number()),
+    sponsor: v.optional(v.boolean()),
+    updatedAt: v.number(),
+  })
+    .index("by_creator_state", ["creatorKey", "state"])
+    .index("by_creator_sponsor", ["creatorKey", "state", "sponsor"])
+    .index("by_actor_workspace_creator", [
+      "actorId",
+      "organizationId",
+      "creatorKey",
+    ])
+    .index("by_org", ["organizationId"]),
+  sources: defineTable({
+    ...tenant,
+    platformPostKey: v.optional(v.string()),
+    creator: v.optional(
+      v.object({
+        key: v.string(),
+        handle: v.string(),
+        generation: v.number(),
+        contentKey: v.optional(v.string()),
+      }),
+    ),
+    cloudRetryReceipts: v.optional(
+      v.array(
+        v.object({
+          keyHash: v.string(),
+          actor: v.id("users"),
+          generation: v.number(),
+          revision: v.number(),
+          nextGeneration: v.number(),
+          priorJobHash: v.string(),
+          priorInputHash: v.string(),
+          priorPolicyHash: v.string(),
+          priorGrantId: v.id("assistantGrants"),
+          priorGrantVersion: v.number(),
+          priorClientId: v.string(),
+          priorState: v.string(),
+          priorApprovedAt: v.number(),
+          priorExpiresAt: v.number(),
+          priorModel: v.string(),
+          priorEffort: v.string(),
+          createdAt: v.number(),
+        }),
+      ),
+    ),
+    sourceType: v.optional(sourceType),
+    currentRevisionId: v.optional(v.id("sourceRevisions")),
     retrievalState: v.optional(retrievalState),
     publicImportId: v.optional(v.id("publicImports")),
+    selectedAnalysisVersionId: v.optional(v.id("analysisVersions")),
+    analysisSelectionRevision: v.optional(v.number()),
+    pendingAnalysisAttemptId: v.optional(v.id("analysisAttempts")),
+    pendingAnalysisAttemptState: v.optional(
+      v.union(v.literal("queued"), v.literal("running"), v.literal("unknown")),
+    ),
+    nextAnalysisVersionNumber: v.optional(v.number()),
+    selectedAnalysisSummary: v.optional(v.string()),
+    postHeadline: v.optional(v.object({
+      text: v.string(),
+      generation: v.number(),
+      analysisVersionId: v.optional(v.id("analysisVersions")),
+    })),
+    selectedAnalysisInsightCount: v.optional(v.number()),
+    selectedAnalysisMainPoints: v.optional(v.array(v.string())),
     analysisPipelineVersion: v.optional(v.string()),
     sourceRetentionUntil: v.optional(v.number()),
-    creatorRights: v.optional(creatorRightsValue),
+    resultRetention: v.optional(v.literal("until_deleted")),
+    catalogStatus: v.optional(
+      v.object({
+        state: v.union(
+          v.literal("pending"),
+          v.literal("published"),
+          v.literal("unknown"),
+          v.literal("failed"),
+        ),
+        updatedAt: v.number(),
+        versionId: v.optional(v.id("analysisVersions")),
+        artifactId: v.optional(v.id("publicArtifacts")),
+      }),
+    ),
+    catalogPolicy: v.optional(
+      v.object({
+        version: v.literal("automatic-neutral-catalog-v1"),
+        policyHash: v.string(),
+        disclosureVersion: v.string(),
+        actor: v.id("users"),
+        requestedAt: v.number(),
+      }),
+    ),
+    catalogWait: v.optional(
+      v.object({
+        familyId: v.id("catalogFamilies"),
+        actor: v.id("users"),
+        generation: v.number(),
+        expiresAt: v.number(),
+      }),
+    ),
     typedAnalysisActor: v.optional(v.id("users")),
     localAnalysisReceipt: v.optional(v.any()),
     processingStartedAt: v.optional(v.number()),
@@ -291,6 +453,10 @@ export const productTables = {
     speechProvenance: v.optional(v.any()),
     linkPreview: v.optional(
       v.object({
+        title: v.optional(v.string()),
+        authorName: v.optional(v.string()),
+        durationSeconds: v.optional(v.number()),
+        origin: v.optional(v.union(v.literal("page"), v.literal("extractor"))),
         state: v.union(
           v.literal("queued"),
           v.literal("loading"),
@@ -316,59 +482,16 @@ export const productTables = {
       }),
     ),
     personalMedia: v.optional(v.any()),
-    personalOrderedInput: v.optional(v.any()),
-    orderedMedia: v.optional(v.any()),
-    orderedPreparation: v.optional(
-      v.object({
-        schemaVersion: v.literal("ordered-preparation-v1"),
-        generation: v.number(),
-        bindingHash: v.string(),
-        language: v.string(),
-        pipelineVersion: v.string(),
-        phase: v.union(
-          v.literal("queued"),
-          v.literal("preparing"),
-          v.literal("prepared"),
-          v.literal("inference"),
-        ),
-        deadline: v.number(),
-        metadata: v.any(),
-        assets: v.any(),
-        computeCreditsPerSecond: v.number(),
-        computeCredits: v.number(),
-        inferenceMicros: v.number(),
-        inputTokens: v.number(),
-        outputTokens: v.number(),
-        usageUnconfirmed: v.boolean(),
-        warnings: v.array(v.string()),
-        omissions: v.array(
-          v.object({
-            id: v.string(),
-            index: v.number(),
-            reason: v.literal("decode_unavailable"),
-          }),
-        ),
-        inferenceDispatchedAt: v.optional(v.number()),
-      }),
-    ),
-    serviceIntent: v.optional(
-      v.object({
-        schemaVersion: v.literal("service-social-v1"),
-        generation: v.number(),
-        pipelineVersion: v.string(),
-        model: v.string(),
-        language: v.string(),
-        route: v.literal("managed_api"),
-        promptHash: v.string(),
-        settingsHash: v.string(),
-        postRevisionHash: v.string(),
-        evidenceHash: v.string(),
-        rightsHash: v.string(),
-        compatibilityKey: v.string(),
-      }),
-    ),
     managedAnalysisActor: v.optional(v.id("users")),
+    orderedMedia: v.optional(
+      v.object({
+        schemaVersion: v.literal("ordered-media-v1"),
+        post: v.any(),
+        evidence: v.array(v.any()),
+      }),
+    ),
     personalAnalysis: v.optional(personalAnalysisValue),
+    workCloudSaveIntent: v.optional(cloudSaveIntent),
     repositorySelection: v.optional(v.any()),
     selectionPendingKey: v.optional(v.string()),
     selectionActor: v.optional(v.id("users")),
@@ -411,6 +534,13 @@ export const productTables = {
     generation: v.number(),
   })
     .index("by_org", ["organizationId"])
+    .index("by_org_platform_post", ["organizationId", "platformPostKey"])
+    .index("by_org_creator_content", [
+      "organizationId",
+      "creator.key",
+      "creator.contentKey",
+    ])
+    .index("by_org_creator", ["organizationId", "creator.key", "state"])
     .index("by_org_created", ["organizationId", "createdAt"])
     .index("by_org_title", ["organizationId", "title"])
     .index("by_org_updated", ["organizationId", "updatedAt"])
@@ -421,16 +551,7 @@ export const productTables = {
       "personalAnalysis.state",
     ])
     .index("by_key", ["organizationId", "key"])
-    .index("by_canonical", ["organizationId", "canonical"])
-    .index("by_social_identity", [
-      "organizationId",
-      "socialIdentity.platform",
-      "socialIdentity.postKey",
-    ])
-    .searchIndex("source_search", {
-      searchField: "searchable",
-      filterFields: ["organizationId", "state"],
-    }),
+    .index("by_canonical", ["organizationId", "canonical"]),
   repositoryManifests: defineTable({
     organizationId: v.id("organizations"),
     repositoryId: v.id("repositories"),
@@ -537,9 +658,17 @@ export const productTables = {
     .index("by_github", ["installationId", "providerId"]),
   proposals: defineTable({
     ...tenant,
-    privateEvaluationOrigin: v.optional(privateEvaluationOriginValue),
     improvementId: v.optional(v.id("improvements")),
-    references: v.optional(v.array(evaluationEvidenceRef)),
+    references: v.optional(
+      v.array(
+        v.object({
+          sourceId: v.id("sources"),
+          generation: v.number(),
+          revision: v.number(),
+          insightId: v.string(),
+        }),
+      ),
+    ),
     sourceId: v.id("sources"),
     repositoryId: v.id("repositories"),
     baseSha: v.string(),
@@ -562,15 +691,11 @@ export const productTables = {
     planDraftVersion: v.optional(v.number()),
     planDraftKey: v.optional(v.string()),
     planDraftActor: v.optional(v.id("users")),
-    localPlanRunId: v.optional(v.id("localLibraryRuns")),
-    localEvaluationId: v.optional(v.id("knowledgeEvaluations")),
-    opportunityIndex: v.optional(v.number()),
     planHash: v.optional(v.string()),
     version: v.number(),
   })
     .index("by_org", ["organizationId"])
-    .index("by_source", ["sourceId"])
-    .index("by_local_evaluation", ["localEvaluationId"]),
+    .index("by_source", ["sourceId"]),
   runs: defineTable({
     ...tenant,
     automationPolicyId: v.optional(v.id("improvementPolicies")),
@@ -711,7 +836,6 @@ export const productTables = {
     .index("by_provider", ["organizationId", "provider"]),
   devices: defineTable({
     ...tenant,
-    localTaskRuntime: v.optional(localTaskRuntimeSnapshotValue),
     owner: v.id("users"),
     name: v.string(),
     fingerprint: v.string(),
@@ -725,19 +849,6 @@ export const productTables = {
     activeRunId: v.optional(v.id("runs")),
     personalModels: v.optional(
       v.array(v.object({ slug: v.string(), displayName: v.string() })),
-    ),
-    personalInputProtocols: v.optional(
-      v.array(v.literal("ordered-personal-v1")),
-    ),
-    subscriptionCapabilities: v.optional(
-      v.object({
-        value: subscriptionCapabilitiesValue,
-        hash: v.string(),
-        revision: v.number(),
-        expiresAt: v.number(),
-        profileBinding: v.string(),
-        sessionExpiresAt: v.number(),
-      }),
     ),
     personalSeenAt: v.optional(v.number()),
     personalProfileBinding: v.optional(v.string()),
@@ -796,7 +907,6 @@ export const productTables = {
     read: v.boolean(),
   }).index("by_org", ["organizationId"]),
   tombstones: defineTable({
-    catalogDisposition: v.optional(v.literal("personal-association-v1")),
     organizationId: v.id("organizations"),
     target: v.string(),
     at: v.number(),
@@ -840,8 +950,6 @@ export const productTables = {
     end: v.number(),
     credits: v.number(),
     allowanceCeiling: v.optional(v.number()),
-    allowancePolicy: v.optional(allowancePolicyValue),
-    upgradeChangeId: v.optional(v.id("billingChanges")),
     subscription: v.string(),
   })
     .index("by_org", ["organizationId"])
@@ -866,8 +974,6 @@ export const productTables = {
     expiresAt: v.number(),
     state: v.string(),
     invoiceId: v.optional(v.string()),
-    sourcePolicy: v.optional(allowancePolicyValue),
-    targetPolicy: v.optional(allowancePolicyValue),
   })
     .index("by_org", ["organizationId"])
     .index("by_subscription", ["subscriptionId"]),

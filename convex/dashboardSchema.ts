@@ -1,7 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { evaluationEvidenceRef } from "./knowledgeSchema";
-import { creatorRightsValue } from "./creatorSchema";
+import { evidenceRef } from "./knowledgeSchema";
 
 export const dashboardKind = v.union(
   v.literal("source"),
@@ -32,16 +31,12 @@ export const dashboardTables = {
     sourceKind: v.optional(v.string()),
     sourceAuthorityVersion: v.optional(v.union(v.literal(1), v.literal(2))),
     sourceRetentionUntil: v.optional(v.number()),
-    creatorRights: v.optional(creatorRightsValue),
     coverage: v.optional(v.string()),
     generation: v.optional(v.number()),
     rightsAttested: v.optional(v.boolean()),
     insightIds: v.optional(v.array(v.string())),
     insightCount: v.optional(v.number()),
     mainPoints: v.optional(v.array(v.string())),
-    // Strict versioned registry in packages/contracts/post-summary.ts validates
-    // every projection write/read. Older cards use the bounded legacy adapter.
-    postSummary: v.optional(v.any()),
     enabled: v.optional(v.boolean()),
     confirmed: v.optional(v.boolean()),
     sha: v.optional(v.string()),
@@ -50,7 +45,7 @@ export const dashboardTables = {
     selectionVersion: v.optional(v.number()),
     review: v.optional(v.string()),
     version: v.optional(v.number()),
-    references: v.optional(v.array(evaluationEvidenceRef)),
+    references: v.optional(v.array(evidenceRef)),
   })
     .index("by_org", ["organizationId"])
     .index("by_entity", ["entityId"])

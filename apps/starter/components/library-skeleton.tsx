@@ -1,14 +1,55 @@
 "use client";
+import { useEffect, useState } from "react";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import { useInterfaceMotion } from "./motion-preference";
+
+export function PostsListPlaceholder() {
+  return (
+    <section className="posts-list-placeholder" aria-busy="true">
+      <div className="posts-toolbar posts-toolbar-placeholder" aria-hidden="true">
+        <span className="posts-search-field" />
+        <span /><span /><span /><span />
+      </div>
+      <LibrarySkeleton kind="posts" rows={5} />
+    </section>
+  );
+}
+
 export function LibrarySkeleton({
   kind = "insights",
   rows = 5,
 }: {
-  kind?: "topics" | "insights" | "proposals";
+  kind?: "topics" | "insights" | "proposals" | "posts" | "page";
   rows?: number;
 }) {
-  const animate = useInterfaceMotion();
+  const motion = useInterfaceMotion();
+  const [shimmer, setShimmer] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShimmer(true), 180);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const animate = motion && shimmer;
+  if (kind === "posts") return (
+    <output className="library-skeleton library-posts-placeholder" aria-busy="true">
+      <span className="sr-only">Loading posts</span>
+      <SkeletonTheme baseColor="var(--carbon-skeleton)" highlightColor="var(--carbon-skeleton-highlight)" enableAnimation={animate} duration={1.6}>
+        <span aria-hidden="true">
+          {Array.from({ length: rows }, (_, index) => (
+            <span className="library-post-row" key={index}>
+              <span className="library-post-placeholder-media"><Skeleton height="100%" /></span>
+              <span className="library-post-copy">
+                <Skeleton width="25%" height=".8em" />
+                <Skeleton width={index % 2 ? "84%" : "66%"} height="1.05em" />
+                <Skeleton count={2} height=".75em" />
+                <Skeleton width="25%" height=".65em" />
+              </span>
+              <span className="library-post-insights"><Skeleton width="3rem" height=".75em" /></span>
+            </span>
+          ))}
+        </span>
+      </SkeletonTheme>
+    </output>
+  );
   return (
     <output
       className={`library-skeleton library-skeleton-${kind}`}
@@ -19,18 +60,24 @@ export function LibrarySkeleton({
           ? "Loading topics"
           : kind === "proposals"
             ? "Checking proposals"
-            : "Loading insights"}
+            : kind === "page"
+                ? "Loading page"
+                : "Loading insights"}
       </span>
       <SkeletonTheme
-        baseColor="var(--line)"
-        highlightColor="var(--panel)"
+        baseColor="var(--carbon-skeleton)"
+        highlightColor="var(--carbon-skeleton-highlight)"
         enableAnimation={animate}
         duration={1.6}
       >
         <span aria-hidden="true">
           {Array.from({ length: rows }, (_, i) => (
             <span className="library-skeleton-row" key={i}>
-              <Skeleton width={36} height={36} borderRadius={10} />
+              <Skeleton
+                width={36}
+                height={36}
+                borderRadius={10}
+              />
               <span>
                 <Skeleton width="78%" />
                 <Skeleton width="52%" height={11} />

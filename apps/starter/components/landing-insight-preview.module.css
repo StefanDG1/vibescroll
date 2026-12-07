@@ -1,0 +1,124 @@
+.preview {
+  --subtle: var(--muted);
+  --hybrid-active: var(--carbon-selected);
+  --hybrid-blue: var(--hybrid-active);
+  --hybrid-purple: var(--hybrid-active);
+  --hybrid-yellow: var(--hybrid-active);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(13px, 2.8vw, 23px);
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-panel-radius);
+  background: var(--panel);
+  text-align: left;
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 650;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.caption small,
+.stage {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.caption small {
+  font-weight: 500;
+}
+.source,
+.insights {
+  min-width: 0;
+}
+.stage {
+  margin: 0 0 3px;
+  font-weight: 550;
+}
+.post {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--carbon-hover);
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-control-radius);
+}
+.sourceIcon {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--carbon-control-radius);
+  color: var(--teal);
+  background: var(--carbon-selected);
+}
+.post blockquote {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.insights {
+  display: grid;
+  gap: 6px;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-control-radius);
+  background: var(--canvas);
+}
+.card :global(.hybrid-insight-select) {
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: inherit;
+}
+.card :global(.hybrid-insight-select[aria-expanded="true"]) {
+  background: var(--carbon-selected);
+}
+.detail {
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+}
+.detail p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line);
+}
+.project > svg {
+  color: var(--teal);
+  flex: none;
+}
+.project > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.project strong {
+  font-size: 0.88rem;
+  font-weight: 620;
+  line-height: 1.35;
+}
+.example {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--carbon-control-height);
+  font-size: 0.85rem;
+}

@@ -2,11 +2,6 @@ import workflowTest from "@convex-dev/workflow/test";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { describe, it, expect, vi } from "vitest";
 import { convexTest } from "convex-test";
-import {
-  grantPaidPeriod,
-  preparePaidGrant,
-  allowanceFixturePolicy,
-} from "./allowance-fixture";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
 import { reserve } from "../convex/product";
@@ -45,7 +40,27 @@ async function setup() {
     other = await b.mutation(api.organizations.create, { name: "B" });
   return { t, a, b, org, other };
 }
-describe("VibeScroller product boundaries", () => {
+describe("VibeScroll product boundaries", () => {
+  it("reports an already saved link through the same scoped capture without creating another post", async () => {
+    const { a, b, org } = await setup();
+    const url = "https://github.com/example/demo-library";
+    const first = await a.mutation(api.product.saveLink, {
+      organizationId: org,
+      key: "save-link-receipt-first",
+      url,
+    });
+    expect(first.alreadySaved).toBe(false);
+    await expect(a.mutation(api.product.saveLink, {
+      organizationId: org,
+      key: "save-link-receipt-again",
+      url,
+    })).resolves.toEqual({ sourceId: first.sourceId, alreadySaved: true });
+    await expect(b.mutation(api.product.saveLink, {
+      organizationId: org,
+      key: "outside-workspace-save",
+      url,
+    })).rejects.toThrow();
+  });
   it("requires fresh owner authentication, binds customer requests to credential revisions and preserves managed runs on AI revocation", async () => {
     const model = {
       id: "synthetic-model",
@@ -868,7 +883,7 @@ describe("VibeScroller product boundaries", () => {
   it("reverses only the refunded invoice's allowance contribution and does not revive annual grants", async () => {
     const { t, org } = await setup();
     const start = Date.now(),
-      end = monthlyAnchor(start, 1);
+      end = start + 30 * 86400000;
     const base = {
       organizationId: org,
       subscription: "sub_invoice_refund",
@@ -877,12 +892,12 @@ describe("VibeScroller product boundaries", () => {
       interval: "monthly" as const,
       verifiedPayment: true,
     };
-    await grantPaidPeriod(t, {
+    await t.mutation(internal.commerce.grantPeriod, {
       ...base,
       tier: "starter",
       invoiceId: "in_initial",
     });
-    await grantPaidPeriod(t, {
+    await t.mutation(internal.commerce.grantPeriod, {
       ...base,
       tier: "pro",
       upgradeAt: start + (end - start) / 2,
@@ -909,10 +924,10 @@ describe("VibeScroller product boundaries", () => {
       refunded: 19000,
       invoiceTotal: 19000,
     });
-    await grantPaidPeriod(t, {
+    await t.mutation(internal.commerce.grantPeriod, {
       ...base,
       start: end,
-      end: monthlyAnchor(end, 1),
+      end: end + 30 * 86400000,
       tier: "starter",
       invoiceId: "in_initial",
     });
@@ -967,7 +982,7 @@ describe("VibeScroller product boundaries", () => {
   it("aggregates several refunded payments against the invoice total and preserves reversals on later allowances", async () => {
     const { t, org } = await setup();
     const start = Date.now(),
-      end = monthlyAnchor(start, 1);
+      end = start + 30 * 86400000;
     const grant = {
       organizationId: org,
       subscription: "sub_synthetic_multi",
@@ -978,7 +993,7 @@ describe("VibeScroller product boundaries", () => {
       verifiedPayment: true,
       invoiceId: "in_synthetic_multi",
     };
-    await grantPaidPeriod(t, grant);
+    await t.mutation(internal.commerce.grantPeriod, grant);
     const refund = {
       organizationId: org,
       invoiceId: grant.invoiceId,
@@ -1019,23 +1034,23 @@ describe("VibeScroller product boundaries", () => {
         refunded: 500,
       });
     expect((await pool()).revoked).toBe(250);
-    await grantPaidPeriod(t, {
+    await t.mutation(internal.commerce.grantPeriod, {
       ...grant,
       start: end,
-      end: monthlyAnchor(end, 1),
+      end: end + 30 * 86400000,
     });
     const all = await t.run((ctx) => ctx.db.query("creditPools").collect());
     expect(all.every((p) => p.revoked === p.granted)).toBe(true);
     expect(
       await t.run((ctx) => ctx.db.query("billingReversals").collect()),
     ).toHaveLength(2);
-    await grantPaidPeriod(t, {
+    await t.mutation(internal.commerce.grantPeriod, {
       ...grant,
       subscription: "sub_exact_synthetic",
       tier: "pro",
       invoiceId: "in_exact_synthetic",
-      start: monthlyAnchor(end, 1),
-      end: monthlyAnchor(end, 2),
+      start: end + 30 * 86400000,
+      end: end + 60 * 86400000,
     });
     await t.mutation(internal.commerce.reversePayment, {
       organizationId: org,
@@ -1064,28 +1079,17 @@ describe("VibeScroller product boundaries", () => {
     const args = {
       organizationId: org,
       subscriptionId: "sub_synthetic",
-      itemId: "si_fixture",
-      oldPrice: allowanceFixturePolicy("starter", "monthly").priceId,
-      newPrice: allowanceFixturePolicy("pro", "monthly").priceId,
+      itemId: "si_synthetic",
+      oldPrice: "price_old",
+      newPrice: "price_new",
       tier: "pro" as const,
       interval: "monthly" as const,
       prorationDate: now,
-      periodStart: now,
-      periodEnd: monthlyAnchor(now * 1000, 1) / 1000,
+      periodStart: now - 86400,
+      periodEnd: now + 86400,
       amount: 200,
       currency: "eur",
-      sourcePolicy: allowanceFixturePolicy("starter", "monthly"),
-      targetPolicy: allowanceFixturePolicy("pro", "monthly"),
     };
-    await preparePaidGrant(t, {
-      organizationId: org,
-      subscription: args.subscriptionId,
-      tier: "starter",
-      interval: "monthly",
-      start: args.periodStart * 1000,
-      end: args.periodEnd * 1000,
-      verifiedPayment: true,
-    });
     const quoteId = await a.mutation(internal.billingChanges.create, args);
     await expect(
       b.query(api.billingChanges.quote, { id: quoteId }),
@@ -1278,13 +1282,13 @@ describe("VibeScroller product boundaries", () => {
   it("imports a full 500-row paid batch and deduplicates it without per-row credit use", async () => {
     const { t, a, org } = await setup();
     const start = Date.now();
-    await grantPaidPeriod(t, {
+    await t.mutation(internal.commerce.grantPeriod, {
       organizationId: org,
       subscription: "sub_bulk_test",
       tier: "pro",
       interval: "monthly",
       start,
-      end: monthlyAnchor(start, 1),
+      end: start + 31 * 86400000,
       verifiedPayment: true,
     });
     const rows = Array.from({ length: 500 }, (_, i) => ({
@@ -1344,10 +1348,6 @@ describe("VibeScroller product boundaries", () => {
   });
   it("grants paid upgrade differences once and blocks new work on failed payment", async () => {
     const { t, a, org } = await setup();
-    await t.mutation(internal.billing.attach, {
-      organizationId: org,
-      customerId: "cus_synthetic",
-    });
     const start = Date.now(),
       end = start + 7 * 86400000;
     const base = {
@@ -1358,18 +1358,18 @@ describe("VibeScroller product boundaries", () => {
       end,
       verifiedPayment: true,
     };
-    await grantPaidPeriod(t, {
+    await t.mutation(internal.commerce.grantPeriod, {
       ...base,
       tier: "starter",
     });
     await Promise.all([
-      grantPaidPeriod(t, {
+      t.mutation(internal.commerce.grantPeriod, {
         ...base,
         tier: "pro",
         upgradeAt: start + (end - start) / 2,
         invoiceId: "in_paid_synthetic",
       }),
-      grantPaidPeriod(t, {
+      t.mutation(internal.commerce.grantPeriod, {
         ...base,
         tier: "pro",
         upgradeAt: start + (end - start) / 2,
@@ -1381,7 +1381,7 @@ describe("VibeScroller product boundaries", () => {
       expect(pool.granted).toBe(107);
       expect((await ctx.db.query("billingPeriods").collect()).length).toBe(1);
     });
-    await grantPaidPeriod(t, {
+    await t.mutation(internal.commerce.grantPeriod, {
       ...base,
       tier: "starter",
     });
@@ -1977,9 +1977,9 @@ describe("V1 library and resource allowances", () => {
     ).toBe(45);
     expect(
       (
-        await a.query(api.product.library, {
+        await a.action(api.workspaceSearchActions.library, {
           organizationId: org,
-          search: "uniqueforeignmarker",
+          query: "uniqueforeignmarker",
         })
       ).items,
     ).toHaveLength(0);
@@ -2005,15 +2005,11 @@ describe("V1 library and resource allowances", () => {
       }),
     ).rejects.toThrow();
   });
-  it("requires fresh authentication before pairing and consumes approval once", async () => {
+  it("pairs using the normal owner session and consumes approval once", async () => {
     const { t, org } = await setup();
     const stale = t.withIdentity({
       subject: "a",
       auth_time: Math.floor(Date.now() / 1000) - 301,
-    });
-    const fresh = t.withIdentity({
-      subject: "a",
-      auth_time: Math.floor(Date.now() / 1000),
     });
     const args = {
       organizationId: org,
@@ -2021,19 +2017,15 @@ describe("V1 library and resource allowances", () => {
       fingerprint: "a".repeat(64),
       codeHash: "b".repeat(64),
     };
-    await expect(stale.mutation(api.devices.start, args)).rejects.toThrow();
-    const id = await fresh.mutation(api.devices.start, args);
+    const id = await stale.mutation(api.devices.start, args);
     const approve = {
       id,
       fingerprint: args.fingerprint,
       credentialHash: "c".repeat(64),
     };
+    await stale.mutation(api.devices.approve, approve);
     await expect(
       stale.mutation(api.devices.approve, approve),
-    ).rejects.toThrow();
-    await fresh.mutation(api.devices.approve, approve);
-    await expect(
-      fresh.mutation(api.devices.approve, approve),
     ).rejects.toThrow();
   });
 });

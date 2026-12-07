@@ -28,7 +28,7 @@ public static class VibeCredentialVault {
     IntPtr buffer=Marshal.AllocHGlobal(bytes.Length);
     try {
       Marshal.Copy(bytes,0,buffer,bytes.Length);
-      Credential value=new Credential { Type=1, TargetName=target, UserName="VibeScroller device", CredentialBlobSize=(uint)bytes.Length, CredentialBlob=buffer, Persist=2 };
+      Credential value=new Credential { Type=1, TargetName=target, UserName="VibeScroll device", CredentialBlobSize=(uint)bytes.Length, CredentialBlob=buffer, Persist=2 };
       if(!CredWrite(ref value,0)) throw new Win32Exception(Marshal.GetLastWin32Error());
     } finally { for(int i=0;i<bytes.Length;i++) Marshal.WriteByte(buffer,i,0); Marshal.FreeHGlobal(buffer); Array.Clear(bytes,0,bytes.Length); }
   }

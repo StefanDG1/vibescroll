@@ -6,10 +6,12 @@ import {
 } from "./contracts.ts";
 import { containsSecret } from "../policy/secrets.mjs";
 import { insightIconKeys } from "../insights/presentation.ts";
+import { analyzedPostTitleLimit } from "../sources/display.ts";
+import { mentionedPostResources, retainedPostResources } from "../sources/post-resources.ts";
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
 const citation = z.strictObject({
-  kind: z.enum(["image_observation", "video_observation"]),
+  kind: z.enum(["image_observation", "video_observation", "caption"]),
   id,
   startMs: z.number().int().nonnegative().max(600000).nullable(),
   endMs: z.number().int().nonnegative().max(600000).nullable(),
@@ -20,6 +22,8 @@ export const socialAnalysisOutput = z.strictObject({
   processingRunId: z.string().min(1).max(200),
   postRevisionHash: z.string().regex(/^[a-f0-9]{64}$/),
   coverage: z.literal("ordered_media"),
+  postTitle: z.string().min(1).max(analyzedPostTitleLimit).describe("A concise, specific headline for the analyzed post").optional(),
+  resources: mentionedPostResources.describe("Each distinct website or repository actually mentioned. Use exact observed URLs, evidence IDs and verbatim excerpts. Attach only directly supported insight IDs.").optional(),
   summary: z.string().max(1500),
   warnings: z.array(z.string().max(500)).max(20),
   insights: z
@@ -63,14 +67,29 @@ export const orderedMediaSchema = z.strictObject({
 
 export function socialCitation(
   ref: z.infer<typeof citation>,
-  records: readonly SocialEvidence[],
+  records: readonly (
+    | SocialEvidence
+    | {
+        id: string;
+        kind: "caption" | "image_observation" | "video_observation";
+        assetId: string;
+        assetIndex: number;
+        textHash: string;
+        postRevisionHash: string;
+        startMs: number | null;
+        endMs: number | null;
+        basis: "caption" | "visible" | "transcript";
+        uncertainty: string;
+        crop?: undefined;
+      }
+  )[],
 ) {
   const record = records.find(
     (item) => item.id === ref.id && item.kind === ref.kind,
   );
   if (
     !record ||
-    (record.kind === "image_observation"
+    (record.kind === "image_observation" || record.kind === "caption"
       ? ref.startMs !== null || ref.endMs !== null
       : ref.startMs !== record.startMs || ref.endMs !== record.endMs)
   )
@@ -132,6 +151,7 @@ export async function validateOrderedAnalysis(
         throw Error("ORDERED_MEDIA_UNCERTAIN_EVIDENCE");
     }
   }
+  if (analysis.resources) analysis.resources = retainedPostResources(analysis.resources, media.evidence, analysis.insights);
   return {
     analysis,
     prepared: {

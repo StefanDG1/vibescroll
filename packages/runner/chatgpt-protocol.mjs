@@ -2,7 +2,7 @@ import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 export const issuer = "https://auth.openai.com";
 export const resource = "https://api.openai.com/v1";
 export const planScope = "chatgpt.tokens.use.direct";
-export const appName = "VibeScroller";
+export const appName = "VibeScroll";
 const random = () => randomBytes(32).toString("base64url");
 export function transaction(hostId, redirectUri, profile) {
   if (

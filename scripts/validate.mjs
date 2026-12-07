@@ -5,11 +5,55 @@ import { execFileSync } from "node:child_process";
 import { publicProxy, publicBridge } from "../packages/media/public-proxy.ts";
 import { publicPolicyDocuments } from "../packages/policy/public-documents.ts";
 import { policyRelease } from "../packages/policy/publication.ts";
+import { preparedDecoder } from "../packages/media/preparedDecoder.ts";
+import { preparedAcquirer } from "../packages/media/preparedAcquirer.ts";
+import { preparedExtraction } from "../packages/media/preparedExtraction.ts";
+import { xPostWorker } from "../packages/media/xPostWorker.ts";
+import { cloudDependencySetup } from "../packages/media/cloudDependencySetup.ts";
 const root = resolve(import.meta.dirname, "..");
 const errors = [];
+for (const [content, file] of [
+  [preparedDecoder, "decode-prepared.py"],
+  [preparedAcquirer, "acquire-prepared.py"],
+  [preparedExtraction, "cloud_extraction.py"],
+  [xPostWorker, "x-post-worker.py"],
+  [cloudDependencySetup, "prepare_cloud_dependencies.py"],
+])
+  if (
+    content !==
+    readFileSync(join(root, "packages/media", file), "utf8").replaceAll(
+      "\r\n",
+      "\n",
+    )
+  )
+    errors.push(
+      `Prepared media bundle is stale: ${file}. Run node scripts/sync-decoder.mjs.`,
+    );
+execFileSync("python", ["scripts/build-cloud-media-package.py"], {
+  cwd: root,
+  stdio: "pipe",
+  timeout: 10000,
+});
 const release = JSON.parse(
-  readFileSync(join(root, "legal/RELEASE-2026-10-03.json"), "utf8"),
+  readFileSync(join(root, "legal", policyRelease.manifest), "utf8"),
 );
+const analyticsRelease = JSON.parse(
+  readFileSync(
+    join(root, "legal", "RELEASE-ANALYTICS-2026-11-20.json"),
+    "utf8",
+  ),
+);
+const analyticsDocuments = ["COOKIES", "SUBPROCESSORS"];
+if (
+  analyticsRelease.id !== "analytics-2026-11-20.1" ||
+  analyticsRelease.previousRelease !== release.id ||
+  analyticsRelease.operatorApproved !== true ||
+  Object.keys(analyticsRelease.documents).sort().join(",") !==
+    analyticsDocuments.join(",")
+)
+  errors.push(
+    "Analytics publication manifest does not match the consent update.",
+  );
 if (
   release.id !== policyRelease.id ||
   release.effectiveDate !== policyRelease.effectiveDate ||
@@ -20,9 +64,19 @@ if (
   );
 for (const [name, record] of Object.entries(release.documents)) {
   const file = join(root, "legal", `${name}.md`);
+  const analytics =
+    analyticsDocuments.includes(name) && analyticsRelease.documents[name];
+  if (analytics) {
+    const archived = join(root, "legal/archive/v1-2026-10-03.1", `${name}.md`);
+    if (
+      createHash("sha256").update(readFileSync(archived)).digest("hex") !==
+      record.sha256
+    )
+      errors.push(`Prior published policy bytes are missing: ${name}.`);
+  }
   if (
     createHash("sha256").update(readFileSync(file)).digest("hex") !==
-    record.sha256
+    (analytics ? analytics.sha256 : record.sha256)
   )
     errors.push(
       `Published policy bytes changed without a retained release: ${name}.`,

@@ -1,140 +1,187 @@
 "use client";
-import { useRef, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Library, UsersRound } from "lucide-react";
+import { ErrorState } from "./assistant-elements/error-state";
+import { PostInsightReader } from "./post-insight-reader";
+import { SharedInsightList, SharedPostRow } from "./shared-post-list";
 import { sharedEvidenceLabel } from "../lib/shared-evidence-label";
+import styles from "./shared-post-list.module.css";
+
+type SharedPost = {
+  grantId: string;
+  sourceId: string;
+  title: string;
+  state: string;
+  generation: number;
+  grantVersion: number;
+  analysisVersionId?: string;
+  expiresAt: number;
+  sharedBy?: string | null;
+};
+
+type SharedDetail = SharedPost & {
+  coverage: string;
+  insights: { id: string; title: string; claim: string; evidence: Parameters<typeof sharedEvidenceLabel>[0][] }[];
+};
+
 export function SharedKnowledge({
   organizationId,
+  workspaceName,
   initial,
   initialDetail,
   initialError,
+  catalogHref,
+  privateWorkspace = false,
 }: {
   organizationId: string;
-  initial?: { items: any[]; next: string | null };
-  initialDetail?: any;
+  workspaceName?: string;
+  initial?: { items: SharedPost[]; next: string | null };
+  initialDetail?: SharedDetail;
   initialError?: string;
+  catalogHref?: string;
+  privateWorkspace?: boolean;
 }) {
-  const [items, setItems] = useState(initial?.items ?? []),
-    [next, setNext] = useState(initial?.next ?? null),
-    [detail, setDetail] = useState<any>(initialDetail),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(initialError ?? "");
-  const request = useRef(0);
-  async function read(operation: string, args: any) {
-    const response = await fetch("/api/product", {
-      method: "POST",
-      cache: "no-store",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ operation, args }),
-    });
-    if (
-      !response.ok ||
-      response.redirected ||
-      !response.headers.get("content-type")?.includes("application/json")
-    )
-      throw new Error(
-        "Shared knowledge is unavailable or changed. Reload to check current access.",
-      );
-    return (await response.json()).result;
-  }
+  const [items, setItems] = useState(initial?.items ?? []);
+  const [next, setNext] = useState(initial?.next ?? null);
+  const [detail, setDetail] = useState(initialDetail);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(initialError ?? "");
+  const request = useRef<AbortController | null>(null);
+  const demo = organizationId === "demo";
+  const path = demo ? "/demo?view=shared&sampleShare=sample" : `/app/${organizationId}/shared`;
+  useEffect(() => () => {
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Abort the active sequence on unmount.
+    request.current?.abort();
+  }, []);
+  useEffect(() => {
+    const expires = Math.min(...items.map((item) => item.expiresAt), detail?.expiresAt ?? Infinity);
+    if (!Number.isFinite(expires)) return;
+    const timer = setTimeout(() => {
+      const current = Date.now();
+      setItems((previous) => previous.filter((item) => item.expiresAt > current));
+      if (detail && detail.expiresAt <= current) {
+        setDetail(undefined);
+        setError("Sharing for this post has expired.");
+      }
+    }, Math.min(2_147_483_647, Math.max(0, expires - Date.now())));
+    return () => clearTimeout(timer);
+  }, [items, detail]);
+
   async function page() {
-    const generation = ++request.current;
+    if (busy) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setBusy(true);
     setError("");
-    setDetail(undefined);
     try {
-      const value = await read("sharedKnowledge", {
-        organizationId,
-        cursor: next,
+      const response = await fetch("/api/product", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ operation: "sharedKnowledge", args: { organizationId, cursor: next ?? undefined } }),
+        signal: controller.signal,
       });
-      if (generation === request.current) {
-        setItems(value.items);
-        setNext(value.next);
-      }
-    } catch (e) {
-      if (generation === request.current) {
+      if (controller.signal.aborted) return;
+      if (response.redirected || [401, 403, 404].includes(response.status)) {
         setItems([]);
+        setDetail(undefined);
         setNext(null);
-        setError(
-          e instanceof Error ? e.message : "Shared knowledge unavailable.",
-        );
+        setError("Shared posts are unavailable to this workspace.");
+        return;
       }
+      if (!response.ok || !response.headers.get("content-type")?.includes("application/json"))
+        throw new Error("Could not load additional shared posts.");
+      const value = (await response.json()).result as { items: SharedPost[]; next: string | null };
+      if (controller.signal.aborted) return;
+      setItems((previous) => [...new Map([...previous, ...value.items].map((item) => [`${item.grantId}:${item.sourceId}`, item])).values()]);
+      setNext(value.next);
+    } catch (issue) {
+      if (!controller.signal.aborted)
+        setError(issue instanceof Error ? issue.message : "Could not load shared posts.");
     } finally {
-      if (generation === request.current) setBusy(false);
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
+
   return (
-    <section className="panel private-library-setup">
-      <h2>Knowledge shared with this workspace</h2>
-      <p>
-        Explicit source versions shared by their private owner. A correction,
-        deletion, expired grant or revoked permission can make them unavailable.
-        Your workspace's own library stays separate.
-      </p>
+    <section className="shared-library" aria-label="Shared posts">
       {error && (
-        <p className="error" role="alert">
-          {error}
+        <ErrorState
+          title="Shared posts unavailable"
+          detail={error}
+          action={next && !initialError ? <button type="button" className="button secondary" onClick={() => void page()}>Retry</button> : <Link href={path} prefetch={false}>Return to shared posts</Link>}
+        />
+      )}
+      {!detail && (Boolean(items.length) || Boolean(next)) && (
+        <p className={styles.visibility}>
+          Shared with {workspaceName || "this workspace"}.
         </p>
       )}
-      {busy && <output>Checking current access...</output>}
-      {!busy && !error && !items.length && (
-        <p className="fine">No current shared sources on this page.</p>
+      {busy && <output className="shared-status">Loading shared posts…</output>}
+      {!busy && !error && !items.length && !next && !detail && (
+        <div className="shared-empty">
+          <span className={styles.emptyIcon} aria-hidden="true">
+            {catalogHref ? <Library size={22} /> : <UsersRound size={22} />}
+          </span>
+          <h2>{privateWorkspace ? "Explore shared analyses" : "No shared posts yet"}</h2>
+          <p>{privateWorkspace
+            ? "Team shares appear in team workspaces. Open the Catalog to browse shared analyses."
+            : `Posts teammates share with ${workspaceName || "this workspace"} will appear here.`}</p>
+          <div className={styles.emptyActions}>
+            {catalogHref && <Link className="button secondary" href={catalogHref} prefetch={false}>Open Catalog</Link>}
+            {!privateWorkspace && (
+              <Link className={catalogHref ? styles.emptySecondary : "button secondary"} href={demo ? "/demo?view=posts" : `/app/${organizationId}/posts`} prefetch={false}>
+                Browse your posts
+              </Link>
+            )}
+          </div>
+        </div>
       )}
-      <ul className="private-space-list">
-        {items.map((item) => (
-          <li key={`${item.grantId}:${item.sourceId}`}>
-            <a
-              href={`/app/${organizationId}/shared?grant=${encodeURIComponent(item.grantId)}&source=${encodeURIComponent(item.sourceId)}`}
-            >
-              {item.title}
-            </a>
-            <span className="fine">
-              {item.state === "ready" ? "Cited analysis" : "Saved title"}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {next && (
-        <button
-          className="button secondary"
-          disabled={busy}
-          onClick={() => {
-            void page();
-          }}
-        >
-          Next sharing grant
+      {!!items.length && (
+        <ul className={styles.list}>
+          {items.map((item) => (
+            <SharedPostRow
+              key={`${item.grantId}:${item.sourceId}`}
+              href={demo ? "/demo?view=shared&sampleShare=detail" : `${path}?grant=${encodeURIComponent(item.grantId)}&source=${encodeURIComponent(item.sourceId)}`}
+              title={item.title}
+              byline={item.sharedBy ? `Shared by ${item.sharedBy}` : undefined}
+              detail={item.state === "ready" ? "With insights" : "Saved post"}
+              active={detail?.sourceId === item.sourceId}
+            />
+          ))}
+        </ul>
+      )}
+      {next && !error && (
+        <button type="button" className="button secondary" disabled={busy} onClick={() => void page()}>
+          More shared posts
         </button>
       )}
       {detail && (
-        <section aria-label="Shared source analysis">
-          <h3>{detail.title}</h3>
-          <p className="fine">
-            Source generation {detail.generation}; grant version{" "}
-            {detail.grantVersion}. Coverage:{" "}
-            {detail.coverage.replaceAll("_", " ")}.
-          </p>
-          {detail.insights.length ? (
-            <ul>
-              {detail.insights.map((insight: any) => (
-                <li key={insight.id}>
-                  <h4>{insight.title}</h4>
-                  <p>{insight.claim}</p>
-                  <p className="fine">
-                    Exact insight {insight.id}. Source revision{" "}
-                    {insight.reference.revision}.{" "}
-                    {insight.evidence.map(sharedEvidenceLabel).join("; ")}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No cited analysis in this shared source version.</p>
+        <PostInsightReader
+          sourceAction={null}
+          sourcePreview={(
+            <div className={styles.subject}>
+              <h2>{detail.title}</h2>
+              <p className={styles.visibility}>{detail.sharedBy ? `Shared by ${detail.sharedBy} with ` : "Shared with "}{workspaceName || "this workspace"}.</p>
+              <details>
+                <summary>Shared version</summary>
+                <p className={styles.details}>
+                  Share version {detail.grantVersion} · Source generation {detail.generation}
+                  {detail.coverage && <> · {detail.coverage.replaceAll("_", " ")}</>}
+                </p>
+              </details>
+              <Link href={path} prefetch={false}>Back to shared posts</Link>
+            </div>
           )}
-          <button
-            className="button secondary"
-            onClick={() => setDetail(undefined)}
-          >
-            Close source
-          </button>
-        </section>
+        >
+          <SharedInsightList insights={detail.insights.map((insight) => ({
+            ...insight,
+            evidence: insight.evidence.map(sharedEvidenceLabel),
+          }))} />
+        </PostInsightReader>
       )}
     </section>
   );

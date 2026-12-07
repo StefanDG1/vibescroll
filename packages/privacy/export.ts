@@ -1,4 +1,8 @@
 export const contentExportSections = [
+  "catalogContributions",
+  "analysisEvidence",
+  "analysisVersions",
+  "analysisAttempts",
   "improvements",
   "improvementOutcomes",
   "improvementPolicies",
@@ -7,8 +11,6 @@ export const contentExportSections = [
   "subscriptionTrials",
   "localLibraryRuns",
   "localSourceImports",
-  "creatorSubscriptions",
-  "creatorDeliveries",
   "sources",
   "proposals",
   "feedback",
@@ -37,11 +39,7 @@ export const contentExportSections = [
 export type ContentExportSection = (typeof contentExportSections)[number];
 
 const privateFields = new Set([
-  "privateSourceAnalysis",
-  "privateSourceAnalysisRunId",
   "objectKey",
-  "orderedPreparation",
-  "personalMedia",
   "ciphertext",
   "signedUrl",
   "uploadUrl",
@@ -55,13 +53,13 @@ const privateFields = new Set([
   "profileDraftActor",
   "inspected",
   "lease",
-  "leaseToken",
-  "inspectionManifest",
-  "profileBinding",
-  "capabilityHash",
-  "approvalHash",
   "credentialHash",
   "codeHash",
+  "leaseTokenHash",
+  "consentId",
+  "copyTokenHash",
+  "copyToken",
+  "storagePrefix",
 ]);
 const repositoryContext = new Set([
   "context",
@@ -77,32 +75,28 @@ export function exportRecord(
   section: ContentExportSection,
   value: unknown,
 ): unknown {
-  if (section === "sources" && value && typeof value === "object") {
-    const source = value as Record<string, unknown>;
-    const input = source.personalOrderedInput;
+  if (
+    (section === "analysisEvidence" || section === "analysisVersions") &&
+    value &&
+    typeof value === "object"
+  ) {
+    const row = value as Record<string, unknown>;
     if (
-      input &&
-      typeof input === "object" &&
-      "assets" in input &&
-      Array.isArray(input.assets)
+      row.state === "removed" ||
+      row.state === "blocked" ||
+      typeof row.retainUntil !== "number" ||
+      row.retainUntil <= Date.now()
     ) {
-      value = {
-        ...source,
-        personalOrderedInput: {
-          ...input,
-          assets: input.assets.map((asset: Record<string, unknown>) =>
-            Object.fromEntries(
-              Object.entries(asset).filter(([key]) => key !== "key"),
-            ),
-          ),
-        },
-      };
+      return Object.fromEntries(
+        ["_id", "_creationTime", "state", "createdAt", "retainUntil"]
+          .filter((key) => key in row)
+          .map((key) => [key, row[key]]),
+      );
     }
   }
   if (section === "publicImports" && value && typeof value === "object") {
-    // Actor ownership and retained-copy currentness are enforced by the query.
-    // Keep authored notes and its computed savedAnalysis projection, never the
-    // raw snapshot, live base artifact, grant keys or another actor's content.
+    // Actor ownership is enforced by the export query. Keep authored notes,
+    // never a copied base artifact, permission/compatibility key or another actor.
     const layer = value as Record<string, unknown>;
     value = Object.fromEntries(
       [
@@ -111,9 +105,10 @@ export function exportRecord(
         "sourceId",
         "privateNote",
         "corrections",
+        "notesVersionId",
+        "notesHistory",
         "createdAt",
         "updatedAt",
-        ...(layer.origin === "service" ? ["savedAnalysis"] : []),
       ]
         .filter((key) => key in layer)
         .map((key) => [key, layer[key]]),
@@ -127,12 +122,7 @@ export function exportRecord(
           .filter(
             ([key]) =>
               !privateFields.has(key) &&
-              !(
-                section === "localLibraryRuns" &&
-                ["deviceId", "leaseGeneration", "leaseUntil", "key"].includes(
-                  key,
-                )
-              ) &&
+              !(section === "analysisEvidence" && key === "key") &&
               !(root && section === "publicReports" && key === "key") &&
               !(
                 root &&
@@ -146,6 +136,9 @@ export function exportRecord(
                 [
                   "analysis",
                   "summary",
+                  "selectedAnalysisSummary",
+                  "selectedAnalysisInsightCount",
+                  "selectedAnalysisMainPoints",
                   "text",
                   "originalText",
                   "mediaEvidence",

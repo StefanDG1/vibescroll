@@ -24,7 +24,7 @@ for (const interval of ["weekly", "monthly", "annual"]) {
   let run = state.clocks.find((c) => c.interval === interval);
   if (!run) {
     const clock = await client.testHelpers.testClocks.create({
-      name: `Synthetic VibeScroller ${interval}`,
+      name: `Synthetic VibeScroll ${interval}`,
       frozen_time: frozen,
     });
     run = { interval, clockId: clock.id, initial: [], frozenTime: frozen };
@@ -35,7 +35,7 @@ for (const interval of ["weekly", "monthly", "annual"]) {
     if (run.initial.some((x) => x.tier === tier)) continue;
     const customer = await client.customers.create(
       {
-        name: `Synthetic VibeScroller ${tier} ${interval}`,
+        name: `Synthetic VibeScroll ${tier} ${interval}`,
         email: "billing-staging@example.test",
         test_clock: run.clockId,
         payment_method: "pm_card_visa",

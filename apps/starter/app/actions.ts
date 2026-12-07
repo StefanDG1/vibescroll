@@ -1,7 +1,8 @@
 "use server";
+import { onboardingInviteCookie } from "../../../packages/onboarding/invitation";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import { signOut } from "@workos-inc/authkit-nextjs";
 import { ConvexError } from "convex/values";
@@ -9,6 +10,10 @@ import { backend, api } from "@/lib/backend";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { FormState } from "@/components/action-form";
 import { publicContinuation } from "@/lib/public-knowledge-display";
+import {
+  authenticationReviewRequired,
+  authenticationSignInPath,
+} from "../../../packages/policy/reauthentication";
 function continuation(d: FormData) {
   const result = publicContinuation({
     draft: String(d.get("draft") ?? ""),
@@ -52,7 +57,7 @@ export async function applyV1Change(_: FormState, d: FormData) {
     }),
   );
 }
-export async function startV1Checkout(_: FormState, d: FormData) {
+export async function requestV1Checkout(d: FormData) {
   let url;
   try {
     url = await (
@@ -75,6 +80,10 @@ export async function startV1Checkout(_: FormState, d: FormData) {
       SUBSCRIPTION_EXISTS:
         "You already have a subscription. Use the billing portal to manage it.",
       TERMS_REQUIRED: "Accept the service terms before opening checkout.",
+      PERSONAL_FUNDING_REQUIRED:
+        "Subscribe from your personal account. Each workspace member uses their own Pro and credits.",
+      BILLING_RECONCILIATION_REQUIRED:
+        "Contact support to review your existing subscriptions before opening another checkout.",
     };
     const code =
       typeof data === "string"
@@ -88,7 +97,12 @@ export async function startV1Checkout(_: FormState, d: FormData) {
         "Checkout unavailable. Verify the catalogue, environment, terms and tax configuration.",
     };
   }
-  redirect(url);
+  return { checkoutUrl: url };
+}
+export async function startV1Checkout(_: FormState, d: FormData) {
+  const result = await requestV1Checkout(d);
+  if (result.checkoutUrl) redirect(result.checkoutUrl);
+  return { error: result.error };
 }
 export async function cancelV1Subscription(_: FormState, d: FormData) {
   return run(async () => {
@@ -108,7 +122,7 @@ export async function buyV1Credits(_: FormState, d: FormData) {
       await backend()
     ).action(api.billingV1.topup, {
       organizationId: org(d),
-      pack: val(d, "pack") as "200" | "550",
+      pack: val(d, "pack") as "200" | "500",
       country: val(d, "country") || undefined,
       termsAccepted: d.get("terms") === "on",
       immediateService: d.get("immediate") === "on",
@@ -141,6 +155,18 @@ async function run(
   try {
     result = await work();
   } catch (e) {
+    if (authenticationReviewRequired(e)) {
+      const requestHeaders = await headers();
+      const referer = requestHeaders.get("referer");
+      let returnTo = "/app";
+      try {
+        const page = new URL(referer ?? "");
+        returnTo = page.pathname + page.search;
+      } catch {
+        /* Use the safe application fallback. */
+      }
+      redirect(authenticationSignInPath(returnTo));
+    }
     return {
       error:
         e instanceof ConvexError
@@ -155,7 +181,7 @@ async function run(
 export async function createOrganization(_: FormState, d: FormData) {
   return run(async () => {
     const c = await backend();
-    const id = await c.mutation(api.organizations.create, {
+    const id = await c.mutation(api.organizations.createTeam, {
       name: val(d, "name"),
     });
     return { path: `/app/${id}${continuation(d)}` };
@@ -171,16 +197,28 @@ export async function createPrivateLibrary(_: FormState, d: FormData) {
     };
   });
 }
+export async function setCatalogBrowsing(_: FormState, d: FormData) {
+  return run(async () => {
+    await (
+      await backend()
+    ).mutation(api.catalogAccess.setEnabled, {
+      enabled: d.get("enabled") === "on",
+    });
+    return { message: "Catalog browsing preference saved." };
+  });
+}
 export async function saveProject(_: FormState, d: FormData) {
   return run(async () => {
+    const projectId = val(d, "id");
+    if (!projectId) return { error: "New projects must come from GitHub." };
     const c = await backend();
-    await c.mutation(api.projects.save, {
+    const id = await c.mutation(api.projects.save, {
       organizationId: org(d),
-      id: val(d, "id") ? (val(d, "id") as Id<"projects">) : undefined,
+      id: projectId as Id<"projects">,
       name: val(d, "name"),
       description: val(d, "description"),
     });
-    return { path: `/app/${org(d)}` };
+    return { path: `/app/${org(d)}/projects/${id}` };
   });
 }
 export async function removeProject(_: FormState, d: FormData) {
@@ -192,7 +230,7 @@ export async function removeProject(_: FormState, d: FormData) {
       organizationId: org(d),
       id: val(d, "id") as Id<"projects">,
     });
-    return { path: `/app/${org(d)}` };
+    return { path: `/app/${org(d)}/projects` };
   });
 }
 export async function renameOrganization(_: FormState, d: FormData) {
@@ -263,6 +301,7 @@ export async function acceptInvite(_: FormState, d: FormData) {
     ).mutation(api.organizations.acceptInvite, {
       tokenHash: createHash("sha256").update(token).digest("hex"),
     });
+    (await cookies()).delete(onboardingInviteCookie);
     return { path: `/app/${id}` };
   });
 }
@@ -283,14 +322,9 @@ export async function billingPortal(_: FormState, d: FormData) {
 }
 export async function refreshBilling(_: FormState, d: FormData) {
   return run(async () => {
-    const result = await (
+    await (
       await backend()
     ).action(api.payments.refreshBilling, { organizationId: org(d) });
-    if (result?.allowance === "held")
-      return {
-        message:
-          "We could not verify a new allowance from the purchase records. Existing issued credits and saved work are unchanged. Contact support before buying again.",
-      };
     return { message: "Billing refreshed from Stripe." };
   });
 }
@@ -328,4 +362,9 @@ export async function deleteAccount(_: FormState, d: FormData) {
 }
 export async function logout() {
   await signOut({ returnTo: signOutUrl() });
+}
+
+export async function skipPendingInvitation() {
+  (await cookies()).delete(onboardingInviteCookie);
+  redirect("/app");
 }

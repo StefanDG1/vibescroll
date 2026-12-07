@@ -1,7 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { privateEvaluationOriginValue } from "../packages/contracts/private-evaluation-context";
-import { evaluationEvidenceRef } from "./knowledgeSchema";
+import { evidenceRef } from "./knowledgeSchema";
 const tenant = {
   organizationId: v.id("organizations"),
   createdAt: v.number(),
@@ -29,13 +28,12 @@ export const improvementTables = {
   }).index("by_org", ["organizationId"]),
   improvements: defineTable({
     ...tenant,
-    privateEvaluationOrigin: v.optional(privateEvaluationOriginValue),
     repositoryId: v.id("repositories"),
     evaluationId: v.id("knowledgeEvaluations"),
     issueDraftId: v.id("issueDrafts"),
     issueHash: v.string(),
     issueVersion: v.number(),
-    references: v.array(evaluationEvidenceRef),
+    references: v.array(evidenceRef),
     title: v.string(),
     goal: v.string(),
     proposalId: v.id("proposals"),
@@ -50,7 +48,7 @@ export const improvementTables = {
   improvementOutcomes: defineTable({
     ...tenant,
     improvementId: v.id("improvements"),
-    references: v.array(evaluationEvidenceRef),
+    references: v.array(evidenceRef),
     actor: v.id("users"),
     version: v.number(),
     verdict: v.string(),

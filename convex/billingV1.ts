@@ -12,10 +12,12 @@ import { checkoutPaymentRoute } from "../packages/providers/stripe-checkout";
 import { managedMarketVerified } from "../packages/providers/managed-markets";
 import { policyRelease } from "../packages/policy/publication";
 import {
-  resolveAllowancePolicy,
-  validatePaidAllowance,
-  stripeObjectId,
-} from "../packages/billing/allowance-policy";
+  candidateCheckoutPolicy,
+  resolveCreditPolicy,
+  singleProConfigured,
+} from "../packages/billing/credit-policy";
+import { proOffer } from "../packages/billing/pro-offer";
+import { verifiedProPortal } from "../packages/billing/pro-portal";
 function stripe() {
   const key = process.env.STRIPE_SECRET_KEY;
   ensure(
@@ -32,7 +34,7 @@ async function verifiedStripe() {
       (await client.accounts.retrieve(null)).id ===
         process.env.STRIPE_ACCOUNT_ID,
     "BILLING_UNAVAILABLE",
-    "The provider account does not match VibeScroller billing configuration.",
+    "The provider account does not match VibeScroll billing configuration.",
   );
   return client;
 }
@@ -46,6 +48,11 @@ export const quoteChange = action({
     tier: v.union(v.literal("starter"), v.literal("pro")),
   },
   handler: async (ctx, a): Promise<string> => {
+    ensure(
+      !singleProConfigured(process.env),
+      "CHANGE_UNAVAILABLE",
+      "Existing subscriptions keep their terms. Contact support to review a change to the new Pro offer.",
+    );
     ensure(
       process.env.STRIPE_MODE !== "live" ||
         billingReadiness(process.env).liveEnabled,
@@ -64,11 +71,7 @@ export const quoteChange = action({
       sub = await client.subscriptions.retrieve(auth.billing.subscriptionId);
     ensure(
       sub.status === "active" &&
-        sub.livemode === (process.env.STRIPE_MODE === "live") &&
-        stripeObjectId(sub.customer) === auth.billing.customerId &&
         sub.metadata.product === "vibescroller" &&
-        sub.items.has_more === false &&
-        sub.items.data[0]?.quantity === 1 &&
         sub.items.data.length === 1 &&
         !sub.pending_update &&
         !sub.cancel_at_period_end,
@@ -78,34 +81,6 @@ export const quoteChange = action({
     const item = sub.items.data[0],
       interval = item.price.metadata.interval as
         "weekly" | "monthly" | "annual";
-    const commitment = auth.billing.paidAllowance;
-    ensure(
-      commitment,
-      "ALLOWANCE_RECONCILIATION_REQUIRED",
-      "Reconcile the paid allowance before requesting a plan change.",
-    );
-    validatePaidAllowance(commitment);
-    const priorUpgrade = commitment.upgradeChangeId
-      ? await ctx.runQuery(api.billingChanges.quote, {
-          id: commitment.upgradeChangeId,
-        })
-      : null;
-    const effectivePolicy =
-      priorUpgrade?.targetPolicy ?? commitment.base.policy;
-    const sourcePolicy = resolveAllowancePolicy(
-      item.price,
-      effectivePolicy.priceId,
-      effectivePolicy.acceptance,
-    );
-    ensure(
-      (!priorUpgrade || priorUpgrade.state === "applied") &&
-        commitment.subscriptionId === sub.id &&
-        commitment.itemId === item.id &&
-        commitment.paidStart === item.current_period_start * 1000 &&
-        commitment.paidEnd === item.current_period_end * 1000,
-      "ALLOWANCE_RECONCILIATION_REQUIRED",
-      "Reconcile the current paid plan before another change.",
-    );
     ensure(
       ["weekly", "monthly", "annual"].includes(interval) &&
         item.price.metadata.tier !== a.tier,
@@ -115,19 +90,6 @@ export const quoteChange = action({
     const price = priceId(a.tier, interval);
     ensure(price, "CATALOGUE_MISMATCH", "Target price unavailable.");
     const target = await client.prices.retrieve(price);
-    const targetPolicy = resolveAllowancePolicy(
-      target,
-      price,
-      sourcePolicy.acceptance,
-    );
-    ensure(
-      targetPolicy.creditsPerGrant ===
-        (interval === "weekly"
-          ? pricing.tiers[a.tier].weekly_credits
-          : pricing.tiers[a.tier].monthly_credits),
-      "CATALOGUE_MISMATCH",
-      "The displayed allowance has no reviewed policy.",
-    );
     ensure(
       target.active &&
         target.currency === "eur" &&
@@ -164,8 +126,6 @@ export const quoteChange = action({
       periodEnd: item.current_period_end,
       amount: preview?.amount_due ?? 0,
       currency: "eur",
-      sourcePolicy,
-      targetPolicy,
     });
   },
 });
@@ -325,6 +285,15 @@ export const checkout = action({
       "RELEASE_GATE",
       "Live checkout is disabled.",
     );
+    if (live && singleProConfigured(process.env))
+      ensure(
+        await ctx.runQuery(internal.billing.processingAvailable, {
+          organizationId: a.organizationId,
+          requirePro: false,
+        }),
+        "RELEASE_GATE",
+        "Processing capacity is temporarily unavailable.",
+      );
     const route = checkoutPaymentRoute({
       tax,
       country: a.country,
@@ -335,33 +304,32 @@ export const checkout = action({
       managedMarketVerified: managedMarketVerified(process.env),
     });
     const treatment = route.treatment;
-    const price = priceId(a.tier, a.interval);
+    const candidate = candidateCheckoutPolicy(process.env, a.interval);
+    if (candidate)
+      ensure(
+        a.tier === "pro" && auth.personal,
+        "PERSONAL_FUNDING_REQUIRED",
+        "Subscribe to Pro from your personal account. Each workspace member uses their own credits.",
+      );
+    const price = candidate?.priceId ?? priceId(a.tier, a.interval);
     ensure(
       price,
       "BILLING_UNAVAILABLE",
       "This product price is not configured.",
     );
     const client = await verifiedStripe();
+    if (candidate) await verifiedProPortal(client, process.env);
     const actualPrice = await client.prices.retrieve(price);
-    const reviewed = resolveAllowancePolicy(actualPrice, price, {
-      kind: "legacy_not_reconstructed",
-    });
-    ensure(
-      reviewed.tier === a.tier && reviewed.billingInterval === a.interval,
-      "CATALOGUE_MISMATCH",
-      "The reviewed allowance does not match the selected plan.",
-    );
-    ensure(
-      reviewed.creditsPerGrant ===
-        (a.interval === "weekly"
-          ? pricing.tiers[a.tier].weekly_credits
-          : pricing.tiers[a.tier].monthly_credits),
-      "CATALOGUE_MISMATCH",
-      "The displayed allowance has no reviewed policy.",
-    );
-    const expected = Math.round(
-      pricing.tiers[a.tier][`${a.interval}_price_eur`] * 100,
-    );
+    const expected = candidate
+      ? proOffer[a.interval].amountCents
+      : Math.round(pricing.tiers[a.tier][`${a.interval}_price_eur`] * 100);
+    if (candidate)
+      ensure(
+        resolveCreditPolicy(process.env, actualPrice)?.version ===
+          candidate.version,
+        "CATALOGUE_MISMATCH",
+        "The Stripe price does not match the reviewed Pro policy.",
+      );
     ensure(
       actualPrice.currency === "eur" &&
         actualPrice.active &&
@@ -406,32 +374,24 @@ export const checkout = action({
       limit: 100,
     });
     ensure(
+      !subs.has_more,
+      "BILLING_RECONCILIATION_REQUIRED",
+      "Review your existing subscriptions before opening another checkout.",
+    );
+    ensure(
       !subs.data.some(
         (s) => !["canceled", "incomplete_expired"].includes(s.status),
       ),
       "SUBSCRIPTION_EXISTS",
       "Manage your current subscription in the billing portal.",
     );
-    const acceptanceId = await ctx.runMutation(
-      internal.commerce.recordAcceptance,
-      {
-        organizationId: a.organizationId,
-        termsVersion: policyRelease.id,
-        immediateService: a.immediateService,
-      },
-    );
-    const allowance = {
-      providerAccountId: process.env.STRIPE_ACCOUNT_ID!,
-      mode: live ? ("live" as const) : ("test" as const),
-      policy: resolveAllowancePolicy(actualPrice, price, {
-        kind: "recorded",
-        acceptanceId,
-        policyReleaseId: policyRelease.id,
-      }),
-    };
+    await ctx.runMutation(internal.commerce.recordAcceptance, {
+      organizationId: a.organizationId,
+      termsVersion: policyRelease.id,
+      immediateService: a.immediateService,
+    });
     const reserved = await ctx.runMutation(internal.billing.reserveCheckout, {
       organizationId: a.organizationId,
-      allowance,
       intent: JSON.stringify([
         price,
         route.billingCountry,
@@ -441,12 +401,6 @@ export const checkout = action({
         policyRelease.id,
       ]),
     });
-    const capturedAcceptance = reserved.allowance?.policy.acceptance;
-    ensure(
-      capturedAcceptance?.kind === "recorded",
-      "TERMS_REQUIRED",
-      "The checkout allowance acceptance is missing.",
-    );
     const session = await client.checkout.sessions.create(
       {
         customer,
@@ -464,16 +418,16 @@ export const checkout = action({
           termsVersion: policyRelease.id,
           taxTreatment: treatment,
           marketPolicy: route.marketPolicy,
+          ...(candidate ? { creditPolicy: candidate.version } : {}),
         },
         subscription_data: {
           metadata: {
             product: "vibescroller",
-            checkoutKey: reserved.key,
-            allowanceAcceptanceId: capturedAcceptance.acceptanceId,
             tier: a.tier,
             interval: a.interval,
             organizationId: a.organizationId,
             billingRoute: process.env.STRIPE_BILLING_ROUTE ?? "direct",
+            ...(candidate ? { creditPolicy: candidate.version } : {}),
           },
         },
         expires_at: Math.floor(reserved.expires / 1000),
@@ -517,7 +471,7 @@ export const cancel = action({
 export const topup = action({
   args: {
     organizationId: v.id("organizations"),
-    pack: v.union(v.literal("200"), v.literal("550")),
+    pack: v.union(v.literal("200"), v.literal("500")),
     country: v.optional(v.string()),
     termsAccepted: v.boolean(),
     immediateService: v.boolean(),
@@ -537,6 +491,18 @@ export const topup = action({
       "BILLING_REQUIRED",
       "Create a billing account first.",
     );
+    if (singleProConfigured(process.env)) {
+      const available = await ctx.runQuery(
+        internal.billing.processingAvailable,
+        { organizationId: a.organizationId, requirePro: true },
+      );
+      if (process.env.STRIPE_MODE === "live")
+        ensure(
+          available,
+          "RELEASE_GATE",
+          "Processing capacity is temporarily unavailable.",
+        );
+    }
     ensure(
       a.termsAccepted,
       "TERMS_REQUIRED",
@@ -563,7 +529,7 @@ export const topup = action({
     ensure(price, "BILLING_UNAVAILABLE", "Top-up price unavailable.");
     const client = await verifiedStripe();
     const p = await client.prices.retrieve(price),
-      expected = a.pack === "200" ? 1000 : 2500;
+      expected = a.pack === "200" ? 1700 : 3500;
     ensure(
       p.active &&
         !p.recurring &&

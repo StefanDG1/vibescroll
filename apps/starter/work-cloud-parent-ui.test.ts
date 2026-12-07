@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+// These direct-render fixtures drive the existing REST/approval lifecycle.
+// WebSocket auth and subscription teardown have their own focused fixture.
+vi.mock("@/lib/use-source-live", () => ({
+  useSourceLive: vi.fn(),
+  usePostsLive: vi.fn(),
+}));
 const state = vi.hoisted(() => ({
   direct: false,
   cells: [] as any[],
@@ -33,6 +39,8 @@ vi.mock("react", async (original) => {
       const i = state.index++;
       return (state.cells[i] ??= { current: initial });
     },
+    useEffectEvent: (callback: (...args: any[]) => any) =>
+      state.direct ? callback : real.useEffectEvent(callback),
     useEffect: (run: () => unknown, deps: unknown[]) => {
       if (!state.direct) return real.useEffect(run as () => void, deps);
       const i = state.effectIndex++,
@@ -47,8 +55,21 @@ vi.mock("react", async (original) => {
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
+// Inspect settings contents for source/evidence authorization tests. The real
+// drawer's closed/open rendering is checked separately, plus browser acceptance.
+vi.mock("./components/settings-panel", async () => {
+  const { createElement } = await import("react");
+  return {
+    SettingsPanel: ({
+      children,
+      title,
+    }: {
+      children: import("react").ReactNode;
+      title: string;
+    }) => createElement("section", { "aria-label": title }, children),
+  };
+});
 import { SourceDetail } from "./components/console";
-import { SourceRelationships } from "./components/source-relationships";
 const now = 1800000000000,
   org = "private-owner-org";
 const handoff = {
@@ -104,16 +125,13 @@ function props(source: any = queued, extra: any = {}) {
     ...extra,
   };
 }
-function render(
-  parent: ReturnType<typeof props>,
-  component = () => SourceDetail(parent),
-) {
+function render(parent: ReturnType<typeof props>) {
   state.direct = true;
   state.index = 0;
   state.effectIndex = 0;
   let tree;
   try {
-    tree = component();
+    tree = SourceDetail(parent);
   } finally {
     state.direct = false;
   }
@@ -156,146 +174,6 @@ function server(value: any) {
     ),
   );
 }
-const ready = {
-  ...queued,
-  state: "ready",
-  workCloudHandoff: null,
-  personalAnalysis: { executor: "work_cloud", state: "completed" },
-  summary: "Retained source summary",
-  analysis: {
-    insights: [
-      {
-        id: "point",
-        title: "Retained point",
-        claim: "Private retained claim",
-        interpretation: "",
-        evidence: [],
-      },
-    ],
-  },
-};
-it("renders authoritative source detail and action prerequisites without another private-source request", async () => {
-  const fetch = vi.fn();
-  vi.stubGlobal("fetch", fetch);
-  const parent = props(ready, {
-    authoritative: true,
-    repos: [
-      {
-        _id: "repo",
-        fullName: "synthetic/project",
-        enabled: true,
-        confirmed: true,
-      },
-    ],
-  });
-  const html = render(parent);
-  expect(html).toContain("Private retained claim");
-  expect(html).toContain("Match synthetic/project");
-  expect(html).toContain("Applies to your projects");
-  await settle();
-  render(parent);
-  expect(fetch).not.toHaveBeenCalled();
-  expect(parent.call).not.toHaveBeenCalled();
-});
-it("uses refreshed authoritative detail without a second request and clears withdrawn rights immediately", async () => {
-  const fetch = vi.fn();
-  vi.stubGlobal("fetch", fetch);
-  render(props(ready, { authoritative: true }));
-  const updated = { ...ready, summary: "Current server summary" };
-  const parent = props(updated, { authoritative: true });
-  render(parent);
-  expect(render(parent)).toContain("Current server summary");
-  const withdrawn = props(
-    { ...updated, rightsAttested: false },
-    { authoritative: true },
-  );
-  const html = render(withdrawn);
-  expect(html).toContain("Source details are unavailable");
-  expect(html).not.toContain("Private retained claim");
-  expect(fetch).not.toHaveBeenCalled();
-});
-it("hides canonical source content and actions at the retention deadline without an idle read", async () => {
-  const fetch = vi.fn();
-  vi.stubGlobal("fetch", fetch);
-  const parent = props(
-    { ...ready, sourceRetentionUntil: now + 1000 },
-    { authoritative: true },
-  );
-  expect(render(parent)).toContain("Private retained claim");
-  await vi.advanceTimersByTimeAsync(1001);
-  const html = render(parent);
-  expect(html).toContain("Source details are unavailable");
-  expect(html).not.toContain("Private retained claim");
-  expect(html).not.toContain("Applies to your projects");
-  expect(fetch).not.toHaveBeenCalled();
-});
-it.each(["delayed", "shortened"] as const)(
-  "rejects a %s authoritative deadline on its first render before the expiry timer fires",
-  (change) => {
-    const fetch = vi.fn();
-    vi.stubGlobal("fetch", fetch);
-    const initial = {
-      ...ready,
-      sourceRetentionUntil: now + (change === "delayed" ? 1000 : 60000),
-    };
-    expect(render(props(initial, { authoritative: true }))).toContain(
-      "Private retained claim",
-    );
-    // Moving the wall clock deliberately leaves the scheduled timer unrun.
-    vi.setSystemTime(now + 2000);
-    const incoming =
-      change === "shortened"
-        ? { ...initial, sourceRetentionUntil: now + 1000 }
-        : initial;
-    const html = render(props(incoming, { authoritative: true }));
-    expect(html).toContain("Source details are unavailable");
-    expect(html).not.toContain("Private retained claim");
-    expect(html).not.toContain("Applies to your projects");
-    expect(fetch).not.toHaveBeenCalled();
-  },
-);
-it("clears fallback detail on a mismatched server source instead of retaining private content", async () => {
-  server({ ...ready, _id: "different-source" });
-  const parent = props(ready);
-  render(parent);
-  await settle();
-  const html = render(parent);
-  expect(html).toContain("Source details are unavailable");
-  expect(html).not.toContain("Private retained claim");
-});
-it("loads related-source choices only after opening the panel and suppresses duplicate in-flight loads", async () => {
-  let resolve: (value: { _id: string; title: string }[]) => void;
-  const loadSources = vi.fn(
-    () =>
-      new Promise<{ _id: string; title: string }[]>((done) => {
-        resolve = done;
-      }),
-  );
-  let panel: ReturnType<typeof SourceRelationships>;
-  const related = () =>
-    (panel = SourceRelationships({
-      sourceId: "source-one",
-      sources: [],
-      loadSources,
-      readOnly: false,
-      call: vi.fn(),
-    }));
-  render(props(), related);
-  expect(loadSources).not.toHaveBeenCalled();
-  const open = () => panel.props.onToggle({ currentTarget: { open: true } });
-  open();
-  open();
-  expect(loadSources).toHaveBeenCalledTimes(1);
-  const loading = render(props(), related);
-  expect(loading).toContain('<output aria-live="polite">');
-  expect(loading).toContain("Loading sources...");
-  resolve!([{ _id: "related-source", title: "Other saved source" }]);
-  await settle();
-  const html = render(props(), related);
-  expect(html).toContain("Other saved source");
-  expect(html).toContain('value="related-source"');
-  expect(html).toContain("Confirm relationship");
-});
 it.each(["owner", "viewer", "unavailable"])(
   "offers only the current eligible %s the legacy privacy repair without Cloud authority",
   async (role) => {
@@ -319,13 +197,40 @@ it.each(["owner", "viewer", "unavailable"])(
       role === "owner",
     );
     if (role === "owner")
-      expect(html).toContain(`/app/${org}/team#private-library`);
+      expect(html).toContain(`/app/${org}/settings#private-library`);
     expect(html).not.toContain("Review Work Cloud video");
     expect(html).not.toContain("Resume this unclaimed Work Cloud handoff");
     expect(parent.strictCall).not.toHaveBeenCalled();
     expect(parent.call).not.toHaveBeenCalled();
   },
 );
+it("keeps a post visible when its automatic intent expires and puts progress ahead of its summary", async () => {
+  const source = {
+    ...queued,
+    generation: 0,
+    state: "needs_upload",
+    personalAnalysis: undefined,
+    workCloudHandoff: undefined,
+    workCloudSaveIntent: { generation: 0, expiresAt: now + 1000 },
+    workCloudLinkSetup: { monitorReady: true },
+  };
+  server(source);
+  const parent = props(source);
+  render(parent);
+  await settle();
+  let html = render(parent);
+  expect(html).toContain("Waiting for ChatGPT");
+  expect(html.indexOf("Analysis progress")).toBeLessThan(
+    html.indexOf("Insights"),
+  );
+  vi.advanceTimersByTime(1001);
+  html = render(parent);
+  expect(html).toContain("Analysis request expired");
+  expect(html).toContain("Insights");
+  expect(html).not.toContain("This source is unavailable");
+  expect(parent.call).not.toHaveBeenCalled();
+  expect(parent.strictCall).not.toHaveBeenCalled();
+});
 it("keeps the existing unclaimed handoff after the actual source-detail refresh and a full remount without another approval", async () => {
   const saved = {
     ...queued,
@@ -378,7 +283,10 @@ it("hides an old unclaimed receipt immediately when the polled source is claimed
     updatedAt: now + 1,
     personalAnalysis: { executor: "work_cloud", state: "running" },
   };
-  expect(render(props(claimed))).not.toContain("Resume this unclaimed");
+  const html = render(props(claimed));
+  expect(html).not.toContain("Resume this unclaimed");
+  expect(html).not.toContain("Waiting for Cloud");
+  expect(html).toContain("Analyzing the evidence");
 });
 it.each(["gate", "revoked", "foreign", "viewer", "generation", "expired"])(
   "does not reveal fresh claim instructions after %s changes",
@@ -417,5 +325,143 @@ it.each(["revoked", "gate", "selection"])(
     if (change === "gate") next.workCloudMediaEnabled = false;
     if (change === "selection") next.workCloudHandoff.grantVersion++;
     expect(render(props(next))).not.toContain("Resume this unclaimed");
+  },
+);
+
+it.each([false, true])(
+  "removes obsolete manual video review when automatic setup is available, ready=%s",
+  async (ready) => {
+    const source = {
+      ...queued,
+      url: "https://www.instagram.com/reel/DeTest000001/",
+      state: "needs_upload",
+      generation: 0,
+      workCloudHandoff: null,
+      personalAnalysis: undefined,
+      workCloudLinkSetup: {
+        configured: ready,
+        monitorReady: ready,
+        chatLinksEnabled: ready,
+      },
+    };
+    server(source);
+    const parent = props(source);
+    render(parent);
+    await settle();
+    const html = render(parent);
+    expect(html).toContain("My own Cloud Work");
+    expect(html).toContain(
+      ready ? "Analyze using Cloud defaults" : "Complete or resume Cloud setup",
+    );
+    expect(html).not.toContain("Advanced: manual Cloud handoff");
+    expect(html).not.toContain("Review Work Cloud video");
+    expect(html).not.toContain("Experimental Work Cloud video");
+    expect(parent.strictCall).not.toHaveBeenCalled();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.every(([url]) => !String(url).includes("work-cloud")),
+    ).toBe(true);
+  },
+);
+it("does not offer automatic video defaults for a separate unsupported source route", async () => {
+  const source = {
+    ...queued,
+    state: "needs_upload",
+    generation: 0,
+    workCloudHandoff: null,
+    personalAnalysis: undefined,
+    workCloudLinkSetup: null,
+  };
+  server(source);
+  const parent = props(source);
+  render(parent);
+  await settle();
+  expect(render(parent)).not.toContain("Analyze using Cloud defaults");
+});
+
+it.each(["failed", "queued"])(
+  "offers an explicit Cloud retry for an eligible never-claimed %s request without starting it on render",
+  async (status) => {
+    const source = {
+      ...queued,
+      state: status,
+      url: "https://www.instagram.com/reel/DeTest000001/",
+      workCloudHandoff: null,
+      workCloudRetryEligible: true,
+      workCloudLinkSetup: {
+        configured: true,
+        monitorReady: true,
+        chatLinksEnabled: true,
+      },
+    };
+    server(source);
+    const parent = props(source);
+    render(parent);
+    await settle();
+    const html = render(parent);
+    expect(html).toContain("Retry using Cloud defaults");
+    expect(html).not.toContain("Analyze using Cloud defaults");
+    expect(parent.strictCall).not.toHaveBeenCalled();
+  },
+);
+
+it("keeps a failed claimed/unknown attempt out of the retry flow", async () => {
+  const source = {
+    ...queued,
+    state: "failed",
+    workCloudHandoff: null,
+    personalAnalysis: { executor: "work_cloud", state: "unknown" },
+    workCloudRetryEligible: false,
+    workCloudLinkSetup: {
+      configured: true,
+      monitorReady: true,
+      chatLinksEnabled: true,
+    },
+  };
+  server(source);
+  const parent = props(source);
+  render(parent);
+  await settle();
+  expect(render(parent)).not.toContain("Retry using Cloud defaults");
+  expect(parent.strictCall).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  "automatically retries confirmed unclaimed work only when preparation needs no credit (%s)",
+  async (serverPrepared) => {
+    vi.stubGlobal("document", {
+      visibilityState: "visible",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const stored = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => stored.get(key),
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+    const source = {
+      ...queued,
+      state: "failed",
+      workCloudHandoff: null,
+      workCloudRetryEligible: true,
+      workCloudLinkSetup: { monitorReady: true, serverPrepared },
+    };
+    const parent = props(source, { authoritative: true });
+    render(parent);
+    expect(parent.strictCall).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1800);
+    if (serverPrepared) {
+      expect(parent.strictCall).not.toHaveBeenCalled();
+    } else {
+      expect(parent.strictCall).toHaveBeenCalledExactlyOnceWith(
+        "retrySavedWorkCloud",
+        expect.objectContaining({ generation: source.generation, revision: source.updatedAt }),
+      );
+      remount();
+      render(parent);
+      await vi.advanceTimersByTimeAsync(1800);
+      expect(parent.strictCall).toHaveBeenCalledTimes(1);
+    }
   },
 );

@@ -34,7 +34,7 @@ The billing UI reads its mode from Convex. The backend rejects a Stripe key whos
 
 Only the starter server reads `LP_INTEGRATION_*` variables. The integration defaults off and needs no account or credentials for exports or builds. The complete placeholder inventory and connect/disconnect procedure are in [LaunchProof setup](launchproof.md). Never expose `LP_INTEGRATION_SUMMARY_TOKEN` through a public environment variable or company configuration. The two `CURRENT_*` identity fields identify the target backend exercised by checks, not automatically the frontend build.
 
-## VibeScroller recovery and customer credentials
+## VibeScroll recovery and customer credentials
 
 `RESTORE_LOCK=true` blocks private product access and new account synchronization during recovery. Internal recovery functions require the lock. See [backup recovery](backup-recovery.md).
 

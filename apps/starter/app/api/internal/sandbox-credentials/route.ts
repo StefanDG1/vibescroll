@@ -62,12 +62,7 @@ export async function POST(request: Request) {
         token,
         teamId: process.env.SANDBOX_TEAM_ID,
         projectId: process.env.SANDBOX_PROJECT_ID,
-        ...(authorized !== true
-          ? {
-              snapshots: authorized.snapshots,
-              snapshotAuthorities: authorized.snapshotAuthorities,
-            }
-          : {}),
+        ...(authorized !== true ? { snapshots: authorized.snapshots } : {}),
       },
       { headers },
     );

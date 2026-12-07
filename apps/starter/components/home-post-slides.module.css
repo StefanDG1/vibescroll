@@ -1,0 +1,89 @@
+.gallery {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+.track {
+  --card-peek: 22px;
+  --card-gap: 8px;
+  display: flex;
+  min-height: 0;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.track[data-multiple="true"] {
+  column-gap: var(--card-gap);
+}
+.track[data-multiple="true"] .slide {
+  flex-basis: calc(100% - var(--card-peek));
+}
+.track[data-multiple="true"] .slide:last-child {
+  scroll-snap-align: end;
+}
+.track::-webkit-scrollbar { display: none; }
+.slide {
+  flex: 0 0 100%;
+  min-height: 0;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-block-start: 2px;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+}
+.controls button[aria-disabled="true"] {
+  color: var(--subtle);
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  .controls button:hover:not([aria-disabled="true"]) {
+    background: var(--soft);
+    color: var(--teal);
+  }
+}
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dots span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--subtle);
+  opacity: 0.45;
+}
+.dots span[data-current="true"] {
+  width: 7px;
+  height: 7px;
+  background: var(--teal);
+  opacity: 1;
+}
+.position {
+  font-size: 0.75rem;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
+}

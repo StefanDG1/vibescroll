@@ -1,20 +1,12 @@
 {
-  "snapshotDate": "2026-09-11",
+  "snapshotDate": "2026-12-01",
   "skills": [
     {
-      "name": "frontend-design",
-      "source": "global-skills/frontend-design",
-      "files": {
-        "LICENSE.txt": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
-        "SKILL.md": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
-      },
-      "notices": ["LICENSE.txt"]
-    },
-    {
       "name": "unslop",
-      "source": "global-skills/unslop",
+      "source": "global-skills/unslop with VibeScroll UI copy adaptation",
       "files": {
-        "SKILL.md": "181883e539caec8258ec9129e3ba5f133409144a2cbf2aa361158ab94cfc3441"
+        "references/ui-copy.md": "4d8e569e55cb38d3050feb60fe06d05e41e0ec8731fc907260c3a998950b26c8",
+        "SKILL.md": "30246de6780c9f0c2ced8be8437ca0d2b80b1168a2f46acced0d374dec059edd"
       },
       "notices": []
     },
@@ -123,6 +115,24 @@
         "SKILL.md": "57792b5edbee97dfb96e6f65a9c3f3078f2dd140d36c668b1d07f5aa27c94c9a"
       },
       "notices": []
+    },
+    {
+      "name": "vibescroll-design-taste",
+      "source": "VibeScroll authored guidance based on Emil Kowalski's Learn Taste and Prototype at cdc447ac47ade70daa931b5134a56f9ba0b26e95",
+      "files": {
+        "SKILL.md": "2bca6c6907ba7d6ab06230da3304f0a7018a6fb819d8c6dc10cc8ea7955c01cc"
+      },
+      "notices": []
+    },
+    {
+      "name": "vibescroll-ui-review",
+      "source": "VibeScroll authored guidance with Vercel Web Interface Guidelines at 434b7f91364665f2f733b310ec54809bf8f37937",
+      "files": {
+        "references/VERCEL-LICENSE.txt": "6cd1609c9c12233507cdd2ce0d32e9a721e3c27494951be06b90090deeeb7af2",
+        "references/web-interface-guidelines.md": "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234",
+        "SKILL.md": "c37a32c3977d838b2296347501b144228ed27136217face349bab6315227fcd8"
+      },
+      "notices": ["references/VERCEL-LICENSE.txt"]
     }
   ]
 }

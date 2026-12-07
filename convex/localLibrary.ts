@@ -1,12 +1,4 @@
-import {
-  prepareVariantEvaluation,
-  variantOrigin,
-} from "./lib/privateProjectVariant";
 import { presentAnalysis } from "../packages/insights/presentation";
-import {
-  projectApplicationBundle,
-  projectApplicationCache,
-} from "./lib/projectApplication";
 import { repositoryContent } from "./lib/repositoryContent";
 import {
   query,
@@ -18,7 +10,7 @@ import { mutation, internalMutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
 import type { Id, Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { writeAccess, access, recentAuthentication, audit } from "./lib";
+import { writeAccess, access, audit } from "./lib";
 import { ensure, containsSecret } from "../packages/policy";
 import { personalAllowed } from "./lib/personalAccess";
 import { validateLocalRun } from "./lib/assistantIntake";
@@ -34,11 +26,7 @@ import {
 import {
   synthesis,
   evaluation,
-  privateEvaluation,
-  evaluationGroup,
-  privateEvaluationGroup,
   assertReferences,
-  referenceKey,
   limits,
   processingVersion,
 } from "../packages/knowledge/contracts";
@@ -46,9 +34,6 @@ import { snapshotScopeCurrent } from "../packages/repositories/scope";
 import { z } from "zod";
 import { canonicalJson } from "../packages/contracts/canonical-json.mjs";
 import { queueDeletion } from "./assets";
-import { taskBindingsCurrent } from "./lib/localTaskAuthority";
-import { samePrivateEvaluationOrigin } from "./lib/privateEvaluationContext";
-import { releaseSourcePointer } from "./lib/privateSourceAnalysis";
 import {
   acquisitionManifest,
   acquisitionPolicy,
@@ -108,10 +93,7 @@ async function activeRun(
     ? await ctx.db.get(actorId)
     : (await access(ctx, run.organizationId, ["owner", "admin"])).actor;
   ensure(actor, "FORBIDDEN", "Actor unavailable.");
-  if (run.task) {
-    ensure(actorId, "FORBIDDEN", "Use the paired executor's exact task lease.");
-    await taskBindingsCurrent(ctx, run, actor._id);
-  } else if (actorId) {
+  if (actorId) {
     await validateLocalRun(ctx, run, actorId);
   }
   ensure(
@@ -136,7 +118,6 @@ export const prepare = mutation({
       "owner",
       "admin",
     ]);
-    await recentAuthentication(ctx);
     ensure(
       personalAllowed(actor.subject) && a.useOwnPlan,
       "FORBIDDEN",
@@ -209,20 +190,6 @@ export const list = query({
       .filter((r) => r.actor === actor._id)
       .map((r) => ({
         ...r,
-        sourceTaskResult: undefined,
-        ...(r.task
-          ? {
-              task: {
-                workload: r.task.workload,
-                fundingRoute: r.task.fundingRoute,
-                deadline: r.task.deadline,
-                evaluationIds:
-                  r.task.schemaVersion !== "2.0.0" ? r.task.evaluationIds : [],
-                proposalIds:
-                  r.task.schemaVersion !== "2.0.0" ? r.task.proposalIds : [],
-              },
-            }
-          : {}),
         state:
           r.state === "active" && r.expiresAt <= Date.now()
             ? "expired"
@@ -245,38 +212,8 @@ export const expire = internalMutation({
   args: runArgs,
   handler: async (ctx, a) => {
     const run = await ctx.db.get(a.runId);
-    if (
-      run &&
-      run.expiresAt <= Date.now() &&
-      ["active", "queued"].includes(run.state)
-    ) {
-      await ctx.db.patch(run._id, {
-        state: "expired",
-        updatedAt: Date.now(),
-        ...(run.task
-          ? {
-              task: {
-                ...run.task,
-                leaseUntil: 0,
-                leaseToken: undefined,
-                ...(run.task.schemaVersion !== "2.0.0"
-                  ? { inspected: undefined, inspectionManifest: undefined }
-                  : {}),
-              },
-            }
-          : {}),
-      });
-      if (run.state === "queued") await releaseSourcePointer(ctx, run);
-      if (
-        run.state === "queued" &&
-        run.task &&
-        run.task.schemaVersion !== "2.0.0" &&
-        run.task.proposal
-      ) {
-        const p = await ctx.db.get(run.task.proposal.id);
-        if (p?.localPlanRunId === run._id)
-          await ctx.db.patch(p._id, { localPlanRunId: undefined });
-      }
+    if (run && run.expiresAt <= Date.now() && run.state === "active") {
+      await ctx.db.patch(run._id, { state: "expired", updatedAt: Date.now() });
       await ctx.scheduler.runAfter(0, internal.localLibrary.cleanPending, {
         runId: run._id,
         cursor: null,
@@ -686,6 +623,8 @@ export async function sourceFinishCore(
     error: undefined,
     processingReceipt: undefined,
     personalAnalysis: undefined,
+    orderedMedia: undefined,
+    workCloudSaveIntent: undefined,
     speechProvenance: j.transcript.segments.length
       ? {
           model: "Local offline transcription",
@@ -694,16 +633,6 @@ export async function sourceFinishCore(
             "Automatic local speech recognition can contain errors. Check the cited segments and frames.",
         }
       : undefined,
-    searchable: [
-      s.title,
-      output.summary,
-      s.correctionAuthor
-        ? s.text
-        : j.transcript.segments.map((x: any) => x.text).join(" "),
-      ...s.tags,
-    ]
-      .filter(Boolean)
-      .join(" "),
     localAnalysisReceipt: {
       model: run.model,
       effort: run.effort,
@@ -901,36 +830,16 @@ export async function evaluationPrepareCore(
   ctx: MutationCtx,
   a: {
     runId: Id<"localLibraryRuns">;
-    topicId?: Id<"knowledgeTopics">;
+    topicId: Id<"knowledgeTopics">;
     repositoryId: Id<"repositories">;
     cursor?: string;
     members?: Id<"knowledgeMembers">[];
   },
   actorId?: Id<"users">,
 ) {
-  const run = await activeRun(ctx, a.runId, actorId);
-  if (
-    run.task?.schemaVersion === "3.0.0" ||
-    (run.task?.schemaVersion === "4.0.0" && run.task.privateVariantSelection)
-  ) {
-    ensure(
-      a.topicId === undefined && !a.cursor && a.members?.length === 0,
-      "INVALID_INPUT",
-      "Private variants have no canonical topic or memberships.",
-    );
-    return prepareVariantEvaluation(ctx, run, a.repositoryId);
-  }
-  const topic = a.topicId ? await ctx.db.get(a.topicId) : null,
+  const run = await activeRun(ctx, a.runId, actorId),
+    topic = await ctx.db.get(a.topicId),
     repo = await repositoryContent(ctx, await ctx.db.get(a.repositoryId));
-  if (run.task)
-    ensure(
-      run.task.workload === "project_evaluation" &&
-        a.topicId === run.task.topicId &&
-        !a.cursor &&
-        JSON.stringify(a.members) === JSON.stringify(run.task.members),
-      "APPROVAL_STALE",
-      "Evaluate only the exact approved ideas.",
-    );
   ensure(
     topic?.organizationId === run.organizationId &&
       !topic.redirect &&
@@ -1018,12 +927,7 @@ export async function evaluationPrepareCore(
       .withIndex("by_org", (q) => q.eq("organizationId", run.organizationId))
       .unique(),
     preferenceVersion = preferences?.version ?? 0,
-    baseKey = `knowledge-evaluation:${processingVersion}:insight-first-project-context-v3:${topic._id}:${topic.version}:${repo._id}:${repo.sha}:${repo.profileVersion}:${repo.selectionVersion ?? 0}:${sourceSetHash}:${preferenceVersion}`,
-    origin = run.task?.privateEvaluationOrigin,
-    key = origin
-      ? `${baseKey}:private-brief-v1:${await digest(canonicalJson(origin))}`
-      : baseKey;
-  const applicationKey = key + projectApplicationCache(run);
+    key = `knowledge-evaluation:${processingVersion}:insight-first-project-context-v3:${topic._id}:${topic.version}:${repo._id}:${repo.sha}:${repo.profileVersion}:${repo.selectionVersion ?? 0}:${sourceSetHash}:${preferenceVersion}`;
   const previous = await ctx.db
     .query("knowledgeEvaluations")
     .withIndex("by_topic_repo", (q) =>
@@ -1036,8 +940,6 @@ export async function evaluationPrepareCore(
     if (
       old.state === "ready" &&
       old.output &&
-      samePrivateEvaluationOrigin(old.privateEvaluationOrigin, origin) &&
-      (!origin || old.actor === origin.ownerId) &&
       ["rejected", "deferred"].includes(old.decision) &&
       (await referencesCurrent(ctx, run.organizationId, old.references))
     )
@@ -1052,15 +954,9 @@ export async function evaluationPrepareCore(
   }
   const old = await ctx.db
     .query("knowledgeEvaluations")
-    .withIndex("by_key", (q) => q.eq("key", applicationKey))
+    .withIndex("by_key", (q) => q.eq("key", key))
     .unique();
   if (old) {
-    ensure(
-      samePrivateEvaluationOrigin(old.privateEvaluationOrigin, origin) &&
-        (!origin || old.actor === run.actor),
-      "APPROVAL_STALE",
-      "The cached evaluation has different private context.",
-    );
     ensure(
       old.state === "ready" ||
         (old.state === "local_prepared" && old.localRunId === run._id),
@@ -1070,17 +966,10 @@ export async function evaluationPrepareCore(
     return {
       id: old._id,
       cached: old.state === "ready",
-      ...(await projectApplicationBundle(ctx, run)),
       evidence,
       repo,
       preference: preferences?.note ?? "",
       reviewHistory,
-      ...(origin
-        ? {
-            privateEvaluationOrigin: origin,
-            privateEvaluationBrief: run.task!.privateEvaluationBrief,
-          }
-        : {}),
       next: page.isDone ? null : page.continueCursor,
     };
   }
@@ -1099,9 +988,8 @@ export async function evaluationPrepareCore(
     sourceSetHash,
     preferenceVersion,
     localRunId: run._id,
-    ...(origin ? { privateEvaluationOrigin: origin } : {}),
     topicBindings,
-    key: applicationKey,
+    key,
     state: "local_prepared",
     decision: "new",
     covered: evidence.length,
@@ -1114,17 +1002,10 @@ export async function evaluationPrepareCore(
   return {
     id,
     cached: false,
-    ...(await projectApplicationBundle(ctx, run)),
     evidence,
     repo,
     preference: preferences?.note ?? "",
     reviewHistory,
-    ...(origin
-      ? {
-          privateEvaluationOrigin: origin,
-          privateEvaluationBrief: run.task!.privateEvaluationBrief,
-        }
-      : {}),
     next: page.isDone ? null : page.continueCursor,
   };
 }
@@ -1167,83 +1048,25 @@ export async function evaluationFinishCore(
   ensure(
     e.organizationId === run.organizationId &&
       e.actor === run.actor &&
-      samePrivateEvaluationOrigin(
-        e.privateEvaluationOrigin,
-        run.task && run.task.schemaVersion !== "2.0.0"
-          ? run.task.privateEvaluationOrigin
-          : undefined,
-      ) &&
       run.repositories.includes(e.repositoryId) &&
       (await evaluationCurrent(ctx, e)),
     "APPROVAL_STALE",
     "Project or source evidence changed.",
   );
-  const grouped = run.task?.schemaVersion === "4.0.0";
-  const group = grouped
-    ? (variantOrigin(e.privateEvaluationOrigin)
-        ? privateEvaluationGroup
-        : evaluationGroup
-      ).parse(a.output)
-    : null;
-  if (group) {
-    const serialized = canonicalJson(group);
-    ensure(
-      new TextEncoder().encode(serialized).byteLength <= 120000 &&
-        !containsSecret(serialized),
-      "POLICY_BLOCKED",
-      "Use bounded opportunities without credentials.",
-    );
-    const identities = group.opportunities.map((o) =>
-      canonicalJson(
-        [o.title, o.problem, o.approach].map((text) =>
-          text.trim().replace(/\s+/g, " ").toLowerCase(),
-        ),
-      ),
-    );
-    ensure(
-      new Set(identities).size === identities.length,
-      "INVALID_EVIDENCE",
-      "Return distinct opportunities rather than duplicates.",
-    );
-    assertReferences(group.opportunities, e.references);
-    ensure(
-      group.opportunities.every(
-        (o) =>
-          new Set(o.references.map(referenceKey)).size === o.references.length,
-      ),
-      "INVALID_EVIDENCE",
-      "Each opportunity uses distinct registered source references.",
-    );
-    if (e.state === "ready") {
-      ensure(
-        e.opportunityGroup?.outputHash === (await digest(serialized)),
-        "APPROVAL_STALE",
-        "The completed opportunity group changed.",
-      );
-      return { saved: true, cached: true };
-    }
-  }
   if (e.state === "ready") return { saved: true, cached: true };
   ensure(
     e.state === "local_prepared" && e.inspected,
     "CONTEXT_REQUIRED",
     "Prepare repository evidence first.",
   );
-  const output =
-    group?.opportunities[0] ??
-    (variantOrigin(e.privateEvaluationOrigin)
-      ? privateEvaluation
-      : evaluation
-    ).parse(a.output);
+  const output = evaluation.parse(a.output);
   assertReferences([output], e.references);
   ensure(
     !containsSecret(JSON.stringify(output)),
     "POLICY_BLOCKED",
     "Remove credentials.",
   );
-  for (const ref of (group?.opportunities ?? [output]).flatMap(
-    (o) => o.repositoryEvidence,
-  ))
+  for (const ref of output.repositoryEvidence)
     ensure(
       e.inspected.some(
         (p: any) =>
@@ -1257,16 +1080,8 @@ export async function evaluationFinishCore(
   await ctx.db.patch(e._id, {
     state: "ready",
     output,
-    ...(group
-      ? {
-          opportunityGroup: {
-            ...group,
-            outputHash: await digest(canonicalJson(group)),
-          },
-        }
-      : {}),
     credits: 0,
-    model: run.model,
+    model: "gpt-6.1-sol",
     updatedAt: Date.now(),
   });
   return { saved: true, cached: false };

@@ -72,7 +72,7 @@ export const syntheticProbe = internalAction({
             {
               role: "user",
               content:
-                'Synthetic VibeScroller diagnostic. Return JSON with summary: "A synthetic note proposes adding a search field", and coverage: "caption_only". No tools.',
+                'Synthetic VibeScroll diagnostic. Return JSON with summary: "A synthetic note proposes adding a search field", and coverage: "caption_only". No tools.',
             },
           ],
           response_format: {

@@ -4,7 +4,7 @@ Mode: how-to. These documents are a working copy brief, not immutable research o
 
 ## Use the brief for every copy task
 
-Read [Research](VibeScroller_Foundational_Research.md), [Avatar](VibeScroller_Foundational_Avatar.md), [Offer](VibeScroller_Foundational_Offer.md) and [Beliefs](VibeScroller_Foundational_Beliefs.md). Identify the reader, task, objection and evidence behind the proposed claim. Compare feature, funding, price and permission claims with [implementation status](../implementation-status.md), contracts and owner decisions.
+Read [Research](VibeScroll_Foundational_Research.md), [Avatar](VibeScroll_Foundational_Avatar.md), [Offer](VibeScroll_Foundational_Offer.md) and [Beliefs](VibeScroll_Foundational_Beliefs.md). Identify the reader, task, objection and evidence behind the proposed claim. Compare feature, funding, price and permission claims with [implementation status](../implementation-status.md), contracts and owner decisions.
 
 Marketing can explain a supported benefit; it cannot convert a hypothesis into a measured result. Error messages, approval text and billing disclosures must remain precise even when stronger language might sell better.
 

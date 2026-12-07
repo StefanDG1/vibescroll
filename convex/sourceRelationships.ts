@@ -9,7 +9,10 @@ import { sourceRetained } from "./lib/sourceAuthority";
 async function source(ctx: QueryCtx, id: Id<"sources">) {
   const row = await ctx.db.get(id);
   ensure(
-    row && row.state !== "deleted" && row.rightsAttested && sourceRetained(row),
+    row &&
+      row.state !== "deleted" &&
+      row.rightsAttested &&
+      sourceRetained(row.sourceRetentionUntil),
     "SOURCE_UNAVAILABLE",
     "Choose a current permitted source.",
   );
@@ -42,7 +45,7 @@ export const list = query({
         !target ||
         target.organizationId !== original.organizationId ||
         target.state === "deleted" ||
-        !sourceRetained(target) ||
+        !sourceRetained(target.sourceRetentionUntil) ||
         !target.rightsAttested
       )
         continue;

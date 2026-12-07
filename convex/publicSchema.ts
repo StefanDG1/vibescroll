@@ -6,24 +6,6 @@ const tenant = {
   createdAt: v.number(),
   updatedAt: v.number(),
 };
-const moderationBlock = {
-  ...tenant,
-  publisher: v.id("users"),
-  sourceId: v.id("sources"),
-  canonicalHash: v.string(),
-  reason: v.union(
-    v.literal("copyright"),
-    v.literal("privacy"),
-    v.literal("inaccuracy"),
-    v.literal("abuse"),
-  ),
-  state: v.union(v.literal("active"), v.literal("released")),
-  version: v.number(),
-  releasedBy: v.optional(v.id("users")),
-  releasedAt: v.optional(v.number()),
-  releaseNote: v.optional(v.string()),
-  identityRepairNote: v.optional(v.string()),
-};
 export const publicationState = v.union(
   v.literal("draft"),
   v.literal("published"),
@@ -35,7 +17,6 @@ export const publicPayload = v.object({
   summary: v.string(),
   publisher: v.string(),
   sourceUrl: v.union(v.string(), v.null()),
-  sourceProvenance: v.optional(v.literal("supplied_text_unverified")),
   coverage: v.string(),
   language: v.string(),
   pipelineVersion: v.string(),
@@ -79,13 +60,11 @@ export const publicTables = {
     reuseAllowed: v.boolean(),
     publishedAt: v.optional(v.number()),
     removalReason: v.optional(v.string()),
-    moderationBlockId: v.optional(v.id("publicModerationBlocks")),
   })
     .index("by_org", ["organizationId"])
     .index("by_source", ["sourceId"])
     .index("by_slug", ["slug"])
     .index("by_state", ["state"])
-    .index("by_moderation_pending", ["removalReason", "moderationBlockId"])
     .index("by_actor", ["actor"]),
   publicCollections: defineTable({
     ...tenant,
@@ -121,45 +100,11 @@ export const publicTables = {
       v.literal("removed"),
     ),
     reviewedBy: v.optional(v.id("users")),
-    moderationBlockId: v.optional(v.id("publicModerationBlocks")),
   })
     .index("by_org", ["organizationId"])
     .index("by_state", ["state"])
-    .index("by_state_block", ["state", "moderationBlockId"])
     .index("by_edition", ["editionId"])
-    .index("by_edition_state", ["editionId", "state"])
     .index("by_key", ["editionId", "key"]),
-  // Safety identities outlive content deletion. No source text, URL or public
-  // payload belongs here; releases are explicit moderator decisions.
-  publicModerationBlocks: defineTable(
-    v.union(
-      v.object({
-        ...moderationBlock,
-        origin: v.literal("moderator_remove"),
-        reportId: v.id("publicReports"),
-        moderator: v.id("users"),
-      }),
-      v.object({
-        ...moderationBlock,
-        origin: v.literal("legacy_removal"),
-        reportId: v.optional(v.id("publicReports")),
-        moderator: v.optional(v.id("users")),
-      }),
-    ),
-  )
-    .index("by_source_state", ["sourceId", "state"])
-    .index("by_source_publisher_state", ["sourceId", "publisher", "state"])
-    .index("by_publisher_canonical_state", [
-      "publisher",
-      "canonicalHash",
-      "state",
-    ])
-    .index("by_org_canonical_state", [
-      "organizationId",
-      "canonicalHash",
-      "state",
-    ])
-    .index("by_state", ["state"]),
   publicCorrections: defineTable({
     ...tenant,
     editionId: v.id("publicEditions"),
@@ -172,7 +117,6 @@ export const publicTables = {
     v.union(
       v.object({
         ...tenant,
-        origin: v.optional(v.literal("edition")),
         editionId: v.id("publicEditions"),
         editionVersion: v.number(),
         compatibilityKey: v.string(),
@@ -184,73 +128,50 @@ export const publicTables = {
         state: v.union(v.literal("eligible"), v.literal("blocked")),
       }),
       v.object({
-        origin: v.literal("service"),
-        organizationId: v.optional(v.id("organizations")),
-        createdAt: v.number(),
-        updatedAt: v.number(),
-        authority: v.object({
-          version: v.literal("global-service-authority-v1"),
-          contract: v.object({
-            pipelineVersion: v.string(),
-            model: v.string(),
-            language: v.string(),
-            route: v.literal("managed_api"),
-            promptHash: v.string(),
-            settingsHash: v.string(),
+        ...tenant,
+        origin: v.literal("cloud"),
+        postMetadata: v.optional(
+          v.object({
+            title: v.optional(v.string()),
+            authorName: v.optional(v.string()),
+            durationSeconds: v.optional(v.number()),
+            thumbnailFrameId: v.string(),
           }),
-          rights: v.any(),
-          policyExpiresAt: v.number(),
-          diagnostics: v.any(),
-          moderation: v.object({
-            organizationId: v.id("organizations"),
-            publisher: v.id("users"),
-            canonicalHash: v.string(),
-          }),
-        }),
-        authorityHash: v.string(),
-        sourceId: v.id("sources"),
-        generation: v.number(),
-        sourceRevision: v.number(),
+        ),
+        summary: v.string(),
+        insightCount: v.number(),
+        mainPoints: v.array(v.string()),
+        familyId: v.id("catalogFamilies"),
+        versionId: v.id("analysisVersions"),
+        evidenceId: v.id("analysisEvidence"),
         compatibilityKey: v.string(),
+        variantKey: v.string(),
         contentHash: v.string(),
         language: v.string(),
-        pipelineVersion: v.string(),
-        schemaVersion: v.literal("3.0.0"),
-        coverage: v.literal("ordered_media"),
-        promptHash: v.string(),
-        settingsHash: v.string(),
-        postRevisionHash: v.string(),
-        evidenceHash: v.string(),
-        policyEvidenceId: v.string(),
-        rightsHash: v.string(),
+        pipelineVersion: v.literal("work-cloud-retained-analysis-v1"),
+        schemaVersion: v.literal("neutral-cloud-analysis-v1"),
+        coverage: v.literal("sampled_transcript_frames"),
+        authority: v.any(),
+        storagePrefix: v.string(),
         retainUntil: v.number(),
-        deletionWithinMs: v.number(),
-        state: v.union(v.literal("eligible"), v.literal("blocked")),
-        data: v.optional(v.any()),
-        catalogSearchVersion: v.optional(
-          v.literal("service-catalog-search-v1"),
+        resultRetention: v.optional(v.literal("until_deleted")),
+        state: v.union(
+          v.literal("staging"),
+          v.literal("eligible"),
+          v.literal("blocked"),
         ),
-        catalogSearchHash: v.optional(v.string()),
-        catalogSearchText: v.optional(v.string()),
+        copyTokenHash: v.optional(v.string()),
+        copyExpiresAt: v.optional(v.number()),
       }),
     ),
   )
     .index("by_org", ["organizationId"])
     .index("by_edition", ["editionId"])
-    .index("by_compatibility", ["compatibilityKey"])
-    .index("by_service_compatibility", ["origin", "compatibilityKey", "state"])
-    .index("by_service_expiry", ["origin", "state", "retainUntil"])
-    .index("by_service_policy", ["origin", "rightsHash", "state"])
-    .index("by_service_source", ["origin", "sourceId", "state", "generation"])
-    .searchIndex("service_catalog_search", {
-      searchField: "catalogSearchText",
-      filterFields: ["origin", "state"],
-    }),
+    .index("by_compatibility", ["compatibilityKey"]),
   publicImports: defineTable(
     v.union(
       v.object({
         ...tenant,
-        origin: v.optional(v.literal("edition")),
         actor: v.id("users"),
         sourceId: v.id("sources"),
         artifactId: v.id("publicArtifacts"),
@@ -263,30 +184,25 @@ export const publicTables = {
       }),
       v.object({
         ...tenant,
-        origin: v.literal("service"),
+        origin: v.literal("cloud"),
         actor: v.id("users"),
         sourceId: v.id("sources"),
         artifactId: v.id("publicArtifacts"),
+        familyId: v.id("catalogFamilies"),
         compatibilityKey: v.string(),
-        snapshot: v.optional(
+        notesVersionId: v.id("analysisVersions"),
+        notesHistory: v.array(
           v.object({
-            version: v.literal("service-import-v2"),
-            authorityHash: v.string(),
-            dto: v.any(),
-            dtoHash: v.string(),
-            contentHash: v.string(),
-            compatibilityKey: v.string(),
-            evidenceHash: v.string(),
-            rightsHash: v.string(),
-            rights: v.optional(v.any()),
-            policyEvidenceId: v.string(),
-            sourceId: v.id("sources"),
-            generation: v.number(),
-            sourceRevision: v.number(),
-            savedAt: v.number(),
-            retainUntil: v.number(),
+            versionId: v.id("analysisVersions"),
+            privateNote: v.string(),
+            corrections: v.array(
+              v.object({ insightId: v.string(), text: v.string() }),
+            ),
+            updatedAt: v.number(),
           }),
         ),
+        inputCanonical: v.string(),
+        sourceGeneration: v.number(),
         privateNote: v.string(),
         corrections: v.array(
           v.object({ insightId: v.string(), text: v.string() }),
@@ -297,8 +213,7 @@ export const publicTables = {
     .index("by_org", ["organizationId"])
     .index("by_source", ["sourceId"])
     .index("by_artifact", ["artifactId"])
-    .index("by_actor_artifact", ["actor", "artifactId"])
-    .index("by_service_snapshot_expiry", ["origin", "snapshot.retainUntil"]),
+    .index("by_actor_artifact", ["actor", "artifactId"]),
   publicGeography: defineTable({
     ...tenant,
     actor: v.id("users"),

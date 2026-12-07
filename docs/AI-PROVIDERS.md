@@ -13,7 +13,7 @@ Mode: reference.
 | Optional local inference              | Local ASR and compatible local models                                      | User hardware and electricity; quality and capability checks still apply                                        |
 | General hosted ChatGPT-plan inference | Disabled capability gate                                                   | Requires verified official commercial permission and working contract                                           |
 
-WorkOS identifies the application user. OpenAI authorization grants a separate capability. Disconnecting an AI account must not sign the user out of VibeScroller or cancel a platform subscription unexpectedly.
+WorkOS identifies the application user. OpenAI authorization grants a separate capability. Disconnecting an AI account must not sign the user out of VibeScroll or cancel a platform subscription unexpectedly.
 
 ## Initial managed configuration
 

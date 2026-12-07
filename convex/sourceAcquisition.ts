@@ -1,5 +1,4 @@
 import { v } from "convex/values";
-import type { ServiceInvalidationReason } from "../packages/social/catalog-authority";
 import { internal } from "./_generated/api";
 import { z } from "zod";
 import { query } from "./_generated/server";
@@ -20,14 +19,8 @@ import {
   redditSourceUrl,
   safeSourcePath,
 } from "../packages/sources/urls";
-import {
-  directSourceEnabled,
-  redditSourceEligibility,
-} from "./lib/sourcePolicy";
-export {
-  directSourceEnabled,
-  redditSourceEligibility,
-} from "./lib/sourcePolicy";
+import { directSourceEligibility } from "./lib/sourcePolicy";
+export { directSourceEligibility } from "./lib/sourcePolicy";
 import {
   createEvidence,
   excerptHash,
@@ -131,22 +124,15 @@ async function requiresRightsReview(ctx: QueryCtx, source: Doc<"sources">) {
     revision.revision?.retention?.retainUntil <= Date.now()
   );
 }
-export async function scrubUnusableBase(
+async function scrubUnusableBase(
   ctx: Parameters<typeof invalidatePublicSource>[0],
   source: Doc<"sources">,
   now: number,
-  reason: ServiceInvalidationReason = "unspecified",
 ) {
   // Authored filing, notes and knowledge corrections are separate records.
   // New rights never reauthorize retained provider bytes or their old analysis.
   await ctx.db.patch(source._id, {
-    privateSourceAnalysis: undefined,
-    privateSourceAnalysisRunId: undefined,
     currentRevisionId: undefined,
-    orderedMedia: undefined,
-    personalOrderedInput: undefined,
-    orderedPreparation: undefined,
-    serviceIntent: undefined,
     text: undefined,
     summary: undefined,
     analysis: undefined,
@@ -158,24 +144,20 @@ export async function scrubUnusableBase(
     processingReceipt: undefined,
     localAnalysisReceipt: undefined,
     personalAnalysis: undefined,
+    workCloudSaveIntent: undefined,
     personalMedia: undefined,
+    orderedMedia: undefined,
     typedAnalysisActor: undefined,
     processingStartedAt: undefined,
-    searchable: "",
     title: "Source awaiting fresh retrieval",
+    searchable: undefined,
     state: "saved",
     rightsAttested: false,
     retrievalState: "unavailable",
     generation: source.generation + 1,
     updatedAt: Math.max(now, source.updatedAt + 1),
   });
-  await invalidatePublicSource(ctx, source._id, reason);
-  await ctx.scheduler.runAfter(0, internal.privateSourceAnalysis.scrub, {
-    organizationId: source.organizationId,
-    sourceId: source._id,
-    maxGeneration: source.generation,
-    cursor: null,
-  });
+  await invalidatePublicSource(ctx, source._id);
   for (const request of await ctx.db
     .query("sourceAcquisitions")
     .withIndex("by_source", (q) => q.eq("sourceId", source._id))
@@ -212,7 +194,7 @@ async function currentLease(
     row.state !== "fetching" ||
     row.lease !== lease ||
     row.deadline <= Date.now() ||
-    !directSourceEnabled(row.provider)
+    !directSourceEligibility()
   )
     return null;
   const source = await actorCurrent(ctx, row);
@@ -239,9 +221,9 @@ export const prepare = mutation({
     const provider = providerOf(source);
     await revisionCapacity(ctx, source._id);
     ensure(
-      directSourceEnabled(provider),
+      directSourceEligibility(),
       "SETUP_REQUIRED",
-      "This source provider requires current verified setup and release approval.",
+      "Both direct source adapters require current verified provider setup.",
     );
     const recovery = await requiresRightsReview(ctx, source);
     ensure(
@@ -305,12 +287,7 @@ export const prepare = mutation({
     );
     const now = Date.now();
     if (recovery) {
-      await scrubUnusableBase(
-        ctx,
-        source,
-        now,
-        source.rightsAttested ? "personal_retention" : "rights",
-      );
+      await scrubUnusableBase(ctx, source, now);
       await ctx.db.patch(source._id, {
         rightsAttested: true,
         sourceRetentionUntil: undefined,
@@ -357,15 +334,10 @@ export const status = query({
       "Source unavailable.",
     );
     await access(ctx, source.organizationId);
-    const enabled =
-      source.sourceType === "github_repository"
-        ? directSourceEnabled("github")
-        : source.sourceType === "reddit_thread" &&
-          directSourceEnabled("reddit");
     const rightsReview = await requiresRightsReview(ctx, source);
     if (rightsReview)
       return {
-        enabled,
+        enabled: !!directSourceEligibility(),
         sourceType: source.sourceType,
         retrievalState: "unavailable" as const,
         request: null,
@@ -382,7 +354,7 @@ export const status = query({
       .order("desc")
       .first();
     return {
-      enabled,
+      enabled: !!directSourceEligibility(),
       requiresRightsReview: false,
       sourceGeneration: source.generation,
       sourceRevision: source.updatedAt,
@@ -518,8 +490,8 @@ export const supplyText = mutation({
       text: a.text,
       sourceRetentionUntil: undefined,
       rightsAttested: true,
-      searchable: [source.title, a.text, ...source.tags].join(" "),
       retrievalState: "partial",
+      searchable: undefined,
       generation,
       state: "saved",
       summary: undefined,
@@ -560,7 +532,7 @@ export const select = mutation({
         row.version === a.version &&
         row.state === "saved" &&
         row.provider === "github" &&
-        directSourceEnabled("github") &&
+        directSourceEligibility() &&
         (await actorCurrent(ctx, row)),
       "STALE_APPROVAL",
       "Source or retrieval changed. Review it again.",
@@ -635,7 +607,7 @@ export const claim = internalMutation({
       actor._id === row.actor &&
         source &&
         row.version === a.version &&
-        directSourceEnabled(row.provider),
+        directSourceEligibility(),
       "STALE_APPROVAL",
       "Source retrieval authority changed.",
     );
@@ -878,19 +850,6 @@ export const expire = internalMutation({
       retentionScheduledAt: undefined,
       updatedAt: now,
     });
-    await ctx.scheduler.runAfter(0, internal.privateSourceAnalysis.scrub, {
-      organizationId: revision.organizationId,
-      sourceId: revision.sourceId,
-      maxGeneration: revision.generation,
-      cursor: null,
-    });
-    await ctx.scheduler.runAfter(0, internal.knowledge.redactDerived, {
-      organizationId: revision.organizationId,
-      sourceId: revision.sourceId,
-      section: "knowledgeJobs",
-      cursor: null,
-      maxGeneration: revision.generation,
-    });
     if (
       !source ||
       source.organizationId !== revision.organizationId ||
@@ -911,12 +870,12 @@ export const expire = internalMutation({
       processingReceipt: undefined,
       localAnalysisReceipt: undefined,
       personalAnalysis: undefined,
+      workCloudSaveIntent: undefined,
       personalMedia: undefined,
+      orderedMedia: undefined,
       processingStartedAt: undefined,
-      searchable: "",
       title: "Expired source",
-      privateSourceAnalysis: undefined,
-      privateSourceAnalysisRunId: undefined,
+      searchable: undefined,
       state: "failed",
       rightsAttested: false,
       retrievalState: "unavailable",
@@ -930,9 +889,14 @@ export const expire = internalMutation({
       preserveManualHistory: true,
       enqueue: false,
     });
-    // This expires the account's provider material, not an independently
-    // licensed canonical artifact. Its frozen rights/retention still apply.
-    await invalidatePublicSource(ctx, source._id, "personal_retention");
+    await invalidatePublicSource(ctx, source._id);
+    await ctx.scheduler.runAfter(0, internal.knowledge.redactDerived, {
+      organizationId: source.organizationId,
+      sourceId: source._id,
+      section: "knowledgeJobs",
+      cursor: null,
+      maxGeneration: source.generation,
+    });
     return { expired: true };
   },
 });
@@ -1043,7 +1007,7 @@ export const finish = internalMutation({
           "Retrieved files exceed the reviewed selection.",
         );
       else {
-        const eligibility = redditSourceEligibility()!;
+        const eligibility = directSourceEligibility()!;
         ensure(
           revision.retention &&
             revision.retention.policyEvidenceId === eligibility.evidenceId &&
@@ -1086,8 +1050,8 @@ export const finish = internalMutation({
         currentRevisionId: revisionId,
         sourceRetentionUntil: revision.retention?.retainUntil,
         text: a.result.text,
-        searchable: [source.title, a.result.text, ...source.tags].join(" "),
         retrievalState: a.result.status,
+        searchable: undefined,
         generation,
         state: "saved",
         summary: undefined,

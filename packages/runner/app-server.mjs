@@ -79,7 +79,7 @@ export class AppServer {
     const result = await this.request("initialize", {
       clientInfo: {
         name: "vibescroller_runner",
-        title: "VibeScroller local runner",
+        title: "VibeScroll local runner",
         version: "0.1.0",
       },
     });

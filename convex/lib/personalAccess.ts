@@ -21,8 +21,6 @@ export function personalSubjectAllowed(subject: string) {
   }
 }
 
-// A narrow testing gate, not commercial subscription eligibility or verified
-// media execution. Enabling requires a separately reviewed official-host route.
 export function workCloudTextAllowed(subject: string) {
   return (
     process.env.WORK_CLOUD_TEXT_ENABLED === "true" &&

@@ -22,14 +22,19 @@ export function Header() {
         {company.product.name}
       </Link>
       <nav className="navlinks" aria-label="Main">
-        <Link href="/#included">
-          {company.website.kind === "template" ? "The template" : "The product"}
-        </Link>
         {company.website.kind === "template" && (
           <>
+            <Link href="/#included">The template</Link>
             <Link href="/designs">Design options</Link>
             <Link href="/docs">Documentation</Link>
             <a href={repository}>GitHub</a>
+          </>
+        )}
+        {company.website.kind === "product" && (
+          <>
+            <a href={company.website.appUrl + "/how-it-works"}>How it works</a>
+            <a href={company.website.appUrl + "/pricing"}>Pricing</a>
+            <Link href="/docs">Docs & help</Link>
           </>
         )}
         <a href={company.website.appUrl + "/sign-in"}>Sign in</a>
@@ -59,6 +64,13 @@ export function Footer() {
         <Link href="/privacy">Privacy</Link>
         {company.website.kind === "template" && (
           <Link href="/terms">Terms</Link>
+        )}
+        {company.website.kind === "product" && (
+          <>
+            <Link href="/docs">Docs</Link>
+            <Link href="/designs">Design gallery</Link>
+            <a href={company.website.appUrl + "/terms"}>Terms</a>
+          </>
         )}
         {company.website.operator && <Link href="/legal">Legal notice</Link>}
         <a href={"mailto:" + company.website.supportEmail}>Contact</a>
@@ -183,11 +195,13 @@ export function Landing({
                 on what makes your product useful.
               </p>
               <div className="actions">
-                <Button asChild>
-                  <a href={company.website.appUrl + "/sign-up"}>
-                    Create a free account
-                  </a>
-                </Button>
+                {company.website.kind === "template" && (
+                  <Button asChild>
+                    <a href={company.website.appUrl + "/sign-up"}>
+                      Create a free account
+                    </a>
+                  </Button>
+                )}
                 <Button variant="outline" asChild>
                   <a href={repository}>Explore the free template</a>
                 </Button>

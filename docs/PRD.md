@@ -1,24 +1,26 @@
 # Product requirements
 
-## Global catalog and Cloud setup direction, October25
+## Requested-post subscriptions and individual Pro teams, October 29
 
-[ADR154](adr/154-global-catalog-defaults-and-cloud-intake.md) requires one global paid catalog, no region or opt-out in normal neutral analysis, and personal-post removal that preserves independent canonical insights. Actual privacy, rights and moderation erasure remain separate. Existing source/account-coupled artifacts need a versioned ownership/lifecycle change; this is not accomplished by skipping one delete call. Keep private context out and preserve the existing stores, approved public examples and advanced editions.
+Follow [ADR193](adr/193-requested-posts-catalog-addon-and-individual-pro-teams.md) and [its standing plan](strategy/POST-SUBSCRIPTIONS-CATALOG-AND-TEAMS.md). Only requested posts enter a user's library. Base Pro includes their compatible cached results; full-library browsing is a separate add-on/toggle. Each team member needs their own Pro and credits. Preparation can have a separate quote; preserve precise intermediates and round once at final settlement. Paid commerce/migration and production acceptance remain open.
 
-For an explicitly requested video already sent in a ready Work Cloud chat, the host can complete the existing save/status/request/lease/media/result chain in that turn. New tool guidance does not grant automatic future work or launch a host. External saves and creator monitoring require one-time standing setup and a proven signed Events-to-operational-host bridge. Reconnect only when provider authorization expires or is revoked. Current Cloud output remains private-only until the independent generic-contribution path is implemented and admitted.
+## Single hosted Pro target, October 29
 
-## October 24 link-first and navigation update
+[ADR192](adr/192-single-hosted-pro-duration-credits.md) replaces the two-tier/hosted-free offer with one hosted Pro, workspaces/all implemented features and paid hosted shared-cache access. Free open-source distribution is self-hosted without the dataset. The [pricing plan](strategy/PRO-PRICING-AND-CREDITS.md) compares300/500 monthly credits, Muse 1×/premium bands with high reasoning, digital-root-8 prices and a premium weekly interval. Proposed prices/allowances require a versioned migration; runtime/Stripe mappings, customer terms and balances remain intact. This amendment declares no new live feature.
 
-[ADR 149](adr/149-automatic-link-analysis-and-insight-first-navigation.md) requires automatic link-to-result work within one-time standing authority, current eligible catalog reuse, visible Cloud stages and automatic post-page completion. Manual per-post approval/copying is not the normal product. Home owns quick metrics and recent expandable/direct-open cards; Library defaults to extracted insights with Posts/search/filter/sort. Preserve private project decisions, exact permissions, projected list contracts, authenticated cache invalidation and skeleton/action loading. [The current index](launch-plan/2026-10-23/README.md) retains all original scope. These are requirements, not production acceptance.
+## Focused production release, October 28
 
-## October 24 requirement update
+Follow [ADR180](adr/180-versioned-cloud-analysis-and-shared-selection.md) and the [versioned link-to-insights plan](launch-plan/2026-10-23/VERSIONED-LINK-TO-INSIGHTS.md). Release reliable automatic Cloud analysis, safe second/later analysis versions, comparison, selection/rollback and entitled shared cache reuse first. Preserve all old valid results, exact evidence references and private overlays. Default to the best approved compatible analysis, with optional personal version pins. Widgets and the rest of the larger product remain deferred from this release, not accepted or removed. The existing private owner tests do not prove these new features or general customer readiness.
 
-[ADR 148](adr/148-catalog-first-insights-and-paid-hosted-entry.md) requires payment after hosted signup and before product access. A billing lapse preserves stored account/data and locks access until verified payment resumes. Generic analysis uses the existing shared catalog without a workspace destination choice; preserve Pro catalog entitlement, private project work and internal execution authority. Default inviteable Full Name's team and additional named teams remain collaboration controls. These changes are authorized requirements with implementation/production acceptance pending; they supersede conflicting earlier free-entry or visible insight-destination assumptions, without opening the dataset or changing prices.
+## Three task locations, October26
+
+[ADR161](adr/161-three-task-locations.md) requires a simple shared picker in Save and setup, ordered own ChatGPT Cloud Recommended, VibeScroll servers using separately bought credits, then local machine using the user's own subscription. Show actual availability, quick setup/reconfiguration and accessible extra information. Unsupported routes remain visible and disabled. Save without analysis remains separate; preserve existing data and every task's permissions and limits.
 
 Mode: reference. Product: VibeScroller. Release: V1. Specification: 1.0.0.
 
 ## Product purpose
 
-VibeScroller helps a person apply useful information faster than the person can watch and save it. A user shares content, sees what it says, sees whether it matters to a selected project, and chooses whether to implement a supported change.
+VibeScroll helps a person apply useful information faster than the person can watch and save it. A user shares content, sees what it says, sees whether it matters to a selected project, and chooses whether to implement a supported change.
 
 The product is a mobile-friendly web application. The dashboard must make the connection between a source and a shipped change visible. It must also show that some sources were unhelpful, unsupported, duplicated, already implemented, or not yet reviewed.
 
@@ -36,7 +38,7 @@ V1 is public-source under MIT for authored code. A single user-operated personal
 
 A user signs in, creates a workspace, connects GitHub, selects repositories, and reviews the generated business profiles. The user can also use the library before connecting GitHub.
 
-The user shares a URL through the web inbox, the Android share sheet where supported, or Telegram. Uploads and bulk link imports provide a fallback. VibeScroller checks whether it can lawfully and technically access the media. An unavailable source shows an actionable failure, not an invented summary.
+The user shares a URL through the web inbox, the Android share sheet where supported, or Telegram. Uploads and bulk link imports provide a fallback. VibeScroll checks whether it can lawfully and technically access the media. An unavailable source shows an actionable failure, not an invented summary.
 
 The processing pipeline extracts a transcript and selected timestamped frames. It stores a short summary and distinct main points with evidence. It groups duplicates and evaluates plausible project matches. A project card explains the current implementation, the proposed improvement, the evidence, expected benefit as a hypothesis, risks, and reasons to reject it.
 

@@ -1,21 +1,26 @@
 import { assistantTables } from "./assistantSchema";
-import { creatorTables } from "./creatorSchema";
+import { onboardingState } from "./onboardingSchema";
+import { providerFundingTables } from "./providerFundingSchema";
+import { workspaceSearchTables } from "./workspaceSearchSchema";
+import { postEngagementTables } from "./postEngagementSchema";
+import { projectRecommendationTables } from "./projectRecommendationSchema";
+import { preparedAnalysisTables } from "./preparedAnalysisSchema";
+import { analysisHistoryTables } from "./analysisHistorySchema";
+import { cloudCatalogTables } from "./cloudCatalogSchema";
 import { librarySpacesTables } from "./librarySpacesSchema";
 import { productTables } from "./productSchema";
 import { knowledgeTables } from "./knowledgeSchema";
 import { improvementTables } from "./improvementSchema";
+import { proposalLoopTables } from "./proposalLoopSchema";
 import { libraryScanTables } from "./libraryScanSchema";
 import { dashboardTables } from "./dashboardSchema";
 import { localLibraryTables } from "./localLibrarySchema";
 import { publicTables } from "./publicSchema";
 import { sourceTables } from "./sourceSchema";
 import { pilotPaymentTables } from "./pilotPaymentSchema";
+import { billingRiskTables } from "./billingRiskSchema";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import {
-  paidAllowanceValue,
-  checkoutAllowanceValue,
-} from "../packages/billing/allowance-policy";
 export const role = v.union(
   v.literal("owner"),
   v.literal("admin"),
@@ -23,12 +28,20 @@ export const role = v.union(
   v.literal("viewer"),
 );
 export default defineSchema({
+  ...workspaceSearchTables,
+  ...providerFundingTables,
+  ...billingRiskTables,
+  ...postEngagementTables,
+  ...projectRecommendationTables,
+  ...preparedAnalysisTables,
+  ...cloudCatalogTables,
+  ...analysisHistoryTables,
   ...assistantTables,
-  ...creatorTables,
   ...librarySpacesTables,
   ...productTables,
   ...knowledgeTables,
   ...improvementTables,
+  ...proposalLoopTables,
   ...libraryScanTables,
   ...dashboardTables,
   ...localLibraryTables,
@@ -43,7 +56,27 @@ export default defineSchema({
     createdAt: v.number(),
     profileVerifiedAt: v.optional(v.number()),
     preferChatGPTPlan: v.optional(v.boolean()),
+    managedPostDefaults: v.optional(
+      v.object({
+        enabled: v.boolean(),
+        model: v.string(),
+        effort: v.optional(v.string()),
+        maximumCredits: v.number(),
+      }),
+    ),
     defaultWorkspaceId: v.optional(v.id("organizations")),
+    onboarding: v.optional(onboardingState),
+    fullCatalogEnabled: v.optional(v.boolean()),
+    fullCatalogGrant: v.optional(
+      v.object({
+        source: v.union(v.literal("operator"), v.literal("billing_addon")),
+        grantedAt: v.number(),
+        expiresAt: v.optional(v.number()),
+        revokedAt: v.optional(v.number()),
+        billingSubscriptionId: v.optional(v.string()),
+        reason: v.string(),
+      }),
+    ),
   }).index("by_subject", ["subject"]),
   organizations: defineTable({
     name: v.string(),
@@ -51,6 +84,7 @@ export default defineSchema({
     createdBy: v.id("users"),
     createdAt: v.number(),
     privateOwnerId: v.optional(v.id("users")),
+    memberSubscriptionPolicy: v.optional(v.literal("individual_pro_v1")),
   })
     .index("by_creator", ["createdBy"])
     .index("by_private_owner", ["privateOwnerId"]),
@@ -94,8 +128,6 @@ export default defineSchema({
     checkoutKey: v.optional(v.string()),
     checkoutIntent: v.optional(v.string()),
     checkoutExpires: v.optional(v.number()),
-    checkoutAllowance: v.optional(checkoutAllowanceValue),
-    paidAllowance: v.optional(paidAllowanceValue),
   })
     .index("by_org", ["organizationId"])
     .index("by_customer", ["customerId"]),

@@ -1,16 +1,18 @@
 import { query, internalQuery } from "./_generated/server";
 import { mutation, internalMutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
-import { access, writeAccess, audit, recentAuthentication, limit } from "./lib";
+import { access, writeAccess, audit, limit } from "./lib";
 import { requireInvoiceOperator } from "./lib/invoiceOperator";
 import { wallet } from "./product";
-import { pricing, ensure, monthlyAnchor } from "../packages/policy";
-import {
-  validatePaidAllowance,
-  validateAllowancePolicy,
-  paidTermMonthOffset,
-} from "../packages/billing/allowance-policy";
+import { pricing, ensure } from "../packages/policy";
 import { billingReadiness } from "../packages/providers/billing-readiness";
+import {
+  candidateCreditPolicy,
+  singleProConfigured,
+} from "../packages/billing/credit-policy";
+import { proOffer } from "../packages/billing/pro-offer";
+import { billingRiskHeld } from "./lib/billingRisk";
+import { paidProcessingCapacity } from "./lib/paidProcessing";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import {
@@ -86,16 +88,7 @@ async function fundInvoice(
     .query("creditFunding")
     .withIndex("by_key", (q) => q.eq("key", key))
     .unique();
-  if (old) {
-    ensure(
-      old.organizationId === organizationId &&
-        old.poolId === poolId &&
-        old.credits === credits,
-      "REFUND_RECONCILIATION_REQUIRED",
-      "The invoice contribution changed.",
-    );
-    return old.revoked;
-  }
+  if (old) return old.revoked;
   const revoked = revokedCredits(
     credits,
     await invoiceRefundFraction(ctx, organizationId, invoiceId),
@@ -116,8 +109,14 @@ export const catalogue = query({
   args: {},
   handler: async (ctx) => {
     const tax = await ctx.db.query("taxConfigurations").first();
+    const readiness = billingReadiness(process.env);
+    const capacity =
+      readiness.liveEnabled && singleProConfigured(process.env)
+        ? await paidProcessingCapacity(ctx)
+        : null;
     return {
       pricing,
+      proOffer: { ...proOffer, configured: singleProConfigured(process.env) },
       taxMode: tax?.domestic ?? "pending_evidence",
       countries: tax?.countries ?? ["RO"],
       billingCountryRequired:
@@ -125,77 +124,11 @@ export const catalogue = query({
         !["provider_supported", "tax_covered"].includes(
           process.env.STRIPE_MANAGED_MARKET ?? "",
         ),
-      ...billingReadiness(process.env),
+      ...readiness,
+      liveEnabled:
+        readiness.liveEnabled &&
+        (!singleProConfigured(process.env) || !!capacity?.available),
     };
-  },
-});
-export const allowanceBaseInvoice = internalQuery({
-  args: {
-    organizationId: v.id("organizations"),
-    subscription: v.string(),
-    start: v.number(),
-    upgradeInvoice: v.string(),
-  },
-  handler: async (ctx, a) => {
-    const key = `${a.subscription}:${a.start}`;
-    const period = await ctx.db
-      .query("billingPeriods")
-      .withIndex("by_key", (q) => q.eq("key", key))
-      .unique();
-    const pool = await ctx.db
-      .query("creditPools")
-      .withIndex("by_key", (q) => q.eq("key", key))
-      .unique();
-    if (
-      !period ||
-      !pool ||
-      period.organizationId !== a.organizationId ||
-      pool.organizationId !== a.organizationId
-    )
-      return null;
-    const funding = await ctx.db
-      .query("creditFunding")
-      .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
-      .filter((q) => q.eq(q.field("poolId"), pool._id))
-      .take(3);
-    if (funding.length >= 3) return null;
-    const candidates = funding.filter(
-      (row) => row.invoiceId !== a.upgradeInvoice && row.credits > 0,
-    );
-    return candidates.length === 1 ? candidates[0].invoiceId : null;
-  },
-});
-export const checkoutAllowance = internalQuery({
-  args: {
-    organizationId: v.id("organizations"),
-    acceptanceId: v.string(),
-    key: v.string(),
-    customerId: v.string(),
-    subscriptionId: v.string(),
-    providerAccountId: v.string(),
-    mode: v.union(v.literal("test"), v.literal("live")),
-  },
-  handler: async (ctx, a) => {
-    const id = ctx.db.normalizeId("legalAcceptances", a.acceptanceId);
-    const row = id ? await ctx.db.get(id) : null;
-    const policy = row?.allowancePolicy;
-    if (
-      !row ||
-      !policy ||
-      row.organizationId !== a.organizationId ||
-      row.checkoutKey !== a.key ||
-      row.checkoutCustomerId !== a.customerId ||
-      row.providerAccountId !== a.providerAccountId ||
-      row.providerMode !== a.mode ||
-      (row.paidSubscriptionId !== undefined &&
-        row.paidSubscriptionId !== a.subscriptionId) ||
-      policy.acceptance.kind !== "recorded" ||
-      policy.acceptance.acceptanceId !== row._id ||
-      policy.acceptance.policyReleaseId !== row.termsVersion
-    )
-      return null;
-    validateAllowancePolicy(policy);
-    return { policy, providerAccountId: a.providerAccountId, mode: a.mode };
   },
 });
 export const grantPeriod = internalMutation({
@@ -211,134 +144,88 @@ export const grantPeriod = internalMutation({
     invoiceId: v.optional(v.string()),
     billingRevision: v.optional(v.number()),
     pilotEvent: v.optional(pilotProviderEvent),
+    creditPolicyVersion: v.optional(v.string()),
+    policyPriceId: v.optional(v.string()),
   },
   handler: async (ctx, a) => {
+    if (await billingRiskHeld(ctx, a.organizationId)) return;
+    if (a.billingRevision !== undefined) {
+      const current = await ctx.db
+        .query("billing")
+        .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
+        .unique();
+      if (
+        !current ||
+        current.providerDeletedAt ||
+        current.status !== "active" ||
+        current.subscriptionId !== a.subscription ||
+        current.appliedRevision !== a.billingRevision
+      )
+        return;
+    }
     ensure(
-      process.env.RESTORE_LOCK !== "true",
-      "RESTORE_LOCK",
-      "Allowance grants are paused during recovery.",
+      a.verifiedPayment && a.end > a.start,
+      "PAYMENT_REQUIRED",
+      "Verified payment is required.",
     );
+    let policyCredits: number | undefined;
+    if (a.creditPolicyVersion !== undefined || a.policyPriceId !== undefined) {
+      const policy = candidateCreditPolicy(process.env, a.policyPriceId ?? "");
+      ensure(
+        policy &&
+          policy.version === a.creditPolicyVersion &&
+          a.tier === "pro" &&
+          a.interval ===
+            (policy.interval === "weekly" ? "weekly" : "monthly") &&
+          a.billingRevision !== undefined &&
+          Boolean(a.invoiceId),
+        "BILLING_POLICY_INVALID",
+        "The verified credit policy is unavailable.",
+      );
+      const organization = await ctx.db.get(a.organizationId);
+      const person = organization?.privateOwnerId;
+      const owned = person
+        ? await ctx.db
+            .query("organizations")
+            .withIndex("by_private_owner", (q) =>
+              q.eq("privateOwnerId", person),
+            )
+            .take(2)
+        : [];
+      const membership = person
+        ? await ctx.db
+            .query("memberships")
+            .withIndex("by_pair", (q) =>
+              q.eq("organizationId", a.organizationId).eq("userId", person),
+            )
+            .unique()
+        : null;
+      ensure(
+        organization?.status === "active" &&
+          person &&
+          membership?.role === "owner" &&
+          owned.filter((o) => o.status === "active").length === 1 &&
+          owned.some((o) => o._id === a.organizationId),
+        "PERSONAL_FUNDING_REQUIRED",
+        "Subscription credits belong to your personal account.",
+      );
+      policyCredits = policy.credits;
+    }
     const key = `${a.subscription}:${a.start}`;
     const existing = await ctx.db
       .query("billingPeriods")
       .withIndex("by_key", (q) => q.eq("key", key))
       .unique();
-    if (existing)
-      ensure(
-        existing.organizationId === a.organizationId && existing.end === a.end,
-        "STALE_BILLING",
-        "Entitlement identity mismatch.",
-      );
-    const current = await ctx.db
-      .query("billing")
-      .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
-      .unique();
-    if (
-      current &&
-      (current.providerDeletedAt ||
-        current.status !== "active" ||
-        current.subscriptionId !== a.subscription ||
-        (a.billingRevision !== undefined &&
-          current.appliedRevision !== a.billingRevision))
-    )
-      return;
-    if (!current || a.billingRevision === undefined) {
-      if (existing) return;
-      ensure(
-        false,
-        "ALLOWANCE_RECONCILIATION_REQUIRED",
-        "Verify the purchased allowance before granting a new period.",
-      );
-    }
-    ensure(
-      current.paidAllowance,
-      "ALLOWANCE_RECONCILIATION_REQUIRED",
-      "The paid allowance has no verified commitment.",
+    const w = await wallet(
+      ctx,
+      a.organizationId,
+      policyCredits === undefined ? "legacy_trial" : "none",
     );
-    const commitment = validatePaidAllowance(current.paidAllowance);
-    const basePolicy = commitment.base.policy;
-    ensure(
-      commitment.subscriptionId === a.subscription &&
-        commitment.providerAccountId === process.env.STRIPE_ACCOUNT_ID &&
-        commitment.mode ===
-          (process.env.STRIPE_MODE === "live" ? "live" : "test"),
-      "ALLOWANCE_RECONCILIATION_REQUIRED",
-      "The allowance funding account changed.",
-    );
-    const upgrade = commitment.upgradeChangeId
-      ? await ctx.db.get(commitment.upgradeChangeId)
-      : null;
-    let policy = basePolicy;
-    if (upgrade) {
-      ensure(
-        upgrade.state === "applied" &&
-          upgrade.invoiceId &&
-          upgrade.sourcePolicy &&
-          upgrade.targetPolicy &&
-          upgrade.organizationId === a.organizationId &&
-          upgrade.subscriptionId === a.subscription &&
-          upgrade.itemId === commitment.itemId &&
-          upgrade.periodStart * 1000 === commitment.paidStart &&
-          upgrade.periodEnd * 1000 === commitment.paidEnd &&
-          upgrade.prorationDate * 1000 >= commitment.paidStart &&
-          upgrade.prorationDate * 1000 < commitment.paidEnd &&
-          upgrade.sourcePolicy.policyId === basePolicy.policyId &&
-          upgrade.oldPrice === basePolicy.priceId &&
-          upgrade.targetPolicy.priceId === upgrade.newPrice &&
-          upgrade.targetPolicy.billingInterval === basePolicy.billingInterval &&
-          upgrade.targetPolicy.creditsPerGrant > basePolicy.creditsPerGrant &&
-          upgrade.invoiceId !== commitment.base.invoiceId,
-        "ALLOWANCE_RECONCILIATION_REQUIRED",
-        "The paid upgrade contribution cannot be verified.",
-      );
-      policy = validateAllowancePolicy(upgrade.targetPolicy);
-    } else
-      ensure(
-        !commitment.upgradeChangeId,
-        "ALLOWANCE_RECONCILIATION_REQUIRED",
-        "The paid upgrade record is unavailable.",
-      );
-    let expectedPeriod =
-      basePolicy.billingInterval !== "annual"
-        ? a.start === commitment.paidStart && a.end === commitment.paidEnd
-        : false;
-    if (basePolicy.billingInterval === "annual") {
-      const periods = 12;
-      const offset = paidTermMonthOffset(commitment);
-      for (let n = 0; n < periods; n++)
-        if (
-          a.start === monthlyAnchor(commitment.anchor, offset + n) &&
-          a.end ===
-            Math.min(
-              commitment.paidEnd,
-              monthlyAnchor(commitment.anchor, offset + n + 1),
-            )
-        )
-          expectedPeriod = true;
-    }
-    ensure(
-      a.verifiedPayment &&
-        a.end > a.start &&
-        expectedPeriod &&
-        a.start <= Date.now() &&
-        a.end > Date.now() &&
-        a.tier === policy.tier &&
-        a.interval ===
-          (policy.billingInterval === "weekly" ? "weekly" : "monthly"),
-      "PAYMENT_REQUIRED",
-      "Verified payment and its current allowance period are required.",
-    );
-    const w = await wallet(ctx, a.organizationId);
-    const baseCredits = basePolicy.creditsPerGrant;
-    const upgradedAt = upgrade ? upgrade.prorationDate * 1000 : a.end;
-    const upgradeCredits = upgrade
-      ? Math.floor(
-          ((policy.creditsPerGrant - baseCredits) *
-            Math.max(0, a.end - Math.max(a.start, upgradedAt))) /
-            (a.end - a.start),
-        )
-      : 0;
-    const credits = baseCredits + upgradeCredits;
+    const credits =
+      policyCredits ??
+      (a.interval === "weekly"
+        ? pricing.tiers[a.tier].weekly_credits
+        : pricing.tiers[a.tier].monthly_credits);
     if (existing) {
       ensure(
         existing.organizationId === a.organizationId && existing.end === a.end,
@@ -346,14 +233,16 @@ export const grantPeriod = internalMutation({
         "Entitlement identity mismatch.",
       );
       const ceiling = existing.allowanceCeiling ?? existing.credits;
-      if (policy.creditsPerGrant > ceiling) {
-        if (!upgrade?.invoiceId) return;
+      if (credits > ceiling) {
+        if (a.upgradeAt === undefined || !a.invoiceId) return;
         ensure(
-          upgradedAt < a.end && ceiling === baseCredits,
+          a.upgradeAt >= a.start && a.upgradeAt < a.end,
           "STALE_BILLING",
           "Upgrade outside its paid period.",
         );
-        const delta = upgradeCredits;
+        const delta = Math.floor(
+          ((credits - ceiling) * (a.end - a.upgradeAt)) / (a.end - a.start),
+        );
         const pool = await ctx.db
           .query("creditPools")
           .withIndex("by_key", (q) => q.eq("key", key))
@@ -363,22 +252,11 @@ export const grantPeriod = internalMutation({
           "LEDGER_INVALID",
           "Entitlement pool unavailable.",
         );
-        const oldContribution = await ctx.db
-          .query("creditFunding")
-          .withIndex("by_key", (q) =>
-            q.eq("key", `${pool._id}:${upgrade.invoiceId}`),
-          )
-          .unique();
-        ensure(
-          !oldContribution,
-          "ALLOWANCE_RECONCILIATION_REQUIRED",
-          "The upgrade funding and period snapshots disagree.",
-        );
         const revoked = await fundInvoice(
           ctx,
           a.organizationId,
           pool._id,
-          upgrade.invoiceId,
+          a.invoiceId,
           delta,
         );
         await ctx.db.patch(pool._id, {
@@ -388,8 +266,7 @@ export const grantPeriod = internalMutation({
         });
         await ctx.db.patch(existing._id, {
           credits: existing.credits + delta,
-          allowanceCeiling: policy.creditsPerGrant,
-          upgradeChangeId: upgrade._id,
+          allowanceCeiling: credits,
           updatedAt: Date.now(),
         });
         await ctx.db.patch(w._id, {
@@ -420,9 +297,7 @@ export const grantPeriod = internalMutation({
       end: a.end,
       key,
       credits,
-      allowanceCeiling: policy.creditsPerGrant,
-      allowancePolicy: basePolicy,
-      ...(upgrade ? { upgradeChangeId: upgrade._id } : {}),
+      allowanceCeiling: credits,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
@@ -441,25 +316,14 @@ export const grantPeriod = internalMutation({
       ctx,
       a.organizationId,
       poolId,
-      commitment.base.invoiceId,
-      baseCredits,
+      a.invoiceId,
+      credits,
     );
-    const upgradeRevoked =
-      upgrade?.invoiceId && upgradeCredits > 0
-        ? await fundInvoice(
-            ctx,
-            a.organizationId,
-            poolId,
-            upgrade.invoiceId,
-            upgradeCredits,
-          )
-        : 0;
-    if (revoked + upgradeRevoked)
-      await ctx.db.patch(poolId, { revoked: revoked + upgradeRevoked });
+    if (revoked) await ctx.db.patch(poolId, { revoked });
     await ctx.db.patch(w._id, {
       tier: a.tier,
       interval: a.interval,
-      granted: w.granted + credits - revoked - upgradeRevoked,
+      granted: w.granted + credits - revoked,
       periodEnd: a.end,
       updatedAt: Date.now(),
     });
@@ -516,7 +380,6 @@ export const submitReceipt = mutation({
   args: { id: v.id("invoiceTasks"), receipt: v.string() },
   handler: async (ctx, a) => {
     const actor = await requireInvoiceOperator(ctx);
-    await recentAuthentication(ctx);
     const task = await ctx.db.get(a.id);
     ensure(task, "NOT_FOUND", "Invoice task unavailable.");
     const reference = a.receipt.trim();
@@ -573,8 +436,8 @@ export const recordAcceptance = internalMutation({
     immediateService: v.boolean(),
   },
   handler: async (ctx, a) => {
-    const actor = await writeAccess(ctx, a.organizationId, ["owner"]);
-    return ctx.db.insert("legalAcceptances", {
+    const actor = await writeAccess(ctx, a.organizationId, ["owner"], true);
+    await ctx.db.insert("legalAcceptances", {
       ...a,
       actor: actor.actor._id,
       createdAt: Date.now(),
@@ -609,7 +472,7 @@ export const grantTopup = internalMutation({
   },
   handler: async (ctx, a) => {
     ensure(
-      [200, 550].includes(a.credits),
+      [200, 500].includes(a.credits),
       "CATALOGUE_MISMATCH",
       "Invalid top-up credits.",
     );

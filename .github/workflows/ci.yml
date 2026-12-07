@@ -30,5 +30,9 @@ jobs:
           echo "$RUNNER_TEMP/vibescroll-media-tests/bin" >> "$GITHUB_PATH"
       - run: npm install --global pnpm@12.3.4
       - run: pnpm install --frozen-lockfile
+      - name: Fetch immutable schema compatibility baseline
+        run: git fetch --no-tags --depth=1 origin 346b718baf91ba9847fbb707be7bbe069df57257
       - run: node scripts/run-offline.mjs pnpm check
+        env:
+          VIBESCROLL_REQUIRE_DECODER_DENIAL_TESTS: "1"
       - run: node scripts/audit-dependencies.mjs

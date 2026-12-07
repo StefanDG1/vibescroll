@@ -4,7 +4,7 @@ Mode: reference. Status: implementation plan, not completed work. Owner requirem
 
 ## Intended result
 
-A person grants the GitHub App access once, chooses repositories in VibeScroller, and confirms the business context that AI proposes. Their workspace library connects insights from saved posts into understandable topics. New information updates those topics without erasing their corrections. The person sees how a topic could help a selected repository, then reviews and publishes a detailed GitHub issue. Coding and draft PRs remain separately approved options.
+A person grants the GitHub App access once, chooses repositories in VibeScroll, and confirms the business context that AI proposes. Their workspace library connects insights from saved posts into understandable topics. New information updates those topics without erasing their corrections. The person sees how a topic could help a selected repository, then reviews and publishes a detailed GitHub issue. Coding and draft PRs remain separately approved options.
 
 Each workspace has its own library. Membership in two workspaces does not combine their content, repository context, retrieval results or derived ideas. The library remains useful without GitHub.
 

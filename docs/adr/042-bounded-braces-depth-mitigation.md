@@ -2,7 +2,7 @@
 
 Status: local mitigation implemented; final deployment pending. Date: 3 October 2026.
 
-The current registry audit lists high-severity GHSA-vfj7-8cjw-p6xm in braces 3.0.3 through Repomix. The official advisory reports no patched release. VibeScroller calls Repomix's structural tree generator, not its glob packing API; repository ignore processing uses the separate ignore package. Preserve that narrower reachability assessment without assuming future calls are safe.
+The current registry audit lists high-severity GHSA-vfj7-8cjw-p6xm in braces 3.0.3 through Repomix. The official advisory reports no patched release. VibeScroll calls Repomix's structural tree generator, not its glob packing API; repository ignore processing uses the separate ignore package. Preserve that narrower reachability assessment without assuming future calls are safe.
 
 Keep the selected Repomix stack and pinned versions. Apply an exact pnpm patch to braces' compile, expand and stringify entry points. An iterative preflight refuses child depth above 128, cyclic child references and more than 100,000 nodes before recursive processing. Caller options cannot raise the ceiling. Normal parser parent links are not traversed.
 

@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { PublicPage } from "@/components/site";
-import { PublicKnowledgePending } from "@/components/public-knowledge-pending";
-import { PublicCollectionList } from "@/components/public-collection-list";
+import { PublicIntro, PublicPage } from "@/components/site";
+import { PublicCollectionDirectory } from "@/components/public-collection-directory";
 import { discoverPublic } from "@/lib/public-knowledge";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -13,42 +12,31 @@ export const metadata = {
 export default async function Collections({
   searchParams,
 }: {
-  searchParams: Promise<{ topic?: string; cursor?: string }>;
+  searchParams: Promise<{
+    topic?: string | string[];
+    cursor?: string | string[];
+  }>;
 }) {
   const search = await searchParams;
-  const topic = (search.topic ?? "").slice(0, 49);
-  const result = await discoverPublic(topic, search.cursor ?? null);
+  const topic =
+    typeof search.topic === "string" ? search.topic.slice(0, 48) : "";
+  const cursor = typeof search.cursor === "string" ? search.cursor : null;
+  const result = await discoverPublic(topic, cursor);
   return (
     <PublicPage>
-      <h1>Knowledge worth returning to.</h1>
-      <p>
-        Read current public editions without signing in. A collection contains
-        deliberately published material, not somebody else's private library.
-      </p>
-      <form className="row" action="/collections">
-        <label>
-          Topic
-          <input name="topic" maxLength={48} defaultValue={topic} />
-        </label>
-        <button type="submit">Find collections</button>
-      </form>
-      {result.state !== "ready" ? (
-        <PublicKnowledgePending unavailable={result.state === "unavailable"} />
-      ) : (
-        <>
-          <PublicCollectionList collections={result.data!.page} />
-          {!result.data!.isDone && (
-            <Link
-              href={`/collections?${new URLSearchParams({ topic, cursor: result.data!.continueCursor })}`}
-            >
-              Next collections page
-            </Link>
-          )}
-        </>
-      )}
-      <p>
-        <Link href="/discover">Optional regional discovery</Link> ·{" "}
-        <Link href="/example">Synthetic example</Link>
+      <PublicIntro title="Public collections">
+        <p>
+          Published editions and their evidence are available without signing
+          in.
+        </p>
+      </PublicIntro>
+      <PublicCollectionDirectory
+        path="/collections"
+        topic={topic}
+        result={result}
+      />
+      <p className="public-next">
+        <Link href="/discover">Go to Discover</Link>
       </p>
     </PublicPage>
   );

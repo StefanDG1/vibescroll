@@ -5,8 +5,7 @@ import { PublicPage } from "@/components/site";
 import Link from "next/link";
 import { PolicyDocument } from "@/components/policy-document";
 import { publicPolicyDocuments as legal } from "../../../../packages/policy/public-documents";
-import pricing from "../../../../contracts/pricing.json";
-import { policyRelease } from "../../../../packages/policy/publication";
+import { PublicPricing } from "@/components/public-pricing";
 const pages: Record<string, { title: string; body: string[] }> = {
   "how-it-works": {
     title: "From saved idea to reviewed change",
@@ -36,9 +35,9 @@ const pages: Record<string, { title: string; body: string[] }> = {
     title: "Before you start",
     body: [
       "GitHub is optional. You can keep a library without creating a project or starting code work.",
-      "A saved link is metadata until an enabled route processes permitted evidence. Private and blocked sources can need a permitted upload or supplied text.",
-      "Browser library use needs no installed companion. Personal analysis needs an eligible paired computer and your connected official account. Managed processing uses its separately reviewed credit route.",
-      "A ChatGPT subscription has its own eligibility and quota. It does not include transcription, VibeScroll hosting or cloud compute. General hosted commercial subscription-funded access remains gated.",
+      "Automatic analysis supports public Instagram Reels and video posts, TikTok videos, and public X posts. For private or blocked sources, use a permitted upload or supplied text when offered.",
+      "Set up your VibeScroll connection and automatic analysis in ChatGPT once. Hosted analysis runs while your computer is off. If you choose local processing, keep your paired computer awake.",
+      "ChatGPT has its own eligibility and usage limits. VibeScroll may charge preparation credits for a new analysis.",
       "No fit and already implemented are useful decisions. A plan, coding approval, patch approval, draft publication, merge and measured outcome remain separate.",
     ],
   },
@@ -72,7 +71,10 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   return {
-    title: pages[slug]?.title ?? slug.replaceAll("-", " "),
+    title:
+      slug === "pricing"
+        ? "VibeScroll Pro pricing"
+        : (pages[slug]?.title ?? slug.replaceAll("-", " ")),
     robots: {
       index: process.env.SEO_PUBLIC_INDEXING === "true" && !legal[slug],
       follow: true,
@@ -86,108 +88,72 @@ export default async function Page({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  if (slug === "pricing")
-    return (
-      <PublicPage>
-        <h1>A clear allowance for the work you choose.</h1>
-        <p>
-          EUR prices. Checkout confirms your total and applicable taxes.
-          Supported local currencies may include the disclosed conversion fee;
-          EUR remains an option.
-        </p>
-        <div className="price-grid">
-          {Object.entries(pricing.tiers).map(([tier, p]) => (
-            <article className="panel" key={tier}>
-              <h2>{tier === "pro" ? "Pro" : "Starter"}</h2>
-              <p className="price">
-                €{p.monthly_price_eur}
-                <small> billed monthly</small>
-              </p>
-              <p>€{p.weekly_price_eur} every 7 days</p>
-              <p>
-                €{p.annual_price_eur} billed once per year, equivalent to €
-                {(p.annual_price_eur / 12).toFixed(2)} per month
-              </p>
-              <ul>
-                <li>
-                  {p.weekly_credits} weekly or {p.monthly_credits} monthly
-                  credits
-                </li>
-                <li>
-                  {pricing.limits[tier as "starter" | "pro"].repositories}{" "}
-                  repositories
-                </li>
-                <li>
-                  {
-                    pricing.limits[tier as "starter" | "pro"]
-                      .retained_storage_gb
-                  }{" "}
-                  GB retained storage
-                </li>
-                <li>Proposals, plans and draft PR workflow</li>
-                <li>
-                  Optional local execution and separately metered cloud
-                  execution, when verified
-                </li>
-              </ul>
-              <Link
-                prefetch={false}
-                className="primary"
-                href={`/app?view=billing&tier=${tier}`}
-              >
-                View {tier === "pro" ? "Pro" : "Starter"} plans
-              </Link>
-            </article>
-          ))}
-        </div>
-        <h2>Before payment</h2>
-        <p>
-          Annual credits replenish monthly. Included credits expire at the
-          period boundary. Purchased credits are separate. Optional top-ups are
-          €10 for 200 credits or €25 for 550 credits. No automatic top-ups or
-          silent API fallback.
-        </p>
-        <p>
-          The preview has 30 credits and up to 3 sources, with no automatic paid
-          conversion. Provider inference and runtime costs are quoted before
-          work.
-        </p>
-        <p>
-          <Link href="/refunds">Refund and withdrawal policy</Link> ·{" "}
-          <Link href="/terms">Terms</Link> ·{" "}
-          <Link href="/contact">Business enquiry</Link>
-        </p>
-      </PublicPage>
-    );
+  if (slug === "pricing") return <PublicPricing />;
   if (legal[slug]) {
     const text = await readFile(
       join(process.cwd(), "content/legal", `${legal[slug]}.md`),
       "utf8",
     );
     return (
-      <PublicPage>
-        {slug !== "publication-checklist" && (
-          <p className="notice">
-            Effective {policyRelease.effectiveDate} · {policyRelease.id}
-          </p>
-        )}
-        <p>
-          VibeScroll was previously called VibeScroller. This published policy
-          retains its original name and version.
-        </p>
-        <PolicyDocument text={text} />
+      <PublicPage layout="reader">
+        <PolicyDocument text={text.replace(/\bVibeScroller\b/g, "VibeScroll")} />
       </PublicPage>
     );
   }
   const p = pages[slug];
   if (!p) notFound();
   return (
-    <PublicPage>
-      <article className="prose">
+    <PublicPage layout="reader">
+      <article className="public-article">
         <h1>{p.title}</h1>
-        {p.body.map((s) => (
-          <p key={s}>{s}</p>
-        ))}
+        {slug === "how-it-works" ? (
+          <ol className="public-workflow-list">
+            {[
+              "Save the source",
+              "Check the evidence",
+              "Review a project match",
+              "Review the proposal",
+              "Inspect the result",
+            ].map((title, index) => (
+              <li key={title}>
+                <h2>{title}</h2>
+                <p>{p.body[index]}</p>
+              </li>
+            ))}
+          </ol>
+        ) : slug === "about" ? (
+          <>
+            <blockquote>{p.body[0]}</blockquote>
+            <p>{p.body[1]}</p>
+          </>
+        ) : slug === "faq" ? (
+          <div className="public-faq-list">
+            {[
+              "Do I need GitHub?",
+              "What posts can I analyze?",
+              "Do I need to leave my computer on?",
+              "How does ChatGPT usage work?",
+              "What happens after a project proposal?",
+            ].map((title, index) => (
+              <details key={title}>
+                <summary>{title}</summary>
+                <p>{p.body[index]}</p>
+              </details>
+            ))}
+          </div>
+        ) : (
+          p.body.map((s) => <p key={s}>{s}</p>)
+        )}
+        {slug === "how-it-works" && (
+          <div className="public-actions">
+            <Link className="primary" href="/example">
+              Open an example
+            </Link>
+            <Link className="secondary" href="/help">
+              Find a how-to guide
+            </Link>
+          </div>
+        )}
         {slug === "docs" && (
           <div className="row">
             <Link className="primary" href="/help/getting-started">
@@ -201,7 +167,14 @@ export default async function Page({
             </a>
           </div>
         )}
-        {slug === "faq" && <Link href="/help">Find help with your task</Link>}
+        {slug === "faq" && (
+          <div className="public-support-links">
+            <Link href="/docs/workflows/find-save#links-for-automatic-analysis">
+              See supported post links
+            </Link>
+            <Link href="/help">Find help with your task</Link>
+          </div>
+        )}
         {slug === "contact" && (
           <a className="primary" href="mailto:contact@exponentialeducation.ro">
             Email support

@@ -4,20 +4,29 @@ import { v } from "convex/values";
 import { access, billingFor, fail, limit } from "./lib";
 import { billingReadiness } from "../packages/providers/billing-readiness";
 import { ensure } from "../packages/policy";
+import { billingRiskHeld } from "./lib/billingRisk";
 import {
-  checkoutAllowanceValue,
-  paidAllowanceValue,
-  validateAllowancePolicy,
-  validatePaidAllowance,
-  sameAllowancePolicy,
-} from "../packages/billing/allowance-policy";
+  paidProcessingCapacity,
+  requirePaidProcessing,
+} from "./lib/paidProcessing";
+export const processingAvailable = internalQuery({
+  args: { organizationId: v.id("organizations"), requirePro: v.boolean() },
+  returns: v.boolean(),
+  handler: async (ctx, a) => {
+    const principal = await access(ctx, a.organizationId, ["owner"], !a.requirePro);
+    if (a.requirePro)
+      await requirePaidProcessing(ctx, principal.actor, a.organizationId);
+    return !!(await paidProcessingCapacity(ctx))?.available;
+  },
+});
 export const authorize = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, { organizationId }) => {
-    const a = await access(ctx, organizationId, ["owner"]);
+    const a = await access(ctx, organizationId, ["owner"], true);
     return {
       name: a.organization.name,
       email: a.actor.email,
+      personal: a.organization.privateOwnerId === a.actor._id,
       mode: process.env.STRIPE_MODE === "live" ? "live" : "test",
       configured: Boolean(
         billingReadiness(process.env).catalogueConfigured ||
@@ -49,11 +58,6 @@ export const byCustomer = internalQuery({
 export const attach = internalMutation({
   args: { organizationId: v.id("organizations"), customerId: v.string() },
   handler: async (ctx, args) => {
-    ensure(
-      process.env.RESTORE_LOCK !== "true",
-      "RESTORE_LOCK",
-      "Billing changes are paused during recovery.",
-    );
     const org = await ctx.db.get(args.organizationId);
     if (!org || org.status !== "active") fail("Organization unavailable.");
     const old = await billingFor(ctx, args.organizationId);
@@ -70,8 +74,6 @@ export const attach = internalMutation({
         checkoutKey: undefined,
         checkoutIntent: undefined,
         checkoutExpires: undefined,
-        checkoutAllowance: undefined,
-        paidAllowance: undefined,
         verifiedAt: Date.now(),
       });
       return args.customerId;
@@ -90,32 +92,10 @@ export const reserveCheckout = internalMutation({
   args: {
     organizationId: v.id("organizations"),
     intent: v.optional(v.string()),
-    allowance: v.optional(checkoutAllowanceValue),
   },
-  handler: async (ctx, { organizationId, intent, allowance }) => {
-    ensure(
-      process.env.RESTORE_LOCK !== "true",
-      "RESTORE_LOCK",
-      "Checkout is paused during recovery.",
-    );
+  handler: async (ctx, { organizationId, intent }) => {
     const row = await billingFor(ctx, organizationId);
     if (!row) fail("Billing account unavailable.");
-    if (allowance) {
-      validateAllowancePolicy(allowance.policy);
-      const accepted = allowance.policy.acceptance;
-      ensure(
-        accepted.kind === "recorded",
-        "TERMS_REQUIRED",
-        "Checkout requires its recorded acceptance.",
-      );
-      const record = await ctx.db.get(accepted.acceptanceId);
-      ensure(
-        record?.organizationId === organizationId &&
-          record.termsVersion === accepted.policyReleaseId,
-        "TERMS_REQUIRED",
-        "Checkout acceptance does not match this workspace.",
-      );
-    }
     if (
       row.checkoutKey &&
       row.checkoutExpires &&
@@ -126,89 +106,41 @@ export const reserveCheckout = internalMutation({
         "CHECKOUT_OPEN",
         "A different checkout is already open. Return to the previous selection or wait 31 minutes before changing it.",
       );
-      ensure(
-        !allowance ||
-          (row.checkoutAllowance &&
-            row.checkoutAllowance.policy.policyId ===
-              allowance.policy.policyId &&
-            row.checkoutAllowance.policy.priceId === allowance.policy.priceId &&
-            row.checkoutAllowance.policy.acceptance.kind === "recorded" &&
-            allowance.policy.acceptance.kind === "recorded" &&
-            row.checkoutAllowance.policy.acceptance.policyReleaseId ===
-              allowance.policy.acceptance.policyReleaseId),
-        "CHECKOUT_OPEN",
-        "The existing checkout has no matching allowance acceptance.",
-      );
-      return {
-        key: row.checkoutKey,
-        expires: row.checkoutExpires,
-        ...(row.checkoutAllowance ? { allowance: row.checkoutAllowance } : {}),
-      };
+      return { key: row.checkoutKey, expires: row.checkoutExpires };
     }
+    ensure(
+      !(await billingRiskHeld(ctx, organizationId)),
+      "PAYMENT_REVIEW_REQUIRED",
+      "New purchases are paused for payment review. Existing invoices and results are preserved.",
+    );
     const expires = Date.now() + 31 * 60000;
     const key = `checkout:${organizationId}:${crypto.randomUUID()}`;
-    if (allowance?.policy.acceptance.kind === "recorded") {
-      const accepted = await ctx.db.get(
-        allowance.policy.acceptance.acceptanceId,
-      );
-      ensure(
-        accepted && !accepted.checkoutKey,
-        "EVIDENCE_LOCKED",
-        "The checkout acceptance is already bound.",
-      );
-      await ctx.db.patch(accepted._id, {
-        checkoutKey: key,
-        checkoutCustomerId: row.customerId,
-        providerAccountId: allowance.providerAccountId,
-        providerMode: allowance.mode,
-        allowancePolicy: allowance.policy,
-      });
-    }
     await ctx.db.patch(row._id, {
       checkoutKey: key,
       checkoutExpires: expires,
       checkoutIntent: intent,
-      checkoutAllowance: allowance,
     });
-    return { key, expires, ...(allowance ? { allowance } : {}) };
+    return { key, expires };
   },
 });
 export const checkoutCompleted = internalMutation({
-  args: {
-    customerId: v.string(),
-    key: v.string(),
-    subscriptionId: v.optional(v.string()),
-  },
+  args: { customerId: v.string(), key: v.string() },
   handler: async (ctx, a) => {
-    if (process.env.RESTORE_LOCK === "true") return;
     const row = await ctx.db
       .query("billing")
       .withIndex("by_customer", (q) => q.eq("customerId", a.customerId))
       .unique();
     if (!row || row.checkoutKey !== a.key) return;
-    if (
-      a.subscriptionId &&
-      (!row.paidAllowance ||
-        row.paidAllowance.subscriptionId !== a.subscriptionId ||
-        !row.checkoutAllowance ||
-        !sameAllowancePolicy(
-          row.paidAllowance.base.policy,
-          row.checkoutAllowance.policy,
-        ))
-    )
-      return;
     await ctx.db.patch(row._id, {
       checkoutKey: undefined,
       checkoutIntent: undefined,
       checkoutExpires: undefined,
-      checkoutAllowance: undefined,
     });
   },
 });
 export const reserveRefresh = internalMutation({
   args: { customerId: v.string() },
   handler: async (ctx, { customerId }) => {
-    if (process.env.RESTORE_LOCK === "true") return null;
     const row = await ctx.db
       .query("billing")
       .withIndex("by_customer", (q) => q.eq("customerId", customerId))
@@ -216,13 +148,7 @@ export const reserveRefresh = internalMutation({
     if (!row || row.providerDeletedAt) return null;
     const revision = row.revision + 1;
     await ctx.db.patch(row._id, { revision });
-    return {
-      organizationId: row.organizationId,
-      revision,
-      paidAllowance: row.paidAllowance,
-      checkoutAllowance: row.checkoutAllowance,
-      checkoutKey: row.checkoutKey,
-    };
+    return { organizationId: row.organizationId, revision };
   },
 });
 export const apply = internalMutation({
@@ -233,10 +159,8 @@ export const apply = internalMutation({
     periodEnd: v.number(),
     revision: v.number(),
     eventId: v.optional(v.string()),
-    paidAllowance: v.optional(paidAllowanceValue),
   },
   handler: async (ctx, args) => {
-    if (process.env.RESTORE_LOCK === "true") return false;
     if (
       args.eventId &&
       (await ctx.db
@@ -250,79 +174,19 @@ export const apply = internalMutation({
       .withIndex("by_customer", (q) => q.eq("customerId", args.customerId))
       .unique();
     if (!row) fail("Billing account unavailable.");
-    if (args.paidAllowance) {
-      const commitment = validatePaidAllowance(args.paidAllowance);
-      ensure(
-        commitment.subscriptionId === args.subscriptionId &&
-          commitment.paidEnd === args.periodEnd,
-        "ALLOWANCE_RECONCILIATION_REQUIRED",
-        "The allowance and subscription periods disagree.",
-      );
-      const accepted = commitment.base.policy.acceptance;
-      if (accepted.kind === "recorded") {
-        const record = await ctx.db.get(accepted.acceptanceId);
-        ensure(
-          record?.organizationId === row.organizationId &&
-            record.termsVersion === accepted.policyReleaseId,
-          "TERMS_REQUIRED",
-          "The paid allowance acceptance belongs to another purchase.",
-        );
-        ensure(
-          record.checkoutCustomerId === row.customerId &&
-            record.providerAccountId === commitment.providerAccountId &&
-            record.providerMode === commitment.mode &&
-            (!record.paidSubscriptionId ||
-              record.paidSubscriptionId === commitment.subscriptionId),
-          "ALLOWANCE_RECONCILIATION_REQUIRED",
-          "The accepted purchase belongs to another provider subscription.",
-        );
-      }
-      const prior = row.paidAllowance;
-      if (
-        prior?.subscriptionId === commitment.subscriptionId &&
-        prior.paidStart === commitment.paidStart &&
-        prior.paidEnd === commitment.paidEnd
-      )
-        ensure(
-          prior.itemId === commitment.itemId &&
-            prior.base.invoiceId === commitment.base.invoiceId &&
-            sameAllowancePolicy(prior.base.policy, commitment.base.policy) &&
-            (!prior.upgradeChangeId ||
-              prior.upgradeChangeId === commitment.upgradeChangeId),
-          "ALLOWANCE_RECONCILIATION_REQUIRED",
-          "The existing paid commitment cannot be replaced.",
-        );
-    }
-    if (!row.providerDeletedAt && args.revision >= (row.appliedRevision ?? 0)) {
-      const acceptance = args.paidAllowance?.base.policy.acceptance;
-      if (acceptance?.kind === "recorded") {
-        const record = (await ctx.db.get(acceptance.acceptanceId))!;
-        if (!record.paidSubscriptionId)
-          await ctx.db.patch(record._id, {
-            paidSubscriptionId: args.paidAllowance!.subscriptionId,
-          });
-      }
+    if (!row.providerDeletedAt && args.revision >= (row.appliedRevision ?? 0))
       await ctx.db.patch(row._id, {
         subscriptionId: args.subscriptionId,
         status: args.status,
         periodEnd: args.periodEnd,
         verifiedAt: Date.now(),
         appliedRevision: args.revision,
-        ...(args.paidAllowance
-          ? { paidAllowance: args.paidAllowance }
-          : row.subscriptionId !== args.subscriptionId
-            ? { paidAllowance: undefined }
-            : {}),
       });
-    }
     if (args.eventId)
       await ctx.db.insert("events", {
         eventId: args.eventId,
         processedAt: Date.now(),
       });
-    return (
-      !row.providerDeletedAt && args.revision >= (row.appliedRevision ?? 0)
-    );
   },
 });
 // Provider deletion ends subscription allowances, not the app account or library.
@@ -330,7 +194,6 @@ export const apply = internalMutation({
 export const providerDeleted = internalMutation({
   args: { customerId: v.string(), revision: v.number() },
   handler: async (ctx, a) => {
-    if (process.env.RESTORE_LOCK === "true") return;
     const row = await ctx.db
       .query("billing")
       .withIndex("by_customer", (q) => q.eq("customerId", a.customerId))
@@ -352,8 +215,6 @@ export const providerDeleted = internalMutation({
       checkoutKey: undefined,
       checkoutIntent: undefined,
       checkoutExpires: undefined,
-      checkoutAllowance: undefined,
-      paidAllowance: undefined,
     });
     const periods = await ctx.db
       .query("billingPeriods")

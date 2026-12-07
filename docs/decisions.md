@@ -1,126 +1,64 @@
 # Product decisions
 
-## Global catalog and Cloud setup direction, October25
+## November 26: link-first Save
 
-[ADR154](adr/154-global-catalog-defaults-and-cloud-intake.md) requires one global paid catalog, no region or opt-out in normal neutral analysis, and personal-post removal that preserves independent canonical insights. Actual privacy, rights and moderation erasure remain separate. Existing source/account-coupled artifacts need a versioned ownership/lifecycle change; this is not accomplished by skipping one delete call. Keep private context out and preserve the existing stores, approved public examples and advanced editions.
+[ADR249](adr/249-link-first-save-dialog.md) removes Save arrow menus, the title field and the processing checkbox at the owner's request. Metadata and ordinary analysis supply titles without another model request. Funding consent remains separate. The owner's second test account receives an audited finite allowance without a fabricated paid subscription.
 
-For an explicitly requested video already sent in a ready Work Cloud chat, the host can complete the existing save/status/request/lease/media/result chain in that turn. New tool guidance does not grant automatic future work or launch a host. External saves and creator monitoring require one-time standing setup and a proven signed Events-to-operational-host bridge. Reconnect only when provider authorization expires or is revoked. Current Cloud output remains private-only until the independent generic-contribution path is implemented and admitted.
+## November 26: shared creator pages and legacy author recovery
 
-## Current source loading candidate, October25
+[ADR246](adr/246-public-creator-profiles-and-polling.md) uses verified public identities, reciprocal account links and bounded profile polling. Creator pages show every entitled shared analyzed post, with private results under their existing workspace rights. [ADR247](adr/247-legacy-shared-creator-metadata.md) recovers missing legacy authors from original post metadata without changing retained analysis, private overlays or credit holds. Live acceptance and remaining limits are recorded in [the current state](operations/CURRENT-STATE.md#start-here).
 
-[ADR153](adr/153-source-page-loading-and-active-refresh.md) limits the existing source workspace slice to five authorized direct queries, reuses current full detail, lazily loads related-source choices and stops idle periodic reads while retaining active updates and visibility/reconnect refresh. This is a frontend candidate, not a complete compact-progress contract or production acceptance. Preserve every source action, stale-scope fence and retention check.
+[ADR248](adr/248-x-discovery-and-instagram-identity-fallback.md) adds a fixed first-party fallback for public Instagram posts with disabled embeds, FxEmbed v2 X discovery, and compatible X shared-publication policy identities. The [backend production receipt](operations/evidence/launch-20261126-creator-final-backend.json) records actual acceptance separately from remaining checks.
 
-The earlier Cloud return is now verified in production: five insights and twenty-nine citations, without GitHub, through exact retained-result recovery. [The receipt](operations/evidence/launch-20261025-cloud-video-return.json) supersedes older pending-return wording below. Automatic dispatch, ordinary fresh-run reliability, shared catalog and full-main migration remain open. Cumulative EUR5 and earlier unknown/future holds remain; only completed HTTP compute was reconciled, leaving USD4.916258194860614 conservatively retained and USD0.3837418051393857 unreserved.
+## October31: medium-term completion and prepared euro prices
+
+Follow the [medium-term completion plan](launch-plan/2026-10-31/MEDIUM-TERM-COMPLETION.md). Prepare one Pro at EUR35/month, EUR350/year and EUR17/week, with300 monthly credits for monthly/annual. Weekly credits and live migration remain under review. The isolated pricing preview does not alter runtime contracts or customer terms. [ADR215](adr/215-targeted-repository-refresh.md) adds single-project snapshot recovery without refreshing unrelated projects or authorizing publication.
+
+## October31: finish the durable proposal loop
+
+[ADR214](adr/214-durable-proposal-work-loop.md) uses the existing proposal/source/project binding, the official Convex Agent message component, precise credit helpers and a small operation outbox. A generated plan is distinct from coding execution. Approval freezes one exact issue; a durable dispatch barrier makes ambiguous publication reconcile-only. Existing MCP and GitHub authorization stay required. The local candidate is not yet deployed; follow the [short-term acceptance ledger](launch-plan/2026-10-31/SHORT-TERM-PROPOSAL-LOOP.md).
+
+## October29: preserve owner requests and verified recovery knowledge
+
+Use the [owner request register](strategy/OWNER-REQUEST-REGISTER.md), [current state](operations/CURRENT-STATE.md), [continuation guide](operations/CONTINUE-VIBESCROLL.md) and [failure reference](operations/FAILURES-AND-RECOVERY.md). Later explicit owner corrections supersede older temporary setup/release instructions. This audit changes documentation, not runtime policy, billing, permissions, funding or production. Keep unknown causes unresolved and distinguish recommended prevention from implemented tests/code.
+
+## October29: source-bounded PCM
+
+[ADR195](adr/195-source-bounded-pcm-before-asr.md) trims decoded PCM to the actual source duration before ASR, preserving strict returned timing validation. Actual retained response and an owned AAC regression establish the failure. The owner approves four total fresh comparison passes within the existing allowance, retaining all earlier holds/results.
+
+## October29: returned ASR evidence and explicit preparation retry
+
+[ADR194](adr/194-returned-transcription-evidence-and-retry.md) retains bounded private ASR responses before timing validation and separates known returned preparation failure from unknown inference. Receipts/financial holds and selected results remain intact. A retry remains explicit and bounded; no timeout reset, automatic fallback or shared-publication authority follows.
+
+## October 29: requested-post cache, full-library add-on and individual Pro teams
+
+[ADR193](adr/193-requested-posts-catalog-addon-and-individual-pro-teams.md) records the latest direction: Pro cache reuse applies to requested posts, full-library browsing is a separate add-on/toggle with an owner admin concession, and each member has their own Pro and credits. Preserve precise preparation/analysis quote arithmetic and round the final settled total once. This supersedes older unrestricted-catalog packaging, not existing balances or contracts. Local implementation is not production acceptance.
+
+## October 29: one hosted Pro, model bands and pricing analysis
+
+Follow [ADR192](adr/192-single-hosted-pro-duration-credits.md) and the [standing pricing plan](strategy/PRO-PRICING-AND-CREDITS.md). One paid hosted Pro supersedes D17's two tiers and the hosted free preview. Weekly remains a premium interval alongside monthly/annual. Compare 300/500 credits, Muse 1×, higher-credit model groups, high reasoning and digital-root-8 prices. The working EUR 8/week50, EUR 35/month300, EUR 350/year300/month offer is a comparison, not a final price migration. Distinguish delivery gross margin, contribution before ads/fixed costs and operating profit; an 80% ambition is not an established net margin. Preserve old subscriptions, balances and commercial gates.
+
+## October 28: versioned Cloud analysis and paid shared reuse
+
+[ADR180](adr/180-versioned-cloud-analysis-and-shared-selection.md) prioritizes the link-to-insights release over widget and broader workflow work. Deliberate reanalysis creates immutable candidates, preserving current results and exact citations. Default readers receive the best approved eligible version; stronger/newer model labels alone do not justify promotion. Comparison, personal pinning and audited rollback reuse retained evidence. Extend the existing shared artifact family and private associations with honest own-subscription provenance and current entitlement/rights checks. These are approved implementation requirements, not live features, additional funding or shared-publication permission for existing private outputs.
+
+## Three task locations, October26
+
+[ADR161](adr/161-three-task-locations.md) implements the owner's shared three-choice picker: own ChatGPT Cloud Recommended, separately bought VibeScroll server credits, and local own-subscription processing. Keep unsupported routes visible but disabled, quick setup/reconfiguration and More info, and Save without analysis separate. This presentation change widens no grant or runtime availability and changes no saved data or funding approval. Production publication remains pending.
 
 ## Conservative Cloud result return, October 25
 
 [ADR 152](adr/152-conservative-cloud-result-return.md) records a real accepted preparation and rejected completion, followed by exact-payload offline verification. The adapter reduces overstated confidence and supports a recent-owner-reviewed, hash-bound return of the same retained attempt. It starts no processing and preserves saved posts/insights. Current Cloud status overrides old local-intake advice. Production completion remains pending; cumulative EUR5 and all prior holds remain.
 
-## Existing sole-owner Cloud posts, October 25
-
-[ADR 151](adr/151-existing-sole-owner-cloud-posts.md) extends the experimental route to the original creator/current sole owner of an active team without active invitations. Reuse existing post IDs and separate organization-bound grants; preserve all saved insights. The cumulative run ceiling is now EUR5 with every prior hold retained. A fresh metadata-capable Cloud chat has no executor; the earlier task currently verifies operational cached tools and enforced restricted Instagram access. Actual production video return remains pending.
-
 ## October 25: exact private Cloud requests through MCP
 
 [ADR 150](adr/150-explicit-mcp-cloud-analysis-requests.md) adds an explicit, default-off connection opt-in for exact private video requests through MCP. Existing grants remain unchanged. Preserve automatic-dispatch, shared-catalog, provider, paid-access and production acceptance gates.
-
-## October 24: link-only Cloud processing and insight-first navigation
-
-[ADR 149](adr/149-automatic-link-analysis-and-insight-first-navigation.md) makes a permitted shared link the complete normal action after one-time bounded standing setup. Eligible reuse is immediate; otherwise use one existing Cloud job with truthful status and automatic result display. No routine per-post approval, handoff copying, GitHub or awake computer. Home owns metrics/expandable recent posts; Library opens extracted insights with Posts/filter/sort. Reuse projections, pagination, cache/request owners and loading primitives. Preserve paid/Pro/private boundaries and all release/provider/budget gates. Implementation and automatic production proof remain pending.
-
-## October 24: catalog-first insight intake and paid hosted entry
-
-[ADR 148](adr/148-catalog-first-insights-and-paid-hosted-entry.md) records the removal of workspace destination choices from generic analysis, an inviteable default Full Name's team, named teams and private project boundaries. Hosted account creation precedes mandatory payment; unpaid accounts keep their data with product access locked until payment resumes. The prior Pro-only proprietary catalog rule remains. Internal execution/grant isolation, existing data, source rights and release/provider/budget gates are preserved. Implementation and production acceptance are pending.
-
-## October 24: private source text results on runs
-
-[ADR 138](adr/138-private-source-text-results-on-existing-runs.md) keeps private text outputs on existing runs with small source pointers, strict v2 local admission and independent earned-result reading. Preserve canonical source fields, exact evidence and private rights; no media/Cloud/skills/project-reference claim. One new source index and one changed device/state index need separately funded migration evidence.
-
-## October 24: distinct processing availability
-
-[ADR 137](adr/137-distinct-processing-availability-in-setup.md) adds an optional conservative text-review availability state to the existing setup snapshot. Saved routes, managed funding, chapter completion and source-specific approval stay unchanged. No host, media or execution readiness follows from a feature gate.
-
-## October 24: private evaluation brief origin
-
-[ADR 136](adr/136-private-evaluation-brief-origin.md) keeps optional personalized project judgments in the existing private-owner task/evaluation lineage, with exact origin/cache separation, neutral-history isolation and manual review preserved. Team-private overlays, skills and official Cloud project authority remain separate unfinished work. No source analysis, artifact, funding or price is changed.
-
-## October 24: readable emphasis and scoped Help
-
-[ADR 135](adr/135-optional-readable-scroll-emphasis.md) confines opt-in reveals/emphasis to the existing explanation, preserves all readable/static defaults and scopes Help reads through literal approved prefixes. No tracing-warning suppression, new content store, dependency or processing capability follows.
-
-## October 24: purchased allowance commitments
-
-[ADR 134](adr/134-purchased-allowance-commitments.md) separates frozen purchased quantities from editable pricing, binds checkout acceptance and exact paid terms, and preserves original annual base/upgrade invoice funding. Existing records and wallets remain the owners. Unknown legacy evidence holds new unissued grants, never retroactively reprices valid issued pools. Current prices, future unselected allowance, lifetime deferral and production gates remain unchanged.
-
-## October 24: accurate prepared media and a review-only offer packet
-
-[ADR 133](adr/133-reviewed-product-library-and-social-edits.md) preserves approved captures and corrects issue-draft/plan semantics across product, Library, social and setup edits. The [future allowance packet](launch-plan/2026-10-23/PRO-ALLOWANCE-PROPOSAL.md) changes no price, entitlement or policy; quantity stays unselected until fully consumed workloads and retained-data costs are bounded. Preserve old annual promises and current terms. Lifetime remains deferred.
-
-## October 24: immutable ordered preparation reuse
-
-[ADR 132](adr/132-ordered-preparation-reuse.md) adds reuse only for newly stamped exact preparations under fresh preflight and reconciled cost/device authority. Preserve original receipt/expiry, old unstamped behavior, unknown holds and the provider-path package guard. No new inference, provider activation or observed saving is implied.
-
-## October 24: existing examples with explicit motion controls
-
-[ADR 131](adr/131-public-example-navigation-and-motion.md) adds a static-by-default example chooser through existing routes. Desktop cycling requires explicit consent and current motion/visibility eligibility; alternatives remain usable without JavaScript. This does not process content or complete the remaining ScrollShow media/production acceptance.
-
-## October 24: current source progress in the creator digest
-
-[ADR 130](adr/130-current-creator-digest-processing.md) keeps delivery separate from current authorized processing and coverage, with distinct discovery and private-digest insertion times. No new discovery, inference, store or provider permission follows.
-
-## October 24: gated private Work Cloud text handoff
-
-[ADR 129](adr/129-gated-work-cloud-text-handoff.md) extends the existing personal source state with explicit text execution authority, one-use claims and canonical private result return. Legacy paired behavior remains. Both route flags stay off; local text tests do not pass official-host, real-video, commercial or production acceptance. Unresolved claimed work cannot silently switch executors.
-
-## October 24: indexed generic discovery and page-limited maps
-
-[ADR 128](adr/128-pro-catalog-search-and-page-map.md) adds a bounded search projection/index to existing service artifacts and a map/list derived only from the currently checked Pro page. Keep immutable saved copies, private taxonomy, own results and public demos separate. Explicit manual backfill, migration cost, real mixed-record search, browser and provider/live acceptance remain pending.
-
-## October 24: browse the Pro catalog through existing service artifacts
-
-[ADR 127](adr/127-bounded-pro-catalog-browsing.md) adds bounded on-demand browse/inspect/save inside Library. Current Pro and source authority are checked before disclosure, saved-copy DTOs remain separate, and no new queue/store/index or hosted processing route is introduced. Search, graph, provider activation and production catalog acceptance remain open.
 
 ## October 24: compatible public/security release before bounded product migration
 
 [ADR 126](adr/126-compatible-public-and-security-release.md) separates the reviewed public design and dependency fixes from the full product candidate while its populated-index migration bound remains unresolved. Preserve the entire full launch scope in PR 140. The same cumulative cap is US$3, old holds remain, lifetime access is later, and no provider/privacy gate changes.
 
-## October 24: resume within US$3 and test repository-free Work Cloud
-
-[ADR 125](adr/125-resumed-budget-and-repository-free-cloud-probe.md) records the resumed run, unchanged holds under the raised cumulative ceiling, verified root High exception, later lifetime-offer deferral and the narrowly completed no-GitHub Work Cloud readiness probe. No media, canonical app return, provider approval or production success follows from runtime readiness.
-
 Mode: reference. These decisions supersede earlier alternatives in the discussion.
-
-## October 24: recommended GitHub, optional for source analysis, minimal setup
-
-[ADR 124](adr/124-recommended-github-and-minimal-processing-setup.md) confirms that users may skip the recommended GitHub step and analyze supported sources without a GitHub account, authorization or repository. Only repository-specific work needs authorized project context. Make supported setup as small and automated as possible, retaining real user consent/MFA and actual readiness. A Cloud environment's hidden GitHub prerequisite does not satisfy the requirement. No-GitHub Cloud processing and beginner friction need real acceptance; the existing personal proof does not establish them. All provider/privacy/budget/Pro controls remain.
-
-## October 24: integrate the final ScrollShow handoff and future ongoing offer
-
-[ADR 123](adr/123-scrollshow-handoff-and-integrated-offer-planning.md) incorporates the final supplied marketing plan, superseding older drafts in that audit folder. Preserve A hero/B source-to-private-product artwork, white/charcoal/emerald/mint public composition, existing mark, app Atlas behavior and the complete launch scope. Its proposed Pro EUR 35 monthly/EUR 350 yearly/EUR 800 ongoing-access choices each include a defined monthly AI allowance. This supersedes the new fixed three-year founding-pass target and earlier initial-balance-only recommendation. Exact sustainable allowance, service/remedy terms and catalog/legacy migration remain release inputs. No runtime, price, policy, live billing or deployment changes follow. The [integrated execution order](launch-plan/2026-10-23/SCROLLSHOW-INTEGRATION.md) maps M0-M7 within C9/C10 and preserves all R/P/N work, ADR 122, private data, provider rights and the cumulative US$2 cap.
-
-## October 24: proprietary Pro catalog, all-plan contribution and retained copies
-
-[ADR 122](adr/122-proprietary-pro-insight-catalog.md) supersedes ADR 121's free public dataset direction. Only Pro may access or newly save/reuse the proprietary shared catalog. All plans may contribute eligible general analysis and separately authorized own-subscription capacity. Contribution grants no catalog access. Already saved private copies and notes remain readable after cancellation; further catalog access and updates stop. Own validly processed results keep their existing plan rules. Software MIT, private work, source/provider rights, exact approved demo editions and the cumulative US$2 cap remain unchanged. The [single owner checklist](launch-plan/2026-10-23/OWNER-CHECKLIST.md) separates actual human/provider prerequisites from root-owned engineering. This records the target, not deployed enforcement or new billing prices.
-
-## October 23: Codex Cloud first and eligible public generic insights
-
-[ADR 121](adr/121-codex-cloud-first-and-public-neutral-library.md) records the owner's preference for official user-owned Codex Cloud link processing, an eligible public generic insight library, private customization and daily creator updates. The [current plan addendum](launch-plan/2026-10-23/CLOUD-FIRST.md) retains every unfinished R/P/N requirement. Local and managed-credit work can leave the immediate critical path only after Cloud succeeds. Subscriber selection/failover, automatic public release and commercial orchestration remain subject to verified provider, rights, privacy, review and budget contracts. No private migration or live activation follows from this direction.
-
-## October 23: private ordered intake and current-account preflight
-
-[ADR 120](adr/120-private-ordered-intake-and-current-account-preflight.md) keeps supplied uploads separate from verified creator identities, extends the existing capture and personal job systems, and requires actual account checks before ordered preparation. It records raw asset ownership, restore revocation, strict private result binding and broker-selected preparation provenance. Existing provider, budget and live acceptance gates remain.
-
-## October 23: authorize complete creator and onboarding implementation
-
-[ADR 119](adr/119-authorized-complete-creator-and-onboarding-implementation.md) records explicit owner authorization for N0-N7 and all remaining launch work. It supersedes ADR 118's planning-only boundary while preserving existing-system reuse, original spending limits and every release/provider/privacy gate. Build and test independently while external or unfunded live checks wait. No supplier activation or new recurring allowance follows merely from implementation authorization.
-
-## October 23: creator and onboarding planning boundary
-
-[ADR 118](adr/118-creator-and-guided-onboarding-planning-boundary.md) records the owner's future public-creator, ordered-media, eligible shared-analysis and project-builder onboarding direction. Extend existing setup, source/jobs and public artifact/reuse systems. The required Instagram export guide is separate from later export request/import. The [single remaining-work plan](launch-plan/2026-10-23/README.md#creator-and-onboarding-reconciliation) marks N0-N7 planning-only until a subsequent implementation instruction. Previously authorized R0-R13 work continues. No provider activation, automatic private-data reuse, recurring spend or release permission follows.
-
-## October 23: GitHub first and complete per-user subscription workflows
-
-[ADR 117](adr/117-github-first-and-complete-own-subscription-workflows.md) adopts the seven-insight review, GitHub-first/Reddit-later release order and complete own-subscription video/project/proposal/plan requirement. It preserves provider permission, exact work/publication authority, isolation and spending controls. The [remaining-work plan](launch-plan/2026-10-23/README.md) records code gaps, deferred independent observations, signing boundaries and pending route/reuse/budget/settings answers. This supersedes joint release, not Reddit prerequisites. No activation or commercial permission is claimed.
 
 ## October 20: automatic assistant intake
 
@@ -152,35 +90,35 @@ Mode: reference. These decisions supersede earlier alternatives in the discussio
 
 [ADR 079](adr/079-atomic-home-metadata.md) uses atomic metadata triggers and a resumable ten-record backfill for bounded authorized Home reads. Full-content checks, privacy, budgets and approvals remain authoritative. Manual source/category corrections advance timestamp revisions monotonically so same-millisecond edits cannot leave old references current. Actual compact browser and serving recovery acceptance remain separate from local checks.
 
-| ID  | Decision                                                                                                                                                                                   | Basis                                                 |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| D01 | Product name VibeScroller, motto Make scrolling productive, proposed `scroll.companynerve.com`                                                                                             | Owner choice                                          |
-| D02 | Separate repository and provider projects derived from CompanyNerve                                                                                                                        | Owner choice and upstream boundary                    |
-| D03 | Responsive web app first, installable PWA optional, no required native client                                                                                                              | Latest owner instruction                              |
-| D04 | English interface; individuals and businesses may purchase in Managed Payments' verified tax-covered markets; direct billing retains reviewed countries                                    | Owner approval October 3, 2026; ADR 039               |
-| D05 | URLs, uploads, bulk imports, and Telegram capture ship in V1                                                                                                                               | Owner-approved practical capture fallback             |
-| D06 | Automatic Instagram Saved synchronization is experimental and disabled by default                                                                                                          | Access, reliability, and rights are not established   |
-| D07 | TikTok official portability adapter is designed but gated by approval                                                                                                                      | External provider requirement                         |
-| D08 | Audio plus visual evidence, original transcription preserved, no caption-only video claims                                                                                                 | Core requirement                                      |
-| D09 | Selected repos, business profiles, no forced match, evidence-backed proposals                                                                                                              | Core requirement                                      |
-| D10 | Integrated draft PR creation ships in V1 after approval                                                                                                                                    | Latest execution decision                             |
-| D11 | Optional local Codex runner is the default coding route; explicit prepaid cloud execution is available                                                                                     | Cost and owner preference                             |
-| D12 | WorkOS account identity is separate from GitHub and AI authorization                                                                                                                       | Security architecture                                 |
-| D13 | No general ChatGPT subscription inference promise outside verified official access                                                                                                         | Research limitation                                   |
-| D14 | Same-workspace deduplication ships. Arbitrary private cross-workspace reuse stays off; exact reviewed public reuse follows ADR 111. Automatic creator reuse is planning-only under ADR 118 | Privacy and rights default; explicit public exception |
-| D15 | MIT for V1-authored source; upstream notices preserved                                                                                                                                     | CV/public-source priority and later proprietary V2    |
-| D16 | Fully self-contained distribution is deferred; one personal deployment path is authorized for preparation, with independent acceptance pending                                             | October 3 post-V1 implementation; ADR 051             |
-| D17 | Starter and Pro with weekly, monthly, annual billing for individuals and businesses. Custom scope by contact                                                                               | Owner choice                                          |
-| D18 | No unlimited AI, no automatic paid fallback, no shared founder subscription                                                                                                                | Financial and authorization boundary                  |
-| D19 | Target at least 60% operating margin before company tax, excluding salary, marketing, and development                                                                                      | Owner-defined metric                                  |
-| D20 | Under EUR 10 incremental pre-customer spending is a target, not a claim that a new Vercel Pro plan fits                                                                                    | Budget conflict resolved explicitly                   |
-| D21 | Vercel remains supported. Reuse an eligible existing plan if confirmed; otherwise offer the documented budget host profile                                                                 | Deployment policy, no silent vendor switch            |
-| D22 | Intended initial tax strategy uses the Romanian small-business exemption when the official record permits it                                                                               | Recommendation, not verified tax status               |
-| D23 | All legal and tax modes are concrete, but production activation needs matching evidence                                                                                                    | No invented legal facts                               |
-| D24 | V2-created businesses use customer-owned service and merchant accounts                                                                                                                     | Owner's explicit boundary                             |
-| D25 | V2 is proprietary, paid-only, and excluded from V1 implementation                                                                                                                          | Owner choice                                          |
-| D26 | Preserve the exact V2 mode label `full retard mode` internally, with finite permissions and spending                                                                                       | Owner's requested wording                             |
-| D27 | Mark Builds Brands permission is owner-attested; no unsupported affiliation or licence identification                                                                                      | Owner's permission statement                          |
+| ID  | Decision                                                                                                                                                | Basis                                               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| D01 | Product name VibeScroll, motto Make scrolling productive, proposed `scroll.companynerve.com`                                                          | Owner choice                                        |
+| D02 | Separate repository and provider projects derived from CompanyNerve                                                                                     | Owner choice and upstream boundary                  |
+| D03 | Responsive web app first, installable PWA optional, no required native client                                                                           | Latest owner instruction                            |
+| D04 | English interface; individuals and businesses may purchase in Managed Payments' verified tax-covered markets; direct billing retains reviewed countries | Owner approval October 3, 2026; ADR 039             |
+| D05 | URLs, uploads, bulk imports, and Telegram capture ship in V1                                                                                            | Owner-approved practical capture fallback           |
+| D06 | Automatic Instagram Saved synchronization is experimental and disabled by default                                                                       | Access, reliability, and rights are not established |
+| D07 | TikTok official portability adapter is designed but gated by approval                                                                                   | External provider requirement                       |
+| D08 | Audio plus visual evidence, original transcription preserved, no caption-only video claims                                                              | Core requirement                                    |
+| D09 | Selected repos, business profiles, no forced match, evidence-backed proposals                                                                           | Core requirement                                    |
+| D10 | Integrated draft PR creation ships in V1 after approval                                                                                                 | Latest execution decision                           |
+| D11 | Optional local Codex runner is the default coding route; explicit prepaid cloud execution is available                                                  | Cost and owner preference                           |
+| D12 | WorkOS account identity is separate from GitHub and AI authorization                                                                                    | Security architecture                               |
+| D13 | No general ChatGPT subscription inference promise outside verified official access                                                                      | Research limitation                                 |
+| D14 | Same-workspace deduplication ships. Cross-workspace cache reuse stays off                                                                               | Privacy and rights default                          |
+| D15 | MIT for V1-authored source; upstream notices preserved                                                                                                  | CV/public-source priority and later proprietary V2  |
+| D16 | Fully self-contained distribution is deferred; one personal deployment path is authorized for preparation, with independent acceptance pending          | October 3 post-V1 implementation; ADR 051           |
+| D17 | Starter and Pro with weekly, monthly, annual billing for individuals and businesses. Custom scope by contact                                            | Owner choice                                        |
+| D18 | No unlimited AI, no automatic paid fallback, no shared founder subscription                                                                             | Financial and authorization boundary                |
+| D19 | Target at least 60% operating margin before company tax, excluding salary, marketing, and development                                                   | Owner-defined metric                                |
+| D20 | Under EUR 10 incremental pre-customer spending is a target, not a claim that a new Vercel Pro plan fits                                                 | Budget conflict resolved explicitly                 |
+| D21 | Vercel remains supported. Reuse an eligible existing plan if confirmed; otherwise offer the documented budget host profile                              | Deployment policy, no silent vendor switch          |
+| D22 | Intended initial tax strategy uses the Romanian small-business exemption when the official record permits it                                            | Recommendation, not verified tax status             |
+| D23 | All legal and tax modes are concrete, but production activation needs matching evidence                                                                 | No invented legal facts                             |
+| D24 | V2-created businesses use customer-owned service and merchant accounts                                                                                  | Owner's explicit boundary                           |
+| D25 | V2 is proprietary, paid-only, and excluded from V1 implementation                                                                                       | Owner choice                                        |
+| D26 | Preserve the exact V2 mode label `full retard mode` internally, with finite permissions and spending                                                    | Owner's requested wording                           |
+| D27 | Mark Builds Brands permission is owner-attested; no unsupported affiliation or licence identification                                                   | Owner's permission statement                        |
 
 ## Workspace knowledge and issue planning
 
@@ -316,22 +254,22 @@ Follow [ADR 058](adr/058-bounded-full-library-scans.md): full URL-link paginatio
 
 [ADR 111](adr/111-typed-source-and-public-knowledge-authority.md) records typed source revision/citation authority, bounded retrieval/renewal, current exact public reuse/withdrawal and conservative lifecycle recovery. [ADR 112](adr/112-persisted-setup-and-verified-companion-packages.md) distinguishes user-provided setup reports from working processing and adds official isolated personal runtime packaging, signature-verified staging/rollback and unsigned-refusing bootstrap preparation. [ADR 113](adr/113-source-reviewed-help-and-consented-pilot-evidence.md) records source-reviewed Help/synthetic examples and minimal consented payment evidence, with unsent launch material and disabled founding-pass policy. These are implemented candidate decisions; [implementation status](implementation-status.md) retains exact-commit, release, provider/signing, independent-human/device and measured-value gates. They authorize no deployment, campaign, paid action or gate activation.
 
-## Private variant project references, October 24
-
-[ADR 139](adr/139-private-variant-project-references.md) selects exact earned private result references for the existing project/plan flow. Do not manufacture canonical memberships/topics or share personalization. Implementation is authorized; production and provider/fiscal gates remain.
-
-## Public main and stop checkpoint, October 24
-
-[ADR 140](adr/140-public-main-consolidation-with-deployment-hold.md) records the owner-requested ancestry-preserving consolidation with main Git deployment temporarily disabled. Full CI and immutable source releases continue. The owner removes an extra discretionary OpenAI reply requirement, while actual provider eligibility and technical acceptance remain. No new feature work or live activation follows the requested stop.
-
-## Whole-post project application, October 24
-
-[ADR 145](adr/145-whole-post-project-content-and-distinct-proposals.md) records the owner-approved default-on retained transcript/images toggle and distinct separately reviewed proposals per post/project. Existing jobs, private references, funding, retention, coding approval and release gates remain. Candidate and production acceptance stay separate.
-
 ## October 24: compatible private Work Cloud release
 
-[ADR 146](adr/146-compatible-private-work-cloud-release.md) records the no-new-index compatibility release and its separate private video acceptance. Main retains the full product and its pending index migration. The same US$3 cumulative cap and prior holds remain.
+[ADR 146](adr/146-compatible-private-work-cloud-release.md) defines a no-new-index release over the serving schema for the existing private Cloud job/grant workflow. It preserves all main product requirements and the US$3 cumulative cap. Real video, exact-head publication and general commercial availability remain separate gates.
 
 ## Explicit legacy private-library repair, October 24
 
 [ADR 147](adr/147-explicit-legacy-private-library-adoption.md) adds a reviewed opt-in for an older original-creator sole-owner workspace. It preserves IDs/content and refuses other members, active invitations and another private library. Existing Cloud privacy and funding gates remain; no automatic production migration follows.
+
+## October 29: shared preparation before both analyzers
+
+[ADR 200](adr/200-server-prepared-analysis-service-and-mcp-credits.md) connects the existing server-prepared evidence to exact MCP credit quotes, replay-safe settlement, native Events and truthful shared publication. It preserves old balances and does not activate the planned commerce migration. [MCP instructions](operations/PREPARED-ANALYSIS-MCP.md) describe the common quote/start/status contract. Production acceptance is recorded separately in current state.
+
+## October 26 native Events checkpoint
+
+[ADR 160](adr/160-native-events-and-saved-video-acknowledgement.md) records the accepted private ChatGPT connection renewal and actual app-save acknowledgement. The event is live in compatible6cdcb1c. Reuse the existing capture, scoped grants and signed delivery path; no new worker, queue or analysis authority follows from saving. Actual app-save acknowledgement precedes automatic media execution.
+
+## October30: observed status, credits and topic-fit scores
+
+[ADR211](adr/211-observed-status-credit-meter-and-topic-fit.md) records the deployed first subset and the separate history/outcome-scoring plan. Retain observed stages, exact integer credit balances and explicit topic arithmetic without an inflated baseline.

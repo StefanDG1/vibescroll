@@ -1,20 +1,8 @@
 # VibeScroll complete product and launch plan
 
-## Current execution entry point
+## Compatible private-library repair verified locally, October 24
 
-For takeover, start with the [October25 engineering handover](../2026-10-23/HANDOVER-2026-10-25.md). It distinguishes serving675dea2 from merged and uncommitted work, reopens the disputed Cloud result's quality acceptance and records the same cumulative EUR5 ceiling. Transcript-display PR182 is merged and tested but not deployed; returned screenshot assets, thumbnail and automatic processing remain unfinished.
-
-Use the [single reconciled remaining-work plan](../2026-10-23/README.md), [page inventory/loading specification](../2026-10-23/APP-MAP-AND-LOADING.md) and [ADR 149](../../adr/149-automatic-link-analysis-and-insight-first-navigation.md). The latest target is automatic processing after a link share within one-time standing authority, current eligible reuse, honest status/automatic display, Home analytics/recent cards and extracted-insight Library. All original P0-P15, R0-R13, N0-N7, C0-C10 and M0-M7 acceptance remains. Older dated checkpoints below are historical, not current completion claims.
-
-## Catalog-first insights and paid entry, October 24
-
-[ADR 148](../../adr/148-catalog-first-insights-and-paid-hosted-entry.md) and [the consolidated remaining plan](../2026-10-23/README.md) retain all scope while adding paid hosted entry, preserved unpaid data, one shared generic-insight destination, private project work and inviteable named teams. Internal source/execution isolation remains. No private-data migration, catalog publication or live billing change is inferred. Implementation and the real laptop-off Cloud result remain pending under the same USD 3 cap.
-
-## Published checkpoint, October 24 at 20:10 UTC
-
-Compatible frontend/backend `63a071d` is live. PRs 162/163 passed exact-head CI and are merged. Staged health/Help and canonical health passed. [The production receipt](../../operations/evidence/launch-20261024-private-library-production.json) records the post-commit verifier defect without retry. Reconnection exposes six Cloud tools. The privacy preview refused a second private library; an active private library already exists. Reuse it without moving original posts. No source, grant, ownership or analysis mutation was sent.
-
-Real production Cloud video return remains pending; the reserved test post is untouched. Retained maximum US$2.8581559473235747 leaves US$0.1418440526764253 under the same US$3 cap. Preserve future cleanup and older unknown holds. Full-main migration and public/provider/payment/independent acceptance remain separate. No further reconnection or private-adoption answer is needed now. All original and reconciled scope remains; checkpoints below are historical.
+The bounded port over bcb8662 passes 1,059 JavaScript, 19 native and 15 Python checks, with three hosted skips, all types, zero-warning lint and both builds. Only organizations/product backend source changes; validators, indexes, cron and dependencies remain unchanged. The actual panel and its four app stylesheets are byte-identical to the final native-reviewed main candidate. [The compatible receipt](../../operations/evidence/launch-20261024-private-library-compatible.json) separates this evidence from merged main PR162 and retains porting failures. Exact-head CI, bounded publication, fresh eligible preview, owner consent and real Cloud video return remain pending.
 
 ## Legacy workspace repair candidate, October 24
 
@@ -31,44 +19,6 @@ Compatible frontend/backend source `bcb8662` is now published at [VibeScroll](ht
 The founder's repository-free Cloud environment has 29 verified prerequisites. The new `analysis:execute` provider permission is registered, with the previous eight permissions and PKCE callback preserved. Existing consent was not expanded. Reconnection consent and actual Cloud tool exposure are pending; no real Cloud video result or speed success is claimed. The specifically reserved owner-test post remains unanalyzed. Root owns permission completion, the bounded source-to-cited-result run, integration and final review. Full original R/P/N/C/M scope and provider/privacy/release gates remain.
 
 The same US$3 cumulative ceiling currently retains US$2.9138707111015747, including the unreconciled US$0.65 frontend envelope, leaving US$0.0861292888984253 unreserved. These are conservative reservations, not settled spending. Preserve all older unknown/future holds. [The production receipt](../../operations/evidence/launch-20261024-cloud-compatible-production.json) binds versions, tests, the acknowledged backend commit and remaining work. Older checkpoints below retain their original dates and limits.
-
-## Consolidated stop checkpoint, October 24
-
-Read the [combined completion report](../2026-10-23/COMPLETION-REPORT-2026-10-24.md) and [ADR 140](../../adr/140-public-main-consolidation-with-deployment-hold.md). The owner requested the reviewed source in public main and then a stop. Approximate implementation is70%; expanded production acceptance is roughly10-20%, not100%. Main source publication does not deploy the held backend or complete the public Cloud/Stripe journey.
-
-## Private variant project integration, October 24
-
-[ADR 139](../../adr/139-private-variant-project-references.md) extends the existing project evaluation/proposal/plan path to explicitly selected earned private text insights. Actual run/version/output hashes replace any fabricated canonical membership. Separate runtime admission prevents old workers from spending on unsupported references. Root owns contracts and integration; High owns backend/runtime, Medium the existing controls, and independent High review precedes combined checks. The integrated offline check passed with exit0, 1,761 tests and three hosted skips, zero-warning lint, all types and both builds. Independent High review found no remaining P1/P2 after the superseded-provider retention fix. See the [receipt](../../operations/evidence/launch-20261024-private-variant-project.json). Exact-head CI and native/provider/production acceptance remain pending. Full media, approved skills, trusted creator acquisition/contribution, official Cloud and original external acceptance remain open; no live activation follows.
-
-## Private source-text result candidate, October 24
-
-[ADR 138](../../adr/138-private-source-text-results-on-existing-runs.md) implements the next C6b text-only slice through existing task runs and small source pointers. Canonical generic results remain intact, previous private versions stay available while pending, and old workers cannot claim new source tasks. Earned reads, exact input/output/run identity, privacy cleanup and version CAS are independently reviewed. Focused verification passed; root integrated checks and exact-head CI remain pending. Media reanalysis, approved skills, private-variant project references, trusted creator acquisition/contribution and official Cloud execution remain unfinished requirements, not replaced by text fixtures. Same US$3 cumulative cap and prior holds; both index migrations and backend publication remain held.
-
-## Distinct setup availability candidate, October 24
-
-[ADR 137](../../adr/137-distinct-processing-availability-in-setup.md) completes a C7a projection/guidance slice through the existing setup. Paired subscription, managed credits and experimental text review remain distinct. Text gate availability stays unverified and cannot complete a chapter, start work or imply video/host readiness. The integrated check passed 1,674 tests with three hosted skips, all types and both builds. The final legacy-copy correction passed seventeen UI cases; exact-head CI remains pending. Keep all unfinished original R/P/N/C/M acceptance, the US$3 cumulative cap and prior holds. Production remains the narrow PR141 frontend with unchanged backend.
-
-## Private evaluation focus candidate, October 24
-
-[ADR 136](../../adr/136-private-evaluation-brief-origin.md) extends the existing R5 project task with an optional C6a private-owner focus brief. It binds exact text/owner/model/effort to quote, cache and derived origin, preserves canonical generic analysis and reviewed issue/plan flows, and excludes personalized results from neutral histories and standing automatic execution. No new queue/store/executor or team-wide ACL. Backend 90 focused and UI 23 focused cases passed, with types/lint/format; independent High review found no P1/P2. The integrated check passed 1,659 tests with three hosted skips, all types and both builds; exact-head CI remains pending. Team-private overlays, skills, official Cloud project/video authority, real model usefulness and production/independent acceptance remain open. The same US$3 cap and all prior holds remain.
-
-Parent public-site PR149 passed exact-head CI 40068663644 at b73211f. Its integrated local check passed 1,625 cases with three hosted skips with both builds. Production remains the narrow PR141 frontend and unchanged backend; no new live request or deployment follows.
-
-## Readable public-site candidate, October 24
-
-[ADR 135](../../adr/135-optional-readable-scroll-emphasis.md) completes a bounded M1 motion slice through explicit Play/Pause/Replay over the existing explanation. Text stays fully readable; mobile/reduced-motion/default views stay static. Literal approved Help reads also remove whole-checkout tracing without suppressing warnings. Focused UI/Help checks and the fixed starter build passed; final combined verification, exact-head CI and native-browser/production acceptance remain separate. No original R/P/N/C/M requirement is removed and no new provider/production request is made.
-
-## October 24 existing-contract protection candidate
-
-[ADR 134](../../adr/134-purchased-allowance-commitments.md) preserves frozen paid allowances through the existing billing and refund records, including future monthly grants of a paid annual term. The [current integrated plan](../2026-10-23/README.md) retains all unfinished R/P/N/C/M acceptance. No new price, quantity, live policy or deployment follows. Media PR147 passed exact-head CI40066131115; full backend release remains held on the same cumulative US$3 budget proof.
-
-October24 current execution follows [ADR125](../../adr/125-resumed-budget-and-repository-free-cloud-probe.md): resumed full implementation withinUS$3 cumulative with old holds retained, lifetime/ongoing offer deferred, and repository-free Work Cloud readiness only. Read the [current completion ledger](../2026-10-23/ACCEPTANCE.md) for candidate, production and external evidence. The older offer/cap paragraphs below remain historical and do not activate a lifetime sale.
-
-October 24 offer/design override: [ADR 123](../../adr/123-scrollshow-handoff-and-integrated-offer-planning.md) integrates the final ScrollShow M0-M7 handoff into the existing C9/C10 work. The future Pro EUR 35 monthly/EUR 350 yearly/EUR 800 ongoing-access offer includes a defined monthly AI allowance for every choice and supersedes the new fixed three-year-pass target below. Exact economics/terms/legacy migration and all original acceptance remain. See [the integrated order](../2026-10-23/SCROLLSHOW-INTEGRATION.md); no live billing or runtime changes follow.
-
-Current access override, October 24: [ADR 122](../../adr/122-proprietary-pro-insight-catalog.md) makes the shared insight database proprietary and Pro-only. All plans may contribute; saved private copies/notes remain readable after cancellation. Original collections/reuse/discovery/globe scope continues with Pro catalog access and separate exact approved public demos. Software MIT is unchanged. Read the [current plan](../2026-10-23/README.md) and [owner checklist](../2026-10-23/OWNER-CHECKLIST.md) before treating dated public-library language below as current access policy. No runtime enforcement is claimed by this note.
-
-October 23 continuation: the owner changed release order to GitHub first/Reddit later, approved the seven actual README insights and requested complete per-user subscription-funded video/project/proposal/plan workflows. Follow the [completion plan](../2026-10-23/README.md) and [ADR 117](../../adr/117-github-first-and-complete-own-subscription-workflows.md) for superseding decisions and new gaps. This original package and unfinished acceptance remain in scope.
 
 ## Latest live contrast verification, October 22
 

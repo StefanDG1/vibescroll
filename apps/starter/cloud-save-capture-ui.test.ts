@@ -1,0 +1,248 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { isValidElement, type ReactElement } from "react";
+const hooks = vi.hoisted(() => ({ values: [] as any[], index: 0 }));
+vi.mock("react", async (original) => ({
+  ...(await original<typeof import("react")>()),
+  useEffect: () => {},
+  useId: () => "synthetic-personal-control",
+  useRef: (value: unknown) => {
+    const index = hooks.index++;
+    return (hooks.values[index] ??= { current: value });
+  },
+  useState: (value: unknown) => {
+    const index = hooks.index++;
+    if (!(index in hooks.values))
+      hooks.values[index] =
+        typeof value === "function" ? (value as () => unknown)() : value;
+    return [
+      hooks.values[index],
+      (next: any) => {
+        hooks.values[index] =
+          typeof next === "function" ? next(hooks.values[index]) : next;
+      },
+    ];
+  },
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+import { CaptureForm } from "./components/console";
+import { TaskRuntimePicker } from "./components/task-runtime-picker";
+type Node = ReactElement<Record<string, any>>;
+afterEach(() => {
+  hooks.values = [];
+  hooks.index = 0;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+it("keeps one Save submit and makes the export import a separate mode", () => {
+  const call = vi.fn();
+  const props = { organizationId: "workspace", call, onDone: vi.fn() };
+  let tree = CaptureForm(props);
+  const controls = elements(tree);
+  expect(controls.filter((node) => node.type === "button" && node.props.className === "primary")).toHaveLength(1);
+  const open = controls.find((node) => node.props.children === "Import from an export");
+  expect(open?.props.type).toBe("button");
+  open?.props.onClick();
+  hooks.index = 0;
+  tree = CaptureForm(props);
+  expect(elements(tree).some((node) => node.type === "input" && node.props.type === "file")).toBe(true);
+  expect(elements(tree).some((node) => node.props.name === "url")).toBe(false);
+  expect(call).not.toHaveBeenCalled();
+});
+it.each(
+  ["work_cloud", "save_only", undefined, null].flatMap((preferredRoute) =>
+    [true, false].map((available) => ({ preferredRoute, available })),
+  ),
+)(
+  "uses configured Cloud with preference=$preferredRoute when ready=$available and never switches processing providers",
+  async ({ preferredRoute, available }) => {
+    const call = vi.fn(async () => ({
+      sourceId: "saved-source",
+      status: "waiting_for_cloud_setup",
+    }));
+    const done = vi.fn();
+    const props = {
+      organizationId: "workspace",
+      preferredRoute,
+      workCloud: {
+        available,
+        configured: true,
+        grantId: "grant",
+        grantVersion: 3,
+      },
+      personalEnabled: true,
+      cloudEnabled: true,
+      linkAnalysisEnabled: true,
+      call,
+      onDone: done,
+    };
+    vi.stubGlobal("crypto", { randomUUID: () => "synthetic-save" });
+    vi.stubGlobal(
+      "FormData",
+      class {
+        get(name: string) {
+          return (
+            {
+              url: "https://www.instagram.com/reel/Example/",
+            } as Record<string, string>
+          )[name];
+        }
+      },
+    );
+    hooks.index = 0;
+    const tree = CaptureForm(props);
+    expect(
+      elements(tree).some(
+        (n) => n.props.type === "checkbox" && n.props.checked !== undefined,
+      ),
+    ).toBe(false);
+    expect(elements(tree).some((n) => n.type === TaskRuntimePicker)).toBe(false);
+    await tree.props.onSubmit({ preventDefault() {}, currentTarget: {} });
+    if (available) {
+      expect(call).toHaveBeenCalledExactlyOnceWith(
+        "captureWorkCloud",
+        expect.objectContaining({
+          grantId: "grant",
+          grantVersion: 3,
+          title: "Imported video link",
+          rightsAttested: true,
+        }),
+      );
+    } else {
+      expect(call).toHaveBeenCalledExactlyOnceWith("saveLink", expect.objectContaining({ url: "https://www.instagram.com/reel/Example/" }));
+    }
+    expect(done).not.toHaveBeenCalled();
+    hooks.index = 0;
+    expect(elements(CaptureForm(props)).some((n) => n.type === "output" && elements(n.props.children).some((n) => n.props.children === "Post saved"))).toBe(true);
+  },
+);
+it.each([
+  { preferredRoute: "local", expected: "local" },
+  { preferredRoute: "cloud", expected: "cloud" },
+  { preferredRoute: "save_only", expected: "work_cloud" },
+])("preserves an explicit selected route: %j", (selection) => {
+  const tree = CaptureForm({
+    organizationId: "workspace",
+    initialKind: "import",
+    personalEnabled: true,
+    cloudEnabled: true,
+    workCloud: { available: true, configured: true },
+    call: vi.fn(),
+    onDone: vi.fn(),
+    ...selection,
+  });
+  expect(
+    elements(tree).find((node) => node.type === TaskRuntimePicker)!.props.value,
+  ).toBe(selection.expected);
+});
+it("keeps one Save button and a clipboard action in single-post capture", () => {
+  const tree = CaptureForm({
+    organizationId: "workspace",
+    call: vi.fn(),
+    onDone: vi.fn(),
+  });
+  expect(
+    elements(tree).some((node) => node.type === "input" && node.props.name === "url"),
+  ).toBe(true);
+  const importer = elements(tree).find((node) =>
+    node.type === "button" && node.props.children === "Import saved links",
+  );
+  expect(importer).toBeUndefined();
+  expect(elements(tree).some((n) => n.props["aria-label"] === "Paste post link")).toBe(true);
+  expect(elements(tree).filter((n) => n.type === "button" && !n.props.type).map((n) => n.props.children)).toEqual(["Save"]);
+  expect(
+    elements(tree).some(
+      (node) =>
+        node.props.name === "title" ||
+        node.props.name === "rights" ||
+        node.type === "details" ||
+        node.type === "select",
+    ),
+  ).toBe(false);
+});
+
+it("renders an editable link and one Save while capture options are pending", async () => {
+  const call = vi.fn();
+  const tree = CaptureForm({
+    organizationId: "workspace",
+    preparing: true,
+    call,
+    onDone: vi.fn(),
+  });
+  const nodes = elements(tree);
+  expect(nodes.find((node) => node.props.name === "url")?.props.disabled).toBeUndefined();
+  expect(nodes.find((node) => node.props.children === "Save")?.props.disabled).toBe(true);
+  expect(nodes.some((node) => /synthetic demo source|title and preview|Use the original post link/i.test(
+    typeof node.props.children === "string" ? node.props.children : "",
+  ))).toBe(false);
+  await tree.props.onSubmit({ preventDefault() {}, currentTarget: {} });
+  expect(call).not.toHaveBeenCalled();
+});
+
+it("keeps a saved link when the existing Cloud monitor is unavailable", async () => {
+  const call = vi.fn(async () => ({ sourceId: "saved-only", alreadySaved: false })),
+    done = vi.fn();
+  vi.stubGlobal("crypto", { randomUUID: () => "synthetic-save-only" });
+  vi.stubGlobal(
+    "FormData",
+    class {
+      get(name: string) {
+        return name === "url"
+          ? "https://www.instagram.com/reel/Example/"
+          : null;
+      }
+    },
+  );
+  const props = {
+    organizationId: "workspace",
+    preferredRoute: "work_cloud",
+    workCloud: { configured: true, available: false },
+    call,
+    onDone: done,
+  };
+  const tree = CaptureForm(props);
+  await tree.props.onSubmit({
+    preventDefault() {},
+    currentTarget: {},
+  });
+  expect(call).toHaveBeenCalledExactlyOnceWith(
+    "saveLink",
+    expect.objectContaining({ url: "https://www.instagram.com/reel/Example/" }),
+  );
+  hooks.index = 0;
+  elements(CaptureForm(props)).find((n) => n.props.children === "Open post")?.props.onClick();
+  expect(done).toHaveBeenCalledExactlyOnceWith("saved-only");
+});
+
+it.each([true, false])("shows the correct confirmation for an automatic save, already saved=%s", async (alreadySaved) => {
+  const done = vi.fn();
+  const props = {
+    organizationId: "workspace",
+    preferredRoute: "work_cloud",
+    workCloud: { configured: true, available: true, grantId: "grant", grantVersion: 3 },
+    call: vi.fn(async () => ({ sourceId: "saved-source", alreadySaved, status: "preparing_evidence" })),
+    onDone: done,
+  };
+  vi.stubGlobal("FormData", class {
+    get(name: string) {
+      return name === "url" ? "https://www.instagram.com/reel/Example/" : null;
+    }
+  });
+  await CaptureForm(props).props.onSubmit({ preventDefault() {}, currentTarget: {} });
+  hooks.index = 0;
+  const confirmed = elements(CaptureForm(props));
+  const output = confirmed.find((node) => node.type === "output");
+  expect(elements(output).find((node) => node.type === "strong")?.props.children)
+    .toBe(alreadySaved ? "Already saved" : "Post saved");
+  expect(elements(output).some((node) => node.type === "p")).toBe(false);
+  confirmed.find((node) => node.props.children === "Open post")?.props.onClick();
+  expect(done).toHaveBeenCalledExactlyOnceWith("saved-source");
+});
+
+function elements(value: any): Node[] {
+  if (Array.isArray(value)) return value.flatMap(elements);
+  if (!isValidElement(value)) return [];
+  const node = value as Node;
+  return [node, ...elements(node.props.children)];
+}

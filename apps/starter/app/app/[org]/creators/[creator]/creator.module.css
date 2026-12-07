@@ -1,0 +1,92 @@
+.identity,
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+
+.identity p,
+.profile p,
+.section > p,
+.contributions p {
+  margin: 0;
+  color: var(--subtle);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.identity {
+  margin-block: 4px 14px;
+}
+
+.profile {
+  margin-block: 0 28px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--carbon-panel-radius, 10px);
+  background: var(--panel);
+}
+
+.profile strong {
+  display: block;
+  margin-block-end: 4px;
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+
+.profile .schedule {
+  margin-block-start: 4px;
+  font-size: 0.81rem;
+}
+
+.external,
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: var(--teal);
+  text-underline-offset: 3px;
+  font-size: 0.88rem;
+}
+
+.external:hover,
+.more:hover {
+  text-decoration: underline;
+}
+
+.section {
+  margin-block: 22px 0;
+}
+
+.section h2 {
+  margin: 0 0 10px;
+  font-size: 1.17rem;
+  font-weight: 650;
+}
+
+.posts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contributions {
+  margin-block-start: 26px;
+  max-width: 62ch;
+  border-block-start: 1px solid var(--line);
+}
+
+.contributions summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 550;
+}
+
+.contributions p {
+  margin-block: 0 8px;
+}

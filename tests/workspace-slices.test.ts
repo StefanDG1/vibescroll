@@ -42,13 +42,48 @@ function fixture(denied = false) {
         proposals: [{ _id: "source-proposal" }],
         privateSourceEligibility: { available: true },
         workCloudMediaEnabled: true,
+        postProjects: {
+          repositories: [
+            {
+              _id: "repo",
+              fullName: "synthetic/project",
+              enabled: true,
+              confirmed: true,
+              status: "ready",
+              profile: "Private repository context",
+            },
+          ],
+          suggestions: {
+            versionId: "version",
+            rubric: "topic-history-priority-v2",
+            items: [],
+            creditsSpent: 0,
+          },
+        },
       };
     if (name === "aiPreferences:read")
       return { personalAlphaEnabled: true, cloudAnalysisEnabled: true };
+    if (name === "projectRecommendations:read")
+      return {
+        versionId: "version",
+        rubric: "topic-history-priority-v2",
+        items: [],
+        creditsSpent: 0,
+      };
     if (name === "product:proposals")
       return [
         { _id: "proposal", repositoryId: "repo", title: "Synthetic plan" },
       ];
+    if (name === "projects:list")
+      return [{ _id: "project", name: "Manual project" }];
+    if (name === "product:overview")
+      return {
+        runs: [{ _id: "run", proposalId: "proposal", status: "merged" }],
+        notifications: [{ _id: "activity", read: false }],
+      };
+    if (name === "product:usage") return { wallet: null };
+    if (name === "jobs:customerRoutes")
+      return { execution: { cloudReady: true } };
     if (name === "devices:list") return [{ _id: "device", state: "paired" }];
     if (name === "githubLinks:choices")
       return [{ id: 1, fullName: "synthetic/project" }];
@@ -56,15 +91,17 @@ function fixture(denied = false) {
   });
   return calls;
 }
-it("loads project review, context and scan prerequisites in five scoped reads without fetching library or billing", async () => {
+it("loads selected repositories, manual projects and project controls without fetching library or billing", async () => {
   const calls = fixture();
   const result = await workspaceData({ org: organizationId, view: "projects" });
   expect(calls.map((c) => c.name)).toEqual([
     "organizations:details",
     "product:proposals",
     "product:repositories",
+    "projects:list",
     "devices:list",
     "githubLinks:choices",
+    "aiPreferences:read",
   ]);
   expect(calls.every((c) => c.args.organizationId === organizationId)).toBe(
     true,
@@ -74,11 +111,12 @@ it("loads project review, context and scan prerequisites in five scoped reads wi
     sources: [],
     usage: null,
     repositories: [{ _id: "repo" }],
+    projects: [{ _id: "project" }],
     proposals: [{ _id: "proposal" }],
     devices: [{ _id: "device" }],
   });
 });
-it("loads one source and its action prerequisites in exactly five reads without library, unrelated runs or usage", async () => {
+it("loads one source, its bounded recommendation signals and action prerequisites in four reads without library, unrelated runs or usage", async () => {
   const calls = fixture();
   const result = await workspaceData({
     org: organizationId,
@@ -88,11 +126,15 @@ it("loads one source and its action prerequisites in exactly five reads without 
   expect(calls.map((call) => call.name)).toEqual([
     "organizations:details",
     "product:detail",
-    "product:repositories",
     "devices:list",
     "aiPreferences:read",
   ]);
-  expect(calls[1].args).toEqual({ id: "selected-post", organizationId });
+  expect(calls[1].args).toEqual({
+    id: "selected-post",
+    organizationId,
+    includePostProjects: true,
+  });
+  expect(result.selectedSource).not.toHaveProperty("postProjects");
   expect(result).toMatchObject({
     workspaceSlice: "source",
     sources: [],
@@ -140,22 +182,52 @@ it("denies missing or unavailable selected sources instead of loading a broad wo
   );
 });
 it.each(["plans", "proposals"])(
-  "loads %s with two scoped reads and marks the slice for a fresh capture-context load",
+  "loads %s with project names and Save settings",
   async (view) => {
     const calls = fixture();
     const result = await workspaceData({ org: organizationId, view });
     expect(calls.map((c) => c.name)).toEqual([
       "organizations:details",
       "product:proposals",
+      "product:repositories",
+      "aiPreferences:read",
     ]);
     expect(result).toMatchObject({
       workspaceSlice: "plans",
       sources: [],
-      repositories: [],
+      repositories: [{ _id: "repo", fullName: "synthetic/project" }],
       devices: [],
       githubChoices: [],
       usage: null,
     });
+    expect(result.repositories).toEqual([
+      { _id: "repo", fullName: "synthetic/project" },
+    ]);
+  },
+);
+it.each(["runs", "improvements"])(
+  "loads %s with scoped workflow data and skips unrelated library reads",
+  async (view) => {
+    const calls = fixture();
+    const result = await workspaceData({ org: organizationId, view });
+    expect(calls.map((c) => c.name)).toEqual([
+      "organizations:details",
+      "product:overview",
+      "product:repositories",
+      "product:proposals",
+      ...(view === "improvements"
+        ? ["product:usage", "jobs:customerRoutes"]
+        : []),
+      "aiPreferences:read",
+    ]);
+    expect(result).toMatchObject({
+      sources: [],
+      runs: [{ _id: "run", proposalId: "proposal", status: "merged" }],
+      notifications: [{ _id: "activity", read: false }],
+    });
+    expect(result.repositories).toEqual([
+      { _id: "repo", fullName: "synthetic/project" },
+    ]);
   },
 );
 it("does not convert membership loss into a successful empty project or plan page", async () => {

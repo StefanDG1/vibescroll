@@ -4,7 +4,7 @@ Mode: reference. Specification version: 1.0.0.
 
 ## Result
 
-The document package passes its local consistency checks. The financial model is suitable for planning with the stated assumptions. These checks do not establish that VibeScroller is implemented, legally approved, secure in production, or connected to live providers.
+The document package passes its local consistency checks. The financial model is suitable for planning with the stated assumptions. These checks do not establish that VibeScroll is implemented, legally approved, secure in production, or connected to live providers.
 
 ## Checks completed
 

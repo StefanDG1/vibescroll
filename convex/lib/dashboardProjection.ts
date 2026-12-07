@@ -1,15 +1,14 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import type { WithoutSystemFields } from "convex/server";
-import { projectPostSource } from "./postSummary";
-import { canonicalJson } from "../../packages/contracts/canonical-json.mjs";
+import { postDisplayTitle } from "../../packages/sources/display";
 export type DashboardEntity = "sources" | "repositories" | "proposals" | "runs";
 type Entity = Doc<DashboardEntity>;
 
-async function fields(
+function fields(
   table: DashboardEntity,
   row: Entity,
-): Promise<WithoutSystemFields<Doc<"dashboardCards">> | null> {
+): WithoutSystemFields<Doc<"dashboardCards">> | null {
   const base = {
     organizationId: row.organizationId,
     entityId: row._id,
@@ -30,12 +29,12 @@ async function fields(
     return {
       ...base,
       kind: "source",
+      title: postDisplayTitle(row).slice(0, 200),
       state: row.state,
       sourceId: row._id,
       sourceKind: row.kind,
       sourceAuthorityVersion: 2,
       sourceRetentionUntil: row.sourceRetentionUntil,
-      creatorRights: row.creatorRights,
       coverage: row.coverage,
       generation: row.generation,
       rightsAttested: row.rightsAttested,
@@ -50,7 +49,6 @@ async function fields(
         .flatMap((i: { title?: unknown }) =>
           typeof i?.title === "string" ? [i.title.slice(0, 140)] : [],
         ),
-      postSummary: await projectPostSource(row),
     };
   }
   if (table === "repositories" && "fullName" in row)
@@ -106,15 +104,11 @@ export async function syncDashboardCard(
     .query("dashboardCards")
     .withIndex("by_entity", (q) => q.eq("entityId", id))
     .unique();
-  const card = row ? await fields(table, row) : null;
+  const card = row ? fields(table, row) : null;
   if (!card) {
     if (existing) await ctx.db.delete(existing._id);
     return;
   }
-  if (existing) {
-    const { _id, _creationTime, ...stored } = existing;
-    // Skip identical projected metadata; progress updates retain row.updatedAt.
-    if (canonicalJson(stored) !== canonicalJson(card))
-      await ctx.db.replace(existing._id, card);
-  } else await ctx.db.insert("dashboardCards", card);
+  if (existing) await ctx.db.replace(existing._id, card);
+  else await ctx.db.insert("dashboardCards", card);
 }

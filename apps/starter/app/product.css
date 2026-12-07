@@ -1,25 +1,35 @@
 :root,
 .dark {
   color-scheme: dark;
-  --ink: #f4f4f4;
-  --canvas: #101010;
-  --panel: #191919;
-  --teal: #f4f4f4;
-  --line: #333333;
-  --subtle: #a8a8a8;
-  --background: #101010;
-  --foreground: #f4f4f4;
-  --card: #191919;
-  --muted: #262626;
-  --muted-foreground: #a8a8a8;
-  --primary: #f4f4f4;
-  --primary-foreground: #101010;
-  --border: #333333;
-  --ring: #c4c4c4;
+  --ink: var(--carbon-text);
+  --canvas: var(--carbon-canvas);
+  --panel: var(--carbon-panel);
+  --teal: var(--carbon-link);
+  --line: var(--carbon-line);
+  --subtle: var(--carbon-muted);
+  --background: var(--carbon-canvas);
+  --foreground: var(--carbon-text);
+  --card: var(--carbon-panel);
+  --muted: var(--carbon-hover);
+  --muted-foreground: var(--carbon-muted);
+  --primary: var(--carbon-action);
+  --primary-foreground: var(--carbon-on-action);
+  --border: var(--carbon-line);
+  --ring: var(--carbon-link);
   --destructive: #b4233c;
-  --soft: #262626;
-  --accent: #87dfc1;
-  --accent-ink: #10251e;
+  --soft: var(--carbon-hover);
+  --accent: var(--carbon-selected);
+  --accent-ink: var(--carbon-link);
+  --amber: var(--carbon-warning);
+}
+
+:root[data-app-theme="light"] {
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-app-theme]) {
+    color-scheme: light;
+  }
 }
 
 .knowledge-map-toggle {
@@ -999,9 +1009,9 @@ summary {
   font-size: 0.77rem;
   margin: 3px 0 0;
 }
-.demo-banner {
+.workspace-access-notice {
   background: var(--soft);
-  color: var(--ink);
+  color: var(--subtle);
   margin: 0;
   padding: 10px 40px;
   font-size: 0.78rem;
@@ -1194,6 +1204,84 @@ summary {
   display: grid;
   gap: 16px;
 }
+.task-runtime-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.task-runtime-picker legend {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.task-runtime-option {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.task-runtime-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+}
+.task-runtime-choice input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin-top: 3px;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--ink);
+}
+.task-runtime-choice > span {
+  min-width: 0;
+}
+.task-runtime-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.task-runtime-recommended {
+  font-size: 0.73rem;
+  font-weight: 500;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.task-runtime-description,
+.task-runtime-status {
+  display: block;
+  margin-top: 4px;
+}
+.task-runtime-status {
+  color: var(--subtle);
+  font-size: 0.8rem;
+}
+.task-runtime-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 18px;
+  margin-left: 28px;
+  font-size: 0.82rem;
+}
+.task-runtime-actions > a,
+.task-runtime-actions summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.task-runtime-actions details {
+  min-width: 0;
+  flex: 1 1 110px;
+}
+.task-runtime-actions p {
+  max-width: 62ch;
+  line-height: 1.6;
+}
 label {
   display: grid;
   gap: 7px;
@@ -1284,15 +1372,6 @@ textarea {
 }
 .insight:last-child {
   border: 0;
-}
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: #102a3a80;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 24px;
 }
 .capture-modal {
   background: var(--panel);
@@ -1393,7 +1472,7 @@ textarea {
   .product-main {
     padding: 24px 16px 105px;
   }
-  .demo-banner {
+  .workspace-access-notice {
     padding: 10px 18px;
     font-size: 0.73rem;
   }
@@ -1487,9 +1566,6 @@ textarea {
     color: var(--teal);
     font-weight: 700;
   }
-  .modal-backdrop {
-    padding: 12px;
-  }
   .capture-modal {
     padding: 20px;
   }
@@ -1529,8 +1605,8 @@ output.notice {
 
 /* Dark product world. Sidebar, content and controls share one neutral palette. */
 ::selection {
-  background: #505050;
-  color: #fff;
+  background: var(--carbon-selected);
+  color: var(--carbon-text);
 }
 :root {
   scrollbar-color: #505050 #151515;
@@ -1673,17 +1749,24 @@ button:disabled {
 }
 .account-trigger:hover,
 .account-trigger[data-state="open"] {
-  background: #2c2c2c;
+  background: var(--carbon-hover);
+  color: var(--carbon-text);
+}
+.account-trigger[data-state="open"] {
+  background: var(--carbon-selected);
+  color: var(--carbon-link);
 }
 .account-menu {
-  min-width: 235px;
-  background: #252525;
+  width: min(16rem, calc(100vw - 24px));
+  background: var(--carbon-panel);
+  border: 1px solid var(--carbon-line);
   padding: 6px;
-  border-radius: 14px;
-  box-shadow: 0 12px 32px #0006;
+  border-radius: var(--carbon-panel-radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 19%);
   z-index: 200;
   color: var(--ink);
   animation: menu-enter 120ms ease-out;
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
 }
 .menu-item {
   display: flex;
@@ -1699,22 +1782,26 @@ button:disabled {
   color: var(--ink);
 }
 .menu-item[data-highlighted] {
-  background: #383838;
+  background: var(--carbon-hover);
+  color: var(--carbon-text);
 }
 .menu-separator {
   height: 1px;
-  background: #454545;
+  background: var(--carbon-line);
   margin: 5px 8px;
 }
 @keyframes menu-enter {
   from {
-    clip-path: inset(0 0 8% 0);
-    opacity: 0.8;
+    transform: translateY(3px) scale(.985);
+    opacity: .6;
   }
   to {
-    clip-path: inset(0);
+    transform: none;
     opacity: 1;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-menu { animation: none; }
 }
 .icon-button {
   width: 44px;
@@ -1913,8 +2000,8 @@ button:disabled {
 }
 .panel {
   border-radius: 14px;
-  background: #191919;
-  border-color: #303030;
+  background: var(--panel);
+  border-color: var(--line);
   padding: 24px;
   margin-bottom: 20px;
 }
@@ -1974,7 +2061,6 @@ label {
     transform: rotate(360deg);
   }
 }
-.modal-backdrop,
 dialog.capture-modal::backdrop {
   background: #0009;
 }
@@ -1990,10 +2076,6 @@ dialog.capture-modal::backdrop {
   padding: 0;
   min-height: 44px;
   font-size: 13px;
-}
-.demo-banner {
-  background: #242424;
-  color: #c6c6c6;
 }
 #cc-main {
   color-scheme: dark;
@@ -2279,25 +2361,6 @@ dialog.capture-modal::backdrop {
   margin: 0;
   text-align: right;
 }
-.account-page .topbar,
-.account-page .navlinks {
-  flex-wrap: wrap;
-}
-.workspace-settings {
-  max-width: 840px;
-  margin: 24px auto;
-  padding-inline: clamp(16px, 3vw, 32px);
-}
-.account-page .topbar .wordmark,
-.account-page .navlinks a,
-.account-page .card > a,
-.workspace-settings .card > a {
-  display: inline-flex;
-  align-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding-block: 8px;
-}
 .checkbox-label {
   min-height: 44px;
   padding-block: 8px;
@@ -2531,6 +2594,49 @@ dialog.capture-modal::backdrop {
 }
 .source-origin > svg {
   flex-shrink: 0;
+}
+.source-progress progress {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  accent-color: var(--primary);
+}
+.source-progress-details {
+  margin-top: 16px;
+}
+.source-progress-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+}
+.analysis-status-demo-intro {
+  max-width: 700px;
+  margin: 48px auto;
+}
+.analysis-status-demo {
+  display: grid;
+  gap: 24px;
+  margin-top: 32px;
+}
+.analysis-status-demo label {
+  display: grid;
+  gap: 8px;
+}
+.analysis-status-demo select {
+  min-height: 44px;
+  padding: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.analysis-status-demo .source-progress {
+  margin: 0;
+}
+.analysis-status-demo .panel {
+  background: var(--panel);
+  color: var(--ink);
 }
 
 .knowledge-library {
@@ -2847,6 +2953,16 @@ dialog.capture-modal::backdrop {
   justify-content: space-between;
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
+}
+.assistant-cloud-monitor-setup {
+  flex-basis: 100%;
+  min-width: 0;
+  order: 1;
+}
+.assistant-cloud-monitor-setup textarea {
+  display: block;
+  max-width: 100%;
+  margin: 8px 0 12px;
 }
 .assistant-context {
   padding-left: 16px;

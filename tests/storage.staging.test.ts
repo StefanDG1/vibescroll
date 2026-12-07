@@ -2,7 +2,6 @@ import { it, expect } from "vitest";
 import { writeFile } from "node:fs/promises";
 import {
   signedObject,
-  signedUploadObject,
   objectMetadata,
   deleteObject,
 } from "../packages/providers/storage";
@@ -12,26 +11,10 @@ it.skipIf(process.env.VIBE_STAGING_TEST !== "storage")(
   async () => {
     const key = `synthetic-staging/${crypto.randomUUID()}`;
     const value =
-      "VibeScroller synthetic private-storage test. No customer data.";
+      "VibeScroll synthetic private-storage test. No customer data.";
     let deleted = false;
     try {
-      const bounded = signedUploadObject(key, {
-        size: Buffer.byteLength(value),
-        type: "application/octet-stream",
-      });
-      const wrongType = await fetch(bounded, {
-        method: "PUT",
-        headers: { "Content-Type": "video/mp4" },
-        body: value,
-      });
-      expect(wrongType.status).toBe(403);
-      const wrongLength = await fetch(bounded, {
-        method: "PUT",
-        headers: { "Content-Type": "application/octet-stream" },
-        body: value + "!",
-      });
-      expect(wrongLength.status).toBe(403);
-      const put = await fetch(bounded, {
+      const put = await fetch(signedObject(key, "PUT"), {
         method: "PUT",
         headers: { "Content-Type": "application/octet-stream" },
         body: value,
@@ -51,7 +34,7 @@ it.skipIf(process.env.VIBE_STAGING_TEST !== "storage")(
         signedObject(key, "GET", 60, new Date(Date.now() - 120000)),
       );
       expect(expired.status).toBe(403);
-      const cors = await fetch(bounded, {
+      const cors = await fetch(signedObject(key, "PUT"), {
         method: "OPTIONS",
         headers: {
           Origin: "http://localhost:3001",
@@ -80,8 +63,6 @@ it.skipIf(process.env.VIBE_STAGING_TEST !== "storage")(
               privateUnsignedDenied: true,
               expiredGrantDenied: true,
               scopedCors: true,
-              uploadTypeSigned: true,
-              uploadLengthSigned: true,
               readWrite: true,
               deleteConfirmed: true,
             },

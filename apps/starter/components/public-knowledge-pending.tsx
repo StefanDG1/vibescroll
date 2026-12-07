@@ -1,24 +1,42 @@
 import Link from "next/link";
+import { LibraryBig } from "lucide-react";
 export function PublicKnowledgePending({
   unavailable = false,
+  retryHref,
+  resource = "Public collections",
 }: {
   unavailable?: boolean;
+  retryHref?: string;
+  resource?: "Public collections" | "This collection" | "This edition";
 }) {
   return (
-    <section className="help-intro">
+    <section className="public-state-card">
+      <span className="public-state-icon">
+        <LibraryBig size={22} aria-hidden="true" />
+      </span>
       <h2>
         {unavailable
-          ? "Public knowledge could not be loaded."
-          : "Public knowledge is awaiting release review."}
+          ? `${resource} could not load`
+          : `${resource} ${resource === "Public collections" ? "are" : "is"} currently unavailable`}
       </h2>
       <p>
         {unavailable
-          ? "Try again later. No private data is shown in its place."
-          : "Public editions, collections and discovery are not enabled on this website. No contributions or community activity are implied."}
+          ? "Try loading the page again, or open the example to see a source and its evidence."
+          : "The example shows a saved source, its evidence and a project decision."}
       </p>
-      <Link href="/example">
-        Inspect the clearly labelled synthetic example
-      </Link>
+      <div className="public-actions">
+        {unavailable && retryHref && (
+          <a href={retryHref} className="primary">
+            Try again
+          </a>
+        )}
+        <Link
+          href="/example"
+          className={retryHref && unavailable ? "secondary" : "primary"}
+        >
+          Explore the example
+        </Link>
+      </div>
     </section>
   );
 }

@@ -44,7 +44,7 @@ A user can delete a source, project connection, workspace, or account. Deletion 
 
 Keep a content-free tombstone so restoring a backup cannot resurrect deleted sources. Reapply tombstones before a restored service accepts traffic. A test of this behavior is a launch requirement.
 
-Explain that an already published GitHub PR remains on GitHub unless the authorized user removes or edits it there. Private artifacts and source text under VibeScroller control still follow deletion.
+Explain that an already published GitHub PR remains on GitHub unless the authorized user removes or edits it there. Private artifacts and source text under VibeScroll control still follow deletion.
 
 ## Disconnection and source revocation
 

@@ -18,13 +18,11 @@ export type SetupAction =
 export type SetupSnapshot = {
   purposeSaved: boolean;
   sourceSaved: boolean;
-  route?: "local" | "cloud" | "save_only";
+  route?: "local" | "cloud" | "save_only" | "work_cloud";
+  workCloudAvailable?: boolean;
   cloudAvailable: boolean;
-  // Feature availability only; never host, account, execution or media readiness.
-  workCloudTextState?: "unavailable" | "available_unverified";
   localEligible: boolean;
   prerequisitesChecked: boolean;
-  connectionPrerequisitesChecked?: boolean;
   paired: boolean;
   accountConnected: boolean;
   workerAvailable: boolean;
@@ -63,7 +61,7 @@ export function companionSetupSteps(
       detail:
         "Use a link or file you have permission to process. Saving alone starts no paid work.",
       complete: s.sourceSaved,
-      help: "/help/first-useful-insight",
+      help: "/docs",
     },
     {
       action: "route",
@@ -78,38 +76,37 @@ export function companionSetupSteps(
           ? !s.localEligible
           : s.route === "cloud"
             ? !s.cloudAvailable
-            : false,
-      help: "/help/processing-and-recovery",
+            : s.route === "work_cloud"
+              ? !s.workCloudAvailable
+              : false,
+      help: "/docs",
     },
   ];
   if (s.route === "local")
     steps.push(
+      {
+        action: "preflight",
+        title: "Check this computer",
+        detail:
+          "Run the local prerequisite check. It checks installed tools without downloading or starting a worker.",
+        complete: s.prerequisitesChecked,
+        help: "/docs",
+      },
       {
         action: "pair",
         title: "Pair your computer",
         detail:
           "Compare its fingerprint and approve the short-lived request in your signed-in workspace.",
         complete: s.paired,
-        help: "/help/connect-your-computer",
-      },
-      {
-        action: "preflight",
-        title: "Check this computer",
-        detail: s.accountConnected
-          ? "Run the prerequisite check again after connecting. Record the full report before approving a sample."
-          : "Run the prerequisite check after pairing. A ready-to-connect report permits official sign-in; it does not establish processing readiness.",
-        complete:
-          s.prerequisitesChecked ||
-          (!s.accountConnected && s.connectionPrerequisitesChecked === true),
-        help: "/help/connect-your-computer",
+        help: "/docs",
       },
       {
         action: "account",
         title: "Connect your own account",
         detail:
-          "Start the companion once and follow its official account consent. Credentials stay in protected local storage. A saved login alone does not verify current model access.",
+          "Complete official account consent on the paired Windows computer. Credentials stay in protected local storage.",
         complete: s.accountConnected,
-        help: "/help/connect-your-computer",
+        help: "/docs",
       },
       {
         action: "worker",
@@ -118,7 +115,7 @@ export function companionSetupSteps(
           ? "Your companion is paused. Resume it locally when you want approved work to continue."
           : "Keep the computer awake and start its companion. A paired computer can still be offline.",
         complete: s.workerAvailable && !s.paused,
-        help: "/help/connect-your-computer",
+        help: "/docs",
       },
     );
   if (s.route && s.route !== "save_only")
@@ -131,13 +128,15 @@ export function companionSetupSteps(
       blocked:
         s.route === "cloud"
           ? !s.cloudAvailable
-          : !s.localEligible ||
-            !s.prerequisitesChecked ||
-            !s.paired ||
-            !s.accountConnected ||
-            !s.workerAvailable ||
-            s.paused,
-      help: "/help/first-useful-insight",
+          : s.route === "work_cloud"
+            ? !s.workCloudAvailable
+            : !s.localEligible ||
+              !s.prerequisitesChecked ||
+              !s.paired ||
+              !s.accountConnected ||
+              !s.workerAvailable ||
+              s.paused,
+      help: "/docs",
     });
   if (guided)
     steps.push(
@@ -147,7 +146,7 @@ export function companionSetupSteps(
         detail:
           "Choose its library scope and whether submitted links may be processed. Existing permissions remain unchanged until you review them.",
         complete: s.assistantReviewed,
-        help: "/help/actions-and-publication",
+        help: "/docs",
       },
       {
         action: "project",
@@ -155,7 +154,7 @@ export function companionSetupSteps(
         detail:
           "Optional: select a repository and confirm its purpose before evaluating ideas. Library-only use is complete on its own.",
         complete: s.projectConfirmed,
-        help: "/help/evaluate-an-idea-for-a-project",
+        help: "/docs",
       },
       {
         action: "import",
@@ -163,7 +162,7 @@ export function companionSetupSteps(
         detail:
           "Optional: inspect links before importing. A batch needs its own scope and processing budget.",
         complete: s.importReviewed,
-        help: "/help/imports-and-data",
+        help: "/docs",
       },
       {
         action: "preferences",
@@ -171,7 +170,7 @@ export function companionSetupSteps(
         detail:
           "Choose appearance and optional companion startup. Coding and publication keep their separate approvals.",
         complete: s.preferencesReviewed,
-        help: "/help/connect-your-computer",
+        help: "/docs",
       },
     );
   return steps;

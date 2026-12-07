@@ -1,4 +1,6 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
+import type { Doc } from "./_generated/dataModel";
 import { mutation } from "./lib/projectedMutations";
 import { v } from "convex/values";
 import { role } from "./schema";
@@ -16,6 +18,10 @@ import {
 import { internal } from "./_generated/api";
 import { rememberDeletion } from "./lib/deletionMarkers";
 import { workspaceReadable } from "./lib/workspacePrivacy";
+import {
+  requireAccountPro,
+  requireTeamSubscription,
+} from "./lib/accountSubscription";
 export const ensureDefault = mutation({
   args: { preferredId: v.optional(v.id("organizations")) },
   handler: async (ctx, { preferredId }) => {
@@ -99,6 +105,38 @@ export const create = mutation({
     return id;
   },
 });
+
+// New paid teams have individual subscriptions. Legacy workspaces retain their
+// existing contract until an explicit migration, rather than being backfilled.
+export const createTeam = mutation({
+  args: { name: v.string() },
+  returns: v.id("organizations"),
+  handler: async (ctx, { name }) => {
+    const actor = await user(ctx);
+    await requireAccountPro(ctx, actor);
+    await limit(ctx, `org:${actor._id}`, 5);
+    const memberships = await ctx.db
+      .query("memberships")
+      .withIndex("by_user", (q) => q.eq("userId", actor._id))
+      .take(10);
+    if (memberships.length >= 10)
+      fail("You can belong to at most 10 organizations.");
+    const id = await ctx.db.insert("organizations", {
+      name: short(name),
+      status: "active",
+      createdBy: actor._id,
+      createdAt: Date.now(),
+      memberSubscriptionPolicy: "individual_pro_v1",
+    });
+    await ctx.db.insert("memberships", {
+      organizationId: id,
+      userId: actor._id,
+      role: "owner",
+    });
+    await audit(ctx, id, actor._id, "organization.team_created", id);
+    return id;
+  },
+});
 // Existing accounts opt in explicitly. Never move existing shared content or
 // reinterpret a workspace name as an ownership restriction.
 export const createPrivate = mutation({
@@ -112,7 +150,7 @@ export const createPrivate = mutation({
     if (existing) {
       if (existing.status !== "active")
         fail("Private library deletion is in progress.");
-      await access(ctx, existing._id, ["owner"]);
+      await access(ctx, existing._id, ["owner"], true);
       return existing._id;
     }
     await limit(ctx, `org:${actor._id}`, 5);
@@ -234,7 +272,6 @@ export const adoptPrivate = mutation({
   },
   handler: async (ctx, args) => {
     const a = await writeAccess(ctx, args.organizationId, ["owner"]);
-    await recentAuthentication(ctx);
     const now = Date.now();
     if (
       !Number.isSafeInteger(args.previewedAt) ||
@@ -443,6 +480,7 @@ export const acceptInvite = mutation({
     const org = await ctx.db.get(inv.organizationId);
     if (!org || org.status !== "active" || org.privateOwnerId)
       fail("Organization unavailable.");
+    await requireTeamSubscription(ctx, actor, org);
     const existing = await ctx.db
       .query("memberships")
       .withIndex("by_pair", (q) =>
@@ -502,6 +540,7 @@ export const remove = mutation({
       fail(
         "Cancel the subscription and refresh billing before deleting this organization.",
       );
+    await recentAuthentication(ctx, "delete_workspace");
     await rememberDeletion(ctx, "workspace", organizationId);
     await ctx.db.patch(organizationId, { status: "deleting" });
     await ctx.scheduler.runAfter(0, internal.maintenance.purgeOrganization, {
@@ -510,14 +549,50 @@ export const remove = mutation({
     return { status: "deleting" };
   },
 });
+async function labelAuditActors(ctx: QueryCtx, records: Doc<"audit">[]) {
+  const actorIds = [...new Set(records.map(({ actorId }) => actorId))];
+  const actors = new Map(
+    await Promise.all(
+      actorIds.map(
+        async (actorId) =>
+          [actorId, (await ctx.db.get(actorId))?.name] as const,
+      ),
+    ),
+  );
+  return records.map((record) => ({
+    ...record,
+    actorName: actors.get(record.actorId) ?? null,
+  }));
+}
+
 export const auditLog = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, { organizationId }) => {
     await access(ctx, organizationId, ["owner", "admin"]);
-    return ctx.db
+    const records = await ctx.db
       .query("audit")
       .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
       .order("desc")
       .take(50);
+    return labelAuditActors(ctx, records);
+  },
+});
+
+export const auditLogPage = query({
+  args: {
+    organizationId: v.id("organizations"),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { organizationId, paginationOpts }) => {
+    await access(ctx, organizationId, ["owner", "admin"]);
+    const records = await ctx.db
+      .query("audit")
+      .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
+      .order("desc")
+      .paginate({
+        ...paginationOpts,
+        numItems: Math.max(1, Math.min(25, paginationOpts.numItems)),
+      });
+    return { ...records, page: await labelAuditActors(ctx, records.page) };
   },
 });

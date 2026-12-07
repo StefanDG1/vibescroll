@@ -16,6 +16,7 @@ import type { Reference } from "../packages/knowledge/contracts";
 import { knowledgeReadContext } from "./lib/knowledgeReadContext";
 import { filing } from "./librarySpaces";
 import { organizeTopicAutomatically } from "./lib/topicHierarchy";
+import { cloudCitationForDisplay, sourceEvidenceFrames } from "../packages/media/cloud-frames";
 
 const referenceKey = (r: Reference) =>
   JSON.stringify([r.sourceId, r.generation, r.revision, r.insightId]);
@@ -184,7 +185,6 @@ export async function exploreScope(
   const cards = new Map<string, Promise<Doc<"dashboardCards"> | null>>();
   const permitted = async (refs: Reference[]) => {
     if (
-      refs.some((ref) => "schemaVersion" in ref) ||
       !refs.length ||
       refs.length > 128 ||
       (!metadataOnly && !(await referencesCurrent(ctx, organizationId, refs)))
@@ -401,12 +401,15 @@ export const detail = query({
     const members = [];
     for (const member of page.page) {
       const evidence = (await memberEvidence(ctx, [member]))[0];
-      if (evidence && (await scope.permitted([evidence.reference])))
+      if (evidence && (await scope.permitted([evidence.reference]))) {
+        const source = await ctx.db.get(evidence.reference.sourceId);
+        const preview = source && insightPreview(source, evidence.insight.evidence);
         members.push({
           _id: member._id,
           evidence: {
             reference: evidence.reference,
             title: evidence.title,
+            ...(preview ? { preview } : {}),
             insight: {
               title: evidence.insight.title,
               icon: evidence.insight.icon,
@@ -416,6 +419,7 @@ export const detail = query({
             },
           },
         });
+      }
     }
     const jobs = await ctx.db
       .query("knowledgeJobs")
@@ -461,6 +465,38 @@ export const detail = query({
     };
   },
 });
+
+function insightPreview(
+  source: Doc<"sources">,
+  references?: { id: string; kind: string; startMs?: number | null; assetIndex?: number }[],
+) {
+  const frames = sourceEvidenceFrames(source);
+  const authorName = source.linkPreview?.authorName?.slice(0, 100);
+  const creatorKey = source.creator?.generation === source.generation ? source.creator.key : undefined;
+  for (const reference of references ?? []) {
+    const display = cloudCitationForDisplay(source, reference);
+    if (display.kind !== "frame") continue;
+    const frame = frames.find((entry: { id: string }) => entry.id === display.id);
+    if (!frame) continue;
+    const photoIndex = frame.mediaKind === "image" ? frame.sourceAssetIndex : reference.kind === "image_observation" ? reference.assetIndex : undefined;
+    return {
+      ...(authorName ? { authorName } : {}),
+      ...(creatorKey ? { creatorKey } : {}),
+      frame: {
+        id: frame.id as string,
+        ...(typeof photoIndex === "number" && Number.isInteger(photoIndex)
+          ? { photoNumber: photoIndex + 1 }
+          : reference.kind !== "image_observation" && frame.mediaKind !== "image" && typeof frame.startMs === "number"
+            ? { timeMs: frame.startMs }
+            : {}),
+      },
+    };
+  }
+  return {
+    ...(authorName ? { authorName } : {}),
+    ...(creatorKey ? { creatorKey } : {}),
+  };
+}
 export const journey = query({
   args: {
     ...scopeArgs,
@@ -606,9 +642,6 @@ export const journey = query({
       }
       items.push({
         id: evaluation._id,
-        ...(evaluation.privateEvaluationOrigin
-          ? { privateEvaluationOrigin: evaluation.privateEvaluationOrigin }
-          : {}),
         sources,
         repository: repository.fullName,
         current,
@@ -666,9 +699,7 @@ export const helped = query({
         !(await scope.permitted(evaluation.references))
       )
         continue;
-      const topic = evaluation.topicId
-        ? await ctx.db.get(evaluation.topicId)
-        : null;
+      const topic = await ctx.db.get(evaluation.topicId);
       if (!topic || topic.organizationId !== a.organizationId || topic.redirect)
         continue;
       const sourceIds = new Set(outcome.references.map((r) => r.sourceId));

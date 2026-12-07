@@ -1,104 +1,176 @@
 "use client";
-import { useState, useEffect, useRef, useEffectEvent, useId } from "react";
+import { postTopics } from "@/lib/project-suggestions";
+import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
+import { PostEngagement } from "./post-engagement";
+import { usePostReaction } from "./use-post-reaction";
+import { StandaloneProposal } from "./standalone-proposal";
+import { PreparedAnalysisControl } from "./prepared-analysis-control";
+import { PostMediaCarousel, PostOriginals } from "./post-source-media";
+import { PostLinkText, PostTextCard } from "./post-text-card";
+import { PostSourceEvidence } from "./post-source-evidence";
+import { PostInsightReader } from "./post-insight-reader";
+import { PostInsightStrip } from "./post-insight-strip";
+import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedEngagement, type FeedProposal } from "@/lib/home-feed";
+import { SettingsPanel } from "./settings-panel";
+import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
+import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent, useId } from "react";
 import { useRouter } from "next/navigation";
+import {
+  redirectForAuthentication,
+  SignInRedirect,
+} from "../lib/authentication";
 import { usePolling } from "@/lib/use-polling";
-import { AssistantConnections } from "./assistant-connections";
-import { AssistantIntakeStatus } from "./assistant-intake-status";
+import { useSourceLive, usePostsLive } from "@/lib/use-source-live";
+import { isCloudObservedMedia } from "../../../packages/social/contracts";
+import {
+  postDisplayTitle,
+  defaultLinkTitle,
+} from "../../../packages/sources/display";
+import { classifySourceUrl } from "../../../packages/sources/classify";
+import { clipboardPostLink, clipboardSaveEnabled, cloudAcceptsLink } from "../lib/clipboard-capture";
+import { socialCitation } from "../../../packages/social/analysis";
 import {
   WorkCloudText,
   PersistedWorkCloudHandoff,
   workCloudHandoffKey,
 } from "./work-cloud-text";
+import { AccountConnections } from "./account-connections";
+import { AccountComputers } from "./account-computers";
+import { AccountOverview } from "./account-overview";
+import { AccountBack } from "./account-layout";
+import {
+  RecordedWorkOutcomes,
+  WorkActivity,
+  WorkLoading,
+  WorkNavigation,
+  WorkProjects,
+  WorkProposals,
+  WorkStatus,
+  WorkTasks,
+  hasUnreadWorkActivity,
+  isWorkView,
+} from "./work-screens";
+import { workDate } from "../lib/work-presentation";
+import { AssistantIntakeStatus } from "./assistant-intake-status";
 import { UsageSummary } from "./usage-summary";
+import { ProOfferSummary } from "./pro-offer-summary";
+import { TrendsDashboard } from "./trends-dashboard";
+import { RecentSaveActivity } from "./recent-save-activity";
 import { usageOverview } from "../../../packages/billing/usage-overview";
+import {
+  sourceEvidenceFrames,
+  cloudCitationForDisplay,
+} from "../../../packages/media/cloud-frames";
 import Link from "next/link";
 import Image from "next/image";
-import { Brand } from "./site";
 import {
   Home,
   Library,
   GitBranch,
+  Plug,
+  Plus,
+  Video,
+  FileEdit,
+} from "./icons/iconoir";
+import {
   Inbox,
   FileCheck2,
   GitPullRequest,
   Gauge,
-  Plug,
   Laptop,
   ShieldCheck,
   CreditCard,
-  Plus,
-  FileText,
-  Link2,
-  Video,
   Loader2,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ArrowRight,
-  Lightbulb,
   Check,
+  Clipboard,
+  ChevronDown,
+  ExternalLink,
+  Search,
+  Settings2,
+  X,
+  ArrowLeft,
 } from "lucide-react";
-import { AccountMenu, type AccountProfile } from "./account-menu";
+import {
+  AccountMenu,
+  ProfileAvatar,
+  type AccountProfile,
+} from "./account-menu";
 import { KnowledgeLibrary, LibrarySections } from "./knowledge-library";
-import { LibrarySkeleton } from "./library-skeleton";
+import { LibrarySkeleton, PostsListPlaceholder } from "./library-skeleton";
 import { LibraryScan } from "./library-scan";
-import { SubscriptionTrials } from "./subscription-trials";
 import { Improvements } from "./improvements";
 import { NoticeToast } from "./notice-toast";
 import { TeamKnowledgeSharing } from "./team-knowledge-sharing";
 import { SharedKnowledge } from "./shared-knowledge";
 import { PrivateLibrary } from "./private-library";
-import { StudioHome } from "./studio-home";
+import { FeedPostCard } from "./home-feed-post";
+import feedStyles from "./home-feed.module.css";
+import { toFeedDetail } from "@/lib/feed-detail";
+import { HomeFeed } from "./home-feed";
+import { NavigationIcon } from "./navigation-icon";
+import { AnimatedNavigation } from "./animated-navigation";
+import { useWorkspaceNotificationAlerts } from "./workspace-notification-alerts";
+import { defaultPostsStatus, publishedAfterFor, uploadDateFilter } from "@/lib/post-list-filters";
+import { rememberSeenPost } from "@/lib/feed-continuity";
+import { PostThumbnail } from "./post-thumbnail";
+import { postThumbnailCandidates } from "../../../packages/sources/thumbnail";
 import { motion } from "motion/react";
 import { useInterfaceMotion } from "./motion-preference";
 import { mobileNavigationGroup } from "@/lib/mobile-navigation";
 import { clearLibraryPlaces } from "@/lib/library-place";
-import {
-  libraryPageAfterContext,
-  sourceCoverageLabel,
-} from "@/lib/library-sources";
+import { workspaceReadDenied } from "@/lib/workspace-access";
+import { libraryPageAfterContext } from "@/lib/library-sources";
 import { ProposalTrail } from "./proposal-trail";
+import { ProposalWorkObservations } from "./proposal-work-observations";
 import { AppTheme } from "./app-theme";
-import { MotionPreference } from "./motion-preference";
 import { downloadText } from "@/lib/download";
 import { RepositoryChecklist, BusinessContext } from "./repository-checklist";
 import { PlanEditor } from "./plan-editor";
 import { ChoiceSelect } from "./choice-select";
+import { PostCategoryPicker } from "./post-category-picker";
 import { policyRelease } from "../../../packages/policy/publication";
 import { EvidenceViewer } from "./evidence-viewer";
 import { AnalysisReview } from "./analysis-review";
-import { SetupJourney } from "./setup-journey";
-import { CreatorFollowing } from "./creator-following";
-import { ServiceCatalog } from "./service-catalog";
-import { CreatorDigest } from "./creator-digest";
-import { OwnPlanTaskControls } from "./own-plan-task-controls";
-import { OrderedFileUpload } from "./ordered-file-upload";
+import { AnalysisHistory } from "./analysis-history";
+import { CloudCatalogContribution } from "./cloud-catalog-controls";
+import { TaskRuntimePicker } from "./task-runtime-picker";
 import { SourceAcquisitionPanel } from "./source-acquisition-panel";
+import { SourceProgressPanel } from "./source-progress";
+import { ErrorState } from "./assistant-elements/error-state";
+import {
+  sourceProgress,
+  sourceProgressDeadline,
+} from "../../../packages/sources/progress";
 import { TypedSourceEvidence } from "./typed-source-evidence";
-import { PrivateSourceAnalysis } from "./private-source-analysis";
 import { PublicKnowledgePanel } from "./public-knowledge-panel";
 import { SavedPublicSource } from "./saved-public-source";
 import { PublicSaveContinuation } from "./public-save-continuation";
-import { SourceRelationships } from "./source-relationships";
 import {
   availableProcessingCredits,
   cloudExecutionEstimate,
 } from "../../../packages/plans/execution-quote";
 import { reviewedPlan } from "../../../packages/plans/editor";
-import { CookieSettings, rejectAnalytics } from "./consent";
+import { rejectAnalytics } from "./consent";
+import { AccountPrivacy } from "./account-privacy";
 import { track } from "@/lib/analytics";
 import {
   productAnalyticsEvent,
   createJourneyMeasurements,
 } from "@/lib/analytics-events";
 import type { ImportPreview } from "../../../packages/instagram-import";
-import type { HomeSummaryV1 } from "../../../packages/contracts/post-summary";
-import { mergeHomePostProgress } from "../../../packages/browser/home-post-progress";
 type Initial = {
-  homeSnapshot?: HomeSummaryV1;
   workspaceSlice?:
-    "library" | "connections" | "usage" | "projects" | "plans" | "source";
-  role?: string;
+    | "source"
+    | "proposal"
+    | "library"
+    | "activity"
+    | "capture"
+    | "connections"
+    | "usage"
+    | "projects"
+    | "plans";
   compact?: boolean;
+  role?: string;
   privateLibrary?: boolean;
   sharedKnowledge?: { items: any[]; next: string | null };
   selectedSharedKnowledge?: any;
@@ -111,10 +183,21 @@ type Initial = {
     personalAlphaEnabled?: boolean;
     linkAnalysisEnabled?: boolean;
     cloudAnalysisEnabled?: boolean;
-    orderedPersonalAnalysisEnabled?: boolean;
+    preparedAnalysisEnabled?: boolean;
+    processingRoute?: "local" | "cloud" | "save_only" | "work_cloud" | null;
+    workCloud?: {
+      available: boolean;
+      configured: boolean;
+      grantId: string | null;
+      grantVersion: number | null;
+    } | null;
   };
   sources: any[];
   selectedSource?: any;
+  projectSuggestions?: import("../lib/project-suggestions").ProjectSuggestions;
+  recentPosts?: import("convex/server").FunctionReturnType<
+    typeof import("../../../convex/_generated/api").api.posts.recent
+  >;
   selectedProposal?: any;
   categories?: {
     key: string;
@@ -125,6 +208,7 @@ type Initial = {
   }[];
   libraryNext?: string | null;
   repositories: any[];
+  projects?: { _id: string; name: string; description: string }[];
   proposals: any[];
   runs: any[];
   notifications: any[];
@@ -145,7 +229,17 @@ type Initial = {
   };
 };
 const id = (o: any) => o._id ?? o.id;
-const label = (s: string) => s.replaceAll("_", " ");
+const label = (s: string) =>
+  s === "needs_upload" ? "source not retrieved" : s.replaceAll("_", " ");
+const calendarDate = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+const calendarDateTime = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
 const blankPlan = {
   scope: "",
   nonGoals: [],
@@ -182,54 +276,62 @@ const Button = ({
   </button>
 );
 
-function SourceThumbnail({ source, demo }: { source: any; demo: boolean }) {
-  const frame =
-    (source.linkPreview?.assetId
-      ? { id: source.linkPreview.assetId, kind: "frame" }
-      : undefined) ??
-    (source.originalMediaEvidence ?? source.mediaEvidence ?? []).find(
-      (e: any) => e.kind === "frame",
-    ) ??
-    (source.personalMedia?.frames?.[0]
-      ? { id: source.personalMedia.frames[0].assetId, kind: "frame" }
-      : undefined);
-  const [failedId, setFailedId] = useState<string>(),
-    [loadedId, setLoadedId] = useState<string>();
-  const failed = Boolean(frame && failedId === frame.id),
-    loaded = Boolean(frame && loadedId === frame.id);
+function SourceThumbnail({
+  source,
+  demo,
+  priority = false,
+}: {
+  source: any;
+  demo: boolean;
+  priority?: boolean;
+}) {
   return (
-    <span className="source-thumb" aria-hidden="true">
-      {!demo && frame && !failed && (
-        <Image
-          className={loaded ? "source-preview ready" : "source-preview"}
-          src={`/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
-          width={60}
-          height={76}
-          alt=""
-          unoptimized
-          loading="lazy"
-          onLoad={() => setLoadedId(frame.id)}
-          onError={() => setFailedId(frame.id)}
-        />
-      )}
-      {(!loaded || failed) &&
-        (source.kind === "text" ? (
-          <FileText size={24} strokeWidth={1.5} />
-        ) : source.kind === "upload" ? (
-          <Video size={24} strokeWidth={1.5} />
-        ) : (
-          <Link2 size={24} strokeWidth={1.5} />
-        ))}
-    </span>
+    <PostThumbnail
+      candidates={postThumbnailCandidates(source)}
+      kind={source.kind}
+      demo={demo}
+      priority={priority}
+    />
   );
+}
+function matchedExcerpt(excerpt: string, query: string) {
+  const words = [...new Set((query.match(/[\p{L}\p{N}]+/gu) ?? [])
+    .map((word) => word.toLowerCase())
+    .filter((word) => word.length >= 3))].slice(0, 10);
+  if (!words.length) return excerpt;
+  const parts = excerpt.split(new RegExp(`(${words.join("|")})`, "giu"));
+  return parts.map((part, index) => index % 2 ? <mark key={index}>{part}</mark> : part);
+}
+
+const postsReturnKey = "vibescroll:posts-return";
+type PostsReturnPosition = {
+  href: string;
+  top: number;
+  postId: string;
+  shown: number;
+  recordedAt: number;
+};
+
+function getPostsReturnPosition(): PostsReturnPosition | undefined {
+  try {
+    const position: PostsReturnPosition | null = JSON.parse(
+      sessionStorage.getItem(postsReturnKey) ?? "null",
+    );
+    if (position && Date.now() - position.recordedAt < 30 * 60_000)
+      return position;
+  } catch {
+    // Session storage can be unavailable in private browsing.
+  }
 }
 
 export function Console({
   profile,
   compactHomePreview = false,
+  localSnapshot = false,
   demo = false,
   readOnly = false,
   canSuggestCategories = false,
+  canRepairEvidence = false,
   initial,
   organizationId,
   initialView = "home",
@@ -239,6 +341,8 @@ export function Console({
   initialFilter = "",
   initialCategory = "",
   initialSort = "newest",
+  initialUploaded = "",
+  viewerId,
   initialSource = null,
   demoState = "ready",
   publicEdition,
@@ -246,9 +350,11 @@ export function Console({
 }: {
   profile?: AccountProfile;
   compactHomePreview?: boolean;
+  localSnapshot?: boolean;
   demo?: boolean;
   readOnly?: boolean;
   canSuggestCategories?: boolean;
+  canRepairEvidence?: boolean;
   initial: Initial;
   organizationId: string;
   initialView?: string;
@@ -258,6 +364,8 @@ export function Console({
   initialFilter?: string;
   initialCategory?: string;
   initialSort?: string;
+  initialUploaded?: string;
+  viewerId?: string;
   initialSource?: any;
   demoState?: "ready" | "loading" | "error" | "empty";
   publicEdition?: string;
@@ -267,6 +375,13 @@ export function Console({
   const captureAccess = useRef(true);
   const [journey] = useState(() => createJourneyMeasurements(track));
   const captureOrigin = useRef<HTMLElement | null>(null);
+  const captureDraft = useRef<string | null>(null);
+  const captureStart = useRef<"url" | "import">("url");
+  const captureGeneration = useRef({ value: 0 });
+  const [captureOffer, setCaptureOffer] = useState("");
+  const [captureOptions, setCaptureOptions] = useState<Pick<Initial, "devices" | "aiPreference">>();
+  const [captureOptionsError, setCaptureOptionsError] = useState("");
+  const [captureRetry, setCaptureRetry] = useState(0);
   const router = useRouter(),
     [data, setData] = useState(initial),
     [view, setView] = useState(
@@ -276,29 +391,27 @@ export function Console({
           ? "proposals"
           : initialView,
     ),
-    [librarySection, setLibrarySection] = useState<
-      "topics" | "posts" | "ideas" | "issues"
-    >(
-      demoState !== "ready" && demo
-        ? "posts"
-        : initialSearch || initialFilter || initialCategory
-          ? "posts"
-          : "topics",
+    [libraryShowsPosts, setLibraryShowsPosts] = useState(
+      (demo && demoState !== "ready") ||
+        Boolean(initialSearch || initialFilter || initialCategory || initialUploaded || initialSort !== "newest"),
     ),
     [selected, setSelected] = useState<any>(initialSource),
     [search, setSearch] = useState(initialSearch),
     [filter, setFilter] = useState(initialFilter),
     [category, setCategory] = useState(initialCategory),
     [sort, setSort] = useState(initialSort),
+    [uploaded, setUploaded] = useState(initialUploaded),
     [notice, setNotice] = useState(""),
     [noticeKind, setNoticeKind] = useState<"info" | "success" | "error">(
       "info",
     ),
-    [reauthReturnTo, setReauthReturnTo] = useState(""),
     [busy, setBusy] = useState(false),
+    [loadingView, setLoadingView] = useState(false),
+    [viewError, setViewError] = useState(false),
     [libraryLoading, setLibraryLoading] = useState(
       (demo && demoState === "loading") ||
-        (!demo && (initial.compact || initial.workspaceSlice === "library")),
+        (!demo && initial.libraryNext === undefined &&
+          (initial.compact || initial.workspaceSlice === "library")),
     ),
     [libraryError, setLibraryError] = useState(
       demo && demoState === "error"
@@ -309,42 +422,52 @@ export function Console({
       !readOnly && Boolean(initialSharedDraft),
     ),
     [planText, setPlanText] = useState(JSON.stringify(blankPlan, null, 2)),
-    [railCollapsed, setRailCollapsed] = useState(false),
-    [pairing, setPairing] = useState<{
-      id: string;
-      fingerprint: string;
-      credentialHash: string;
-      name: string;
-    } | null>(null);
+    [libraryPreferencesOpen, setLibraryPreferencesOpen] = useState(false);
   const [homeData, setHomeData] = useState<Initial | null>(
-    initial.compact ? initial : null,
+    initialView === "home" ? initial : null,
   );
   const viewGeneration = useRef(0);
   const homePreview = useRef(compactHomePreview);
   const firstView = useRef(true);
-  const seenNotifications = useRef(new Set(initial.notifications.map(id)));
+  const loadedView = useRef(view);
+  const visitedViews = useRef(new Map<string, Initial>());
+  const { notify, clearAlerts } = useWorkspaceNotificationAlerts(
+    viewerId && !demo && !localSnapshot ? `${viewerId}:${organizationId}` : undefined,
+  );
   const captureDialog = useRef<HTMLDialogElement>(null);
+  const captureBackdrop = useDialogBackdrop(() => setCaptureOpen(false));
   const [sharedDraft, setSharedDraft] = useState(initialSharedDraft);
-  const [followingRequested, setFollowingRequested] = useState(false);
-  const followingPanel = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (view === "library" && followingRequested && followingPanel.current) {
-      followingPanel.current.open = true;
-      followingPanel.current.querySelector("summary")?.focus();
-    }
-  }, [view, followingRequested]);
-  const [analysisSettingsOpen, setAnalysisSettingsOpen] = useState(false);
   const libraryRequest = useRef(0);
+  const expandedLibrary = useRef(false);
   const libraryAbort = useRef<AbortController | null>(null);
+  const postsEnd = useRef<HTMLDivElement>(null);
+  const automaticPage = useRef<{ query: string; top: number; count: number; prefill: number } | null>(null);
+  const [pagingError, setPagingError] = useState(false);
+  const libraryPage = useRef<{
+    query: string;
+    sources: Initial["sources"];
+    libraryNext: Initial["libraryNext"];
+  } | null>(
+    initial.libraryNext === undefined
+      ? null
+      : {
+          query: new URLSearchParams({
+            q: initialSearch,
+            state: initialFilter,
+            category: initialCategory,
+            sort: initialSort,
+            uploaded: initialUploaded,
+          }).toString(),
+          sources: initial.sources,
+          libraryNext: initial.libraryNext,
+        },
+  );
   const refreshFlight = useRef<Promise<Initial | undefined> | null>(null);
-  const homeProgressAsOf = useRef(0);
   const recordReturn = useEffectEvent((hiddenAt: number) => {
     const destination = view === "proposals" ? "plans" : view;
     if (
       !["library", "projects", "source", "plans"].includes(destination) ||
-      (!data.sources.some((s) => s.state === "ready") &&
-        !(view === "source" && selected?.state === "ready") &&
-        !data.proposals.length)
+      (!data.sources.some((s) => s.state === "ready") && !data.proposals.length)
     )
       return;
     journey.returned(
@@ -368,30 +491,59 @@ export function Console({
     document.addEventListener("visibilitychange", changed);
     return () => document.removeEventListener("visibilitychange", changed);
   }, [demo, organizationId]);
+  const showingPosts =
+    view === "posts" || (view === "library" && libraryShowsPosts);
+  const libraryQuery = new URLSearchParams({
+    q: search, state: filter, category, sort, uploaded,
+  }).toString();
+  const hasLibraryPage = libraryPage.current?.query === libraryQuery;
+  const awaitingFirstLibraryPage =
+    demo ? libraryLoading : !hasLibraryPage && !libraryError;
+  function updatePostsQuery(key: string, value: string) {
+    const url = new URL(location.href);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    history.replaceState(null, "", url);
+  }
+  function clearPostsFilters() {
+    setSearch("");
+    setFilter(view === "posts" ? defaultPostsStatus : "");
+    setCategory("");
+    setSort("newest");
+    setUploaded("");
+    const url = new URL(location.href);
+    for (const key of ["q", "state", "category", "sort", "uploaded"])
+      url.searchParams.delete(key);
+    history.replaceState(null, "", url);
+  }
   async function loadLibrary(append = false) {
     if (demo) {
       setLibraryError("");
       return;
     }
+    if (
+      append &&
+      (!data.libraryNext ||
+        libraryAbort.current ||
+        libraryPage.current?.query !== libraryQuery)
+    )
+      return;
+    expandedLibrary.current = append;
     const generation = ++libraryRequest.current;
     libraryAbort.current?.abort();
     const abort = new AbortController();
     libraryAbort.current = abort;
     setLibraryLoading(true);
     setLibraryError("");
+    setPagingError(false);
     try {
-      const q = new URLSearchParams({
-        q: search,
-        state: filter,
-        category,
-        sort,
-      });
+      const q = new URLSearchParams(libraryQuery);
       if (append && data.libraryNext) q.set("cursor", data.libraryNext);
       const response = await fetch(`/api/library/${organizationId}?${q}`, {
         cache: "no-store",
         signal: abort.signal,
       });
-      if (response.redirected || [401, 403, 404].includes(response.status)) {
+      if (workspaceReadDenied(response)) {
         if (generation === libraryRequest.current) clearAccess();
         throw new Error("Your library could not be loaded. Sign in again.");
       }
@@ -399,43 +551,63 @@ export function Console({
         throw new Error("Your library could not be loaded. Try again.");
       const result = await response.json();
       if (generation !== libraryRequest.current) return;
+      const previous = libraryPage.current;
+      const sources = append && previous?.query === libraryQuery
+        ? previous.sources
+        : [];
+      const existing = new Set(sources.map(id));
+      const nextPage = {
+        query: libraryQuery,
+        sources: [
+          ...sources,
+          ...result.items.filter((item: any) => {
+            const key = id(item);
+            if (existing.has(key)) return false;
+            existing.add(key);
+            return true;
+          }),
+        ],
+        libraryNext: result.next !== data.libraryNext || !append ? result.next : null,
+      };
+      libraryPage.current = nextPage;
       setData((current) => ({
         ...current,
-        compact: false,
-        ...(current.compact ? { workspaceSlice: "library" as const } : {}),
-        sources: append
-          ? [
-              ...current.sources,
-              ...result.items.filter(
-                (item: any) =>
-                  !current.sources.some((old) => id(old) === id(item)),
-              ),
-            ]
-          : result.items,
-        libraryNext: result.next,
+        sources: nextPage.sources,
+        libraryNext: nextPage.libraryNext,
       }));
     } catch (error) {
-      if (!abort.signal.aborted && generation === libraryRequest.current)
+      if (!abort.signal.aborted && generation === libraryRequest.current) {
+        setPagingError(append);
         setLibraryError(
           error instanceof Error
             ? error.message
             : "Your library could not be loaded.",
         );
+      }
     } finally {
+      if (libraryAbort.current === abort) libraryAbort.current = null;
       if (generation === libraryRequest.current) setLibraryLoading(false);
     }
   }
   const loadLibraryFromEffect = useEffectEvent(() => loadLibrary());
   useEffect(() => {
-    if (demo || view !== "library" || librarySection !== "posts") return;
+    if (demo || !showingPosts) return;
+    const alreadyLoaded = libraryPage.current?.query === libraryQuery;
     const timeout = setTimeout(() => {
-      loadLibraryFromEffect().catch(() =>
-        setNotice("Library search is unavailable. Try again."),
-      );
-    }, 250);
+      if (alreadyLoaded) {
+        if (libraryAbort.current) return;
+        setLibraryLoading(false);
+        setLibraryError("");
+        setPagingError(false);
+        return;
+      }
+      void loadLibraryFromEffect();
+    }, alreadyLoaded ? 0 : 160);
     return () => {
       clearTimeout(timeout);
-      libraryAbort.current?.abort();
+      const request = libraryAbort.current;
+      libraryAbort.current = null;
+      request?.abort();
       // oxlint-disable-next-line react-hooks/exhaustive-deps -- Invalidate this asynchronous request generation on cleanup.
       libraryRequest.current++;
     };
@@ -443,12 +615,48 @@ export function Console({
     demo,
     organizationId,
     view,
-    librarySection,
-    search,
-    filter,
-    category,
-    sort,
+    showingPosts,
+    libraryQuery,
   ]);
+  const appendPosts = useEffectEvent(() => void loadLibrary(true));
+  useEffect(() => {
+    const sentinel = postsEnd.current;
+    if (demo || !showingPosts || !sentinel || !data.libraryNext ||
+        !hasLibraryPage || libraryLoading || libraryError) return;
+    let lastY = window.scrollY;
+    const tryNextPage = (initial = false) => {
+      const top = window.scrollY;
+      const previous = automaticPage.current?.query === libraryQuery
+        ? automaticPage.current
+        : null;
+      const count = data.sources.length;
+      const prefill = previous?.count === count ? previous.prefill : 0;
+      const fitsViewport = document.documentElement.scrollHeight <= window.innerHeight + 2;
+      const scrolledBeforeHydration = initial && !previous && top > 0;
+      if (initial
+        ? !scrolledBeforeHydration && (prefill >= 2 || (!fitsViewport && count >= 5))
+        : top <= lastY) {
+        lastY = top;
+        return;
+      }
+      lastY = top;
+      if (!initial && previous && top - previous.top < 60) return;
+      const bounds = sentinel.getBoundingClientRect();
+      if (bounds.top > window.innerHeight + 420 || bounds.bottom < 0) return;
+      automaticPage.current = { query: libraryQuery, top, count, prefill: prefill + Number(initial) };
+      appendPosts();
+    };
+    tryNextPage(true);
+    const onScroll = () => tryNextPage();
+    const onResize = () => tryNextPage(true);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [demo, showingPosts, data.libraryNext, data.sources.length, hasLibraryPage,
+    libraryLoading, libraryError, libraryQuery]);
   useEffect(() => {
     const currentUrl = new URL(window.location.href);
     const github = currentUrl.searchParams.get("github");
@@ -468,25 +676,28 @@ export function Console({
       window.history.replaceState(null, "", url);
     }
   }, [demo]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!captureOpen) return;
     const previous = captureOrigin.current;
+    const generation = captureGeneration.current;
     const dialog = captureDialog.current;
-    dialog?.showModal();
+    if (!dialog) return;
+    const dismiss = () => setCaptureOpen(false);
+    const openState = new MutationObserver(() => {
+      if (!dialog.open) dismiss();
+    });
+    openState.observe(dialog, { attributeFilter: ["open"] });
+    dialog.showModal();
     const controls = () =>
       [
         ...(dialog?.querySelectorAll<HTMLElement>(
           'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]',
         ) ?? []),
       ].filter((element) => element.getClientRects().length);
-    controls()[0]?.focus();
+    const linkInput = dialog?.querySelector<HTMLInputElement>('input[name="url"]');
+    (linkInput ?? controls()[0])?.focus();
     function keyboard(event: KeyboardEvent) {
-      if (event.defaultPrevented) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setCaptureOpen(false);
-      }
-      if (event.key !== "Tab") return;
+      if (!dialog?.open || event.defaultPrevented || event.key !== "Tab") return;
       const items = controls(),
         first = items[0],
         last = items.at(-1);
@@ -499,9 +710,13 @@ export function Console({
       }
     }
     document.addEventListener("keydown", keyboard);
+    window.addEventListener("popstate", dismiss);
     return () => {
       document.removeEventListener("keydown", keyboard);
-      dialog?.close();
+      window.removeEventListener("popstate", dismiss);
+      openState.disconnect();
+      generation.value++;
+      if (dialog?.open) dialog.close();
       const available = (element: HTMLElement | null) =>
         captureAccess.current &&
         element?.isConnected &&
@@ -512,17 +727,18 @@ export function Console({
         ? previous
         : [
             ...document.querySelectorAll<HTMLButtonElement>(
-              ".product-top button.primary, .mobile-save",
+              ".rail-save, .mobile-save",
             ),
           ].find(available);
       target?.focus();
       captureOrigin.current = null;
     };
   }, [captureOpen]);
-  function applyData(next: Initial) {
+  function applyData(next: Initial, requestView = view) {
     captureAccess.current = true;
     setAccessAvailable(true);
     if (next.workspaceSlice === "library") {
+      loadedView.current = requestView;
       setData((current) => ({
         ...current,
         ...next,
@@ -532,13 +748,12 @@ export function Console({
       return;
     }
     if (next.compact) {
-      homeProgressAsOf.current = next.homeSnapshot?.asOf ?? 0;
       setHomeData(next);
       setData((current) => ({ ...current, notifications: next.notifications }));
       notify(next.notifications);
       return;
     }
-    if (view === "home") setHomeData(null);
+    if (requestView === "home") setHomeData(next);
     if (!demo)
       for (const source of next.sources) {
         const old = data.sources.find((s) => id(s) === id(source));
@@ -551,6 +766,7 @@ export function Console({
             source.coverage,
           );
       }
+    loadedView.current = requestView;
     setData((current) => ({ ...next, workspaceName: current.workspaceName }));
     setSelected((current: any) => {
       if (!current) return null;
@@ -572,24 +788,8 @@ export function Console({
     });
     notify(next.notifications);
   }
-  function notify(notifications: Initial["notifications"]) {
-    for (const notification of notifications) {
-      if (
-        !seenNotifications.current.has(id(notification)) &&
-        "Notification" in window &&
-        Notification.permission === "granted"
-      ) {
-        new Notification("VibeScroll has an update", {
-          body: "Open your private inbox to review it.",
-          tag: id(notification),
-          icon: "/brand/icon-192.png",
-          badge: "/brand/notification-badge.png",
-        });
-      }
-      seenNotifications.current.add(id(notification));
-    }
-  }
   function clearAccess() {
+    clearAlerts();
     journey.clear();
     captureAccess.current = false;
     captureOrigin.current = null;
@@ -603,6 +803,8 @@ export function Console({
     viewGeneration.current++;
     libraryRequest.current++;
     libraryAbort.current?.abort();
+    libraryPage.current = null;
+    visitedViews.current.clear();
     setLibraryLoading(false);
     setLibraryError(
       "Your session or access changed. Sign in again to continue.",
@@ -619,92 +821,20 @@ export function Console({
     });
   }
 
-  async function refreshData(authoritative = false) {
+  async function refreshData() {
     if (demo) return;
-    if (refreshFlight.current) {
-      if (!authoritative) return refreshFlight.current;
-      while (refreshFlight.current) {
-        const previous: Promise<Initial | undefined> = refreshFlight.current;
-        await previous.catch(() => undefined);
-        if (refreshFlight.current === previous) refreshFlight.current = null;
-      }
-    }
+    if (refreshFlight.current) return refreshFlight.current;
     const request = (async () => {
-      if (
-        !authoritative &&
-        view === "home" &&
-        home.homeSnapshot?.recent.some((post) => post.progress.active)
-      ) {
-        await refreshHomeProgress();
-        return;
-      }
       const next = await refreshWorkspace();
-      if (next && view === "library" && librarySection === "posts")
-        await loadLibrary();
+      if (next && showingPosts && !expandedLibrary.current) await loadLibrary();
       return next;
     })();
     refreshFlight.current = request;
     try {
       await request;
     } finally {
-      if (refreshFlight.current === request) refreshFlight.current = null;
+      refreshFlight.current = null;
     }
-  }
-  async function refreshHomeProgress() {
-    const snapshot = home.homeSnapshot;
-    if (!snapshot) return;
-    const generation = viewGeneration.current;
-    const query = new URLSearchParams({ view: "post-progress" });
-    for (const post of snapshot.recent)
-      query.append("sourceIds", post.sourceId);
-    const response = await fetch(`/api/workspace/${organizationId}?${query}`, {
-      cache: "no-store",
-    });
-    if (generation !== viewGeneration.current) return;
-    if (response.redirected || [401, 403, 404].includes(response.status)) {
-      clearAccess();
-      return;
-    }
-    if (!response.ok) throw Error("Post progress could not be refreshed.");
-    let merged;
-    try {
-      if (!response.headers.get("content-type")?.includes("application/json"))
-        throw Error("Unexpected progress response.");
-      const page = await response.json();
-      if (generation !== viewGeneration.current) return;
-      merged = mergeHomePostProgress(snapshot, page, Date.now());
-    } catch {
-      if (generation !== viewGeneration.current) return;
-      clearAccess();
-      throw Error("Post access changed. Refresh this page.");
-    }
-    if (merged.asOf < homeProgressAsOf.current) return;
-    if (merged.scopeChanged) {
-      clearAccess();
-      await refreshWorkspace();
-      return;
-    }
-    homeProgressAsOf.current = merged.asOf;
-    const summaries = new Map(
-      merged.postSummaries.map((post) => [post.sourceId, post]),
-    );
-    setHomeData((current) => {
-      const previous = current ?? home;
-      if (previous.homeSnapshot?.revision !== snapshot.revision) return current;
-      return {
-        ...previous,
-        sources: previous.sources
-          .filter((source) => summaries.has(id(source)))
-          .map((source) => ({
-            ...source,
-            state: summaries.get(id(source))!.progress.state,
-          })),
-        // A changed content/authority snapshot is reauthorized as a whole.
-        ...(merged.requiresRefresh ? { proposals: [], runs: [] } : {}),
-        homeSnapshot: { ...snapshot, recent: merged.postSummaries },
-      };
-    });
-    if (merged.requiresRefresh) await refreshWorkspace();
   }
   async function refreshWorkspace(requestView = view) {
     const generation = viewGeneration.current;
@@ -714,6 +844,7 @@ export function Console({
       state: filter,
       category,
       sort,
+      uploaded,
     });
     if (view === "source" && selected) query.set("sourceId", id(selected));
     if (homePreview.current) query.set("homeMode", "compact");
@@ -737,21 +868,26 @@ export function Console({
     ) {
       const next = await response.json();
       if (generation !== viewGeneration.current) return;
-      applyData(next);
+      applyData(next, requestView);
       return next as Initial;
-    } else if (
-      response.redirected ||
-      response.status === 401 ||
-      response.status === 403 ||
-      response.status === 404
-    ) {
+    } else if (workspaceReadDenied(response)) {
       if (generation !== viewGeneration.current) return;
       clearAccess();
+    } else if (generation === viewGeneration.current) {
+      throw new Error("This view could not be loaded.");
     }
   }
   const refreshView = useEffectEvent(async () => {
-    if (refreshFlight.current) await refreshFlight.current;
-    await refreshWorkspace();
+    const generation = viewGeneration.current;
+    try {
+      if (refreshFlight.current) await refreshFlight.current;
+      if (generation !== viewGeneration.current) return;
+      await refreshWorkspace();
+    } catch {
+      if (generation === viewGeneration.current) setViewError(true);
+    } finally {
+      if (generation === viewGeneration.current) setLoadingView(false);
+    }
   });
   useEffect(() => {
     viewGeneration.current++;
@@ -759,53 +895,70 @@ export function Console({
       firstView.current = false;
       return;
     }
-    if (!demo)
-      refreshView().catch(() =>
-        setNotice("This view could not be loaded. Try again."),
-      );
+    if (!demo) void refreshView();
   }, [view, demo]);
-  async function openCapture() {
-    if ((readOnly && !demo) || !captureAccess.current) return;
-    // Full-editor loading can disable Save and move focus to the page body.
-    // Retain the actual opener before starting that asynchronous refresh.
+  function openCapture(kind: "url" | "import" = "url", readClipboard = true) {
+    if ((readOnly && !demo) || !captureAccess.current || captureOpen) return;
     captureOrigin.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    const origin = captureOrigin.current;
-    const forgetOrigin = () => {
-      if (captureOrigin.current === origin) captureOrigin.current = null;
-    };
-    const generation = viewGeneration.current;
-    if ((data.compact || data.workspaceSlice) && !demo) {
-      setBusy(true);
-      try {
-        if (refreshFlight.current) await refreshFlight.current;
-        if (!captureAccess.current || generation !== viewGeneration.current) {
-          forgetOrigin();
-          return;
-        }
-        const next = await refreshWorkspace("full");
-        if (!captureAccess.current || generation !== viewGeneration.current) {
-          forgetOrigin();
-          return;
-        }
-        if (!next || next.compact || next.workspaceSlice)
-          throw new Error("Capture options could not be loaded. Try again.");
-        setCaptureOpen(true);
-      } catch (error) {
-        forgetOrigin();
-        setNoticeKind("error");
-        setNotice(
-          error instanceof Error
-            ? error.message
-            : "Capture options could not be loaded.",
-        );
-      } finally {
-        setBusy(false);
-      }
-    } else setCaptureOpen(true);
+    const generation = ++captureGeneration.current.value;
+    captureStart.current = kind;
+    setCaptureOptions(undefined);
+    setCaptureOptionsError("");
+    setCaptureOffer("");
+    setNotice("");
+    setCaptureOpen(true);
+    if (!demo && kind === "url" && readClipboard && !localSnapshot && !captureDraft.current && !sharedDraft) {
+      void clipboardPostLink(true).then((clipboard) => {
+        if (captureGeneration.current.value === generation && captureAccess.current && clipboard)
+          setCaptureOffer(clipboard);
+      });
+    }
   }
+  const captureAccessLost = useEffectEvent(clearAccess);
+  useEffect(() => {
+    if (!captureOpen || demo) return;
+    const read = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(`/api/workspace/${organizationId}?view=capture`, {
+          cache: "no-store",
+          signal: AbortSignal.any([read.signal, AbortSignal.timeout(8000)]),
+        });
+        if (read.signal.aborted) return;
+        if (workspaceReadDenied(response)) {
+          captureAccessLost();
+          return;
+        }
+        if (!response.ok || !response.headers.get("content-type")?.includes("application/json"))
+          throw new Error("Could not check analysis settings. Try again.");
+        const next: Initial = await response.json();
+        if (read.signal.aborted) return;
+        if (next.workspaceSlice !== "capture")
+          throw new Error("Could not check analysis settings. Try again.");
+        if (next.role === "viewer") {
+          setCaptureOptionsError("Your workspace role allows reading posts only.");
+          return;
+        }
+        setCaptureOptions({ devices: next.devices, aiPreference: next.aiPreference });
+      } catch {
+        if (!read.signal.aborted)
+          setCaptureOptionsError("Could not check analysis settings. Try again.");
+      }
+    })();
+    return () => read.abort();
+  }, [captureOpen, demo, organizationId, captureRetry]);
+  const openCaptureFromLink = useEffectEvent(() => void openCapture("url", false));
+  useEffect(() => {
+    if (view !== "home" || demo || !accessAvailable || typeof location === "undefined") return;
+    const url = new URL(location.href);
+    if (url.searchParams.get("capture") !== "1") return;
+    url.searchParams.delete("capture");
+    history.replaceState(history.state, "", url);
+    openCaptureFromLink();
+  }, [accessAvailable, demo, view]);
   async function openProposal(proposalId: string) {
     if (demo) {
       setSelected(data.proposals.find((p) => id(p) === proposalId));
@@ -816,10 +969,11 @@ export function Console({
     setBusy(true);
     try {
       const response = await fetch(
-        `/api/workspace/${organizationId}?view=full&proposalId=${encodeURIComponent(proposalId)}`,
+        `/api/workspace/${organizationId}?view=proposal&proposalId=${encodeURIComponent(proposalId)}`,
         { cache: "no-store" },
       );
-      if ([401, 403, 404].includes(response.status) || response.redirected)
+      if (generation !== viewGeneration.current) return;
+      if (workspaceReadDenied(response))
         clearAccess();
       if (
         !response.ok ||
@@ -835,7 +989,7 @@ export function Console({
         throw new Error(
           "This idea is unavailable. Its evidence may have changed.",
         );
-      applyData(next);
+      applyData(next, "proposal");
       setSelected(next.selectedProposal);
       setView("proposal");
       journey.decision(
@@ -854,77 +1008,84 @@ export function Console({
     }
   }
   const home = homeData ?? data;
-  const [homeProgressTime, setHomeProgressTime] = useState(Date.now);
-  const nextHomeLeaseEnd = Math.min(
-    ...(view === "home"
-      ? (home.homeSnapshot?.recent
-          .filter((post) => post.progress.active)
-          .map((post) => post.progress.activeUntil ?? Infinity)
-          .filter((until) => until > homeProgressTime) ?? [])
-      : []),
-  );
+  const [visitedHome, setVisitedHome] = useState(view === "home");
+  const homeScroll = useRef(0);
+  if (view === "home" && !visitedHome) setVisitedHome(true);
   useEffect(() => {
-    if (!Number.isFinite(nextHomeLeaseEnd)) return;
-    const timer = setTimeout(
-      () => setHomeProgressTime(Date.now()),
-      Math.max(1, Math.min(nextHomeLeaseEnd - Date.now() + 1, 2147483647)),
-    );
-    return () => clearTimeout(timer);
-  }, [nextHomeLeaseEnd, homeProgressTime]);
-  const sourceProcessing =
-    view === "source" &&
-    selected &&
-    (["queued", "processing"].includes(selected.state) ||
-      selected.personalAnalysis?.state === "recovering" ||
-      !!selected.privateSourceEligibility?.pendingRunId ||
-      busy);
-  const processing =
-    view === "source"
-      ? sourceProcessing
-      : (view === "home" && home.homeSnapshot
-          ? home.homeSnapshot.recent.some(
-              (post) =>
-                post.progress.active &&
-                (post.progress.activeUntil === null ||
-                  post.progress.activeUntil > homeProgressTime),
-            )
-          : data.sources.some((s) =>
-              ["queued", "processing"].includes(s.state),
-            )) ||
-        (view === "home" ? home : data).repositories.some((r) =>
-          ["preparing", "drafting_context"].includes(r.status),
-        ) ||
-        (view === "home" ? home : data).runs.some((r) =>
-          ["queued", "running", "publishing"].includes(r.state),
+    if (view !== "home") return;
+    const frame = requestAnimationFrame(() => {
+      if (homeScroll.current > 0)
+        window.scrollTo({ top: homeScroll.current, behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [view, organizationId]);
+  const livePostIds = home.sources.slice(0, 20).map(id);
+  usePostsLive(
+    organizationId,
+    livePostIds,
+    !demo && ["home", "posts", "library"].includes(view),
+    (posts) => {
+      if (!posts) {
+        void refreshData().catch(() =>
+          setNotice("Post updates are temporarily unavailable."),
         );
+        return;
+      }
+      const metadata = new Map<string, any>(posts.map((p: any) => [p._id, p]));
+      const merge = (current: Initial) => ({
+        ...current,
+        sources: current.sources.flatMap((source: any) => {
+          const next = metadata.get(id(source));
+          if (!next) return livePostIds.includes(id(source)) ? [] : [source];
+          return [
+            {
+              ...source,
+              ...next,
+              personalMedia: next.personalMedia
+                ? { ...source.personalMedia, ...next.personalMedia }
+                : source.personalMedia,
+            },
+          ];
+        }),
+      });
+      setData(merge);
+      setHomeData((current) => (current ? merge(current) : null));
+    },
+  );
+  const processing =
+    (view === "source" &&
+      selected &&
+      (["queued", "processing"].includes(selected.state) ||
+        (!selected.personalAnalysis &&
+          selected.workCloudSaveIntent?.analysisGeneration === undefined &&
+          selected.workCloudSaveIntent?.generation === selected.generation &&
+          selected.workCloudSaveIntent?.expiresAt > Date.now()))) ||
+    data.sources.some(
+      (s) =>
+        ["queued", "processing"].includes(s.state) ||
+        ["queued", "running"].includes(s.pendingAnalysisAttemptState),
+    ) ||
+    data.repositories.some((r) =>
+      ["preparing", "drafting_context"].includes(r.status),
+    ) ||
+    data.runs.some((r) =>
+      ["queued", "running", "publishing"].includes(r.state),
+    );
   usePolling(
     refreshData,
-    processing ? 15000 : view === "source" || view === "home" ? null : 60000,
+    processing
+      ? 15000
+      : view === "source"
+        ? selected?.sharedCloud
+          ? 60000
+          : null
+        : 60000,
     !demo && view !== "connections",
     view === "source"
       ? `${organizationId}:source:${selected ? id(selected) : ""}`
       : organizationId,
-    false,
+    view !== "source" && !showingPosts,
   );
-  async function relatedSourceChoices() {
-    const generation = viewGeneration.current;
-    const response = await fetch(`/api/library/${organizationId}`, {
-      cache: "no-store",
-    });
-    if (generation !== viewGeneration.current) throw Error("Source changed.");
-    if (response.redirected || [401, 403, 404].includes(response.status)) {
-      clearAccess();
-      throw Error("Source unavailable.");
-    }
-    if (
-      !response.ok ||
-      !response.headers.get("content-type")?.includes("application/json")
-    )
-      throw Error("Source choices unavailable.");
-    const result = await response.json();
-    if (generation !== viewGeneration.current) throw Error("Source changed.");
-    return result.items;
-  }
   const planIdentity = selected
     ? `${id(selected)}:${selected.planHash ?? (selected.planDraftVersion === selected.version ? (selected.planDraftKey ?? JSON.stringify(selected.planDraft ?? null)) : "")}`
     : "";
@@ -948,11 +1109,15 @@ export function Console({
       readOnly &&
       !demo &&
       ![
+        "proposalDiscussion",
         "setupJourney",
         "acquisitionStatus",
         "publicOwn",
         "savedPublicDetail",
         "sourceRelationships",
+        "postTrends",
+        "postEngagementRead",
+        "projectRecommendations",
       ].includes(operation)
     ) {
       setNotice(
@@ -962,10 +1127,26 @@ export function Console({
         throw new Error("Your current role cannot perform this operation.");
       return;
     }
-    setBusy(true);
-    setNoticeKind("info");
-    setNotice("");
-    setReauthReturnTo("");
+    const inline =
+      operation === "setPostLike" ||
+      operation === "postEngagementRead" ||
+      operation === "projectPlanningContext" ||
+      operation === "projectProposalSave" ||
+      operation.startsWith("proposal") && [
+        "proposalDiscussion",
+        "proposalComment",
+        "proposalReply",
+        "proposalPlanQuote",
+        "proposalPlanStart",
+        "proposalIssuePreview",
+        "proposalIssueApprove",
+        "proposalIssueRetry",
+      ].includes(operation);
+    if (!inline) {
+      setBusy(true);
+      setNoticeKind("info");
+      setNotice("");
+    }
     try {
       if (demo) {
         setNotice(
@@ -979,68 +1160,74 @@ export function Console({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ operation, args }),
+        signal:
+          operation === "setPostLike" ? AbortSignal.timeout(8000)
+            : operation === "postEngagementRead" ? AbortSignal.timeout(4000)
+            : operation === "proposalComment" || operation === "proposalReply"
+              ? AbortSignal.timeout(12000) : undefined,
       });
-      if (res.redirected || res.status === 401 || res.status === 403) {
+      const sessionLost = () => {
         clearAccess();
         throw new Error(
           "Your session or access changed. Sign in again to continue.",
         );
-      }
+      };
+      if (res.redirected || res.status === 401) sessionLost();
       if (!res.headers.get("content-type")?.includes("application/json"))
         throw new Error(
           "The application host is temporarily unavailable. No success was confirmed. Check the inbox before retrying this action.",
         );
       const body = await res.json();
       if (!res.ok) {
-        setReauthReturnTo(
-          body.code === "REAUTH_REQUIRED"
-            ? window.location.pathname + window.location.search
-            : "",
-        );
+        if (body.code === "ACCESS_LOST") sessionLost();
+        if (body.code === "REAUTH_REQUIRED") redirectForAuthentication();
         if (!demo)
           track("operation_failed", {
             operation,
             code: body.code ?? "UNKNOWN",
           });
-        throw new Error(body.error);
+        throw Object.assign(new Error(body.error), {
+          code: body.code,
+          outcome: "rejected",
+        });
       }
-      if (operation === "workCloudTextApprove") await refreshData(true);
       if (
         [
+          "proposalDiscussion",
+          "proposalComment",
+          "proposalReply",
+          "proposalPlanQuote",
+          "proposalPlanStart",
+          "proposalIssuePreview",
+          "proposalIssueApprove",
+          "proposalIssueRetry",
+          "projectPlanningContext",
+          "projectProposalSave",
+          "workCloudTextPreview",
+          "workCloudTextApprove",
           "checkPersonalSession",
           "subscriptionTrialList",
           "subscriptionTrialBundle",
           "setupJourney",
-          "saveSetupJourney",
-          "creatorFollowing",
-          "creatorDigest",
-          "creatorFollow",
-          "creatorFollowChange",
-          "creatorSuppress",
-          "creatorPreviewBackfill",
-          "creatorApproveBackfill",
-          "localTaskCapabilities",
-          "localTaskResume",
-          "serviceArtifactPreview",
-          "serviceArtifactBrowse",
-          "workCloudTextPreview",
-          "workCloudTextApprove",
-          "localTaskQuote",
-          "localTaskStatus",
-          "privateSourceAnalysisDetail",
-          "localTaskApprove",
-          "localTaskCancel",
-          "localTaskReconcile",
           "acquisitionStatus",
           "publicOwn",
           "savedPublicDetail",
           "sourceRelationships",
+          "setPostLike",
+          "postEngagementRead",
+          "postTrends",
+          "projectRecommendations",
+          "setProjectPriority",
         ].includes(operation)
       )
         return body.result;
       const event = productAnalyticsEvent(operation, args, body.result);
       if (!demo && event && operation !== "editPlan")
         track(event.event, event.properties);
+      if (operation === "captureWorkCloud" || operation === "saveLink") {
+        void refreshData().catch(() => {});
+        return body.result;
+      }
       if (!demo && operation === "editPlan")
         journey.planRetained(
           `${args.id}:${args.version}:${JSON.stringify(args.plan)}`.slice(
@@ -1048,8 +1235,9 @@ export function Console({
             512,
           ),
         );
-      setHomeData(null);
-      await refreshData(true);
+      await refreshData().catch(() =>
+        setNotice("Saved. Refresh the page to see the update."),
+      );
       if (operation === "deleteSource") go("library");
       setNotice(
         operation === "deleteSource"
@@ -1097,11 +1285,13 @@ export function Console({
       setNoticeKind("success");
       return body.result;
     } catch (e) {
-      setNoticeKind("error");
-      setNotice(e instanceof Error ? e.message : "The action failed.");
+      if (!inline && !(e instanceof SignInRedirect)) {
+        setNoticeKind("error");
+        setNotice(e instanceof Error ? e.message : "The action failed.");
+      }
       if (strict) throw e;
     } finally {
-      setBusy(false);
+      if (!inline) setBusy(false);
     }
   }
   const strictCall = (operation: string, args: any) =>
@@ -1125,6 +1315,23 @@ export function Console({
   const [projectEvidenceSection, setProjectEvidenceSection] = useState<
     "topics" | "ideas" | "issues"
   >(initialReviewDraftId ? "issues" : "topics");
+  useEffect(() => {
+    if (view !== "projects" || loadingView) return;
+    const revealRepository = () => {
+      const anchor = location.hash.slice(1);
+      if (!anchor.startsWith("repository-")) return;
+      const repository = document.getElementById(anchor);
+      const settings =
+        document.querySelector<HTMLDetailsElement>("#work-project-settings");
+      if (!repository || !settings?.contains(repository)) return;
+      settings.open = true;
+      if (repository instanceof HTMLDetailsElement) repository.open = true;
+      repository.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+    revealRepository();
+    window.addEventListener("hashchange", revealRepository);
+    return () => window.removeEventListener("hashchange", revealRepository);
+  }, [view, loadingView]);
   const pointerInput = useRef(false);
   useEffect(() => {
     const pointer = () => {
@@ -1141,24 +1348,68 @@ export function Console({
     };
   }, []);
   const interfaceMotion = useInterfaceMotion();
+  function prepareNavigation(destination: string, postsQuery = libraryQuery) {
+    if (demo || view === destination) return;
+    viewGeneration.current++;
+    libraryRequest.current++;
+    libraryAbort.current?.abort();
+    if (loadedView.current === view && !["source", "proposal", "shared"].includes(view)) {
+      visitedViews.current.set(view, data);
+    }
+    const cached = visitedViews.current.get(destination);
+    const usesPostList = destination === "posts" || destination === "library";
+    if (cached && !["home", "menu"].includes(destination)) {
+      loadedView.current = destination;
+      const page = libraryPage.current;
+      setData(usesPostList
+        ? { ...cached, sources: page?.query === postsQuery ? page.sources : [],
+            libraryNext: page?.query === postsQuery ? page.libraryNext : null }
+        : cached);
+    }
+    if (usesPostList) {
+      setLibraryLoading(libraryPage.current?.query !== postsQuery);
+      setLibraryError("");
+    }
+    setViewError(false);
+    setLoadingView(!cached && destination !== "home" && destination !== "menu");
+  }
+  const prepareHistoryNavigation = useEffectEvent(prepareNavigation);
   const go = (v: string) => {
-    if (v === "following") {
-      setFollowingRequested(true);
-      v = "library";
-    } else if (v !== "library") setFollowingRequested(false);
     if (!demo && v === "billing") {
       router.push(`/app/${organizationId}/billing`);
       return;
     }
+    if (v === "library") setLibraryShowsPosts(false);
+    const nextFilter = v === "posts" ? filter || defaultPostsStatus : filter;
+    const postQuery = {
+      q: search,
+      state: nextFilter,
+      category,
+      sort,
+      uploaded,
+    };
+    prepareNavigation(v, new URLSearchParams(postQuery).toString());
+    if (v === "posts") setFilter(nextFilter);
+    if (view === "home" && v !== view) homeScroll.current = window.scrollY;
     setView(v);
     setSelected(null);
-    if (!demo) track("workspace_viewed", { view: v });
-    if (!demo)
+    if (!demo) {
+      track("workspace_viewed", { view: v });
+      const query = new URLSearchParams();
+      if (v === "home" && homePreview.current) query.set("homeMode", "compact");
+      if (v === "posts") {
+        for (const [key, value] of Object.entries(postQuery)) {
+          if (value && (key !== "sort" || value !== "newest"))
+            query.set(key, value);
+        }
+      }
       history.pushState(
         history.state,
         "",
-        `/app/${organizationId}/${v === "home" ? "" : v === "menu" ? "account" : v}${v === "home" && homePreview.current ? "?homeMode=compact" : ""}`,
+        `/app/${organizationId}${v === "home" ? "" : v === "menu" ? "/account" : `/${v}`}${query.size ? `?${query}` : ""}`,
       );
+    }
+    if (view !== v) window.scrollTo({ top: 0, behavior: "instant" });
   };
   useEffect(() => {
     if (demo) return;
@@ -1170,6 +1421,9 @@ export function Console({
         [
           "home",
           "library",
+          "trends",
+          "posts",
+          "shared",
           "projects",
           "improvements",
           "inbox",
@@ -1183,13 +1437,49 @@ export function Console({
         ].includes(target) &&
         !parts[3]
       ) {
-        setView(target === "account" ? "menu" : target);
+        const query = new URLSearchParams(location.search);
+        if (target === "posts" || target === "library") {
+          setSearch(query.get("q") ?? "");
+          setFilter(query.get("state") || (target === "posts" ? defaultPostsStatus : ""));
+          setCategory(query.get("category") ?? "");
+          setSort(query.get("sort") ?? "newest");
+          setUploaded(uploadDateFilter(query.get("uploaded")));
+          if (target === "library")
+            setLibraryShowsPosts(
+              ["q", "state", "category", "uploaded"].some((key) => Boolean(query.get(key))) ||
+                (query.has("sort") && query.get("sort") !== "newest"),
+            );
+        }
+        const destination = target === "account" ? "menu" : target;
+        if (destination !== view) {
+          prepareHistoryNavigation(destination, new URLSearchParams({
+            q: query.get("q") ?? "",
+            state: query.get("state") || (target === "posts" ? defaultPostsStatus : ""),
+            category: query.get("category") ?? "",
+            sort: query.get("sort") ?? "newest",
+            uploaded: uploadDateFilter(query.get("uploaded")),
+          }).toString());
+          setView(destination);
+        }
         setSelected(null);
       }
     };
+    // The router may restore a cached list rendered before its URL filters changed.
+    const restore = requestAnimationFrame(recover);
     window.addEventListener("popstate", recover);
-    return () => window.removeEventListener("popstate", recover);
-  }, [demo, organizationId]);
+    return () => {
+      cancelAnimationFrame(restore);
+      window.removeEventListener("popstate", recover);
+    };
+  }, [demo, organizationId, view]);
+  const minimumUploadDate = publishedAfterFor(uploaded);
+  useEffect(() => {
+    if (view === "source" && !demo && viewerId && selected?.state === "ready")
+      rememberSeenPost(viewerId, organizationId, {
+        id: id(selected),
+        generation: selected.generation ?? 0,
+      });
+  }, [demo, organizationId, selected, view, viewerId]);
   const filtered = !demo
     ? data.sources
     : data.sources.filter(
@@ -1206,202 +1496,292 @@ export function Console({
               .toLowerCase()
               .includes(search.toLowerCase())) &&
           (!category || s.categoryKeys?.includes(category)) &&
+          (minimumUploadDate === undefined || (s.publishedAt ?? 0) >= minimumUploadDate) &&
           (!filter ||
+            filter === "all" ||
+            (filter === "not_analyzed" && s.state !== "ready") ||
+            (filter === "in_progress" && ["queued", "processing"].includes(s.state)) ||
             s.state === filter ||
             s.matches?.some((m: any) => m.disposition === filter)),
       );
+  const restoreMorePosts = useEffectEvent(() => void loadLibrary(true));
+  useEffect(() => {
+    if (demo || !showingPosts || libraryLoading || libraryError) return;
+    const position = getPostsReturnPosition();
+    const href = location.pathname + location.search;
+    if (position?.href !== href) return;
+
+    const frame = requestAnimationFrame(() => {
+      if (location.pathname + location.search !== href) return;
+      const target = document.querySelector<HTMLElement>(
+        `[data-post-id="${CSS.escape(position.postId)}"] .source-hitarea`,
+      );
+      if (!target) {
+        if (data.libraryNext && data.sources.length < position.shown)
+          restoreMorePosts();
+        return;
+      }
+      window.scrollTo({ top: position.top, behavior: "instant" });
+      target.focus({ preventScroll: true });
+      try {
+        sessionStorage.removeItem(postsReturnKey);
+      } catch {
+        // Keep the result visible when storage is blocked.
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [
+    demo,
+    showingPosts,
+    libraryLoading,
+    libraryError,
+    data.libraryNext,
+    data.sources.length,
+  ]);
+
+  function postHref(s: any) {
+    if (s.searchHref) {
+      const link = new URL(s.searchHref);
+      return link.pathname + link.search;
+    }
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries({ q: search, state: filter, category, sort, uploaded }))
+      if (value && (key !== "sort" || value !== "newest")) query.set(key, value);
+    return `/app/${organizationId}/posts/${encodeURIComponent(id(s))}${query.size ? `?${query}` : ""}`;
+  }
   function findSource(s: any) {
-    if (!demo)
+    if (!demo) {
+      if (showingPosts) {
+        try {
+          const position: PostsReturnPosition = {
+            href: location.pathname + location.search,
+            top: window.scrollY,
+            postId: id(s),
+            shown: data.sources.length,
+            recordedAt: Date.now(),
+          };
+          sessionStorage.setItem(postsReturnKey, JSON.stringify(position));
+        } catch {
+          // Opening a post does not depend on browser storage.
+        }
+      }
       track("source_viewed", {
         kind: s.kind,
         state: s.state,
         coverage: s.coverage,
       });
+    }
+    if (s.searchHref && !demo) {
+      router.push(postHref(s));
+      return;
+    }
     setSelected(s);
     setView("source");
-    if (!demo) {
-      const query = new URLSearchParams();
-      for (const [key, value] of Object.entries({
-        q: search,
-        state: filter,
-        category,
-        sort,
-      }))
-        if (value && (key !== "sort" || value !== "newest"))
-          query.set(key, value);
-      router.push(
-        `/app/${organizationId}/library/${encodeURIComponent(id(s))}${query.size ? `?${query}` : ""}`,
-      );
-    }
+    if (!demo) router.push(postHref(s));
   }
+  const accountView = ["menu", "usage", "runners", "connections", "privacy", "billing"].includes(view);
+  const openAccountView = (destination: string) => {
+    go(destination);
+    if (destination === "billing" && !demo) return;
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>("main [data-account-heading]")?.focus({ preventScroll: true });
+    });
+  };
   const nav = [
     ["home", "Home", Home],
-    ["library", "Library", Library],
-    ["projects", "Projects", GitBranch],
-    ["improvements", "Improvements", FileCheck2],
-    ["inbox", "Inbox", Inbox],
+    ["posts", "Posts", Library],
+    ["trends", "Save activity", Gauge],
+    ["save", "Save", Plus],
+    ["library", "Knowledge", Video],
+    ["projects", "Work", GitBranch],
+    ["improvements", "Outcomes", FileCheck2],
+    ["inbox", "Activity", Inbox],
     ["runs", "Runs & PRs", GitPullRequest],
-    ["proposals", "Proposals", FileCheck2],
+    ["proposals", "Proposals", FileEdit],
     ["usage", "Usage", Gauge],
     ["connections", "Connections", Plug],
     ["runners", "Computers", Laptop],
     ["privacy", "Privacy", ShieldCheck],
     ["billing", "Billing", CreditCard],
   ] as const;
-  const pendingProposals = data.proposals.filter(
-    (p) => p.review === "unreviewed",
-  ).length;
   return (
     <div
-      className={`product-shell atlas-shell ${railCollapsed ? "rail-collapsed" : ""}`}
+      className={`product-shell atlas-shell quiet-shell redesigned-shell ${view === "trends" ? "trends-view" : ""} ${view === "home" ? `feed-view ${demo ? "feed-demo" : ""}` : ""}`}
     >
       <AppTheme />
       <aside className="product-rail">
-        <div className="rail-brand">
-          <Brand href={demo ? "/demo" : `/app/${organizationId}`} />
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Collapse sidebar"
-            onClick={() => setRailCollapsed(true)}
-          >
-            <PanelLeftClose size={19} />
-          </button>
-        </div>
-        {demo && <p className="workspace-label">Demo workspace</p>}
-        <nav aria-label="Application">
-          {nav.slice(0, 3).map(([key, title, Icon]) => (
-            <button
-              type="button"
-              key={key}
-              aria-current={view === key ? "page" : undefined}
-              className={view === key ? "active" : ""}
-              onClick={() => go(key)}
-            >
-              <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-              {title}
-              {key === "inbox" && data.notifications.some((n) => !n.read) && (
-                <span className="nav-count">
-                  {data.notifications.filter((n) => !n.read).length}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
+        <Link
+          className="desktop-rail-brand"
+          href={demo ? "/demo" : `/app/${organizationId}`}
+          prefetch={false}
+          aria-label="VibeScroll Home"
+          onClick={(event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            go("home");
+          }}
+        >
+          <Image src="/icon.svg" alt="" width={30} height={30} />
+        </Link>
+        <AnimatedNavigation aria-label="Application">
+          {nav
+            .filter(([key]) =>
+              ["home", "posts", "save", "projects"].includes(key),
+            )
+            .map(([key, title]) => (
+              <button
+                type="button"
+                key={key}
+                aria-current={
+                  mobileNavigationGroup(view) ===
+                  (key === "posts" ? "library" : key)
+                    ? "page"
+                    : undefined
+                }
+                className={
+                  key === "save"
+                    ? "rail-save"
+                    : mobileNavigationGroup(view) ===
+                        (key === "posts" ? "library" : key)
+                      ? "active"
+                      : ""
+                }
+                disabled={
+                  key === "save" &&
+                  ((readOnly && !demo) || !accessAvailable)
+                }
+                onClick={() => (key === "save" ? void openCapture() : go(key))}
+              >
+                <NavigationIcon name={key} />
+                {key === "posts" ? "Library" : title}
+              </button>
+            ))}
+        </AnimatedNavigation>
         <div className="rail-bottom">
-          <button type="button" onClick={() => go("connections")}>
-            <Plug size={18} />
-            Connections
-          </button>
-          <AccountMenu go={go} demo={demo} profile={profile} />
+          <AccountMenu
+            organizationId={organizationId}
+            workspace={data.workspaceName}
+            go={go}
+            demo={demo}
+            profile={profile}
+            active={mobileNavigationGroup(view) === "account"}
+          />
         </div>
       </aside>
       <div className="product-body">
-        <header className="product-top">
-          <div className="row">
-            <button
-              type="button"
-              className="icon-button rail-open"
-              aria-label="Expand sidebar"
-              onClick={() => setRailCollapsed(false)}
-            >
-              <PanelLeftOpen size={19} />
-            </button>
-            <Brand href={demo ? "/demo" : `/app/${organizationId}`} />
-            <div className="studio-scope">
-              <span className="top-view">
-                {view === "source"
-                  ? "Library"
-                  : view === "proposal"
-                    ? "Proposals"
-                    : view === "menu"
-                      ? "Account"
-                      : view === "shared"
-                        ? "Shared knowledge"
-                        : (nav.find((n) => n[0] === view)?.[1] ??
-                          "Review plan")}
-              </span>
-              <Link
-                href={demo ? "/demo" : "/app/workspaces"}
-                prefetch={false}
-                title={
-                  data.workspaceName ??
-                  (demo ? "Demo workspace" : "Current workspace")
-                }
-              >
-                {data.workspaceName ??
-                  (demo ? "Demo workspace" : "Current workspace")}
-              </Link>
-            </div>
-            {demo && <span className="status">Synthetic demo</span>}
-          </div>
-          <div className="row">
-            <Button
-              busy={busy}
-              disabled={(readOnly && !demo) || !accessAvailable}
-              primary
-              onClick={() => {
-                void openCapture();
-              }}
-            >
-              <Plus size={17} />
-              Save
-            </Button>
-          </div>
-        </header>
         {readOnly && !demo && (
-          <p className="demo-banner">
+          <p className="workspace-access-notice">
             Viewer access. You can read this workspace. Captures, edits,
             approvals, execution and billing changes require another role.
           </p>
         )}
-        {demo && (
-          <p className="demo-banner">
-            Synthetic data only. No real videos, customer repositories, measured
-            benefits or live execution.
-          </p>
-        )}
-        <main id="main" className="product-main">
-          <div
-            className={`page-heading ${view === "source" ? "source-heading" : ""}`}
-          >
-            <div>
-              <h1 className={view === "library" ? "sr-only" : undefined}>
-                {view === "source"
-                  ? (selected?.title ?? "Source unavailable")
-                  : view === "proposal"
-                    ? selected?.title
-                    : view === "menu"
-                      ? "Account"
-                      : view === "shared"
-                        ? "Shared knowledge"
-                        : (nav.find((n) => n[0] === view)?.[1] ??
-                          "Review plan")}
-              </h1>
+        <main id="main" className="product-main" data-app-view={view}>
+          {view === "home" ? (
+            <h1 className="sr-only">Home</h1>
+          ) : (
+            <div
+              className={`page-heading ${view === "source" || view === "proposal" ? "detail-heading" : ""} ${view === "source" ? "source-heading" : ""}`}
+            >
+              <div>
+                {!demo && accountView && view !== "menu" && (
+                  <AccountBack href={`/app/${organizationId}/account`} label="Account" />
+                )}
+                <h1
+                  data-account-heading={accountView ? "" : undefined}
+                  tabIndex={accountView ? -1 : undefined}
+                  className={
+                    view === "source" || view === "proposal" ? "sr-only" : undefined
+                  }
+                >
+                  {view === "source"
+                    ? selected
+                      ? postDisplayTitle(selected)
+                      : "Source unavailable"
+                    : view === "proposal"
+                      ? selected?.title
+                      : view === "menu"
+                        ? "Account"
+                        : view === "projects"
+                          ? "Projects"
+                          : view === "runs"
+                            ? "Tasks"
+                            : view === "shared"
+                              ? "Shared posts"
+                              : (nav.find((n) => n[0] === view)?.[1] ??
+                                "Review plan")}
+                </h1>
+              </div>
             </div>
-            {selected && (
-              <Button
-                busy={busy}
-                onClick={() => go(view === "source" ? "library" : "proposals")}
-              >
-                Back to list
-              </Button>
-            )}
-          </div>
+          )}
+          {isWorkView(view) && (
+            <WorkNavigation
+              organizationId={organizationId}
+              active={view}
+              unread={hasUnreadWorkActivity(data.notifications)}
+              onNavigate={go}
+            />
+          )}
           <NoticeToast
-            message={notice}
+            message={captureOpen ? "" : notice}
             kind={noticeKind}
             onDismiss={() => setNotice("")}
-            action={
-              reauthReturnTo ? (
-                <a
-                  href={`/sign-in?reauth=true&returnTo=${encodeURIComponent(reauthReturnTo)}`}
-                >
-                  Sign in again
-                </a>
-              ) : undefined
-            }
           />
+          {["posts", "library", "trends", "shared"].includes(view) && (
+            <nav className="section-tabs posts-sections" aria-label="Saved posts">
+              {[
+                ["posts", "Posts"],
+                ["library", "Knowledge"],
+                ...(view === "trends" ? [["trends", "Save activity"]] : []),
+                ...(!data.privateLibrary && !demo || view === "shared"
+                  ? [["shared", "Shared posts"]]
+                  : []),
+              ].map(([destination, title]) => (
+                <button
+                  key={destination}
+                  type="button"
+                  aria-current={view === destination ? "page" : undefined}
+                  onClick={() => go(destination)}
+                >
+                  {title}
+                </button>
+              ))}
+              {!demo && data.privateLibrary && (
+                <Link href={`/app/${organizationId}/catalog`} className="posts-catalog-link" prefetch={false}>Catalog</Link>
+              )}
+            </nav>
+          )}
+          {accessAvailable && visitedHome && !loadingView && view === "home" && !demo && publicEdition && publicVersion && (
+            <PublicSaveContinuation
+              slug={publicEdition}
+              version={publicVersion}
+              organizationId={organizationId}
+              call={strictCall}
+              disabled={readOnly}
+            />
+          )}
+          {accessAvailable && visitedHome && (
+            <div hidden={view !== "home"}>
+              <HomeFeed
+                key={organizationId}
+                organizationId={organizationId}
+                viewerId={viewerId}
+                initialPage={home.recentPosts}
+                visible={view === "home"}
+                demo={demo}
+                readOnly={readOnly}
+                localPreview={localSnapshot}
+                call={strictCall}
+                onSave={() => void openCapture()}
+                onPosts={() => go("posts")}
+              />
+            </div>
+          )}
           {!accessAvailable ? (
             <section className="panel" role="alert">
               <h2>Your access changed</h2>
@@ -1416,30 +1796,57 @@ export function Console({
                 Sign in again
               </Link>
             </section>
-          ) : data.compact && view !== "home" && view !== "menu" ? (
-            <section aria-busy="true" className="studio-empty">
-              <output>Loading this workspace view...</output>
-              <Button
-                onClick={() => {
-                  void refreshData(true);
-                }}
-              >
-                Try again
-              </Button>
-            </section>
+          ) : viewError && view !== "home" && loadedView.current !== view ? (
+            <ErrorState
+              title="This page could not load"
+              detail="Try loading this page again."
+              onRetry={() => {
+                setViewError(false);
+                setLoadingView(true);
+                void refreshData()
+                  .catch(() => setViewError(true))
+                  .finally(() => setLoadingView(false));
+              }}
+            />
+          ) : loadingView ||
+            (data.compact && view !== "home" && view !== "menu") ? (
+            isWorkView(view) ? <WorkLoading view={view} /> : view === "posts" ? <PostsListPlaceholder /> : (
+              <section aria-busy="true" className="studio-empty">
+                <LibrarySkeleton kind="page" rows={3} />
+              </section>
+            )
           ) : (
             <>
+              {viewError && view !== "home" && (
+                <output className="fine">
+                  Could not refresh this page.{" "}
+                  <button type="button" onClick={() => {
+                    void refreshData().then(() => setViewError(false)).catch(() => {});
+                  }}>Retry</button>
+                </output>
+              )}
               {view === "shared" && (
                 <SharedKnowledge
                   key={`${organizationId}:${JSON.stringify([data.sharedKnowledge, data.selectedSharedKnowledge, data.sharedKnowledgeError])}`}
                   organizationId={organizationId}
+                  workspaceName={data.workspaceName}
                   initial={data.sharedKnowledge}
                   initialDetail={data.selectedSharedKnowledge}
                   initialError={data.sharedKnowledgeError}
+                  privateWorkspace={data.privateLibrary}
+                  catalogHref={demo ? undefined : `/app/${organizationId}/catalog`}
                 />
               )}
-              {view === "improvements" && (
+              {view === "improvements" && localSnapshot && (
+                <RecordedWorkOutcomes
+                  runs={data.runs}
+                  repositories={data.repositories}
+                  proposals={data.proposals}
+                />
+              )}
+              {view === "improvements" && !localSnapshot && (
                 <Improvements
+                  key={organizationId}
                   organizationId={organizationId}
                   call={call}
                   readOnly={readOnly}
@@ -1457,7 +1864,11 @@ export function Console({
                         )
                       : 0
                   }
-                  onOpenIssues={() => go("projects")}
+                  onOpenIssues={() => {
+                    setProjectEvidenceSection("issues");
+                    setProjectEvidenceOpen(true);
+                    go("projects");
+                  }}
                   onOpenRuns={() => go("runs")}
                   computeReservationCredits={
                     data.customerRoutes?.execution?.computeReservationCredits
@@ -1467,485 +1878,270 @@ export function Console({
                   }
                 />
               )}
-              {view === "library" && !demo && data.privateLibrary && (
-                <ServiceCatalog
-                  key={organizationId}
-                  organizationId={organizationId}
-                  call={strictCall}
-                  disabled={readOnly}
-                  entitlementKey={JSON.stringify([
-                    data.usage?.wallet?.tier ?? null,
-                    data.usage?.wallet?.periodEnd ?? null,
-                    data.usage?.billing?.status ?? null,
-                    data.usage?.billing?.subscriptionId ?? null,
-                    data.usage?.billing?.verifiedAt ?? null,
-                    data.usage?.billing?.periodEnd ?? null,
-                  ])}
-                />
-              )}
-              {view === "library" && !demo && data.privateLibrary && (
-                <details className="panel" id="following" ref={followingPanel}>
-                  <summary>Following</summary>
-                  <CreatorFollowing
-                    organizationId={organizationId}
-                    call={strictCall}
-                    disabled={readOnly}
-                  />
-                </details>
-              )}
-              {view === "library" && (
+              {view === "trends" && (
                 <>
-                  <details
-                    className="library-secondary"
-                    open={librarySection !== "topics"}
-                  >
-                    <summary>Posts, insights and sharing</summary>
-                    <a
-                      href="/help/organize-your-library"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Library and filing help
-                    </a>
-                    {!data.privateLibrary && !demo && (
-                      <a
-                        className="button secondary"
-                        href={`/app/${organizationId}/shared`}
-                      >
-                        Knowledge shared with this workspace
-                      </a>
-                    )}
-                    <LibrarySections
-                      active={librarySection}
-                      onSelect={setLibrarySection}
-                      posts
-                    />
-                  </details>
-                  <details
-                    className="library-analysis-settings"
-                    hidden={librarySection !== "posts"}
-                    onToggle={(event) =>
-                      setAnalysisSettingsOpen(event.currentTarget.open)
-                    }
-                  >
-                    <summary>Analyze saved posts</summary>
-                    <SubscriptionTrials
-                      key={`trials:${organizationId}`}
+                  <RecentSaveActivity
+                    organizationId={organizationId}
+                    recent={data.recentPosts}
+                    onSave={() => void openCapture()}
+                    onImport={readOnly ? undefined : () => void openCapture("import", false)}
+                  />
+                  {!localSnapshot && (
+                    <TrendsDashboard
                       organizationId={organizationId}
-                      call={call}
-                      readOnly={readOnly}
-                      enabled={
-                        !demo &&
-                        librarySection === "posts" &&
-                        analysisSettingsOpen &&
-                        !!data.aiPreference?.personalAlphaEnabled
-                      }
-                    />
-                  </details>
-                  <div
-                    className="library-knowledge-container"
-                    hidden={librarySection === "posts"}
-                  >
-                    <KnowledgeLibrary
-                      enabled={librarySection !== "posts"}
-                      section={
-                        librarySection === "posts" ? "topics" : librarySection
-                      }
-                      key={organizationId}
-                      organizationId={organizationId}
-                      repositories={data.repositories}
-                      readOnly={readOnly}
+                      call={strictCall}
                       demo={demo}
-                      call={call}
-                      onOpenImprovements={() => go("improvements")}
                     />
-                  </div>
+                  )}
                 </>
+              )}
+              {view === "library" && !showingPosts && (
+                <div className="library-knowledge-container">
+                  <KnowledgeLibrary
+                    enabled
+                    section="topics"
+                    key={organizationId}
+                    organizationId={organizationId}
+                    repositories={data.repositories}
+                    readOnly={readOnly || localSnapshot}
+                    demo={demo}
+                    call={localSnapshot ? undefined : call}
+                    onOpenImprovements={() => go("improvements")}
+                  />
+                </div>
               )}
               {view === "home" && (
                 <>
-                  {!demo && publicEdition && publicVersion && (
-                    <PublicSaveContinuation
-                      slug={publicEdition}
-                      version={publicVersion}
-                      organizationId={organizationId}
-                      call={strictCall}
-                      disabled={readOnly}
-                    />
-                  )}
                   {data.privateLibrary && !demo && (
-                    <SetupJourney
-                      key={organizationId}
-                      organizationId={organizationId}
-                      call={strictCall}
-                      onNavigate={go}
-                      onSave={() => void openCapture()}
-                      disabled={readOnly}
-                      followingAvailable
-                    />
+                    <details
+                      id="library-purpose"
+                      className="quiet-overview"
+                      onToggle={(event) =>
+                        setLibraryPreferencesOpen(event.currentTarget.open)
+                      }
+                    >
+                      <summary>Library preferences</summary>
+                      {libraryPreferencesOpen && (
+                        <PrivateLibrary
+                          key={organizationId}
+                          organizationId={organizationId}
+                          call={call}
+                          readOnly={readOnly}
+                          onOpenSource={findSource}
+                          onSave={() => void openCapture()}
+                          onProjects={() => go("projects")}
+                        />
+                      )}
+                    </details>
                   )}
-                  {data.privateLibrary && !demo && (
-                    <CreatorDigest
-                      organizationId={organizationId}
-                      call={strictCall}
-                      onOpenSource={findSource}
-                      disabled={readOnly}
-                    />
-                  )}
-                  {data.privateLibrary && !demo && (
-                    <div id="library-purpose">
-                      <PrivateLibrary
-                        key={organizationId}
-                        organizationId={organizationId}
-                        call={call}
-                        readOnly={readOnly}
-                        onOpenSource={findSource}
-                        onSave={() => {
-                          void openCapture();
-                        }}
-                        onProjects={() => go("projects")}
-                      />
-                    </div>
-                  )}
-                  <StudioHome
-                    organizationId={organizationId}
-                    demo={demo}
-                    key={organizationId}
-                    sources={home.sources}
-                    proposals={home.proposals}
-                    repositories={home.repositories}
-                    runs={home.runs}
-                    libraryNext={home.libraryNext}
-                    homeSnapshot={home.homeSnapshot}
-                    renderThumbnail={(summary) => (
-                      <SourceThumbnail
-                        key={`${home.homeSnapshot?.scopeKey}:${summary.sourceId}:${summary.generation}:${summary.thumbnail?.assetId}`}
-                        source={{
-                          kind: summary.sourceKind,
-                          linkPreview: summary.thumbnail
-                            ? { assetId: summary.thumbnail.assetId }
-                            : undefined,
-                        }}
-                        demo={demo}
-                      />
-                    )}
-                    compact={home.compact}
-                    draft={sharedDraft}
-                    onDraft={setSharedDraft}
-                    onSave={() => {
-                      void openCapture();
-                    }}
-                    onOpenSource={findSource}
-                    onOpenProposal={(proposal) => {
-                      void openProposal(id(proposal));
-                    }}
-                    go={go}
-                    readOnly={readOnly}
-                    busy={busy}
-                  />
                 </>
               )}
-              {view === "library" && librarySection === "posts" && (
+              {showingPosts && (
                 <>
-                  {pendingProposals > 0 && (
-                    <div className="attention">
-                      <h2>
-                        {pendingProposals}{" "}
-                        {pendingProposals === 1 ? "proposal" : "proposals"} to
-                        review
-                      </h2>
-                      <Button busy={busy} onClick={() => go("proposals")}>
-                        Review <ArrowRight size={16} />
-                      </Button>
-                    </div>
-                  )}
-                  <div className="library-tools">
-                    <label>
-                      <span className="sr-only">Search your library</span>
+                  <search
+                    className="posts-toolbar"
+                    aria-label="Search and filter posts"
+                  >
+                    <div className="posts-search-field">
+                      <Search size={18} aria-hidden="true" />
                       <input
+                        aria-label="Search posts"
+                        type="search"
                         value={search}
-                        placeholder="Search your library"
+                        placeholder="Search posts"
                         onChange={(e) => {
                           setSearch(e.target.value);
-                          const u = new URL(location.href);
-                          u.searchParams.set("q", e.target.value);
-                          history.replaceState(null, "", u);
+                          updatePostsQuery("q", e.target.value);
                         }}
                       />
-                    </label>
-                    <label>
-                      <span className="sr-only">Filter sources</span>
+                      {search && (
+                        <button
+                          type="button"
+                          aria-label="Clear search"
+                          className="asset-icon-button"
+                          onClick={() => {
+                            setSearch("");
+                            updatePostsQuery("q", "");
+                          }}
+                        >
+                          <X size={18} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                    <PostCategoryPicker
+                      categories={data.categories ?? []}
+                      value={category}
+                      onChange={(value) => {
+                        setCategory(value);
+                        updatePostsQuery("category", value);
+                      }}
+                    />
+                    <ChoiceSelect
+                      modal={false}
+                      aria-label="Analysis status"
+                      value={filter || "all"}
+                      onValueChange={(value) => {
+                        setFilter(value);
+                        updatePostsQuery("state", value);
+                      }}
+                    >
+                      <option value="ready">Fully analyzed</option>
+                      <option value="all">All posts</option>
+                      <option value="not_analyzed">Without analysis</option>
+                      <option value="in_progress">In progress</option>
+                      <option value="failed">Needs attention</option>
+                    </ChoiceSelect>
+                    <ChoiceSelect
+                      modal={false}
+                      aria-label="Original upload date"
+                      value={uploaded || "any"}
+                      onValueChange={(value) => {
+                        const next = uploadDateFilter(value);
+                        setUploaded(next);
+                        updatePostsQuery("uploaded", next);
+                      }}
+                    >
+                      <option value="any">Any upload date</option>
+                      <option value="7">Past 7 days</option>
+                      <option value="30">Past 30 days</option>
+                      <option value="365">Past year</option>
+                    </ChoiceSelect>
+                    {!search.trim() && (
                       <ChoiceSelect
-                        aria-label="Filter sources"
-                        value={filter}
-                        onValueChange={(value) => {
-                          setFilter(value);
-                          const u = new URL(location.href);
-                          u.searchParams.set("state", value);
-                          history.replaceState(null, "", u);
-                        }}
-                      >
-                        <option value="">All posts</option>
-                        <option value="ready">Analyzed</option>
-                        <option value="not_analyzed">Not analyzed</option>
-                        <option value="in_progress">Processing</option>
-                        {[
-                          "failed",
-                          "needs_upload",
-                          "no_fit",
-                          "already_implemented",
-                          "unsupported_claim",
-                          "needs_context",
-                        ].map((s) => (
-                          <option key={s} value={s}>
-                            {label(s)}
-                          </option>
-                        ))}
-                      </ChoiceSelect>
-                    </label>
-                    <label>
-                      <span className="sr-only">Category</span>
-                      <ChoiceSelect
-                        aria-label="Category"
-                        value={category}
-                        onValueChange={(value) => {
-                          setCategory(value);
-                          const u = new URL(location.href);
-                          u.searchParams.set("category", value);
-                          history.replaceState(null, "", u);
-                        }}
-                      >
-                        <option value="">All categories</option>
-                        {(data.categories ?? [])
-                          .filter((c) => c.count > 0)
-                          .sort(
-                            (a, b) =>
-                              Number(b.level === "collection") -
-                                Number(a.level === "collection") ||
-                              a.name.localeCompare(b.name),
-                          )
-                          .map((c) => (
-                            <option
-                              key={c.key}
-                              value={c.key}
-                              data-group={
-                                c.level === "collection"
-                                  ? "Collections"
-                                  : "Topics"
-                              }
-                            >
-                              {c.name} ({c.count})
-                            </option>
-                          ))}
-                      </ChoiceSelect>
-                    </label>
-                    <label>
-                      <span className="sr-only">Sort sources</span>
-                      <ChoiceSelect
-                        aria-label="Sort sources"
-                        value={search ? "relevance" : sort}
-                        disabled={Boolean(search)}
+                        modal={false}
+                        aria-label="Sort posts"
+                        value={["oldest", "published"].includes(sort) ? sort : "newest"}
                         onValueChange={(value) => {
                           setSort(value);
-                          const u = new URL(location.href);
-                          u.searchParams.set("sort", value);
-                          history.replaceState(null, "", u);
+                          updatePostsQuery("sort", value === "newest" ? "" : value);
                         }}
                       >
-                        {search && (
-                          <option value="relevance">Most relevant</option>
-                        )}
-                        <option value="newest">Added to app · newest</option>
-                        <option value="oldest">Added to app · oldest</option>
-                        <option value="saved">
-                          Saved on platform · newest
-                        </option>
-                        <option value="published">
-                          Post published · newest
-                        </option>
-                        <option value="updated">Recently updated</option>
-                        <option value="title">Title A-Z</option>
+                        <option value="newest">Recently added</option>
+                        <option value="oldest">Oldest added</option>
+                        <option value="published">Recently uploaded</option>
                       </ChoiceSelect>
-                    </label>
-                    {(search || filter || category || sort !== "newest") && (
-                      <Button
-                        busy={busy}
-                        onClick={() => {
-                          setSearch("");
-                          setFilter("");
-                          setCategory("");
-                          setSort("newest");
-                          const u = new URL(location.href);
-                          for (const key of ["q", "state", "category", "sort"])
-                            u.searchParams.delete(key);
-                          history.replaceState(null, "", u);
-                        }}
-                      >
-                        Clear filters
-                      </Button>
                     )}
-                  </div>
-                  {sort === "published" && !search && (
-                    <p className="fine">
-                      Posts with an unavailable publication date appear last.
-                    </p>
-                  )}
-                  {libraryError && (
-                    <div className="panel error" role="alert">
-                      {libraryError}
-                      <Button
-                        busy={libraryLoading}
-                        onClick={() => loadLibrary()}
-                      >
-                        Retry
-                      </Button>
+                  </search>
+                  {libraryError && !pagingError && (
+                    <div className="post-list-error" role="alert">
+                      <p>{libraryError}</p>
+                      <Button busy={libraryLoading} onClick={() => void loadLibrary()}>Try again</Button>
                     </div>
                   )}
-                  <div className="source-list" aria-busy={libraryLoading}>
-                    {libraryLoading && !filtered.length ? (
-                      <LibrarySkeleton kind="topics" rows={5} />
+                  <div className="posts-list-summary">
+                    <output className="sr-only">
+                      {!libraryError && libraryLoading && filtered.length ? "Updating results…" : ""}
+                    </output>
+                    {(search || uploaded || (filter && filter !== (view === "posts" ? defaultPostsStatus : "")) || category || sort !== "newest") && (
+                      <button type="button" className="posts-clear-filters" onClick={clearPostsFilters}>Clear filters</button>
+                    )}
+                  </div>
+                  <div className="source-list" aria-busy={libraryLoading || awaitingFirstLibraryPage}>
+                    {awaitingFirstLibraryPage && !filtered.length ? (
+                      <LibrarySkeleton kind="posts" rows={5} />
                     ) : filtered.length ? (
-                      filtered.map((s) => (
-                        <article key={id(s)} className="source-card">
-                          <button
-                            type="button"
-                            className="source-hitarea"
-                            onClick={() => findSource(s)}
-                            aria-label={`Open ${s.title}`}
-                          />
-                          <SourceThumbnail source={s} demo={demo} />
-                          <div className="source-card-body">
-                            <h2>{s.title}</h2>
-                            <div className="row spread">
-                              <span className="coverage">
-                                {sourceCoverageLabel(s.coverage)}
-                              </span>
+                      filtered.map((post) => {
+                        const creator = post.linkPreview?.authorName ?? post.authorName;
+                        const creatorKey = post.creator?.generation === post.generation ? post.creator?.key : undefined;
+                        const title = post.displayTitle ?? postDisplayTitle(post);
+                        const topic = post.categoryNames?.[0] ?? (post.categoryKeys?.[0] ? postTopicName(post.categoryKeys[0]) : post.tags?.[0]);
+                        const summary = post.searchMatch?.excerpt || post.summary;
+                        const repeatsTitle = summary?.startsWith(title.replace(/…$/, ""));
+                        const preparation = ["queued", "processing"].includes(post.state);
+                        const pending = preparation ? "Analysis in progress" :
+                          post.state === "failed" ? "Analysis needs attention" :
+                          post.state === "needs_upload" ? "Source unavailable" :
+                          ["saved", "uploaded"].includes(post.state) ? "Saved for later" : null;
+                        const previewCandidates = post.state === "needs_upload" ? [] : postThumbnailCandidates(post);
+                        return (
+                          <article key={id(post)} className="library-post-row" data-post-id={id(post)}>
+                            <div className="library-post-media" aria-hidden="true">
+                              <PostThumbnail candidates={previewCandidates} kind={post.kind} demo={demo} fallbackWhileLoading={false}
+                                fallback={<span className="library-post-no-preview">
+                                  {post.kind === "text" || (post.state === "ready" && !previewCandidates.length && post.preparedService?.post?.text) ? "Text post" : "No preview"}
+                                </span>}
+                              />
                             </div>
-                            {!demo && s.state !== "ready" && (
-                              <span className="muted source-state">
-                                {label(s.state ?? "ready")}
+                            <div className="library-post-copy">
+                              {creator && (
+                                <div className="library-post-creator">
+                                  {creatorKey && !demo
+                                    ? <Link href={`/app/${organizationId}/creators/${encodeURIComponent(creatorKey)}`} prefetch={false}>{creator}</Link>
+                                    : <button
+                                        type="button"
+                                        aria-label={`Search saved posts for ${creator}`}
+                                        onClick={() => {
+                                          setSearch(creator);
+                                          if (!demo) updatePostsQuery("q", creator);
+                                          window.scrollTo({ top: 0, behavior: "instant" });
+                                        }}
+                                      >{creator}</button>}
+                                </div>
+                              )}
+                              <h2>{demo ? (
+                                <button type="button" className="source-hitarea" onClick={() => findSource(post)}>{title}</button>
+                              ) : (
+                                <Link
+                                  href={postHref(post)}
+                                  prefetch={false}
+                                  className="source-hitarea"
+                                  onClick={(event) => {
+                                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                    event.preventDefault();
+                                    findSource(post);
+                                  }}
+                                >{title}</Link>
+                              )}</h2>
+                              {summary && (search || !repeatsTitle) && <p className="library-post-summary">{matchedExcerpt(summary, search)}</p>}
+                              <div className="library-post-meta">
+                                {topic && <span className="library-post-topic">{topic}</span>}
+                                {post.createdAt && (
+                                  <time dateTime={new Date(post.createdAt).toISOString()}>
+                                    Added {calendarDate.format(post.createdAt)}
+                                  </time>
+                                )}
+                                {pending && !demo && <span className="library-post-state" data-state={post.state}>{pending}</span>}
+                              </div>
+                            </div>
+                            {post.insightCount > 0 && (
+                              <span className="library-post-insights">
+                                {post.insightCount} {post.insightCount === 1 ? "insight" : "insights"}
                               </span>
                             )}
-                            <p>
-                              {s.summary ??
-                                (s.state === "needs_upload"
-                                  ? "Add the video or transcript to analyze it."
-                                  : ["processing", "queued"].includes(s.state)
-                                    ? "Transcribing and analyzing your source..."
-                                    : s.state === "failed"
-                                      ? "Analysis stopped. Open for details."
-                                      : "Ready for analysis.")}
-                            </p>
-                            <ul className="point-preview">
-                              {s.mainPoints?.slice(0, 3).map((p: string) => (
-                                <li key={p}>{p}</li>
-                              ))}
-                            </ul>
-                            <div className="row wrap">
-                              {s.createdAt && (
-                                <span className="fine">
-                                  Added{" "}
-                                  {new Date(s.createdAt).toLocaleDateString()}
-                                </span>
-                              )}
-                              {sort === "published" && (
-                                <span className="fine">
-                                  {s.publishedAt
-                                    ? `Published ${new Date(s.publishedAt).toLocaleDateString()}`
-                                    : "Publication date unavailable"}
-                                </span>
-                              )}
-                              {sort === "saved" && (
-                                <span className="fine">
-                                  {s.originalSavedAt
-                                    ? `Saved ${new Date(s.originalSavedAt).toLocaleDateString()}`
-                                    : "Save date unavailable"}
-                                </span>
-                              )}
-                              {s.insightCount > 0 && (
-                                <span className="tag">
-                                  {s.insightCount} insights
-                                </span>
-                              )}
-                              {s.matches?.map((m: any) => (
-                                <span className="status" key={m.repositoryId}>
-                                  {label(m.disposition)}
-                                </span>
-                              ))}
-                              {(s.categoryNames ?? s.tags)
-                                ?.slice(0, 4)
-                                .map((t: string) => (
-                                  <span className="tag" key={t}>
-                                    {label(t)}
-                                  </span>
-                                ))}
-                              {s.pullRequests?.length > 0 && (
-                                <span className="tag">
-                                  {
-                                    s.pullRequests.filter(
-                                      (p: any) => p.mergedAt,
-                                    ).length
-                                  }{" "}
-                                  merged PR ·{" "}
-                                  {
-                                    s.pullRequests.filter(
-                                      (p: any) => p.state === "open",
-                                    ).length
-                                  }{" "}
-                                  open
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <span
-                            className="icon-button source-open"
-                            aria-hidden="true"
-                          >
-                            <ArrowRight size={18} />
-                          </span>
-                        </article>
-                      ))
-                    ) : (
+                          </article>
+                        );
+                      })
+                    ) : !libraryError && (
                       <div className="empty">
                         <h2>
                           {search || filter || category
-                            ? "No matches on this page"
-                            : "Your library starts here."}
+                            ? data.libraryNext ? "No matches in results so far" : "No matching posts"
+                            : "Your library is empty"}
                         </h2>
                         <p>
                           {search || filter || category
-                            ? data.libraryNext
-                              ? "Continue loading to check more sources, or clear the filters."
-                              : "Clear the filters to see your saved sources."
-                            : "Add a supported link, upload permitted content, or supply a transcript."}
+                            ? "Try a shorter query or change the category."
+                            : "Save a post link to find it here later."}
                         </p>
-                        <Button
-                          busy={busy}
-                          primary
-                          onClick={() =>
-                            search || filter || category
-                              ? (setSearch(""), setFilter(""), setCategory(""))
-                              : void openCapture()
-                          }
-                        >
-                          {search || filter || category
-                            ? "Clear filters"
-                            : "Add source"}
-                        </Button>
+                        {!(search || filter || category) && (
+                          <Button busy={busy} primary onClick={() => void openCapture()}>Save a post</Button>
+                        )}
                       </div>
                     )}
                   </div>
                   {!demo && data.libraryNext && (
-                    <Button
-                      busy={busy}
-                      onClick={() =>
-                        loadLibrary(true).catch(() =>
-                          setNotice("Could not load the next page."),
-                        )
-                      }
-                    >
-                      Load more sources
-                    </Button>
+                    <div ref={postsEnd} className="posts-list-tail">
+                      {pagingError ? (
+                        <div className="post-list-error" role="alert">
+                          <p>More posts could not load.</p>
+                          <Button busy={libraryLoading} onClick={() => void loadLibrary(true)}>Retry loading more posts</Button>
+                        </div>
+                      ) : libraryLoading && filtered.length ? (
+                        <output>Loading more posts…</output>
+                      ) : (
+                        <button className="posts-keyboard-more" type="button" onClick={() => void loadLibrary(true)}>Load next page</button>
+                      )}
+                    </div>
                   )}
                 </>
               )}
@@ -1953,39 +2149,32 @@ export function Console({
                 <SourceDetail
                   key={id(selected)}
                   source={selected}
-                  sources={data.sources}
                   authoritative={
                     data.workspaceSlice === "source" &&
                     data.selectedSource === selected
                   }
-                  loadRelatedSources={
-                    data.workspaceSlice === "source"
-                      ? relatedSourceChoices
-                      : undefined
-                  }
-                  readOnly={readOnly || data.role === "viewer"}
+                  readOnly={readOnly}
                   busy={busy}
                   canSuggestCategories={canSuggestCategories}
+                  canRepairEvidence={canRepairEvidence}
                   demo={demo}
+                  localPreview={localSnapshot}
                   org={organizationId}
                   repos={data.repositories}
+                  projectSuggestions={data.projectSuggestions}
                   devices={data.devices ?? []}
                   personalEnabled={
                     !demo && data.aiPreference?.personalAlphaEnabled === true
                   }
                   linkAnalysisEnabled={data.aiPreference?.linkAnalysisEnabled}
-                  orderedPersonalEnabled={
-                    data.aiPreference?.orderedPersonalAnalysisEnabled === true
-                  }
                   cloudEnabled={data.aiPreference?.cloudAnalysisEnabled}
+                  preparedEnabled={data.aiPreference?.preparedAnalysisEnabled}
                   call={call}
                   strictCall={strictCall}
-                  onRefresh={refreshData}
-                  journey={journey}
-                  onProposal={(p: any) => {
-                    setSelected(p);
-                    setView("proposal");
+                  onRefresh={() => {
+                    void refreshWorkspace().catch(() => setViewError(true));
                   }}
+                  journey={journey}
                 />
               )}
               {view === "source" && !selected && (
@@ -1996,107 +2185,49 @@ export function Console({
               )}
               {view === "projects" && (
                 <>
-                  <section
-                    className="atlas-projects"
-                    aria-label="Your selected projects"
-                  >
-                    {data.repositories
-                      .filter((r) => r.enabled)
-                      .map((r) => {
-                        const proposals = data.proposals.filter(
-                          (p) => p.repositoryId === id(r),
-                        );
-                        return (
-                          <article className="panel atlas-project" key={id(r)}>
-                            <GitBranch size={24} aria-hidden="true" />
-                            <h2>
-                              {r.fullName ?? r.name ?? "Selected project"}
-                            </h2>
-                            <span className="status">
-                              {r.confirmed
-                                ? "Context reviewed"
-                                : "Context needs review"}
-                            </span>
-                            {proposals.length ? (
-                              <ul>
-                                {proposals.slice(0, 6).map((p) => (
-                                  <li key={id(p)}>
-                                    <button
-                                      onClick={() => void openProposal(id(p))}
-                                    >
-                                      <Lightbulb size={18} aria-hidden="true" />
-                                      <span>{p.title}</span>
-                                      <span className="explore-meta">
-                                        {label(p.review)}
-                                      </span>
-                                      <ArrowRight
-                                        size={16}
-                                        aria-hidden="true"
-                                      />
-                                    </button>
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <p>No proposals on this loaded page.</p>
-                            )}
-                            <Button onClick={() => go("proposals")}>
-                              Review proposals
-                            </Button>
-                          </article>
-                        );
-                      })}
-                    {!data.repositories.some((r) => r.enabled) && (
-                      <section className="panel">
-                        <h2>Your ideas need a destination</h2>
-                        <p>Choose a project below and review its context.</p>
-                      </section>
-                    )}
-                  </section>
+                  <WorkProjects
+                    organizationId={organizationId}
+                    repositories={data.repositories}
+                    projects={data.projects}
+                    proposals={data.proposals}
+                    showRepositoryIcons={!demo && !localSnapshot}
+                    canCreate={!readOnly && !demo && ["owner", "admin"].includes(data.role ?? "")}
+                    onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
+                    onManage={() => {
+                      const settings = document.querySelector<HTMLDetailsElement>("#work-project-settings");
+                      if (!settings) return;
+                      settings.open = true;
+                      settings.querySelector("summary")?.focus();
+                    }}
+                  />
                   <details
-                    className="panel atlas-project-settings"
-                    open={!data.repositories.some((r) => r.enabled)}
+                    id="work-project-settings"
+                    className="panel atlas-project-settings work-project-settings"
                   >
-                    <summary>Project connections and context</summary>
+                    <summary>Manage repositories</summary>
                     <RepositoryChecklist
                       key={`selection:${organizationId}`}
                       organizationId={organizationId}
                       repositories={data.repositories}
                       choices={data.githubChoices ?? []}
                       call={call}
-                      readOnly={readOnly}
+                      readOnly={readOnly || localSnapshot}
                       demo={demo}
                     />
-                    {data.repositories.map((r) => (
-                      <BusinessContext
-                        key={`${id(r)}:${r.profileVersion}:${r.selectionVersion ?? 0}:${r.profileDraftSha ?? ""}`}
-                        repo={r}
-                        call={call}
-                        readOnly={readOnly || demo}
-                      />
-                    ))}
-                  </details>
-                  <details
-                    className="panel"
-                    onToggle={(event) =>
-                      setProjectScanOpen(event.currentTarget.open)
-                    }
-                  >
-                    <summary>Find proposals across saved insights</summary>
-                    <LibraryScan
-                      enabled={projectScanOpen}
-                      key={`scan:${organizationId}`}
-                      organizationId={organizationId}
-                      repositories={data.repositories}
-                      devices={data.devices ?? []}
-                      call={call}
-                      readOnly={readOnly}
-                      demo={demo}
-                      onOpenIssues={() => {
-                        setProjectEvidenceSection("issues");
-                        setProjectEvidenceOpen(true);
-                      }}
-                    />
+                    {data.repositories.length > 0 && (
+                      <section id="work-project-context" className="work-context-list" aria-label="Saved project context">
+                        <h2>Project context</h2>
+                        {data.repositories.map((r) => (
+                          <BusinessContext
+                            key={`${id(r)}:${r.profileVersion}:${r.selectionVersion ?? 0}:${r.profileDraftSha ?? ""}`}
+                            repo={r}
+                            call={call}
+                            readOnly={readOnly || demo || localSnapshot}
+                            showRepositoryIcon={!demo && !localSnapshot}
+                          />
+                        ))}
+                      </section>
+                    )}
                   </details>
                   <details
                     className="panel"
@@ -2105,7 +2236,7 @@ export function Console({
                       setProjectEvidenceOpen(event.currentTarget.open)
                     }
                   >
-                    <summary>Explore project evidence</summary>
+                    <summary>Project evidence</summary>
                     <LibrarySections
                       active={projectEvidenceSection}
                       onSelect={(section) => {
@@ -2126,459 +2257,350 @@ export function Console({
                       onOpenImprovements={() => go("improvements")}
                     />
                   </details>
-                  {demo && (
-                    <div className="panel">
-                      <h2>Demo Planner</h2>
-                      <p>
-                        Purpose: help people organize a small project. Audience:
-                        first-time planners. Goal: a clear first useful result.
-                        Non-goal: changing account or payment logic.
-                      </p>
-                      <span className="status">
-                        Synthetic confirmed profile
-                      </span>
-                    </div>
-                  )}
                 </>
               )}
               {view === "proposals" && (
                 <>
-                  {data.proposals.length ? (
-                    data.proposals.map((p) => (
-                      <article className="panel" key={id(p)}>
-                        <span className="status">{label(p.disposition)}</span>
-                        {p.privateEvaluationOrigin?.kind ===
-                          "private_evaluation_brief" && (
-                          <span className="status">
-                            Private evaluation focus
-                          </span>
-                        )}
-                        {p.privateEvaluationOrigin?.kind ===
-                          "private_source_variant" && (
-                          <span className="status">
-                            Private source result version{" "}
-                            {p.privateEvaluationOrigin.version}
-                          </span>
-                        )}
-                        <h2>{p.title}</h2>
-                        <p>{p.detail?.currentProblem}</p>
-                        <p>{label(p.review)}</p>
-                        <Button
-                          busy={busy}
-                          onClick={() => {
-                            setSelected(p);
-                            setView("proposal");
-                          }}
-                        >
-                          Review proposal
-                        </Button>
-                      </article>
-                    ))
-                  ) : (
-                    <div className="empty">
-                      <h2>No proposals to review.</h2>
-                      <p>
-                        Analyze a source and match it to a confirmed repository.
-                        No useful match is a valid result.
-                      </p>
-                      {demo && (
-                        <Button
-                          busy={busy}
-                          onClick={() => {
-                            setSelected({
-                              id: "demo-proposal",
-                              title: "Preview a useful result before setup",
-                              disposition: "relevant",
-                              review: "unreviewed",
-                              version: 1,
-                              detail: {
-                                currentProblem:
-                                  "Demo Planner opens with an empty view.",
-                                proposedChange:
-                                  "Offer a reversible populated example.",
-                                benefitHypothesis:
-                                  "A first-time visitor may understand the product sooner.",
-                                risks: [
-                                  "Sample data could be mistaken for a saved project.",
-                                ],
-                                acceptanceCriteria: [
-                                  "Sample remains labeled",
-                                  "Start fresh removes the example",
-                                ],
-                              },
-                            });
-                            setView("proposal");
-                          }}
-                        >
-                          Open synthetic proposal
-                        </Button>
-                      )}
-                    </div>
-                  )}
+                  <WorkProposals
+                    organizationId={organizationId}
+                    proposals={data.proposals}
+                    repositories={data.repositories}
+                    showRepositoryIcons={!demo && !localSnapshot}
+                    onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
+                    onOpenPosts={() => go("posts")}
+                  />
+                  <details className="panel" onToggle={(event) => setProjectScanOpen(event.currentTarget.open)}>
+                    <summary>Find proposals in saved insights</summary>
+                    <LibraryScan
+                      enabled={projectScanOpen}
+                      key={`scan:${organizationId}`}
+                      organizationId={organizationId}
+                      repositories={data.repositories}
+                      devices={data.devices ?? []}
+                      call={call}
+                      readOnly={readOnly}
+                      demo={demo}
+                      onOpenIssues={() => {
+                        setProjectEvidenceSection("issues");
+                        setProjectEvidenceOpen(true);
+                        go("projects");
+                      }}
+                    />
+                  </details>
                 </>
               )}
               {view === "proposal" && selected && (
-                <>
-                  {!demo && selected.review === "accepted" && (
-                    <OwnPlanTaskControls
-                      organizationId={organizationId}
-                      call={strictCall}
-                      privateLibrary={data.privateLibrary === true}
-                      proposal={{
-                        id: id(selected),
-                        title: selected.title,
-                        version: selected.version,
-                        review: selected.review,
-                        privateEvaluationOrigin:
-                          selected.privateEvaluationOrigin,
-                      }}
-                      repositories={data.repositories
-                        .filter((repo) => id(repo) === selected.repositoryId)
-                        .map((repo) => ({ id: id(repo), name: repo.fullName }))}
-                      disabled={readOnly}
-                      onComplete={async () => {
-                        await refreshData(true);
-                      }}
-                    />
-                  )}
-                  <ProposalTrail
-                    proposal={selected}
-                    runs={data.runs.filter(
-                      (r) => r.proposalId === id(selected),
-                    )}
-                  />
-                  <span className="status">{label(selected.disposition)}</span>
-                  {selected.privateEvaluationOrigin?.kind ===
-                    "private_evaluation_brief" && (
-                    <p className="notice">
-                      Private evaluation focus. Review this personalized project
-                      assessment before approving a plan or publication.
-                    </p>
-                  )}
-                  {selected.privateEvaluationOrigin?.kind ===
-                    "private_source_variant" && (
-                    <p className="notice">
-                      Private source result version{" "}
-                      {selected.privateEvaluationOrigin.version}. This
-                      assessment uses selected private ideas. Review it before
-                      approving a plan or publication.
-                    </p>
-                  )}
-                  {selected.reviewerCorrection && (
-                    <p className="notice">
-                      Reviewer correction:{" "}
-                      {label(selected.reviewerCorrection.to)}. Original model
-                      assessment: {label(selected.reviewerCorrection.from)}.
-                      Reason: {selected.reviewerCorrection.reason}
-                    </p>
-                  )}
-                  {!demo && (
-                    <form
-                      className="panel form-grid"
-                      onSubmit={async (event) => {
-                        event.preventDefault();
-                        const form = new FormData(event.currentTarget);
-                        await call("decide", {
-                          id: id(selected),
-                          version: selected.version,
-                          decision: "accepted",
-                          disposition: form.get("disposition"),
-                          note: form.get("reason"),
-                        });
-                      }}
-                    >
-                      <h2>Review the assessment</h2>
-                      <label>
-                        Reviewer assessment
-                        <ChoiceSelect
-                          name="disposition"
-                          defaultValue={selected.disposition}
-                        >
-                          {[
-                            "relevant",
-                            "no_fit",
-                            "already_implemented",
-                            "unsupported_claim",
-                            "needs_context",
-                            "defer",
-                          ].map((value) => (
-                            <option key={value} value={value}>
-                              {label(value)}
-                            </option>
-                          ))}
-                        </ChoiceSelect>
-                      </label>
-                      <label>
-                        Evidence and reason for any correction
-                        <textarea
-                          name="reason"
-                          maxLength={2000}
-                          placeholder="Explain the source and repository evidence. Changing an assessment requires a reason."
-                        />
-                      </label>
-                      <button className="primary" disabled={busy} type="submit">
-                        Accept reviewed relevant proposal
-                      </button>
-                    </form>
-                  )}
-
-                  <section className="panel">
-                    <h2>Why this project?</h2>
-                    <p>{selected.detail?.currentProblem}</p>
-                    <h3>Proposed change</h3>
-                    <p>
-                      {selected.detail?.proposedChange ??
-                        "No code change recommended."}
-                    </p>
-                    <h3>Expected benefit, as a hypothesis</h3>
-                    <p>
-                      {selected.detail?.benefitHypothesis ??
-                        "No benefit claim."}
-                    </p>
-                    <h3>Risks and reasons to reject</h3>
-                    <ul>
-                      {selected.detail?.risks?.map((s: string) => (
-                        <li key={s}>{s}</li>
-                      ))}
-                    </ul>
-                    <h3>Acceptance criteria</h3>
-                    <ul>
-                      {selected.detail?.acceptanceCriteria?.map((s: string) => (
-                        <li key={s}>{s}</li>
-                      ))}
-                    </ul>
-                    <details>
-                      <summary>Source and repository evidence</summary>
-                      <pre>
-                        {JSON.stringify(
-                          {
-                            source: selected.detail?.sourceEvidence,
-                            repository: selected.detail?.repositoryEvidence,
+                <StandaloneProposal
+                  proposal={
+                    selected.repo
+                      ? selected
+                      : {
+                          ...selected,
+                          repo: {
+                            fullName:
+                              data.repositories.find(
+                                (repo) => id(repo) === selected.repositoryId,
+                              )?.fullName ?? "Project",
                           },
-                          null,
-                          2,
-                        )}
-                      </pre>
-                    </details>
-                    <div className="row wrap">
-                      {["rejected", "deferred", "accepted"].map((d) => (
-                        <Button
-                          busy={busy}
-                          key={d}
-                          primary={d === "accepted"}
-                          disabled={
-                            d === "accepted" &&
-                            selected.disposition !== "relevant"
-                          }
-                          onClick={async () => {
-                            await call("decide", {
-                              id: id(selected),
-                              version: selected.version,
-                              decision: d,
-                              note: "",
-                            });
-                            if (demo) setSelected({ ...selected, review: d });
-                          }}
-                        >
-                          {d === "accepted"
-                            ? "Accept proposal"
-                            : d === "rejected"
-                              ? "Reject"
-                              : "Defer"}
-                        </Button>
-                      ))}
-                    </div>
-                  </section>
-                  <section className="panel">
-                    <h2>Review and edit the plan</h2>
-                    <a
-                      href="/help/evaluate-an-idea-for-a-project"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Project decision and plan help
-                    </a>
-                    <Button
-                      busy={busy}
-                      disabled={selected.review !== "accepted"}
-                      onClick={() =>
-                        call("draftPlan", {
-                          id: id(selected),
-                          version: selected.version,
-                          maxCredits: 10,
-                        })
-                      }
-                    >
-                      Draft an editable plan, maximum 10 credits
-                    </Button>
-                    {selected.planDraft &&
-                      selected.planDraftVersion === selected.version && (
-                        <details>
-                          <summary>Unconfirmed AI plan draft</summary>
-                          <pre>
-                            {JSON.stringify(selected.planDraft, null, 2)}
-                          </pre>
-                          <Button
-                            busy={busy}
-                            onClick={() =>
-                              setPlanText(
-                                JSON.stringify(selected.planDraft, null, 2),
-                              )
-                            }
-                          >
-                            Copy draft into the editable plan
-                          </Button>
+                        }
+                  }
+                  organizationId={organizationId}
+                  showReferences={!demo}
+                  fit={
+                    data.projectSuggestions?.items.find(
+                      (project) => project.id === selected.repositoryId,
+                    )?.fit
+                  }
+                  call={strictCall}
+                  readOnly={readOnly}
+                  discussionEnabled={
+                    selected.detail?.schemaVersion === "chat-project-proposal-v1" &&
+                    !demo &&
+                    !localSnapshot
+                  }
+                >
+                  {selected.detail?.schemaVersion !== "chat-project-proposal-v1" && (
+                    <div className="work-proposal-support">
+                      <section className="work-detail-card work-review-summary">
+                        <h3>Assessment</h3>
+                        <WorkStatus value={selected.disposition} />
+                        {selected.reviewerCorrection && (
                           <p>
-                            Review and save a new version before execution. This
-                            draft grants no coding permission.
+                            Changed from {label(selected.reviewerCorrection.from)} to{" "}
+                            {label(selected.reviewerCorrection.to)}.{" "}
+                            {selected.reviewerCorrection.reason}
                           </p>
+                        )}
+                        {selected.detail?.benefitHypothesis && (
+                          <div>
+                            <h4>Expected benefit</h4>
+                            <p>{selected.detail.benefitHypothesis}</p>
+                          </div>
+                        )}
+                        {!!selected.detail?.risks?.length && (
+                          <div>
+                            <h4>Risks</h4>
+                            <ul>
+                              {selected.detail.risks.map((risk: string) => (
+                                <li key={risk}>{risk}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {!localSnapshot && (!readOnly || demo) && (
+                          <div className="work-review-actions">
+                            {([
+                              ["accepted", "Accept proposal"],
+                              ["rejected", "Reject"],
+                              ["deferred", "Defer"],
+                            ] as const).map(([decision, action]) => (
+                              <Button
+                                busy={busy}
+                                key={decision}
+                                primary={decision === "accepted"}
+                                disabled={
+                                  decision === "accepted" &&
+                                  selected.disposition !== "relevant"
+                                }
+                                onClick={async () => {
+                                  await call("decide", {
+                                    id: id(selected),
+                                    version: selected.version,
+                                    decision,
+                                    note: "",
+                                  });
+                                  if (demo)
+                                    setSelected({ ...selected, review: decision });
+                                }}
+                              >
+                                {action}
+                              </Button>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+                      <ProposalTrail
+                        proposal={selected}
+                        runs={data.runs.filter(
+                          (run) => run.proposalId === id(selected),
+                        )}
+                      />
+                      {(selected.detail?.sourceEvidence ||
+                        selected.detail?.repositoryEvidence) && (
+                        <details className="work-detail-card work-review-detail">
+                          <summary>Source and repository evidence</summary>
+                          <pre>
+                            {JSON.stringify(
+                              {
+                                source: selected.detail.sourceEvidence,
+                                repository: selected.detail.repositoryEvidence,
+                              },
+                              null,
+                              2,
+                            )}
+                          </pre>
                         </details>
                       )}
-                    <p>
-                      Acceptance does not authorize execution. Files marked
-                      existing must appear in the repository snapshot. Saving
-                      creates a new immutable plan hash.
-                    </p>
-                    <PlanEditor
-                      value={planText}
-                      onChange={setPlanText}
-                      disabled={busy || readOnly}
-                    />
-                    <Button
-                      busy={busy}
-                      disabled={selected.review !== "accepted"}
-                      onClick={async () => {
-                        try {
-                          await call("editPlan", {
-                            id: id(selected),
-                            version: selected.version,
-                            plan: reviewedPlan(planText),
-                          });
-                        } catch {
-                          setNotice(
-                            "Add a scope, at least one file, implementation step and check. Keep all required sections and valid JSON.",
-                          );
-                        }
-                      }}
-                    >
-                      Save new plan version
-                    </Button>
-                    <Button
-                      busy={busy}
-                      onClick={() => {
-                        downloadText(
-                          "vibescroller-plan.json",
-                          planText,
-                          "application/json",
-                        );
-                        if (!demo)
-                          journey.planExported(
-                            `${id(selected)}:${selected.version}:${selected.updatedAt}`,
-                            "json",
-                          );
-                      }}
-                    >
-                      Export plan
-                    </Button>
-                  </section>
-                  <ExecutionApproval
-                    proposal={selected}
-                    call={call}
-                    routes={data.customerRoutes}
-                    usage={data.usage}
-                    busy={busy}
-                  />
-                </>
+                      {!demo && !readOnly && !localSnapshot && (
+                        <details className="work-detail-card work-review-detail">
+                          <summary>Correct the assessment</summary>
+                          <form
+                            className="form-grid"
+                            onSubmit={async (event) => {
+                              event.preventDefault();
+                              const form = new FormData(event.currentTarget);
+                              await call("decide", {
+                                id: id(selected),
+                                version: selected.version,
+                                decision: "accepted",
+                                disposition: form.get("disposition"),
+                                note: form.get("reason"),
+                              });
+                            }}
+                          >
+                            <label>
+                              Reviewer assessment
+                              <ChoiceSelect
+                                name="disposition"
+                                defaultValue={selected.disposition}
+                              >
+                                {[
+                                  "relevant",
+                                  "no_fit",
+                                  "already_implemented",
+                                  "unsupported_claim",
+                                  "needs_context",
+                                  "defer",
+                                ].map((value) => (
+                                  <option key={value} value={value}>
+                                    {label(value)}
+                                  </option>
+                                ))}
+                              </ChoiceSelect>
+                            </label>
+                            <label>
+                              Evidence and reason for any correction
+                              <textarea
+                                name="reason"
+                                maxLength={2000}
+                                placeholder="Explain the source and repository evidence. Changing an assessment requires a reason."
+                              />
+                            </label>
+                            <button
+                              className="button primary"
+                              disabled={busy}
+                              type="submit"
+                            >
+                              {busy
+                                ? "Saving assessment…"
+                                : "Accept reviewed relevant proposal"}
+                            </button>
+                          </form>
+                        </details>
+                      )}
+                      {!localSnapshot && (!readOnly || demo) && (
+                        <>
+                          <details className="work-detail-card work-review-detail">
+                            <summary>Plan editor and export</summary>
+                            <div className="form-grid">
+                              <a
+                                href="/help/evaluate-an-idea-for-a-project"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Project decision and plan help
+                              </a>
+                              <Button
+                                busy={busy}
+                                disabled={selected.review !== "accepted"}
+                                onClick={() =>
+                                  call("draftPlan", {
+                                    id: id(selected),
+                                    version: selected.version,
+                                    maxCredits: 10,
+                                  })
+                                }
+                              >
+                                Draft editable plan · up to 10 credits
+                              </Button>
+                              {selected.planDraft &&
+                                selected.planDraftVersion === selected.version && (
+                                  <details>
+                                    <summary>Unconfirmed plan draft</summary>
+                                    <pre>
+                                      {JSON.stringify(selected.planDraft, null, 2)}
+                                    </pre>
+                                    <Button
+                                      busy={busy}
+                                      onClick={() =>
+                                        setPlanText(
+                                          JSON.stringify(selected.planDraft, null, 2),
+                                        )
+                                      }
+                                    >
+                                      Copy draft into editor
+                                    </Button>
+                                  </details>
+                                )}
+                              <p>
+                                Save a new plan version before requesting execution.
+                                Existing files must appear in the repository snapshot.
+                              </p>
+                              <PlanEditor
+                                value={planText}
+                                onChange={setPlanText}
+                                disabled={busy || readOnly}
+                              />
+                              <div className="work-review-actions">
+                                <Button
+                                  primary
+                                  busy={busy}
+                                  disabled={selected.review !== "accepted"}
+                                  onClick={async () => {
+                                    try {
+                                      await call("editPlan", {
+                                        id: id(selected),
+                                        version: selected.version,
+                                        plan: reviewedPlan(planText),
+                                      });
+                                    } catch {
+                                      setNotice(
+                                        "Add a scope, at least one file, implementation step and check. Keep all required sections and valid JSON.",
+                                      );
+                                    }
+                                  }}
+                                >
+                                  Save new plan version
+                                </Button>
+                                <Button
+                                  busy={busy}
+                                  onClick={() => {
+                                    downloadText(
+                                      "vibescroll-plan.json",
+                                      planText,
+                                      "application/json",
+                                    );
+                                    if (!demo)
+                                      journey.planExported(
+                                        `${id(selected)}:${selected.version}:${selected.updatedAt}`,
+                                        "json",
+                                      );
+                                  }}
+                                >
+                                  Export plan
+                                </Button>
+                              </div>
+                            </div>
+                          </details>
+                          <details className="work-detail-card work-review-detail">
+                            <summary>Execution approval</summary>
+                            <ExecutionApproval
+                              proposal={selected}
+                              call={call}
+                              routes={data.customerRoutes}
+                              usage={data.usage}
+                              busy={busy}
+                            />
+                          </details>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </StandaloneProposal>
               )}
               {view === "runs" && (
-                <>
-                  {data.runs.length ? (
-                    data.runs.map((r) => (
+                <WorkTasks
+                  runs={data.runs}
+                  onOpenProposals={() => go("proposals")}
+                  render={(run) => {
+                    const proposal = data.proposals.find((p) => id(p) === run.proposalId);
+                    const repository = data.repositories.find((p) => id(p) === run.repositoryId);
+                    return (
                       <RunCard
-                        key={id(r)}
-                        run={r}
-                        title={
-                          data.proposals.find(
-                            (proposal) => id(proposal) === r.proposalId,
-                          )?.title
-                        }
+                        key={id(run)}
+                        run={run}
+                        title={proposal?.title}
+                        repository={repository?.fullName}
+                        handoff={proposal?.detail?.handoff}
                         call={call}
                         busy={busy}
-                        readOnly={readOnly}
+                        readOnly={readOnly || localSnapshot}
                       />
-                    ))
-                  ) : (
-                    <div className="empty">
-                      <h2>No authorized runs yet.</h2>
-                      <p>
-                        Approve a reviewed plan with a specific executor and
-                        funding route. An offline laptop never triggers a cloud
-                        charge.
-                      </p>
-                    </div>
-                  )}
-                </>
+                    );
+                  }}
+                />
               )}
               {view === "inbox" && (
-                <>
-                  <p>
-                    Notifications use safe previews. Telegram is planned for
-                    later. Messages never approve execution.
-                  </p>
-                  {data.notifications.length ? (
-                    data.notifications.map((n) => (
-                      <article className="panel" key={id(n)}>
-                        <p>{n.message}</p>
-                        <small>{new Date(n.createdAt).toLocaleString()}</small>
-                      </article>
-                    ))
-                  ) : (
-                    <div className="empty">
-                      <h2>You're caught up.</h2>
-                      <p>
-                        Processing and review notifications will appear here.
-                      </p>
-                    </div>
-                  )}
-                  <Button
-                    busy={busy}
-                    onClick={async () => {
-                      if (!("Notification" in window)) {
-                        setNotice(
-                          "This browser does not support desktop notifications. Use the inbox.",
-                        );
-                        return;
-                      }
-                      const result = await Notification.requestPermission();
-                      setNotice(
-                        result === "granted"
-                          ? "Browser notifications allowed. Delivery still requires an open application or a configured push service."
-                          : "Browser notifications remain off. The inbox is available.",
-                      );
-                    }}
-                  >
-                    Enable browser notification permission
-                  </Button>
-                  <CookieSettings className="secondary" />
-                  <Button
-                    busy={busy}
-                    onClick={() =>
-                      call("preferences", {
-                        organizationId,
-                        email: true,
-                        telegram: false,
-                        analytics: false,
-                        legalVersion: policyRelease.id,
-                      })
-                    }
-                  >
-                    Request email notifications
-                  </Button>
-                  <p>
-                    Email stays unavailable until a verified sender is
-                    connected.
-                  </p>
-                </>
+                <WorkActivity
+                  organizationId={organizationId}
+                  notifications={data.notifications}
+                  proposals={data.proposals}
+                  connections={data.connections}
+                  onOpenProposal={demo ? (proposalId) => void openProposal(proposalId) : undefined}
+                  onConnections={() => go("connections")}
+                  onProposals={() => go("proposals")}
+
+                />
               )}
               {view === "usage" && (
                 <UsageSummary
@@ -2588,449 +2610,179 @@ export function Console({
                       : usageOverview(data.usage)
                   }
                   organizationId={organizationId}
+                  retry={localSnapshot ? undefined : refreshData}
                 />
               )}
               {view === "connections" && (
-                <>
-                  <AssistantConnections
-                    key={organizationId}
-                    organizationId={organizationId}
-                    call={call}
-                    readOnly={readOnly}
-                    demo={demo}
-                  />
-                  <section className="panel">
-                    <h2>Use your plan for local analysis</h2>
-                    <p>
-                      Prefer your own allowance for eligible AI requests and
-                      keep VibeScroll inference credits for other work. ChatGPT
-                      limits still apply; transcription, storage and cloud
-                      execution have separate costs.
-                    </p>
-                    <label
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: ".65rem",
-                        minHeight: 44,
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        style={{ width: 18, height: 18, flexShrink: 0 }}
-                        checked={data.aiPreference?.preferChatGPTPlan ?? false}
-                        disabled={demo || busy}
-                        onChange={async (event) => {
-                          const preferChatGPTPlan = event.target.checked;
-                          const result = await call("aiPreference", {
-                            organizationId,
-                            preferChatGPTPlan,
-                          });
-                          if (result)
-                            setData((current) => ({
-                              ...current,
-                              aiPreference: {
-                                ...current.aiPreference,
-                                preferChatGPTPlan,
-                                hostedStatus: "awaiting_commercial_access",
-                                active: false,
-                              },
-                            }));
-                        }}
-                      />
-                      Prefer my ChatGPT plan when available
-                    </label>
-                    <p className="notice" style={{ textAlign: "left" }}>
-                      Hosted subscription-funded analysis is awaiting OpenAI
-                      commercial access. This is separate from assistant library
-                      access. Saving this preference does not connect an
-                      account, grant consent, or change the funding route of a
-                      current task.
-                    </p>
-                    <p>
-                      Personal alpha accounts can pair a laptop and approve text
-                      and video analysis from the source screen. Audio is
-                      transcribed on that laptop; sampled frames and text use
-                      your connected ChatGPT account. Coding requires verified
-                      isolation and separate approval.
-                    </p>
-                    <a
-                      href="https://chatgpt.com/settings/usage"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Manage ChatGPT app access and usage
-                    </a>
-                  </section>
-                  <div className="panel">
-                    <h2>GitHub</h2>
-                    <p>
-                      Install the VibeScroller GitHub App on selected
-                      repositories. Administration and workflow write are not
-                      requested by default.
-                    </p>
-                    <Button busy={busy} onClick={() => go("projects")}>
-                      Manage selected repositories
-                    </Button>
-                    {data.connections?.some(
+                <AccountConnections
+                  organizationId={organizationId}
+                  canLoad={!localSnapshot}
+                  canViewLaunchChecks={
+                    !demo && (data.role === "owner" || data.role === "admin")
+                  }
+                  githubConnected={Boolean(
+                    data.connections?.some(
                       (connection) =>
                         connection.provider === "github" &&
                         connection.status === "connected",
-                    ) ? (
-                      <Button
-                        busy={busy}
-                        onClick={() =>
-                          call("revoke", { organizationId, provider: "github" })
-                        }
-                      >
-                        Disconnect GitHub
-                      </Button>
-                    ) : (
-                      <a
-                        className="secondary"
-                        href={`/api/github/connect?org=${organizationId}`}
-                      >
-                        Link GitHub account
-                      </a>
-                    )}
-                  </div>
-                  <form
-                    className="panel"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const f = new FormData(e.currentTarget);
-                      call("saveKey", {
-                        organizationId,
-                        secret: f.get("secret"),
-                      });
-                      e.currentTarget.reset();
-                    }}
-                  >
-                    <h2>Your OpenAI API credential</h2>
-                    <p>
-                      Provider charges are separate. The server encrypts this
-                      credential; the browser does not retain it. Saving does
-                      not activate execution. Sign in again before saving or
-                      testing.
-                    </p>
-                    <p>
-                      Status:{" "}
-                      {label(data.customerRoutes?.status ?? "disconnected")}.{" "}
-                      {data.customerRoutes?.models.length ?? 0} reviewed models
-                      available.
-                    </p>
-                    <label>
-                      API key
-                      <input
-                        name="secret"
-                        type="password"
-                        autoComplete="off"
-                        required
-                      />
-                    </label>
-                    <button className="primary" disabled={busy}>
-                      Encrypt and save credential
-                    </button>
+                    ),
+                  )}
+                  providerStatus={data.customerRoutes?.status}
+                  reviewedModels={data.customerRoutes?.models.length ?? 0}
+                  readOnly={readOnly}
+                  role={data.role}
+                  demo={demo}
+                  busy={busy}
+                  call={call}
+                  openProjects={() => go("projects")}
+                  openComputers={() => go("runners")}
+                />
+              )}
+              {view === "runners" && (
+                <AccountComputers
+                  key={organizationId}
+                  organizationId={organizationId}
+                  devices={data.devices ?? []}
+                  canPair={
+                    !demo &&
+                    !localSnapshot &&
+                    !readOnly &&
+                    (data.role === "owner" || data.role === "admin")
+                  }
+                  canRevoke={
+                    !demo && !localSnapshot && !readOnly && data.role === "owner"
+                  }
+                  busy={busy}
+                  call={call}
+                />
+              )}
+              {view === "privacy" && (
+                <AccountPrivacy
+                  org={organizationId}
+                  role={data.role}
+                  preview={localSnapshot}
+                  demo={demo}
+                  disabled={readOnly || busy}
+                  call={(operation, args) => call(operation, args, true)}
+                />
+              )}
+              {view === "billing" && (
+                <div className="account-content">
+                  <section className="account-section account-billing-offer">
+                    <ProOfferSummary />
+                    <Link className="button secondary" href="/pricing" prefetch={false}>
+                      Compare renewal options
+                    </Link>
+                  </section>
+                </div>
+              )}
+              {view === "menu" && (
+                <AccountOverview
+                  viewerId={viewerId}
+                  avatar={
+                    <ProfileAvatar
+                      profile={
+                        profile ?? (demo ? { firstName: "Demo" } : undefined)
+                      }
+                    />
+                  }
+                  name={
+                    profile?.name ||
+                    profile?.firstName ||
+                    (demo ? "Demo account" : "Your profile")
+                  }
+                  workspace={data.workspaceName ?? (demo ? "Demo workspace" : "Current workspace")}
+                  organizationId={organizationId}
+                  role={data.role}
+                  privateLibrary={data.privateLibrary}
+                  demo={demo}
+                  go={openAccountView}
+                  notificationSettings={
+                    <details className="account-inline-disclosure">
+                    <summary>Notifications</summary>
                     <Button
                       busy={busy}
-                      onClick={() => call("testKey", { organizationId })}
+                      onClick={async () => {
+                        if (!("Notification" in window)) {
+                          setNotice(
+                            "This browser does not support desktop notifications. Use the inbox.",
+                          );
+                          return;
+                        }
+                        const result = await Notification.requestPermission();
+                        setNotice(
+                          result === "granted"
+                            ? "Browser notifications allowed. Delivery still requires an open application or a configured push service."
+                            : "Browser notifications remain off. The inbox is available.",
+                        );
+                      }}
                     >
-                      Verify credential with a model-list request
+                      Enable browser notification permission
                     </Button>
-                    <p className="fine">
-                      Verification sends no inference request. Coding requires a
-                      separate USD provider ceiling and platform compute
-                      allowance. No reviewed available model means this route
-                      stays unavailable.
-                    </p>
+
                     <Button
                       busy={busy}
                       onClick={() =>
-                        call("revoke", { organizationId, provider: "openai" })
+                        call("preferences", {
+                          organizationId,
+                          email: true,
+                          telegram: false,
+                          analytics: false,
+                          legalVersion: policyRelease.id,
+                        })
                       }
                     >
-                      Revoke credential
+                      Request email notifications
                     </Button>
-                  </form>
-                  <div className="panel">
-                    <h2>Telegram</h2>
                     <p>
-                      Planned for later. Use the web inbox now. Setup needs a
-                      BotFather bot, secret webhook, numeric-user pairing and
-                      replay tests.
+                      Email stays unavailable until a verified sender is
+                      connected.
                     </p>
-                  </div>
-                </>
-              )}
-              {view === "runners" && (
-                <>
-                  <div className="panel">
-                    <h2>Optional laptop execution</h2>
-                    <p>
-                      Pair a named computer, confirm its fingerprint, map
-                      repositories, and verify Windows isolation. Official Codex
-                      app-server keeps authentication on the computer. No
-                      inbound port is required.
-                    </p>
-                    <p className="notice">
-                      Execution is blocked until its isolation tests pass. A
-                      worktree alone is not a sandbox.
-                    </p>
-                    <Link href="/docs">Read runner setup</Link>
-                  </div>
-                  {!readOnly && (
-                    <section className="panel">
-                      <h2>Pair this computer</h2>
-                      <p>
-                        Run the documented local pairing command, then paste its
-                        public request here. Check its fingerprint against the
-                        terminal before confirming. A fresh sign-in is required.
-                      </p>
-                      <form
-                        className="form-grid"
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          try {
-                            const value = JSON.parse(
-                              String(
-                                new FormData(e.currentTarget).get("request") ??
-                                  "",
-                              ),
-                            );
-                            if (
-                              Object.keys(value).sort().join(",") !==
-                                "codeHash,credentialHash,fingerprint,name,workspaceId" ||
-                              typeof value.name !== "string" ||
-                              value.workspaceId !== organizationId ||
-                              ![
-                                value.codeHash,
-                                value.credentialHash,
-                                value.fingerprint,
-                              ].every(
-                                (v) =>
-                                  typeof v === "string" &&
-                                  /^[a-f0-9]{64}$/.test(v),
-                              )
-                            )
-                              throw new Error(
-                                "Invalid public pairing request.",
-                              );
-                            const existing = data.devices?.find(
-                              (d) =>
-                                d.personalOwned &&
-                                d.pairingActive &&
-                                d.fingerprint === value.fingerprint &&
-                                d.name === value.name,
-                            );
-                            const deviceId = existing
-                              ? id(existing)
-                              : await call("startDevice", {
-                                  organizationId,
-                                  name: value.name,
-                                  fingerprint: value.fingerprint,
-                                  codeHash: value.codeHash,
-                                });
-                            if (deviceId)
-                              setPairing({
-                                id: deviceId,
-                                name: value.name,
-                                fingerprint: value.fingerprint,
-                                credentialHash: value.credentialHash,
-                              });
-                          } catch {
-                            setNotice(
-                              "Paste the public request generated by your runner. Do not paste keys or login tokens.",
-                            );
-                          }
-                        }}
-                      >
-                        <label>
-                          Public pairing request
-                          <textarea
-                            name="request"
-                            required
-                            maxLength={1200}
-                            rows={5}
-                          />
-                        </label>
-                        <button className="secondary" disabled={busy}>
-                          Review device request
-                        </button>
-                      </form>
-                      {pairing && (
-                        <div>
-                          <h3>Confirm {pairing.name}</h3>
-                          <p className="code-label">
-                            Fingerprint {pairing.fingerprint}
-                          </p>
-                          <p>
-                            Confirm only if this fingerprint matches the
-                            computer you control. Pairing enables communication.
-                            Coding still requires separately verified isolation
-                            and an approved plan.
-                          </p>
-                          <Button
-                            busy={busy}
-                            onClick={async () => {
-                              const result = await call("approveDevice", {
-                                id: pairing.id,
-                                fingerprint: pairing.fingerprint,
-                                credentialHash: pairing.credentialHash,
-                              });
-                              if (result !== undefined) setPairing(null);
-                            }}
-                          >
-                            Confirm matching computer
-                          </Button>
-                        </div>
-                      )}
-                    </section>
-                  )}
-                  {data.devices?.map((d) => (
-                    <article className="panel" key={id(d)}>
-                      <h3>{d.name}</h3>
-                      <p>
-                        {d.state} · Fingerprint {d.fingerprint}
-                      </p>
-                      <Button
-                        busy={busy}
-                        onClick={() => call("revokeDevice", { id: id(d) })}
-                      >
-                        Revoke computer
-                      </Button>
-                    </article>
-                  ))}
-                </>
-              )}
-              {view === "privacy" && (
-                <>
-                  <MotionPreference control />
-                  <div className="panel">
-                    <h2>Your content and preferences</h2>
-                    <p>
-                      Sources, summaries and project context belong to your
-                      workspace. Original media expires within the configured
-                      retention window. Source deletion blocks access
-                      immediately and schedules cleanup.
-                    </p>
-                    <a
-                      className="secondary"
-                      href={`/app/${organizationId}/content-export`}
-                    >
-                      Export workspace content
-                    </a>
-                    <Link
-                      prefetch={false}
-                      className="secondary"
-                      href={`/app/${organizationId}/settings`}
-                    >
-                      Delete workspace
-                    </Link>
-                    <Link
-                      prefetch={false}
-                      className="secondary"
-                      href="/account"
-                    >
-                      Account export & deletion
-                    </Link>
-                  </div>
-                  <CookieSettings className="secondary" />
-                  <Button
-                    busy={busy}
-                    onClick={() =>
-                      call("preferences", {
-                        organizationId,
-                        email: false,
-                        telegram: false,
-                        analytics: false,
-                        legalVersion: policyRelease.id,
-                      })
-                    }
-                  >
-                    Turn off optional notifications and analytics
-                  </Button>
-                  <p>
-                    No private service-worker cache or cross-workspace content
-                    reuse.
-                  </p>
-                </>
-              )}
-              {view === "billing" && (
-                <>
-                  <div className="panel">
-                    <h2>Live checkout is disabled</h2>
-                    <p>
-                      Tax mode: pending evidence. The intended exemption
-                      strategy is not a claim about the company's registration.
-                      Ordinary VAT, special registration and destination
-                      treatment need matching official records.
-                    </p>
-                    <Link className="secondary" href="/pricing">
-                      View six catalogue prices and allowances
-                    </Link>
-                    <Link
-                      prefetch={false}
-                      className="secondary"
-                      href={`/app/${organizationId}/billing`}
-                    >
-                      Billing portal and subscription status
-                    </Link>
-                  </div>
-                  <p>
-                    Cancellation, refunds and invoice compliance remain
-                    server-authorized workflows. A checkout return does not
-                    grant credits.
-                  </p>
-                </>
-              )}
-              {view === "menu" && (
-                <section className="panel" aria-label="All application pages">
-                  <h2>Account</h2>
-                  <Link prefetch={false} href="/account">
-                    Profile and sign out
-                  </Link>
-                  <AppTheme control />
-                  <MotionPreference control />
-                  <nav aria-label="All mobile pages" className="form-grid">
-                    {nav.slice(3).map(([key, title, Icon]) => (
-                      <button key={key} onClick={() => go(key)}>
-                        <Icon size={20} aria-hidden="true" />
-                        {title}
-                        <ArrowRight size={16} aria-hidden="true" />
-                      </button>
-                    ))}
-                  </nav>
-                </section>
+                  </details>
+                  }
+                />
               )}
             </>
           )}
         </main>
-        <nav className="mobile-nav" aria-label="Mobile navigation">
-          {nav.slice(0, 2).map(([key, title, Icon]) => (
+        <AnimatedNavigation className="mobile-nav" aria-label="Mobile navigation">
+          {nav.slice(0, 2).map(([key, title]) => (
             <button
-              className={mobileNavigationGroup(view) === key ? "active" : ""}
+              type="button"
+              aria-label={key === "posts" ? "Library" : title}
+              className={
+                mobileNavigationGroup(view) ===
+                (key === "posts" ? "library" : key)
+                  ? "active"
+                  : ""
+              }
               aria-current={
-                mobileNavigationGroup(view) === key ? "page" : undefined
+                mobileNavigationGroup(view) ===
+                (key === "posts" ? "library" : key)
+                  ? "page"
+                  : undefined
               }
               key={key}
               onClick={() => go(key)}
             >
-              <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
-              {title}
+              <NavigationIcon name={key} />
             </button>
           ))}
           <button
             type="button"
             className="mobile-save"
-            disabled={(readOnly && !demo) || busy || !accessAvailable}
+            aria-label="Save"
+            aria-haspopup="dialog"
+            disabled={(readOnly && !demo) || !accessAvailable}
             onClick={() => {
               void openCapture();
             }}
           >
-            <Plus size={20} aria-hidden="true" />
-            <span>Save</span>
+            <NavigationIcon name="save" />
           </button>
           <button
+            type="button"
+            aria-label="Work"
             aria-current={
               mobileNavigationGroup(view) === "projects" ? "page" : undefined
             }
@@ -3039,8 +2791,7 @@ export function Console({
             }
             onClick={() => go("projects")}
           >
-            <GitBranch size={20} aria-hidden="true" />
-            Projects
+            <NavigationIcon name="projects" />
           </button>
           <AccountMenu
             go={go}
@@ -3049,159 +2800,199 @@ export function Console({
             mobile
             active={mobileNavigationGroup(view) === "account"}
           />
-        </nav>
+        </AnimatedNavigation>
       </div>
       {captureOpen && (
-        <div className="modal-backdrop">
-          <motion.dialog
-            initial={
-              interfaceMotion && pointerInput.current
-                ? { opacity: 0, y: 8 }
-                : false
-            }
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: interfaceMotion ? 0.18 : 0 }}
-            ref={captureDialog}
-            aria-labelledby="capture-title"
-            className="capture-modal"
-          >
-            <div className="row spread">
-              <h2 id="capture-title">Add to your library</h2>
-              <Button busy={busy} onClick={() => setCaptureOpen(false)}>
-                Close
-              </Button>
-            </div>
-            <CaptureForm
-              devices={data.devices ?? []}
-              personalEnabled={data.aiPreference?.personalAlphaEnabled}
-              linkAnalysisEnabled={data.aiPreference?.linkAnalysisEnabled}
-              cloudEnabled={data.aiPreference?.cloudAnalysisEnabled}
-              sharedDraft={sharedDraft}
-              demo={demo}
-              organizationId={organizationId}
-              call={call}
-              orderedCall={strictCall}
-              onDone={(sourceId?: string, savedOnly = false) => {
-                setCaptureOpen(false);
-                setSharedDraft("");
-                if (sourceId)
-                  findSource({
-                    _id: sourceId,
-                    title: "New upload",
-                    state: savedOnly ? "saved" : "processing",
-                    coverage: "metadata_only",
-                  });
-              }}
-            />
-          </motion.dialog>
-        </div>
+        <motion.dialog
+          initial={
+            interfaceMotion && pointerInput.current
+            ? { opacity: 0.88, y: 3 }
+              : false
+          }
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: interfaceMotion ? 0.13 : 0 }}
+          ref={captureDialog}
+          aria-labelledby="capture-title"
+          className="capture-modal"
+          {...captureBackdrop}
+          onCancel={(event) => {
+            event.preventDefault();
+            setCaptureOpen(false);
+          }}
+        >
+          <div className="capture-heading">
+            <h2 id="capture-title">Save a post</h2>
+            <button
+              type="button"
+              className="asset-icon-button"
+              aria-label="Close save dialog"
+              onClick={() => setCaptureOpen(false)}
+            >
+              <X size={21} aria-hidden="true" />
+            </button>
+          </div>
+          {noticeKind === "error" && notice && (
+            <ErrorState title="Save needs attention" detail={notice} />
+          )}
+          <CaptureForm
+            initialKind={captureStart.current}
+            clipboardOffer={captureOffer}
+            automaticClipboard={Boolean(viewerId && !localSnapshot && clipboardSaveEnabled(viewerId))}
+            preparing={!demo && !captureOptions && !captureOptionsError}
+            optionsError={captureOptionsError}
+            onRetryOptions={() => {
+              setCaptureOptionsError("");
+              setCaptureRetry((value) => value + 1);
+            }}
+            devices={captureOptions?.devices}
+            personalEnabled={captureOptions?.aiPreference?.personalAlphaEnabled}
+            linkAnalysisEnabled={captureOptions?.aiPreference?.linkAnalysisEnabled}
+            cloudEnabled={captureOptions?.aiPreference?.cloudAnalysisEnabled}
+            preparedEnabled={captureOptions?.aiPreference?.preparedAnalysisEnabled}
+            preferredRoute={captureOptions?.aiPreference?.processingRoute}
+            workCloud={captureOptions?.aiPreference?.workCloud}
+            onSetupNavigate={() => setCaptureOpen(false)}
+            sharedDraft={captureDraft.current ?? sharedDraft}
+            onDraftChange={(url: string | null) => {
+              captureDraft.current = url;
+              if (url === null) setSharedDraft("");
+            }}
+            demo={demo}
+            organizationId={organizationId}
+            call={call}
+            onDone={(sourceId?: string) => {
+              setCaptureOpen(false);
+              setSharedDraft("");
+              captureDraft.current = null;
+              if (sourceId)
+                findSource({
+                  _id: sourceId,
+                  title: "Saved post",
+                  state: "processing",
+                  coverage: "metadata_only",
+                });
+            }}
+          />
+        </motion.dialog>
       )}
     </div>
   );
 }
-// Called only while submitting an approval. UI expiry uses the state timer below.
-function checkCaptureCatalogueAtSubmission(expiresAt: number) {
-  if (expiresAt <= Date.now())
-    throw new Error(
-      "Account choices expired. Refresh before approving analysis.",
-    );
-}
-
 export function CaptureForm({
   demo,
   organizationId,
   call,
-  orderedCall = call,
   onDone,
-  existingSourceId,
-  existingGeneration,
   devices = [],
   personalEnabled = false,
   linkAnalysisEnabled = false,
   cloudEnabled = false,
+  preparedEnabled = false,
+  preferredRoute,
+  workCloud = null,
+  onSetupNavigate,
   sharedDraft,
+  onDraftChange,
+  initialKind = "url",
+  autoSubmit = false,
+  automaticClipboard = false,
+  clipboardOffer = "",
+  preparing = false,
+  optionsError = "",
+  onRetryOptions,
 }: any) {
-  const [kind, setKind] = useState(existingSourceId ? "upload" : "url");
+  const analysisOptionsId = useId();
+  const [kind, setKind] = useState(initialKind);
+  const [showAnalysisOptions, setShowAnalysisOptions] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [autoAnalyze, setAutoAnalyze] = useState(true);
-  const [analysisRoute, setAnalysisRoute] = useState(
-    personalEnabled ? "personal" : "cloud",
+  const [linkError, setLinkError] = useState("");
+  const [saved, setSaved] = useState<{ id: string; alreadySaved: boolean; detail?: string }>();
+  const captureForm = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [linkDraft, setLinkDraft] = useState<string>();
+  const editedInput = useRef(false);
+  const [autoLinkOverride, setAutoLink] = useState<string | undefined>(autoSubmit ? sharedDraft : undefined);
+  const autoLink = autoLinkOverride ?? (automaticClipboard ? clipboardOffer : "");
+  const autoAttempted = useRef("");
+  const submitting = useRef(false);
+  const operationKey = useRef<{ url: string; key: string } | null>(null);
+  const [autoAnalyzeOverride, setAutoAnalyze] = useState<boolean>();
+  const autoAnalyze = autoAnalyzeOverride ?? preferredRoute !== "save_only";
+  const [routeOverride, setAnalysisRoute] = useState<string>();
+  const analysisRoute = routeOverride ?? (
+    preferredRoute === "local"
+      ? "personal"
+      : preferredRoute === "work_cloud"
+        ? "work_cloud"
+        : preferredRoute === "cloud"
+          ? "cloud"
+          : workCloud?.configured
+              ? "work_cloud"
+              : personalEnabled &&
+                  devices.some(
+                    (device: any) =>
+                      device.personalOwned &&
+                      device.state === "paired" &&
+                      device.personalOnline &&
+                      device.personalModels?.length,
+                  )
+                ? "personal"
+                : cloudEnabled || preparedEnabled
+                  ? "cloud"
+                  : ""
   );
-  const eligible = devices.filter(
-    (d: any) => d.personalOwned && d.state === "paired" && d.personalOnline,
+  const paired = devices.filter(
+    (d: any) => d.personalOwned && d.state === "paired",
   );
-  const [chosenDevice, setChosenDevice] = useState(
-    eligible.length === 1 ? id(eligible[0]) : "",
+  const eligible = paired.filter(
+    (d: any) => d.personalOnline && d.personalModels?.length,
   );
+  const [deviceOverride, setChosenDevice] = useState<string>();
+  const chosenDevice = deviceOverride ?? (eligible.length === 1 ? id(eligible[0]) : "");
   const computer = eligible.find((d: any) => id(d) === chosenDevice);
   const [chosenModel, setChosenModel] = useState("");
-  const [chosenEffort, setChosenEffort] = useState("");
-  const [captureCatalogueTime, setCaptureCatalogueTime] = useState(() =>
-    Date.now(),
-  );
-  const captureCatalogueExpiry = Math.min(
-    computer?.subscriptionCapabilities?.expiresAt ?? 0,
-    computer?.subscriptionCapabilities?.sessionExpiresAt ?? 0,
-  );
-  useEffect(() => {
-    if (!captureCatalogueExpiry) return;
-    const timer = setTimeout(
-      () => setCaptureCatalogueTime(Date.now()),
-      Math.max(1, captureCatalogueExpiry - Date.now() + 1),
-    );
-    return () => clearTimeout(timer);
-  }, [captureCatalogueExpiry]);
-  const captureModels =
-    captureCatalogueExpiry > captureCatalogueTime
-      ? computer.subscriptionCapabilities.value.models.filter(
-          (entry: any) =>
-            entry.inputModalities.includes("text") &&
-            entry.inputModalities.includes("image"),
-        )
-      : [];
-  const captureModel = captureModels.find(
-    (entry: any) => entry.slug === chosenModel,
-  );
-  const effectiveModel = captureModel?.slug ?? "";
-  const captureEfforts: string[] = captureModel?.reasoningEfforts ?? [];
-  const effectiveEffort = captureEfforts.includes(chosenEffort)
-    ? chosenEffort
-    : "";
+  const effectiveModel =
+    chosenModel ||
+    computer?.personalModels.find((m: any) => m.slug === "gpt-6.2-sol")?.slug ||
+    computer?.personalModels.find((m: any) => m.slug === "gpt-6.1-sol")?.slug ||
+    computer?.personalModels[0]?.slug ||
+    "";
   const personalAutomatic =
     personalEnabled &&
     analysisRoute === "personal" &&
-    autoAnalyze &&
-    (kind === "upload" ||
-      (linkAnalysisEnabled && ["url", "import"].includes(kind)));
+    (kind === "url" || autoAnalyze) &&
+    linkAnalysisEnabled;
   const cloudAutomatic =
     analysisRoute === "cloud" &&
-    cloudEnabled &&
-    autoAnalyze &&
-    (kind === "upload" ||
-      kind === "text" ||
-      (linkAnalysisEnabled && ["url", "import"].includes(kind)));
-  const automatic = personalAutomatic || cloudAutomatic;
+    (cloudEnabled || (preparedEnabled && kind === "url")) &&
+    (kind === "url" || autoAnalyze) &&
+    (linkAnalysisEnabled || (preparedEnabled && kind === "url"));
+  const workCloudAutomatic =
+    analysisRoute === "work_cloud" && kind === "url" && workCloud?.available;
+  const automatic = personalAutomatic || cloudAutomatic || workCloudAutomatic;
   const approval = {
     deviceId: chosenDevice,
     model: effectiveModel,
-    effort: effectiveEffort,
+    effort: "high",
     useOwnPlan: true,
     maxComputeCredits: 10,
   };
   const checkAutomatic = async (f: FormData) => {
+    if (
+      analysisRoute === "work_cloud" &&
+      (!workCloudAutomatic || !workCloud?.grantId || !workCloud?.grantVersion)
+    )
+      throw new Error(
+        "Finish ChatGPT setup in Connections to start analysis.",
+      );
     if (cloudAutomatic && f.get("cloudCredits") !== "on")
       throw new Error("Approve the processing-credit maximum before analysis.");
     if (!personalAutomatic) return;
-    if (
-      !computer ||
-      !effectiveModel ||
-      !effectiveEffort ||
-      f.get("ownPlan") !== "on"
-    )
+    if (!computer || !effectiveModel || f.get("ownPlan") !== "on")
       throw new Error(
         "Choose your online computer and approve using your ChatGPT plan.",
       );
-    checkCaptureCatalogueAtSubmission(captureCatalogueExpiry);
     const fresh = await call("checkPersonalSession", { organizationId });
     if (fresh !== true)
       throw new Error(
@@ -3216,40 +3007,48 @@ export function CaptureForm({
   const [importOffset, setImportOffset] = useState(0);
   const importAbort = useRef<AbortController | null>(null);
   useEffect(() => () => importAbort.current?.abort(), []);
-  const sourceTypeChoice = (
-    <label>
-      Source type
-      <ChoiceSelect disabled={importBusy} value={kind} onValueChange={setKind}>
-        {!existingSourceId && <option value="url">Video URL</option>}
-        {!existingSourceId && (
-          <option value="import">Instagram export or link import</option>
-        )}
-        {!existingSourceId && (
-          <option value="ordered">Images, videos or carousel</option>
-        )}
-        <option value="upload">Single video or audio</option>
-        <option value="text">Supplied transcript</option>
-      </ChoiceSelect>
-    </label>
+  useEffect(() => {
+    if (kind === "import") fileInput.current?.focus({ preventScroll: true });
+  }, [kind]);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!clipboardOffer || editedInput.current || !input || input.value) return;
+    input.value = clipboardOffer;
+    onDraftChange?.(clipboardOffer);
+  }, [clipboardOffer, kind, onDraftChange]);
+  useEffect(() => {
+    if (kind !== "url" || preparing || optionsError || demo || !workCloudAutomatic ||
+      !autoLink || autoAttempted.current === autoLink ||
+      inputRef.current?.value !== autoLink || !cloudAcceptsLink(autoLink)) return;
+    autoAttempted.current = autoLink;
+    captureForm.current?.requestSubmit();
+  }, [autoLink, demo, kind, optionsError, preparing, workCloudAutomatic]);
+  if (saved) return (
+    <div className="capture-confirmed">
+      <span className="capture-confirmed-visual" aria-hidden="true">
+        <span className="capture-confirmed-icon"><Check size={44} strokeWidth={2.4} /></span>
+        <svg className="capture-confirmed-sparks" viewBox="0 0 120 96" fill="currentColor" focusable="false">
+          <path d="M22 9c0 3-2 5-5 5 3 0 5 2 5 5 0-3 2-5 5-5-3 0-5-2-5-5Z" />
+          <path d="M99 62c0 4-2 6-6 6 4 0 6 2 6 6 0-4 2-6 6-6-4 0-6-2-6-6Z" />
+          <circle cx="105" cy="30" r="2.5" />
+          <circle cx="11" cy="57" r="2" />
+          <circle cx="33" cy="85" r="2" />
+        </svg>
+      </span>
+      <output>
+        <strong>{saved.alreadySaved ? "Already saved" : "Post saved"}</strong>
+        {saved.detail && <p>{saved.detail}</p>}
+      </output>
+      <button className="primary" type="button" onClick={() => onDone(saved.id)}>Open post</button>
+    </div>
   );
-  if (kind === "ordered")
-    return (
-      <div className="form-grid">
-        {sourceTypeChoice}
-        <OrderedFileUpload
-          key={organizationId}
-          organizationId={organizationId}
-          call={orderedCall}
-          demo={demo}
-          onDone={(sourceId) => onDone(sourceId, true)}
-        />
-      </div>
-    );
   return (
     <form
-      className="form-grid"
+      ref={captureForm}
+      className="capture-form"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (preparing || optionsError) return;
         const f = new FormData(e.currentTarget);
         if (demo) {
           await call("capture", { synthetic: true });
@@ -3275,7 +3074,7 @@ export function CaptureForm({
               key: crypto.randomUUID(),
               format: "json",
               text: batch.text,
-              rightsAttested: f.get("rights") === "on",
+              rightsAttested: true,
             });
             if (result) {
               setManifest((previous: any) => ({
@@ -3324,153 +3123,93 @@ export function CaptureForm({
           }
           return;
         }
-        if (kind === "upload") {
-          if (saving) return;
-          setSaving(true);
-          setImportError("");
-          try {
-            await checkAutomatic(f);
-            const file = f.get("file") as File;
-            if (!file?.size || file.size > 250000000)
-              throw new Error("Choose a video or audio file up to 250 MB.");
-            if (
-              personalAutomatic &&
-              (!computer || !effectiveModel || f.get("ownPlan") !== "on")
-            )
-              throw new Error(
-                "Choose your online computer and approve using your ChatGPT plan.",
-              );
-            if (personalAutomatic) {
-              const fresh = await call("checkPersonalSession", {
-                organizationId,
-              });
-              if (fresh !== true) {
-                onDone();
-                return;
-              }
-            }
-            const grantResponse = await fetch("/api/uploads/grant", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                organizationId,
-                type: file.type,
-                size: file.size,
-              }),
-            });
-            const g = await grantResponse.json();
-            if (!grantResponse.ok || g.error)
-              throw new Error(g.error || "Upload permission failed.");
-            const uploaded = await fetch(g.url, {
-              method: "PUT",
-              headers: { "Content-Type": file.type },
-              body: file,
-            });
-            if (!uploaded.ok)
-              throw new Error("Upload failed. No source was attached.");
-            const doneResponse = await fetch("/api/uploads/complete", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ organizationId, key: g.key }),
-            });
-            const done = await doneResponse.json();
-            if (!doneResponse.ok || done.error)
-              throw new Error(done.error || "Upload verification failed.");
-            let sourceId = existingSourceId;
-            if (existingSourceId) {
-              const attached = await call("attachSource", {
-                id: existingSourceId,
-                objectKey: g.key,
-                rightsAttested: f.get("rights") === "on",
-              });
-              if (attached === undefined) return;
-            } else
-              sourceId = await call("capture", {
-                organizationId,
-                key: crypto.randomUUID(),
-                kind,
-                title: String(f.get("title") || file.name).slice(0, 160),
-                objectKey: g.key,
-                rightsAttested: f.get("rights") === "on",
-              });
-            if (!sourceId) return;
-            if (cloudAutomatic) {
-              if (f.get("cloudCredits") !== "on")
-                throw new Error(
-                  "Approve the processing-credit maximum before analysis.",
-                );
-              await call("process", { id: sourceId, maxCredits: 10 });
-            }
-            if (personalAutomatic) {
-              const approved = await call("approvePersonalAnalysis", {
-                id: sourceId,
-                generation: existingSourceId ? existingGeneration + 1 : 0,
-                deviceId: chosenDevice,
-                model: effectiveModel,
-                effort: effectiveEffort,
-                useOwnPlan: true,
-                maxComputeCredits: 10,
-              });
-              if (approved === undefined) {
-                // Open the saved source instead of offering a duplicate upload.
-                onDone(sourceId);
-                return;
-              }
-            }
-            onDone(sourceId);
-          } catch (error) {
-            setImportError(
-              error instanceof Error
-                ? error.message
-                : "Upload failed. Try again.",
-            );
-          } finally {
-            setSaving(false);
-          }
+        if (submitting.current) return;
+        const url = String(f.get("url") ?? "").trim();
+        try {
+          if (!demo) classifySourceUrl(url);
+        } catch {
+          setLinkError("Paste a supported post link. Use the original link from the platform.");
+          e.currentTarget.querySelector<HTMLInputElement>('[name="url"]')?.focus();
           return;
         }
-        if (saving) return;
+        if (operationKey.current?.url !== url)
+          operationKey.current = { url, key: crypto.randomUUID() };
+        const key = operationKey.current.key;
+        submitting.current = true;
         setSaving(true);
+        setLinkError("");
         setImportError("");
         try {
-          await checkAutomatic(f);
-          let sourceId = existingSourceId;
-          if (existingSourceId)
-            await call("attachSource", {
-              id: existingSourceId,
-              text: f.get("text"),
-              rightsAttested: f.get("rights") === "on",
-            });
-          else
-            sourceId = await call("capture", {
+          const useWorkCloud = workCloudAutomatic && cloudAcceptsLink(url);
+          if (analysisRoute !== "work_cloud" || useWorkCloud) await checkAutomatic(f);
+          if (useWorkCloud) {
+            const result = await call("captureWorkCloud", {
               organizationId,
-              key: crypto.randomUUID(),
-              kind,
-              title: String(f.get("title") || "Saved video"),
-              ...(kind === "url"
-                ? { url: f.get("url") }
-                : { text: f.get("text") }),
-              rightsAttested: f.get("rights") === "on",
+              key,
+              title: defaultLinkTitle,
+              url,
+              rightsAttested: true,
+              grantId: workCloud.grantId,
+              grantVersion: workCloud.grantVersion,
             });
+            if (result?.sourceId) {
+              onDraftChange?.(null);
+              setSaved({
+                id: result.sourceId,
+                alreadySaved: result.alreadySaved ?? (result.status === "existing_work_preserved"),
+                ...(result.status === "processing_blocked" ? { detail: "Analysis needs attention." } : {}),
+              });
+            }
+            return;
+          }
+          const result = await call("saveLink", {
+            organizationId,
+            key,
+            url,
+          });
+          const sourceId = result?.sourceId;
           if (!sourceId) return;
-          if (automatic) {
+          onDraftChange?.(null);
+          if (result.alreadySaved) {
+            setSaved({ id: sourceId, alreadySaved: true });
+            return;
+          }
+          if (personalAutomatic || cloudAutomatic) {
             const queued = personalAutomatic
               ? await call("approvePersonalBatch", {
                   ...approval,
                   sources: [
                     {
                       id: sourceId,
-                      generation: existingSourceId ? existingGeneration + 1 : 0,
+                      generation: 0,
                     },
                   ],
                 })
-              : await call("process", { id: sourceId, maxCredits: 10 });
+              : preparedEnabled && kind === "url"
+                ? await (async () => {
+                    const quote = await call("preparedAnalysisQuote", {
+                      sourceId,
+                      executor: "gateway",
+                    });
+                    if (!quote || quote.maximumCredits > 11)
+                      throw new Error(
+                        "Review the current processing credit maximum.",
+                      );
+                    return call("preparedAnalysisStart", {
+                      sourceId,
+                      executor: "gateway",
+                      key: `app-save-${sourceId}-${quote.generation}`,
+                      quoteHash: quote.quoteHash,
+                      maximumCredits: quote.maximumCredits,
+                    });
+                  })()
+                : await call("process", { id: sourceId, maxCredits: 10 });
             if (queued === undefined) {
-              onDone(sourceId);
+              setSaved({ id: sourceId, alreadySaved: false, detail: "Analysis needs attention." });
               return;
             }
           }
-          onDone(sourceId);
+          setSaved({ id: sourceId, alreadySaved: false });
         } catch (error) {
           setImportError(
             error instanceof Error
@@ -3478,31 +3217,29 @@ export function CaptureForm({
               : "The source could not be saved.",
           );
         } finally {
+          submitting.current = false;
           setSaving(false);
         }
       }}
     >
-      {sourceTypeChoice}
-      {!existingSourceId && kind !== "import" && (
-        <label>
-          Title
-          <input
-            name="title"
-            required={kind === "text"}
-            maxLength={160}
-            placeholder={
-              kind === "upload"
-                ? "Uses the filename if empty"
-                : "Optional title"
-            }
-          />
-        </label>
-      )}
+      {kind === "import" && <div className="capture-secondary">
+        <button
+          type="button"
+          disabled={saving || importBusy}
+          onClick={() => {
+            setKind("url");
+            requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+          }}
+        >
+          <ArrowLeft size={16} aria-hidden="true" /> Save one post
+        </button>
+      </div>}
       {kind === "import" ? (
         <div className="form-grid">
           <label>
             Instagram ZIP, Saved JSON or HTML, or CSV links
             <input
+              ref={fileInput}
               name="import"
               type="file"
               accept=".zip,.csv,.json,.html,.htm,application/zip,text/csv,application/json,text/html"
@@ -3606,138 +3343,183 @@ export function CaptureForm({
             </section>
           )}
         </div>
-      ) : kind === "url" ? (
-        <label>
-          Source URL
-          <input
+      ) : (
+        <div className="capture-link-field">
+          <label htmlFor={`${analysisOptionsId}-post-link`}>Post link</label>
+          <div className="capture-link-input">
+            <input
+            ref={inputRef}
+            id={`${analysisOptionsId}-post-link`}
             name="url"
             type="url"
-            defaultValue={sharedDraft ?? ""}
-            placeholder="https://..."
+            autoComplete="url"
+            defaultValue={linkDraft ?? sharedDraft ?? ""}
+            onChange={(event) => {
+              editedInput.current = true;
+              setAutoLink("");
+              setLinkError("");
+              onDraftChange?.(event.target.value);
+            }}
+            placeholder="Paste a link"
+            aria-invalid={Boolean(linkError)}
+            aria-describedby={linkError ? `${analysisOptionsId}-link-help` : undefined}
             required
-          />
-        </label>
-      ) : kind === "text" ? (
-        <label>
-          Original supplied text
-          <textarea name="text" rows={7} required maxLength={60000} />
-        </label>
-      ) : (
-        <label>
-          Video or audio, up to 250 MB and 10 minutes
-          <input
-            name="file"
-            type="file"
-            accept="video/mp4,video/webm,audio/mpeg,audio/wav"
-            required
-          />
-        </label>
+            />
+            <button type="button" className="icon-button" aria-label="Paste post link" disabled={saving} onClick={async () => {
+              editedInput.current = true;
+              const url = await clipboardPostLink();
+              if (!inputRef.current) return;
+              if (url) {
+                inputRef.current.value = url;
+                onDraftChange?.(url);
+                setLinkError("");
+                setAutoLink(automaticClipboard ? url : "");
+              } else {
+                setLinkError("No supported post link on the clipboard.");
+              }
+              inputRef.current.focus();
+            }}>
+              <Clipboard size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {linkError && (
+            <small id={`${analysisOptionsId}-link-help`} className="fine" role="alert">
+              {linkError}
+            </small>
+          )}
+        </div>
       )}
-      <label className="check">
-        <input name="rights" type="checkbox" required />I may submit this
-        content for processing
-      </label>
-      {personalEnabled && cloudEnabled && (
-        <label htmlFor="analysis-provider-choice">
-          Analysis provider
-          <ChoiceSelect
-            id="analysis-provider-choice"
-            value={analysisRoute}
-            onValueChange={(value) => setAnalysisRoute(value)}
+      {kind === "import" && <section className="capture-analysis" aria-label="Analysis settings">
+        <div className="capture-analysis-heading">
+          <div>
+            <span className="capture-analysis-label">Analysis</span>
+            <span className="capture-analysis-value">
+              {analysisRoute === "work_cloud"
+                ? "ChatGPT"
+                : analysisRoute === "cloud"
+                  ? "VibeScroll credits"
+                  : analysisRoute === "personal"
+                    ? "My computer"
+                    : "Save now, analyze later"}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="capture-text-button"
+            aria-expanded={showAnalysisOptions}
+            aria-controls={analysisOptionsId}
+            onClick={() => setShowAnalysisOptions(!showAnalysisOptions)}
           >
-            <option value="personal">My ChatGPT plan · paired laptop</option>
-            <option value="cloud">Cloud processing · app credits</option>
-          </ChoiceSelect>
-        </label>
-      )}
+            {showAnalysisOptions ? "Done" : "Change"}
+          </button>
+        </div>
+        <div id={analysisOptionsId} hidden={!showAnalysisOptions}>
+          <TaskRuntimePicker
+            compact
+            organizationId={organizationId}
+            value={
+              analysisRoute === "personal"
+                ? "local"
+                : analysisRoute === "cloud"
+                  ? "cloud"
+                  : analysisRoute === "work_cloud"
+                    ? "work_cloud"
+                    : undefined
+            }
+            onChange={(value) => {
+              if (value === "local") setAnalysisRoute("personal");
+              if (value === "cloud") setAnalysisRoute("cloud");
+              if (value === "work_cloud") setAnalysisRoute("work_cloud");
+            }}
+            serverAvailable={
+              cloudEnabled || (preparedEnabled && kind === "url")
+            }
+            workCloudAvailable={!!workCloud?.available && kind === "url"}
+            workCloudConfigured={workCloud?.configured}
+            localAvailable={personalEnabled}
+            localConfigured={paired.length > 0}
+            localStatus={
+              eligible.length
+                ? "check_before_running"
+                : paired.some((device: any) => device.personalOnline)
+                  ? "setup_required"
+                  : paired.length
+                    ? "offline"
+                    : "setup_required"
+            }
+            disabled={saving || importBusy}
+            onSetupNavigate={onSetupNavigate}
+          />
+        </div>
+      </section>}
       {personalEnabled &&
         analysisRoute === "personal" &&
-        (kind === "upload" ||
-          (linkAnalysisEnabled && ["url", "import"].includes(kind))) && (
+        linkAnalysisEnabled && (
           <section
             className="upload-analysis form-grid"
             aria-label="Automatic analysis"
           >
-            <label className="check">
+            {kind === "import" && <label className="check">
               <input
                 type="checkbox"
                 checked={autoAnalyze}
                 onChange={(e) => setAutoAnalyze(e.target.checked)}
               />
               Transcribe and analyze automatically
-            </label>
-            {autoAnalyze && (
+            </label>}
+            {(kind === "url" || autoAnalyze) && (
               <>
-                <label>
-                  Computer
-                  <ChoiceSelect
-                    value={chosenDevice}
-                    onValueChange={(value) => {
-                      setChosenDevice(value);
-                      setChosenModel("");
-                      setChosenEffort("");
-                    }}
-                  >
-                    <option value="">Choose an online computer</option>
+                <fieldset className="capture-radio-group">
+                  <legend>Computer</legend>
+                  <span className="capture-radio-list">
                     {eligible.map((d: any) => (
-                      <option key={id(d)} value={id(d)}>
+                      <label className="check" key={id(d)}>
+                        <input
+                          type="radio"
+                          name="captureComputer"
+                          value={id(d)}
+                          checked={chosenDevice === id(d)}
+                          onChange={() => {
+                            setChosenDevice(id(d));
+                            setChosenModel("");
+                          }}
+                        />
                         {d.name}
-                      </option>
+                      </label>
                     ))}
-                  </ChoiceSelect>
-                </label>
-                <label>
-                  ChatGPT model
-                  <ChoiceSelect
-                    value={effectiveModel}
-                    onValueChange={(value) => {
-                      setChosenModel(value);
-                      setChosenEffort("");
-                    }}
-                  >
-                    <option value="">
-                      Choose an available image-capable model
-                    </option>
-                    {captureModels.map((m: any) => (
-                      <option key={m.slug} value={m.slug}>
+                    {!eligible.length && (
+                      <span className="fine">
+                        Connect an online computer in Account.
+                      </span>
+                    )}
+                  </span>
+                </fieldset>
+                <fieldset className="capture-radio-group">
+                  <legend>ChatGPT model</legend>
+                  <span className="capture-radio-list">
+                    {!computer && (
+                      <span className="fine">Choose a computer first.</span>
+                    )}
+                    {computer?.personalModels.map((m: any) => (
+                      <label className="check" key={m.slug}>
+                        <input
+                          type="radio"
+                          name="captureModel"
+                          value={m.slug}
+                          checked={effectiveModel === m.slug}
+                          onChange={() => setChosenModel(m.slug)}
+                        />
                         {m.displayName}
-                      </option>
+                      </label>
                     ))}
-                  </ChoiceSelect>
-                </label>
-                <label>
-                  Reasoning effort
-                  <ChoiceSelect
-                    value={effectiveEffort}
-                    disabled={!captureModel}
-                    onValueChange={setChosenEffort}
-                  >
-                    <option value="">Choose an available effort</option>
-                    {captureEfforts.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </ChoiceSelect>
-                </label>
+                  </span>
+                </fieldset>
                 <label className="check">
-                  <input
-                    key={`${chosenDevice}:${effectiveModel}:${effectiveEffort}:${computer?.subscriptionCapabilities?.hash ?? ""}`}
-                    name="ownPlan"
-                    type="checkbox"
-                    required
-                    disabled={!effectiveModel || !effectiveEffort}
-                  />
-                  Use my ChatGPT plan with the selected model and reasoning
-                  effort. Reserve up to 10 compute credits per video
+                  <input name="ownPlan" type="checkbox" required />
+                  Use my ChatGPT plan with high reasoning. Reserve up to 10
+                  compute credits per video
                   {kind === "import" ? ", up to five videos per batch" : ""}.
                 </label>
-                {!captureModels.length && (
-                  <p className="fine">
-                    Current account choices are unavailable or expired. Refresh
-                    account status or save without automatic analysis.
-                  </p>
-                )}
                 <p className="fine">
                   Audio is transcribed locally on your laptop. Sampled frames
                   and the transcript go to your connected OpenAI account. No
@@ -3748,53 +3530,53 @@ export function CaptureForm({
           </section>
         )}
       {analysisRoute === "cloud" &&
-        cloudEnabled &&
-        (kind === "upload" ||
-          kind === "text" ||
-          (linkAnalysisEnabled && ["url", "import"].includes(kind))) && (
+        (cloudEnabled || (preparedEnabled && kind === "url")) &&
+        (linkAnalysisEnabled || (preparedEnabled && kind === "url")) && (
           <section
             className="upload-analysis form-grid"
             aria-label="Automatic cloud analysis"
           >
-            <label className="check">
+            {kind === "import" && <label className="check">
               <input
                 type="checkbox"
                 checked={autoAnalyze}
                 onChange={(e) => setAutoAnalyze(e.target.checked)}
               />
               Transcribe and analyze automatically
-            </label>
-            {autoAnalyze && (
+            </label>}
+            {(kind === "url" || autoAnalyze) && (
               <label className="check">
                 <input name="cloudCredits" type="checkbox" required />
-                Use cloud processing, up to 10 credits per source
+                Use cloud processing, up to{" "}
+                {preparedEnabled && kind === "url" ? 11 : 10} credits per source
                 {kind === "import" ? ", up to five sources per batch" : ""}. No
                 personal-plan or paid AI fallback.
               </label>
             )}
           </section>
         )}
-      <p className="fine">
-        {cloudAutomatic
-          ? "Processing continues in the background. Public links are retrieved when the platform permits access."
-          : automatic
-            ? "Keep your paired laptop on until analysis finishes. Public links are retrieved when the platform permits access."
-            : "Saving does not start analysis. Supplied text has no implied audio or visual coverage."}
-      </p>
+      {automatic && !workCloudAutomatic && !cloudAutomatic && (
+        <p className="fine capture-help">Keep your paired laptop on until analysis finishes.</p>
+      )}
+      {optionsError && <div role="alert" className="capture-options-error">
+        <p>{optionsError}</p>
+        {onRetryOptions && optionsError.startsWith("Could not check") && (
+          <button type="button" className="secondary" onClick={onRetryOptions}>Try again</button>
+        )}
+      </div>}
       <button
         className="primary"
         disabled={
-          saving ||
+          saving || preparing || Boolean(optionsError) ||
           (kind === "import" &&
             (previewBusy ||
               importBusy ||
               !preview?.links.length ||
               importOffset >= preview.links.length))
         }
+        aria-busy={preparing || saving || undefined}
       >
-        {demo
-          ? "Save synthetic demo source"
-          : kind === "import"
+        {kind === "import"
             ? importBusy
               ? "Importing links..."
               : preview?.links.length && importOffset >= preview.links.length
@@ -3805,17 +3587,19 @@ export function CaptureForm({
                     ? "Import next batch"
                     : "Import reviewed links"
             : saving
-              ? kind === "upload"
-                ? "Uploading..."
-                : "Saving..."
-              : kind === "upload" && automatic
-                ? "Upload and analyze"
-                : existingSourceId
-                  ? "Attach permitted content"
-                  : automatic
-                    ? "Add and analyze"
-                    : "Save source"}
+              ? "Saving..."
+              : "Save"}
       </button>
+      {kind === "url" && (
+        <button type="button" className="capture-import-option" disabled={saving} onClick={() => {
+          setLinkDraft(inputRef.current?.value);
+          setAutoLink("");
+          setImportError("");
+          setKind("import");
+        }}>
+          Import from an export
+        </button>
+      )}
       {importError && (
         <div role="alert" className="form-grid">
           <p>{importError}</p>
@@ -3850,52 +3634,221 @@ export function CaptureForm({
     </form>
   );
 }
+const postSettingsSections = [
+  { id: "post-settings-evidence", label: "Source evidence" },
+  { id: "post-settings-analysis", label: "Analysis" },
+  { id: "post-settings-library", label: "Library and privacy" },
+  { id: "post-settings-processing", label: "Processing and retention" },
+];
+
+function focusPostSetting(anchor: string) {
+  const target = document.getElementById(anchor);
+  if (!target?.closest("dialog[open]")) return;
+  if (target instanceof HTMLDetailsElement) target.open = true;
+  const disclosure = target.parentElement?.closest("details");
+  if (disclosure) disclosure.open = true;
+  target.scrollIntoView({ block: "start", behavior: "instant" });
+  target.focus({ preventScroll: true });
+}
+
 export function SourceDetail({
   source,
-  sources,
   authoritative = false,
-  loadRelatedSources,
   readOnly,
   busy,
   canSuggestCategories,
+  canRepairEvidence = false,
+  onRefresh,
   demo,
+  localPreview = false,
   org,
-  repos,
+  repos = [],
+  projectSuggestions,
   devices,
   personalEnabled,
   linkAnalysisEnabled,
-  orderedPersonalEnabled,
   cloudEnabled,
   call,
   strictCall,
-  onRefresh,
   journey,
-  onProposal,
 }: any) {
-  const [loadedDetail, setDetail] = useState(source);
-  const detail = authoritative ? source : loadedDetail;
+  const [detail, setDetail] = useState(source);
   const [detailLoading, setDetailLoading] = useState(!demo && !authoritative);
-  const [detailUnavailable, setDetailUnavailable] = useState(false);
-  const [retentionTime, setRetentionTime] = useState(Date.now);
-  const [excludedInsights, setExcludedInsights] = useState<string[]>([]);
-  const [includeProjectSourceContent, setIncludeProjectSourceContent] =
-    useState(true);
   const [viewFrame, setViewFrame] = useState<string>();
-  const [allFrames, setAllFrames] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState("");
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
-  const transcript = useRef<HTMLDetailsElement>(null);
-  const cloudSpeechSegments =
-    detail.orderedMedia?.post?.schemaVersion === "work-cloud-observed-media-v1"
-      ? detail.orderedMedia.post.segments
-      : null;
+  const [manualCloudOpen, setManualCloudOpen] = useState(false);
+  const [publicationMounted, setPublicationMounted] = useState(false);
+  const [analysisOptionsMounted, setAnalysisOptionsMounted] = useState(false);
+  const [postSettingsOpen, setPostSettingsOpen] = useState(false);
+  const [settingsAnchor, setSettingsAnchor] = useState<string | null>(null);
+  const [expandedInsight, setExpandedInsight] = useState<number | null>(0);
+  const [cloudRequestError, setCloudRequestError] = useState("");
+  const [cloudRetrying, setCloudRetrying] = useState(false);
+  const [cloudRefreshing, setCloudRefreshing] = useState(false);
+  const attemptedAutomaticRetry = useRef(false);
+  const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
+  const applyRef = useRef<ApplyToPost>(null);
+  const [engagement, setEngagement] = useState<FeedEngagement>();
+  const [requestedInsightId, setRequestedInsightId] = useState<string>();
+  function openPostSettings(anchor?: string) {
+    setSettingsAnchor(anchor ?? null);
+    setPostSettingsOpen(true);
+  }
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    function syncHash() {
+      const anchor = window.location.hash.slice(1);
+      if (anchor === "post-settings") openPostSettings();
+      if ([...postSettingsSections.map(({ id }) => id), "source-transcript", "source-caption", "post-managed-analysis", "post-processing-options"].includes(anchor)) {
+        openPostSettings(anchor);
+      }
+      setRequestedInsightId(new URLSearchParams(anchor).get("insight") ?? undefined);
+    }
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+  useEffect(() => {
+    if (!postSettingsOpen || !settingsAnchor) return;
+    const frame = requestAnimationFrame(() => focusPostSetting(settingsAnchor));
+    return () => cancelAnimationFrame(frame);
+  }, [postSettingsOpen, settingsAnchor, detailLoading]);
+
   const sourceId = id(source);
-  const orderedSource = Boolean(
-    detail.personalOrderedInput ||
-    detail.orderedPreparation ||
-    detail.orderedMedia ||
-    detail.serviceIntent,
-  );
+  const loadEngagement = useEffectEvent(async () => {
+    const items = await strictCall?.("postEngagementRead", { organizationId: org, sourceIds: [sourceId] });
+    return items?.find((item: FeedEngagement & { sourceId: string }) => item.sourceId === sourceId) as FeedEngagement | undefined;
+  });
+  useEffect(() => {
+    if (demo || detail.state !== "ready") return;
+    let active = true;
+    void loadEngagement().then((incoming) => {
+      if (!active || !incoming) return;
+      setEngagement((current) => current?.scopeKey === incoming.scopeKey && current.revision > incoming.revision ? current : incoming);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [demo, detail.state, org, sourceId]);
+  const updateEngagement = (update: Pick<FeedEngagement, "scopeKey" | "liked" | "revision"> &
+    Partial<Pick<FeedEngagement, "likes" | "shares">>) => setEngagement((current) => {
+    if (!current || current.scopeKey !== update.scopeKey || current.revision > update.revision) return current;
+    return {
+      ...current,
+      ...update,
+      likes: update.likes ?? Math.max(0, current.likes + Number(update.liked) - Number(current.liked)),
+    };
+  });
+  const usesSharedPost = !demo && !detailLoading && detail.state === "ready";
+  const reaction = usePostReaction({
+    organizationId: org,
+    sourceId,
+    engagement: !usesSharedPost && detail.state === "ready" ? engagement : undefined,
+    readOnly,
+    call: strictCall,
+    onLikeStarted: () => applyRef.current?.open(),
+    onReaction: updateEngagement,
+  });
+  async function refreshCloudStatus() {
+    setCloudRefreshing(true);
+    try {
+      const response = await fetch(
+        `/api/source/${sourceId}?organizationId=${encodeURIComponent(org)}`,
+        { cache: "no-store" },
+      );
+      if (workspaceReadDenied(response) || response.status === 404) {
+        setDetail({ _id: sourceId, state: "deleted", error: "This post is unavailable." });
+        return;
+      }
+      if (!response.ok)
+        throw new Error("Status unavailable");
+      const current = await response.json();
+      if (current._id !== sourceId) throw new Error("Unexpected post");
+      setDetail(current);
+      if (current.personalAnalysis?.state !== "unknown" &&
+          current.pendingAnalysisAttemptState !== "unknown") {
+        setCloudRequestError("");
+      }
+    } catch {
+      setCloudRequestError("The latest post status could not be checked. Try refreshing its status again.");
+    } finally {
+      setCloudRefreshing(false);
+    }
+  }
+  const automaticCloudRetryEligible =
+    !demo && !readOnly && !detailLoading && !busy &&
+    detail.workCloudRetryEligible === true &&
+    detail.workCloudLinkSetup?.monitorReady === true &&
+    detail.workCloudLinkSetup.serverPrepared === false &&
+    Number.isSafeInteger(detail.generation) &&
+    Number.isSafeInteger(detail.updatedAt);
+  const retryUnclaimedCloud = useEffectEvent(async () => {
+    if (!automaticCloudRetryEligible || attemptedAutomaticRetry.current ||
+        typeof document === "undefined" || document.visibilityState !== "visible") return;
+    const storageKey = `vibescroll:auto-cloud-retry:${sourceId}`;
+    try {
+      if (sessionStorage.getItem(storageKey)) return;
+      sessionStorage.setItem(storageKey, "1");
+    } catch {
+      // Automatic requests need a local check to stay quiet when a post is reopened.
+      return;
+    }
+    attemptedAutomaticRetry.current = true;
+    setCloudRetrying(true);
+    try {
+      await (strictCall ?? call)("retrySavedWorkCloud", {
+        sourceId,
+        generation: detail.generation,
+        revision: detail.updatedAt,
+        key: `auto-unclaimed-${sourceId}`,
+      });
+      onRefresh?.();
+    } catch {
+      setCloudRequestError("The retry was not confirmed. Refresh the post status before starting another request.");
+    } finally {
+      setCloudRetrying(false);
+    }
+  });
+  useEffect(() => {
+    if (!automaticCloudRetryEligible || typeof document === "undefined") return;
+    const timer = setTimeout(() => void retryUnclaimedCloud(), 1800);
+    const whenVisible = () => {
+      if (document.visibilityState === "visible")
+        void retryUnclaimedCloud();
+    };
+    document.addEventListener("visibilitychange", whenVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", whenVisible);
+    };
+  }, [automaticCloudRetryEligible]);
+  const liveVersion = useRef<string | undefined>(undefined);
+  useSourceLive(sourceId, !demo, (next) => {
+    if (!next) {
+      setDetail({
+        _id: sourceId,
+        state: "deleted",
+        error: "This post is unavailable.",
+      });
+      void onRefresh?.();
+      return;
+    }
+    setDetail((previous: any) =>
+      previous._id === next._id
+        ? {
+            ...previous,
+            ...next,
+            personalMedia: next.personalMedia
+              ? { ...previous.personalMedia, ...next.personalMedia }
+              : previous.personalMedia,
+          }
+        : previous,
+    );
+    const stage = next.personalMedia?.stage;
+    const terminalStage = stage === "failed" || stage === "unknown" ? stage : "";
+    const version = `${next.selectedAnalysisVersionId}:${next.personalMedia?.versionId}:${terminalStage}`;
+    if (liveVersion.current !== undefined && liveVersion.current !== version)
+      void onRefresh?.();
+    liveVersion.current = version;
+  });
   const proposalRevision = (source.proposals ?? [])
     .map(
       (proposal: any) =>
@@ -3903,23 +3856,33 @@ export function SourceDetail({
     )
     .sort()
     .join("|");
-  const sourceRevision = `${source.generation}:${source.updatedAt}:${source.rightsAttested}:${source.sourceRetentionUntil}:${source.personalAnalysis?.state}:${source.personalAnalysis?.stage}:${source.orderedPreparation?.state}:${proposalRevision}:${workCloudHandoffKey(source.workCloudHandoff)}`;
-  const authoritativeDetail = authoritative ? source : null;
+  const sourceRevision = `${source.generation}:${source.updatedAt}:${source.linkPreview?.updatedAt}:${source.personalAnalysis?.state}:${source.personalAnalysis?.stage}:${source.personalAnalysis?.leaseUntil}:${source.workCloudSaveIntent?.expiresAt}:${source.analysisSelectionRevision}:${source.personalMedia?.versionId}:${source.pendingAnalysisAttemptId}:${source.pendingAnalysisAttemptState}:${source.sharedCloud?.recommendationRevision}:${source.sharedCloud?.notesUpdatedAt}:${source.analysisVersion?.id}:${proposalRevision}:${workCloudHandoffKey(source.workCloudHandoff)}`;
+  const [retentionTime, setRetentionTime] = useState(Date.now);
+  const progressSource =
+    source.generation > detail.generation ||
+    source.updatedAt > detail.updatedAt ||
+    (source.generation === detail.generation &&
+      source.updatedAt === detail.updatedAt &&
+      source.state !== detail.state)
+      ? source
+      : detail;
   const retentionDeadline = Math.min(
     source.sourceRetentionUntil ?? Infinity,
-    source.sourceRevision?.retention?.retainUntil ?? Infinity,
     detail.sourceRetentionUntil ?? Infinity,
-    detail.sourceRevision?.retention?.retainUntil ?? Infinity,
+  );
+  const statusDeadline = Math.min(
+    retentionDeadline,
+    sourceProgressDeadline(progressSource),
   );
   useEffect(() => {
-    if (demo || !Number.isFinite(retentionDeadline)) return;
+    if (demo || !Number.isFinite(statusDeadline)) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const check = () => {
       if (!active) return;
-      const remaining = retentionDeadline - Date.now();
+      const remaining = statusDeadline - Date.now();
       if (remaining > 0)
-        timer = setTimeout(check, Math.min(remaining, 2_147_483_647));
+        timer = setTimeout(check, Math.min(remaining, 2147483647));
       else setRetentionTime(Date.now());
     };
     check();
@@ -3927,57 +3890,34 @@ export function SourceDetail({
       active = false;
       clearTimeout(timer);
     };
-  }, [demo, retentionDeadline]);
-  const savedFrames = (
-    detail.originalMediaEvidence ??
-    detail.mediaEvidence ??
-    []
-  ).filter((e: any) => e.kind === "frame");
-  const suppliedMetadata =
-    detail.personalOrderedInput?.metadata?.schemaVersion === "provided-media-v1"
-      ? detail.personalOrderedInput.metadata
-      : detail.orderedMedia?.post?.schemaVersion === "provided-media-v1"
-        ? detail.orderedMedia.post
-        : null;
-  const suppliedReference = (() => {
-    if (typeof suppliedMetadata?.originalUrl !== "string") return null;
-    try {
-      const reference = new URL(suppliedMetadata.originalUrl);
-      return reference.protocol === "https:" &&
-        !reference.username &&
-        !reference.password &&
-        !reference.port &&
-        !reference.hash
-        ? reference.href
-        : null;
-    } catch {
-      return null;
-    }
-  })();
+  }, [demo, statusDeadline]);
+  const savedFrames = sourceEvidenceFrames(detail, retentionTime);
+  const orderedSlides = orderedFeedMedia(detail);
+  const showCarousel = orderedSlides.length > 1 || orderedSlides.some((s) => s.kind === "image");
+  const hasSourceMedia = demo || showCarousel || postThumbnailCandidates(detail).length > 0;
+  const sourceCardText = !hasSourceMedia && detail.state === "ready" && (
+    detail.preparedService?.post?.text?.trim() ||
+    (detail.kind === "text" ? (detail.originalText ?? detail.text)?.trim() : undefined) ||
+    detail.acquisition?.description?.trim() ||
+    detail.summary?.trim()
+  );
   const untimedImages =
-    detail.coverage === "visual_only" &&
-    savedFrames.length > 1 &&
-    savedFrames.every((frame: any) => frame.startMs === 0);
+    (savedFrames.length > 0 &&
+      savedFrames.every((frame: any) => frame.mediaKind === "image")) ||
+    (detail.coverage === "visual_only" &&
+      savedFrames.length > 1 &&
+      savedFrames.every((frame: any) => frame.startMs === 0));
   const imageLabel = (frameId: string) => {
     const position = savedFrames.findIndex(
       (frame: any) => frame.id === frameId,
     );
     return position < 0 ? "Image" : `Image ${position + 1}`;
   };
-  const insightIds = (detail.analysis?.insights ?? [])
-    .map((i: any) => i.id)
-    .filter((key: string) => !excludedInsights.includes(key));
-  const selection =
-    JSON.stringify(detail.repositorySelection?.insightIds) ===
-    JSON.stringify(insightIds)
-      ? detail.repositorySelection
-      : undefined;
   useEffect(() => {
     if (demo) return;
     if (authoritative) {
       setDetail(source);
       setDetailLoading(false);
-      setDetailUnavailable(false);
       return;
     }
     const abort = new AbortController();
@@ -3986,155 +3926,847 @@ export function SourceDetail({
       signal: abort.signal,
     })
       .then(async (response) => {
+        if (abort.signal.aborted) return;
+        if (workspaceReadDenied(response) || response.status === 404) {
+          setDetail({ _id: sourceId, state: "deleted", error: "This post is unavailable." });
+          return;
+        }
         if (
           !response.ok ||
           !response.headers.get("content-type")?.includes("application/json")
         )
           throw new Error("Source unavailable");
         const next = await response.json();
-        if (next._id !== sourceId || next.organizationId !== org)
-          throw new Error("Source unavailable");
-        if (!abort.signal.aborted) {
-          setDetail(next);
-          setDetailLoading(false);
-          setDetailUnavailable(false);
-        }
+        if (!abort.signal.aborted) setDetail(next);
       })
       .catch(() => {
         if (!abort.signal.aborted) {
-          setDetail({
-            ...source,
-            analysis: undefined,
-            text: undefined,
-            originalText: undefined,
-            summary: undefined,
-            mainPoints: undefined,
-            mediaEvidence: undefined,
-            originalMediaEvidence: undefined,
-            repositorySelection: undefined,
-            error:
-              "Source details are unavailable. Check access before continuing.",
-          });
-          setDetailLoading(false);
-          setDetailUnavailable(true);
+          setDetail((current: any) => ({
+            ...current,
+            error: "Could not refresh this post. Try again in a moment.",
+          }));
         }
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setDetailLoading(false);
       });
     return () => abort.abort();
     // The workspace projection is a new object after every poll. Reload private
     // evidence only when this source or its linked proposal revision changes.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceId, sourceRevision, org, demo, authoritative, authoritativeDetail]);
-  const insights =
+  }, [sourceId, sourceRevision, org, demo, authoritative]);
+  const sourceInsights =
     detail.analysis?.insights ??
     (demo
-      ? detail.mainPoints?.map((title: string) => ({
+      ? detail.mainPoints?.map((title: string, index: number) => ({
+          id: `demo-insight-${index}`,
           title,
           claim: title,
           evidence: [],
         }))
       : []) ??
     [];
+  const insights = sourceInsights.map((insight: any) => ({
+    ...insight,
+    evidence: (insight.evidence ?? []).map((ref: any) =>
+      cloudCitationForDisplay(detail, ref, retentionTime),
+    ),
+  }));
+  const insightKeys = JSON.stringify(sourceInsights.map((insight: { id?: string }) => insight.id ?? ""));
+  useEffect(() => {
+    if (usesSharedPost || typeof location === "undefined") return;
+    let frame = 0;
+    const reveal = () => {
+      const requested = new URLSearchParams(location.hash.slice(1)).get("insight");
+      if (!requested) return;
+      const index = (JSON.parse(insightKeys) as string[]).indexOf(requested);
+      if (index < 0) return;
+      setExpandedInsight(index);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(
+          `[data-insight-id="${CSS.escape(requested)}"]`,
+        )?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      });
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", reveal);
+    };
+  }, [insightKeys, detailLoading, usesSharedPost]);
   const summary =
     detail.summary ??
     (["queued", "processing"].includes(detail.state)
       ? "Analysis is underway."
       : "No analysis yet.");
-  const overview =
-    summary.length > 280
-      ? (summary.match(/^.{1,280}[.!?](?:\s|$)/)?.[0]?.trim() ??
-        `${summary.slice(0, 280).replace(/\s+\S*$/, "")}…`)
-      : summary;
-  const citedFrames = new Set(
-    insights.flatMap((i: any) =>
-      (i.evidence ?? [])
-        .filter((e: any) => e.kind === "frame")
-        .map((e: any) => e.id),
-    ),
-  );
-  const highlightedFrames = savedFrames.filter((frame: any) =>
-    citedFrames.has(frame.id),
-  );
-  const visibleFrames = allFrames
-    ? savedFrames
-    : highlightedFrames.length
-      ? highlightedFrames.slice(0, 8)
-      : savedFrames.slice(0, 4);
-  // Security deadlines must use present time even when an idle timer is delayed.
-  // oxlint-disable-next-line react-hooks/purity
-  const currentRetentionTime = Math.max(retentionTime, Date.now());
-  if (
-    !demo &&
-    (detailUnavailable ||
-      source.rightsAttested === false ||
-      source.state === "deleted" ||
-      retentionDeadline <= currentRetentionTime)
-  )
+  const displayedCategories = detail.categoryNames?.length
+    ? detail.categoryNames
+    : (detail.categoryKeys?.length ? detail.categoryKeys : postTopics(detail))
+        .map(postTopicName);
+  const displayedCategoryKeys: string[] = detail.categoryKeys?.length ? detail.categoryKeys : postTopics(detail);
+  const eligibleProjects = repos
+    .filter((repository: any) => repository.enabled && repository.confirmed && repository.status === "connected")
+    .map((repository: any) => ({ id: id(repository), name: repository.fullName }));
+  const canCompose = Boolean(insights[0] && detail.analysisVersion?.id && eligibleProjects.length);
+  const sourceProposals: FeedProposal[] = (detail.proposals ?? []).map((proposal: any) => ({
+    id: id(proposal),
+    title: proposal.title,
+    projectId: proposal.repositoryId,
+    projectName: repos.find((repository: any) => id(repository) === proposal.repositoryId)?.fullName ?? "Project",
+    version: proposal.version,
+    review: proposal.review,
+    disposition: proposal.disposition,
+    currentProblem: proposal.detail?.currentProblem,
+    proposedChange: proposal.detail?.proposedChange,
+    steps: proposal.detail?.steps,
+    acceptanceCriteria: proposal.detail?.acceptanceCriteria ?? [],
+  }));
+  if (!demo && retentionDeadline <= Math.max(retentionTime, Date.now()))
     return (
-      <section className="panel empty-state">
-        <p>Source details are unavailable. Check access before continuing.</p>
+      <section className="panel">
+        <p>This source is unavailable or its retained evidence has expired.</p>
       </section>
     );
+  const sourceAcquisition = !demo && !detailLoading ? (
+    <SourceAcquisitionPanel source={detail} call={strictCall} readOnly={readOnly}
+      onAnalyze={() => openPostSettings("post-processing-options")} />
+  ) : null;
+  const savedPublicReference = !demo && !detailLoading && detail.publicImportId && !detail.sharedCloud ? (
+    <SavedPublicSource sourceId={sourceId} call={strictCall} readOnly={readOnly} enabled />
+  ) : null;
+  const assistantStatus = detail.assistantIntake ? (
+    <AssistantIntakeStatus key={`${sourceId}:${detail.state}`} sourceId={sourceId} demo={demo} call={call} />
+  ) : null;
+  const settingsAction = (
+    <button className="post-advanced-trigger" type="button" aria-haspopup="dialog"
+      aria-controls="post-settings" aria-expanded={postSettingsOpen} title="Advanced settings"
+      onClick={() => openPostSettings()}>
+      <Settings2 size={17} aria-hidden="true" />
+      <span>Advanced settings</span>
+    </button>
+  );
+  const postTools = (
+      <SettingsPanel
+        title="Advanced settings"
+        triggerLabel="Advanced settings"
+        dialogId="post-settings"
+        variant="post"
+        trigger={false}
+        open={postSettingsOpen}
+        onOpenChange={(open) => {
+          setPostSettingsOpen(open);
+          if (!open) setSettingsAnchor(null);
+        }}
+      >
+        <nav className="post-settings-index" aria-label="Post settings sections">
+          {postSettingsSections.map(({ id, label }) => (
+            <button type="button" key={id} onClick={() => focusPostSetting(id)}>{label}</button>
+          ))}
+        </nav>
+        <PostSourceEvidence detail={detail} demo={demo} ready={!detailLoading}
+          savedFrames={savedFrames} insights={insights} untimedImages={untimedImages}
+          imageLabel={imageLabel} onViewFrame={setViewFrame} />
+        <section className="post-settings-group" id="post-settings-analysis" tabIndex={-1} aria-label="Analysis and history">
+          <h3>Analysis and history</h3>
+          {!demo && !detailLoading && !readOnly && detail.kind === "url" && (
+            <details id="post-managed-analysis" tabIndex={-1}
+              onToggle={(event) => {
+                if (event.currentTarget.open) setAnalysisOptionsMounted(true);
+              }}>
+              <summary>{detail.state === "ready" ? "Analyze a new version" : "VibeScroll credit analysis"}</summary>
+              {analysisOptionsMounted && <PreparedAnalysisControl
+              key={sourceId}
+              sourceId={sourceId}
+              ready={detail.state === "ready"}
+              revision={sourceRevision}
+              showAvailability
+              disabled={
+                readOnly ||
+                busy ||
+                cloudRetrying ||
+                detail.personalAnalysis?.state === "unknown" ||
+                detail.personalMedia?.state === "unknown" ||
+                ["queued", "running", "unknown"].includes(detail.pendingAnalysisAttemptState) ||
+                ["processing", "queued"].includes(detail.state)
+              }
+              call={strictCall ?? call}
+              onChange={() => onRefresh?.()}
+              />}
+            </details>
+          )}
+          {!demo &&
+            !detailLoading &&
+            detail.state === "ready" &&
+            (isCloudObservedMedia(detail.orderedMedia?.post) ||
+              detail.preparedService ||
+              detail.sharedCloud) && (
+              <AnalysisHistory
+                key={sourceId}
+                sourceId={sourceId}
+                revision={sourceRevision}
+                disabled={readOnly || busy}
+                reanalysisDisabled={!detail.workCloudMediaEnabled}
+                recommendationMode={detail.sharedCloud?.selectionMode}
+                call={strictCall ?? call}
+                onChange={() => onRefresh?.()}
+              />
+            )}
+          <details className="source-notes">
+            <summary>Analysis notes</summary>
+            {!!detail.analysis?.warnings?.length && (
+              <section aria-label="Analysis limitations">
+                <h3>Limitations and uncertainty</h3>
+                <ul>
+                  {detail.analysis.warnings.map(
+                    (warning: string, index: number) => (
+                      <li key={index}>{warning}</li>
+                    ),
+                  )}
+                </ul>
+              </section>
+            )}
+            <p className="fine">
+              {detail.createdAt
+                ? `Captured ${new Date(detail.createdAt).toLocaleString()}.`
+                : demo
+                  ? "Synthetic example."
+                  : "Added date unavailable."}
+              {detail.originalSavedAt
+                ? ` Original save date supplied by the import: ${new Date(detail.originalSavedAt).toLocaleString()}.`
+                : " Original save date unknown."}{" "}
+              {detail.publishedAt
+                ? `Post published ${new Date(detail.publishedAt).toLocaleString()}.`
+                : "Post publication date unavailable."}
+            </p>
+          </details>{" "}
+          {!demo &&
+            !detailLoading &&
+            detail.state === "ready" &&
+            detail.analysisHash && (
+              <AnalysisReview
+                key={`${sourceId}:${detail.generation}:${detail.analysisHash}`}
+                sourceId={sourceId}
+                generation={detail.generation}
+                analysisHash={detail.analysisHash}
+                initial={detail.analysisReview}
+                disabled={readOnly || busy}
+                call={call}
+                onSaved={(review) =>
+                  setDetail((current: any) => ({
+                    ...current,
+                    analysisReview: review,
+                  }))
+                }
+              />
+            )}
+          {!demo &&
+            canRepairEvidence &&
+            !readOnly &&
+            detail.personalAnalysis?.executor === "work_cloud" &&
+            detail.personalAnalysis.state === "completed" &&
+            isCloudObservedMedia(detail.orderedMedia?.post) &&
+            detail.orderedMedia.post.frames.length > savedFrames.length && (
+              <details className="source-notes">
+                <summary>Restore missing screenshots</summary>
+                <p>
+                  Restore the exact retained screenshots while preserving this
+                  analysis. A connected Cloud task must perform the bounded
+                  repair.
+                </p>
+                {detail.personalAnalysis.cloud.media?.evidenceRepair ? (
+                  <p>
+                    Evidence repair:{" "}
+                    {detail.personalAnalysis.cloud.media.evidenceRepair.state}.
+                    Review that attempt before starting another.
+                  </p>
+                ) : (
+                  <Button
+                    busy={busy}
+                    onClick={async () => {
+                      const result = await call(
+                        "workCloudEvidenceRepairApprove",
+                        {
+                          sourceId,
+                          generation: detail.generation,
+                          preparationHash:
+                            detail.personalAnalysis.cloud.media.preparationHash,
+                          acknowledged: true,
+                        },
+                      );
+                      if (result) await onRefresh?.();
+                    }}
+                  >
+                    Approve screenshot repair
+                  </Button>
+                )}
+              </details>
+            )}
+        </section>
+        <section className="post-settings-group" id="post-settings-library" tabIndex={-1} aria-label="Library and privacy">
+          <h3>Library and privacy</h3>
+          {usesSharedPost && savedPublicReference}
+          {detail.privateLibrary && !demo && !detailLoading && (
+            <section
+              className="panel source-notes"
+              aria-label="Private space filing"
+            >
+              <h2>File this post</h2>
+              <p className="fine">
+                Personal and Business are views of your private library. Filing
+                never shares this post or runs another analysis.
+              </p>
+              <div className="row">
+                {(["personal", "business"] as const).map((space) => (
+                  <label key={space} className="check">
+                    <input
+                      type="checkbox"
+                      checked={(detail.spaces ?? []).includes(space)}
+                      disabled={readOnly || busy}
+                      onChange={async (event) => {
+                        const spaces = event.target.checked
+                          ? [...(detail.spaces ?? []), space]
+                          : (detail.spaces ?? []).filter(
+                              (s: string) => s !== space,
+                            );
+                        const result = await call("fileSourceSpaces", {
+                          organizationId: org,
+                          sourceId,
+                          spaces,
+                        });
+                        if (result)
+                          setDetail((old: any) => ({
+                            ...old,
+                            spaces: result.spaces,
+                          }));
+                      }}
+                    />
+                    {space === "personal" ? "Personal" : "Business"}
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
+          {detail.privateLibrary && !demo && !detailLoading && (
+            <TeamKnowledgeSharing
+              key={sourceId}
+              organizationId={org}
+              source={detail}
+              call={call}
+              readOnly={readOnly}
+            />
+          )}
+          <details
+            className="panel source-notes"
+            onToggle={(e) => {
+              if (e.currentTarget.open)
+                setCategoryDraft(
+                  (detail.categoryNames ?? [])
+                    .filter(
+                      (_: string, index: number) =>
+                        !detail.categoryKeys?.[index]?.startsWith("domain_"),
+                    )
+                    .join(", "),
+                );
+            }}
+          >
+            <summary>
+              Categories
+              {detail.categoryNames?.length
+                ? ` (${detail.categoryNames.length})`
+                : ""}
+            </summary>
+            {!readOnly && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const names = categoryDraft
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  const result = await call("assignCategories", {
+                    id: sourceId,
+                    names,
+                  });
+                  if (result?.saved)
+                    setDetail({
+                      ...detail,
+                      categoryNames: result.names,
+                      categoryKeys: result.keys,
+                    });
+                }}
+              >
+                <label>
+                  Separate categories with commas
+                  <input
+                    value={categoryDraft}
+                    maxLength={400}
+                    onChange={(e) => setCategoryDraft(e.target.value)}
+                    placeholder="Music, Reading, Product design"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="secondary"
+                  disabled={busy}
+                  aria-busy={busy || undefined}
+                >
+                  {busy ? "Saving…" : "Save categories"}
+                </button>
+              </form>
+            )}
+            {!demo && canSuggestCategories && !!detail.categoryKeys?.length && (
+              <details>
+                <summary>Suggest a shared category</summary>
+                <p className="fine">
+                  Only this category name is submitted for review. Your videos and
+                  insights stay private. Workspace owners and admins can submit.
+                </p>
+                {detail.categoryKeys.map((key: string, index: number) => (
+                  <Button
+                    key={key}
+                    busy={busy}
+                    onClick={() =>
+                      call("suggestCategory", { organizationId: org, key })
+                    }
+                  >
+                    Suggest {detail.categoryNames[index]}
+                  </Button>
+                ))}
+              </details>
+            )}
+          </details>
+          {detail.state === "needs_upload" &&
+            !detail.currentRevisionId &&
+            !["github_repository", "reddit_thread"].includes(
+              detail.sourceType,
+            ) && (
+              <p className="fine">
+                The original link is saved. Complete source media has not
+                been retrieved.
+              </p>
+            )}
+          <details className="panel" hidden={Boolean(detail.publicImportId)}>
+            <summary>Edit summary, tags and transcript correction</summary>
+            <form
+              key={`${id(source)}:${detail.updatedAt}`}
+              className="form-grid"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                await call("editSource", {
+                  id: id(source),
+                  summary: f.get("summary"),
+                  tags: String(f.get("tags") ?? "")
+                    .split(",")
+                    .map((t) => t.trim())
+                    .filter(Boolean),
+                  ...(f.get("correction")
+                    ? { correctedText: f.get("correction") }
+                    : {}),
+                });
+              }}
+            >
+              <label>
+                Summary
+                <textarea
+                  name="summary"
+                  maxLength={1500}
+                  defaultValue={detail.summary ?? ""}
+                />
+              </label>
+              <label>
+                Tags, separated by commas
+                <input name="tags" defaultValue={detail.tags?.join(", ") ?? ""} />
+              </label>
+              <label
+                hidden={Boolean(
+                  detail.currentRevisionId ||
+                  detail.publicImportId ||
+                  ["github_repository", "reddit_thread"].includes(
+                    detail.sourceType,
+                  ),
+                )}
+              >
+                Transcript correction, retained beside the original
+                <textarea
+                  name="correction"
+                  disabled={Boolean(
+                    detail.currentRevisionId ||
+                    detail.publicImportId ||
+                    ["github_repository", "reddit_thread"].includes(
+                      detail.sourceType,
+                    ),
+                  )}
+                  maxLength={60000}
+                  defaultValue={detail.analysis?.correctedText ?? ""}
+                />
+              </label>
+              <button className="primary">Save source edits</button>
+            </form>
+          </details>
+          {detail.catalogContributionAvailable && (
+            <CloudCatalogContribution
+              key={`${sourceId}:${detail.analysisVersion.id}`}
+              sourceId={sourceId}
+              versionId={detail.analysisVersion.id}
+              disabled={readOnly || busy}
+              call={strictCall ?? call}
+            />
+          )}
+        {!demo &&
+          !detailLoading &&
+          canSuggestCategories &&
+          !(detail.publicImportId && !detail.sharedCloud) && (
+            <details
+              className="panel"
+              onToggle={(event) => {
+                if (event.currentTarget.open) setPublicationMounted(true);
+              }}
+            >
+              <summary>Privacy and publication</summary>
+              {publicationMounted && (
+                <PublicKnowledgePanel
+                  organizationId={org}
+                  source={detail}
+                  call={strictCall}
+                  readOnly={readOnly}
+                  enabled
+                />
+              )}
+            </details>
+          )}
+        </section>
+        {(detail.matches?.length > 0 || detail.repositorySelection?.candidates?.length > 0 || detail.repositorySelection?.noFitReason) && (
+          <details className="source-notes">
+            <summary>Earlier project evaluations</summary>
+            {detail.repositorySelection?.noFitReason && <p>{detail.repositorySelection.noFitReason}</p>}
+            {detail.repositorySelection?.candidates?.map((candidate: any) => (
+              <div key={candidate.repositoryId}>
+                <h3>{repos.find((repo: any) => id(repo) === candidate.repositoryId)?.fullName ?? "Project"}</h3>
+                <p>{candidate.reason}</p>
+              </div>
+            ))}
+            {detail.matches?.map((match: any) => (
+              <div key={match.repositoryId}>
+                <h3>{repos.find((repo: any) => id(repo) === match.repositoryId)?.fullName ?? "Project"} · {label(match.disposition)}</h3>
+                <p>{match.reason}</p>
+              </div>
+            ))}
+          </details>
+        )}
+        <section className="post-settings-group" id="post-settings-processing" tabIndex={-1} aria-label="Processing and retention">
+          <h3>Processing and retention</h3>
+          {usesSharedPost && sourceAcquisition}
+          {usesSharedPost && assistantStatus}
+          <div className="panel" id="post-processing-options" tabIndex={-1}>
+
+            {detail.localAnalysisReceipt && (
+              <p>
+                GPT-6.1 Sol · Medium · Your Codex subscription · 0 app credits.{" "}
+                {detail.localAnalysisReceipt.frames} sampled frames; video
+                coverage is sampled.
+              </p>
+            )}
+            {!detail.localAnalysisReceipt && detail.processingReceipt && (
+              <details>
+                <summary>
+                  Cloud · {detail.processingReceipt.chargedCredits} credits ·{" "}
+                  {Math.round(
+                    (detail.processingReceipt.completedAt -
+                      detail.processingReceipt.startedAt) /
+                      1000,
+                  )}
+                  s
+                </summary>
+                <p>
+                  Model: {detail.processingReceipt.model}. Funded by your
+                  VibeScroll allowance.
+                </p>
+                <p>
+                  Inference estimate:{" "}
+                  {new Intl.NumberFormat("en", {
+                    style: "currency",
+                    currency: "EUR",
+                    minimumFractionDigits: 4,
+                    maximumFractionDigits: 4,
+                  }).format(detail.processingReceipt.inferenceMicros / 1000000)}
+                  . This includes a conservative currency and tax provision; it is
+                  not a provider invoice. Cloud preparation used{" "}
+                  {detail.processingReceipt.computeCredits} processing credits.
+                </p>
+                <p>
+                  {detail.processingReceipt.inputTokens.toLocaleString()} input
+                  tokens ·{" "}
+                  {detail.processingReceipt.outputTokens.toLocaleString()} output
+                  tokens, including thinking.
+                </p>
+                {detail.processingReceipt.reusedMedia && (
+                  <p>Previously prepared speech and frames were reused.</p>
+                )}
+              </details>
+            )}
+            {isCloudObservedMedia(detail.orderedMedia?.post) && (
+              <section className="panel">
+                <h3>Private host-reported media observations</h3>
+                <p>
+                  Partial sampled video evidence reported by the connected host.
+                  Retained screenshots can be opened through their citations.
+                  Source acquisition, model settings and raw-media deletion remain
+                  host-reported.
+                </p>
+                <p>
+                  App result retained until{" "}
+                  {new Date(
+                    detail.orderedMedia.post.retainUntil,
+                  ).toLocaleString()}
+                  .
+                </p>
+                {detail.orderedMedia.post.caption && (
+                  <p>{detail.orderedMedia.post.caption}</p>
+                )}
+              </section>
+            )}
+
+            {detail.speechProvenance && (
+              <details>
+                <summary>Transcription details</summary>
+                <p>
+                  {detail.speechProvenance.model} ·{" "}
+                  {detail.speechProvenance.language || "Language uncertain"} ·
+                  approximate timestamps
+                </p>
+                {detail.speechProvenance.uncertainty && (
+                  <p>{detail.speechProvenance.uncertainty}</p>
+                )}
+              </details>
+            )}
+            {detail.workCloudPrivateLibraryRequired && !readOnly && (
+              <section className="card">
+                <h3>Work Cloud needs your private library</h3>
+                <p>
+                  This older workspace still uses team access. Review whether it
+                  can become your private library while keeping these posts and
+                  links in place.
+                </p>
+                <Link prefetch={false} href={`/app/${org}/settings#private-library`}>
+                  Review private-library setup
+                </Link>
+              </section>
+            )}
+            {(detail.workCloudTextEnabled || detail.workCloudMediaEnabled) &&
+              !detail.publicImportId &&
+              ((detail.workCloudTextEnabled &&
+                (detail.kind === "text" || detail.currentRevisionId)) ||
+                (detail.workCloudMediaEnabled &&
+                  detail.kind === "url" &&
+                  !detail.currentRevisionId)) &&
+              !["ready", "processing"].includes(detail.state) &&
+              (detail.state !== "queued" || detail.workCloudRetryEligible) && (
+                <>
+                  {detail.kind === "url" && detail.workCloudLinkSetup && (
+                    <section className="panel">
+                      <h3>My own Cloud Work</h3>
+                      <p>
+                        {detail.workCloudLinkSetup?.chatLinksEnabled
+                          ? "New supported links sent to VibeScroll in ChatGPT or added with Cloud selected use your saved Cloud defaults. No per-post app review is needed."
+                          : "Complete automatic app and ChatGPT link setup once in Connections. After setup, supported links use your own Cloud Work without per-post review."}
+                      </p>
+                      {detail.workCloudLinkSetup?.monitorReady &&
+                      (detail.workCloudRetryEligible ||
+                        (detail.generation === 0 &&
+                          !detail.personalAnalysis &&
+                          !detail.personalMedia?.runId &&
+                          !detail.workCloudSaveIntent)) ? (
+                        <button
+                          className="primary"
+                          disabled={readOnly || detailLoading || busy || cloudRetrying || Boolean(cloudRequestError)}
+                          onClick={async () => {
+                            setCloudRequestError("");
+                            try {
+                              await strictCall(
+                                detail.workCloudRetryEligible
+                                  ? "retrySavedWorkCloud"
+                                  : "analyzeSavedWorkCloud",
+                                detail.workCloudRetryEligible
+                                  ? {
+                                      sourceId,
+                                      generation: detail.generation,
+                                      revision: detail.updatedAt,
+                                      key: crypto.randomUUID(),
+                                    }
+                                  : { sourceId },
+                              );
+                              onRefresh?.();
+                            } catch {
+                              setCloudRequestError(
+                                "The Cloud request was not confirmed. Check setup and the existing post before trying again.",
+                              );
+                            }
+                          }}
+                        >
+                          {detail.workCloudRetryEligible
+                            ? detail.workCloudLinkSetup.serverPrepared
+                              ? "Retry with subscription (up to 1 credit)"
+                              : "Retry using Cloud defaults"
+                            : "Analyze using Cloud defaults"}
+                        </button>
+                      ) : !detail.workCloudLinkSetup.monitorReady ? (
+                        <Link prefetch={false} href={`/app/${org}/connections`}>
+                          Complete or resume Cloud setup
+                        </Link>
+                      ) : null}
+                    </section>
+                  )}
+                  {!detail.workCloudLinkSetup && (
+                    <details
+                      className="panel"
+                      onToggle={(event) =>
+                        setManualCloudOpen(event.currentTarget.open)
+                      }
+                    >
+                      <summary>Advanced: manual Cloud handoff</summary>
+                      <p>
+                        Use this only for a deliberate diagnostic. Normal
+                        automatic links do not need this review.
+                      </p>
+                      {manualCloudOpen && (
+                        <WorkCloudText
+                          sourceId={id(detail)}
+                          organizationId={org}
+                          generation={detail.generation}
+
+                          revision={detail.updatedAt}
+                          media={
+                            detail.kind === "url" && !detail.currentRevisionId
+                          }
+
+                          retentionUntil={detail.sourceRetentionUntil}
+                          call={strictCall}
+                          disabled={readOnly || detailLoading}
+                        />
+                      )}
+                    </details>
+                  )}
+                </>
+              )}
+
+            {!demo &&
+              !readOnly &&
+              !detailLoading &&
+              detail.state === "queued" &&
+              source.state === "queued" &&
+              id(detail) === sourceId &&
+              detail.generation === source.generation &&
+              detail.updatedAt === source.updatedAt &&
+              detail.organizationId === org &&
+              detail.workCloudHandoff &&
+              source.workCloudHandoff !== null &&
+              (source.workCloudHandoff === undefined ||
+                workCloudHandoffKey(source.workCloudHandoff) ===
+                  workCloudHandoffKey(detail.workCloudHandoff)) &&
+              (detail.workCloudHandoff.media
+                ? source.workCloudMediaEnabled !== false
+                : source.workCloudTextEnabled !== false) &&
+              (detail.workCloudHandoff.media
+                ? detail.workCloudMediaEnabled
+                : detail.workCloudTextEnabled) && (
+                <PersistedWorkCloudHandoff
+                  receipt={detail.workCloudHandoff}
+                  sourceId={sourceId}
+                  organizationId={org}
+                  generation={detail.generation}
+                  revision={detail.updatedAt}
+                />
+              )}
+            {detail.personalAnalysis?.executor === "work_cloud" && (
+              <section className="panel">
+                <h3>Private Work Cloud request</h3>
+
+                <p>
+                  State: {detail.personalAnalysis.state}. Funding: your own
+                  subscription; API allowance 0 USD.
+                </p>
+
+                <p>
+                  Host execution, model settings, subscription usage and raw-media
+                  retention are unverified. The task ID is a client correlation
+                  UUID, not host attestation.
+                </p>
+
+                {["queued", "running"].includes(
+                  detail.personalAnalysis.state,
+                ) && (
+                  <button
+                    className="secondary"
+                    disabled={readOnly || detailLoading || busy}
+                    onClick={() =>
+                      call("cancelPersonalAnalysis", { id: id(detail) })
+                    }
+                  >
+                    Revoke app access to this request
+                  </button>
+                )}
+
+                <p>
+                  Stop the host task separately. Revocation does not confirm host
+                  cancellation or restore allowance. No alternate provider starts
+                  automatically.
+                </p>
+              </section>
+            )}
+
+            {personalEnabled &&
+              detail.personalAnalysis?.executor !== "work_cloud" && (
+                <PersonalSourceAnalysis
+                  key={`${id(detail)}:${detail.generation}:${detail.currentRevisionId ?? "legacy"}`}
+
+                  source={detail}
+
+                  devices={devices}
+
+                  linkAnalysisEnabled={linkAnalysisEnabled}
+
+                  call={call}
+                />
+              )}
+
+            {detail.error && <p role="alert">{detail.error}</p>}
+            {cloudEnabled && detail.state !== "ready" && (
+              <button
+                className="primary"
+                disabled={busy || ["queued", "processing"].includes(detail.state)}
+                onClick={() =>
+                  call("process", { id: id(source), maxCredits: 10 })
+                }
+              >
+                Analyze in cloud, up to 10 credits
+              </button>
+            )}
+            <button
+              className="secondary"
+              type="button"
+              disabled={readOnly || busy}
+              onClick={() => {
+                if (
+                  confirm(
+                    "Delete this source and its private evidence? Existing GitHub PRs remain on GitHub.",
+                  )
+                )
+                  call("deleteSource", { id: id(source) });
+              }}
+            >
+              Delete source
+            </button>
+          </div>
+        </section>
+      </SettingsPanel>
+  );
+  const feedDetail = usesSharedPost ? toFeedDetail(detail, repos, projectSuggestions, retentionTime) : undefined;
   return (
     <>
-      {!demo && !detailLoading && (
-        <>
-          <SourceAcquisitionPanel
-            source={detail}
-            call={strictCall}
-            readOnly={readOnly}
-            onAnalyze={() =>
-              document
-                .getElementById("source-analysis-actions")
-                ?.scrollIntoView({ block: "start" })
-            }
-          />
-          <SourceRelationships
-            sourceId={sourceId}
-            sources={sources}
-            loadSources={loadRelatedSources}
-            call={strictCall}
-            readOnly={readOnly}
-          />
-          {detail.publicImportId ? (
-            <SavedPublicSource
-              sourceId={sourceId}
-              call={strictCall}
-              readOnly={readOnly}
-              enabled
-            />
-          ) : (
-            canSuggestCategories && (
-              <PublicKnowledgePanel
-                organizationId={org}
-                source={detail}
-                call={strictCall}
-                readOnly={readOnly}
-                enabled
-              />
-            )
-          )}
-        </>
-      )}
-      {!demo && !detailLoading && detail.evidenceRegistry && (
-        <section className="panel">
-          <h2>Acquired source evidence</h2>
-          <p>
-            Inspect this retained revision before approving analysis. Retrieval
-            and analysis are separate actions.
-          </p>
-          <TypedSourceEvidence
-            evidenceRegistry={detail.evidenceRegistry}
-            sourceRevision={detail.sourceRevision}
-          />
-          <a
-            href="/help/first-useful-insight"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Evidence and coverage help
-          </a>
-        </section>
-      )}
+      {postTools}
       {viewFrame && (
         <EvidenceViewer
           key={viewFrame}
@@ -4156,1102 +4788,441 @@ export function SourceDetail({
           onClose={() => setViewFrame(undefined)}
         />
       )}
-      {detail.url && (
-        <a
-          className="panel source-origin"
-          href={detail.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open original source: ${detail.title}`}
-        >
-          <SourceThumbnail source={detail} demo={demo} />
-          <span className="source-origin-copy">
-            <strong>Original source</strong>
-            <span>{detail.url}</span>
-          </span>
-          <ArrowRight size={20} aria-hidden="true" />
-        </a>
-      )}
-      {suppliedMetadata && (
-        <section className="panel form-grid" aria-label="Provided files">
-          <h2>Provided images and videos</h2>
-          <p>
-            {suppliedMetadata.expectedAssetCount} files saved in your chosen
-            order. Creator identity, publication date and post completeness are
-            unverified.
-          </p>
-          {suppliedReference && (
-            <a
-              href={suppliedReference}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Original link supplied by you
-            </a>
-          )}
-          {suppliedMetadata.caption && (
-            <div>
-              <h3>Your caption or context</h3>
-              <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {suppliedMetadata.caption}
-              </p>
-            </div>
-          )}
-          <p className="fine">
-            Saving these files did not start analysis. Processing status and
-            inspected evidence are shown separately.
-          </p>
-        </section>
-      )}
-      {!demo &&
-        !detailLoading &&
-        detail.privateLibrary === true &&
-        detail.privateSourceEligibility && (
-          <PrivateSourceAnalysis
-            privateLibrary
+      {feedDetail ? (
+        <div className={feedStyles.feed} data-full-post>
+          <FeedPostCard
+            key={`${sourceId}:${detail.generation}:${feedDetail.analysisVersionId}`}
+            post={{ id: sourceId, title: feedDetail.title, authorName: feedDetail.authorName, kind: detail.kind, thumbnailAssetIds: feedDetail.thumbnailAssetIds }}
+            detail={feedDetail}
+            engagement={engagement}
+            onReaction={updateEngagement}
+            active
+            current
+            demo={false}
+            fullReader
+            mode="browse"
+            readOnly={readOnly}
+            canApply={canSuggestCategories}
+            localPreview={localPreview}
             organizationId={org}
-            sourceId={sourceId}
-            title={detail.title}
-            generation={detail.generation}
-            sourceUpdatedAt={detail.updatedAt}
-            rightsAttested={detail.rightsAttested === true}
-            sourceRetentionUntil={detail.sourceRetentionUntil}
-            currentRevisionId={detail.currentRevisionId}
-            analysisHash={detail.analysisHash}
-            eligibility={detail.privateSourceEligibility}
-            repositories={repos
-              .filter((repo: any) => repo.enabled && repo.confirmed)
-              .map((repo: any) => ({ id: id(repo), name: repo.fullName }))}
-            evidenceRegistry={detail.evidenceRegistry}
-            sourceRevision={detail.sourceRevision}
-            call={strictCall}
-            disabled={readOnly}
-            onComplete={onRefresh}
-            onOpenOriginal={() => setTranscriptOpen(true)}
+            base={`/app/${org}`}
+            call={strictCall ?? call}
+            onVisible={() => {}}
+            onRetry={onRefresh}
+            settingsAction={settingsAction}
+            requestedInsightId={requestedInsightId}
+          />
+        </div>
+      ) : <PostInsightReader
+        sourceAction={null}
+        sourcePreview={
+          <div
+            className="panel source-origin"
+            data-ordered-media={showCarousel}
+            data-has-thumbnail={hasSourceMedia || Boolean(sourceCardText)}
+          >
+            <div className="source-origin-identity">
+              {detail.linkPreview?.authorName && (
+                detail.creator?.generation === detail.generation && detail.creator?.key
+                  ? <Link href={`/app/${org}/creators/${encodeURIComponent(detail.creator.key)}`}>
+                      {detail.linkPreview.authorName}
+                    </Link>
+                  : <span>{detail.linkPreview.authorName}</span>
+              )}
+              {detail.url && (
+                <PostOriginals urls={detail.originalLinks ?? [detail.url]} />
+              )}
+              {settingsAction}
+            </div>
+            {showCarousel
+              ? <PostMediaCarousel key={id(detail)} slides={orderedSlides} original={detail.url} />
+              : sourceCardText
+                ? <PostTextCard text={sourceCardText} />
+                : <SourceThumbnail source={detail} demo={demo} priority />}
+            <div className="source-origin-copy">
+              {detail.state === "ready" && !demo && (
+                <PostEngagement
+                  likes={reaction.displayedLikes}
+                  requests={engagement?.shares}
+                  liked={reaction.displayedLiked}
+                  animation={reaction.likeAnimation}
+                  onLike={engagement && !readOnly ? () => void reaction.like() : undefined}
+                  notice={reaction.likeError}
+                  hideUnavailable
+                  action={canCompose && !readOnly && canSuggestCategories ? <span ref={setQuickApplyHost} /> : undefined}
+                />
+              )}
+              {!!displayedCategories?.length && (
+                <ul
+                  className="source-reader-categories"
+                  aria-label="Categories"
+                >
+                  {displayedCategories.slice(0, 6).map((name: string, index: number) => (
+                    <li key={name}>{displayedCategoryKeys[index] ? (
+                      <Link
+                        prefetch={false}
+                        href={`${demo ? "/demo?view=posts&" : `/app/${org}/posts?`}category=${encodeURIComponent(displayedCategoryKeys[index])}`}
+                      >
+                        {name}
+                      </Link>
+                    ) : name}</li>
+                  ))}
+                </ul>
+              )}
+              {detail.summary && sourceCardText !== summary && <p className="post-overview"><PostLinkText text={summary} /></p>}
+            </div>
+          </div>
+        }
+      >
+        {!demo && !detailLoading && (
+          <SourceProgressPanel
+            source={progressSource}
+            now={Math.max(retentionTime, Date.now())}
+            organizationId={org}
+            onReviewAnalysis={() => openPostSettings("post-processing-options")}
+            alternative={
+              !readOnly && !cloudRetrying && !cloudRequestError &&
+              detail.kind === "url" &&
+              detail.personalAnalysis?.state === "failed" && detail.state === "failed" &&
+              !["queued", "running", "unknown"].includes(detail.pendingAnalysisAttemptState)
+                ? <button className="secondary" type="button" onClick={() => openPostSettings("post-managed-analysis")}>
+                    Review VibeScroll credit estimate
+                  </button>
+                : undefined
+            }
           />
         )}
-      {!demo && detail.state === "ready" && (
-        <OwnPlanTaskControls
-          organizationId={org}
-          call={strictCall}
-          source={{ id: sourceId, title: detail.title }}
-          sourceContentChoice={{
-            include: includeProjectSourceContent,
-            onChange: setIncludeProjectSourceContent,
-          }}
-          privateLibrary={detail.privateLibrary === true}
-          repositories={repos
-            .filter((repo: any) => repo.enabled && repo.confirmed)
-            .map((repo: any) => ({ id: id(repo), name: repo.fullName }))}
-          disabled={readOnly}
-          onComplete={onRefresh}
-        />
-      )}
-      {detail.assistantIntake && (
-        <AssistantIntakeStatus
-          key={`${sourceId}:${detail.state}`}
-          sourceId={sourceId}
-          demo={demo}
-          call={call}
-        />
-      )}
-      <div className="panel">
-        <span className="coverage">{sourceCoverageLabel(detail.coverage)}</span>
-        <h2>AI summary</h2>
-        <p>{overview}</p>
-        {detail.error && (
-          <p className="error" role="alert">
-            {detail.error}
-          </p>
+        {cloudRetrying && <output>Retrying the ChatGPT request…</output>}
+        {!cloudRetrying && cloudRequestError && (
+          <div className="post-list-error" role="alert">
+            <p>{cloudRequestError}</p>
+            <Button busy={busy || cloudRefreshing} onClick={() => void refreshCloudStatus()}>Refresh post status</Button>
+          </div>
         )}
-        <p className="fine">
-          {detail.coverage === "full_sampled"
-            ? "Frames are sampled. Automatic transcripts can contain errors."
-            : "Review the evidence coverage and analysis notes."}
-        </p>
-        <details className="source-notes">
-          <summary>Full summary and analysis notes</summary>
-          {overview !== summary && <p>{summary}</p>}
-          {!!detail.analysis?.warnings?.length && (
-            <section aria-label="Analysis limitations">
-              <h3>Limitations and uncertainty</h3>
-              <ul>
-                {detail.analysis.warnings.map(
-                  (warning: string, index: number) => (
-                    <li key={index}>{warning}</li>
-                  ),
-                )}
-              </ul>
-            </section>
+        {sourceAcquisition}
+        {savedPublicReference}
+        {assistantStatus}
+        {detail.error &&
+            !sourceProgress(
+              progressSource,
+              Math.max(retentionTime, Date.now()),
+            ) && (
+              <ErrorState
+                title="Analysis needs attention"
+                detail="The analysis could not finish. Your post is saved. Review the processing options to continue."
+                action={
+                  <a
+                    href="#post-processing-options"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      openPostSettings("post-processing-options");
+                    }}
+                  >
+                    Review analysis options
+                  </a>
+                }
+              />
+            )}
+        <section className="post-insights" id="post-insights">
+          <h2>Insights</h2>
+          {detailLoading && (
+            <output aria-live="polite">
+              <Loader2 className="spinner" size={16} aria-hidden="true" />{" "}
+              Loading source details…
+            </output>
           )}
-          {detail.url && (
-            <a href={detail.url} target="_blank" rel="noopener noreferrer">
-              Original source
-            </a>
-          )}
-          <p className="fine">
-            {detail.createdAt
-              ? `Captured ${new Date(detail.createdAt).toLocaleString()}.`
-              : "Synthetic example; no real capture date."}
-            {detail.originalSavedAt
-              ? ` Original save date supplied by the import: ${new Date(detail.originalSavedAt).toLocaleString()}.`
-              : " Original save date unknown."}{" "}
-            {detail.publishedAt
-              ? `Post published ${new Date(detail.publishedAt).toLocaleString()}.`
-              : "Post publication date unavailable."}
-          </p>
-        </details>
-      </div>
-      <section className="panel">
-        <h2>Main points</h2>
-        {!demo &&
-          !detailLoading &&
-          detail.state === "ready" &&
-          detail.analysisHash && (
-            <AnalysisReview
-              key={`${sourceId}:${detail.generation}:${detail.analysisHash}`}
-              sourceId={sourceId}
-              generation={detail.generation}
-              analysisHash={detail.analysisHash}
-              initial={detail.analysisReview}
-              disabled={readOnly || busy}
-              call={call}
-              onSaved={(review) =>
-                setDetail((current: any) => ({
-                  ...current,
-                  analysisReview: review,
-                }))
+          {!detailLoading && insights.length > 0 && (
+            <PostInsightStrip
+              desktopList
+              insights={insights.map((i: any) => ({
+                id: i.id,
+                title: i.title,
+                claim: i.claim,
+                ...feedInsightEvidence(detail, i.evidence, retentionTime),
+                frame: (() => {
+                  const frame = i.evidence?.find(
+                    (e: any) =>
+                      e.kind === "frame" &&
+                      savedFrames.some((saved: any) => saved.id === e.id),
+                  );
+                  return frame
+                    ? { id: frame.id, timeMs: frame.startMs }
+                    : undefined;
+                })(),
+              }))}
+              selected={
+                expandedInsight === null
+                  ? undefined
+                  : insights[expandedInsight]?.id
               }
-            />
-          )}
-        {!detailLoading && insights.length > 1 && (
-          <nav className="insight-index" aria-label="Main points">
-            {insights.map((insight: any, index: number) => (
-              <a key={insight.id ?? index} href={`#insight-${index}`}>
-                {insight.title}
-              </a>
-            ))}
-          </nav>
-        )}
-        {detailLoading && (
-          <output aria-live="polite">
-            <Loader2 className="spinner" size={16} aria-hidden="true" /> Loading
-            source details…
-          </output>
-        )}
-        {!detailLoading &&
-          insights.map((i: any, index: number) => (
-            <article
-              className="insight"
-              id={`insight-${index}`}
-              key={i.id ?? i.title}
-              tabIndex={-1}
-            >
-              <h3>{i.title}</h3>
-              <p>{i.claim}</p>
-              <p>{i.interpretation}</p>
-              {(i.confidence || demo) && (
-                <span className="status">
-                  {i.confidence ?? "Synthetic evidence"}
-                </span>
+              onSelect={(selectedId) => {
+                const index = insights.findIndex(
+                  (item: any) => item.id === selectedId,
+                );
+                const i = insights[index];
+                if (index < 0) return;
+                setExpandedInsight(expandedInsight === index ? null : index);
+                if (index !== expandedInsight && !demo)
+                  for (const e of i.evidence ?? [])
+                    journey?.citation(
+                      `${sourceId}:${detail.generation}:${detail.updatedAt}:${i.id}:${e.id}`,
+                      e.kind,
+                      detail.coverage,
+                    );
+              }}
+              renderFrame={(frameId) => (
+                <PostThumbnail
+                  candidates={[frameId]}
+                  kind="upload"
+                  demo={demo}
+                />
               )}
-              {!!i.evidence?.length && (
-                <details
-                  className="insight-evidence"
-                  onToggle={(event) => {
-                    if (!demo && event.currentTarget.open)
-                      for (const e of i.evidence ?? [])
-                        journey?.citation(
-                          `${sourceId}:${detail.generation}:${detail.updatedAt}:${i.id}:${e.id}`,
-                          e.kind,
-                          detail.coverage,
-                        );
-                  }}
-                >
-                  <summary>
-                    Evidence · {i.evidence.length}{" "}
-                    {i.evidence.length === 1 ? "reference" : "references"}
-                  </summary>
-                  <ul className="evidence-links">
-                    {i.evidence?.map((e: any) => (
-                      <li key={e.id}>
-                        {e.kind === "frame" && !demo && (
-                          <button
-                            type="button"
-                            className="evidence-link"
-                            onClick={(event) => {
-                              event.currentTarget.focus({
-                                preventScroll: true,
-                              });
-                              setViewFrame(e.id);
-                            }}
-                          >
-                            {untimedImages
-                              ? imageLabel(e.id)
-                              : `Frame · ${(e.startMs / 1000).toFixed(1)}s`}
-                          </button>
-                        )}
-                        {e.kind === "transcript" && (
-                          <a
-                            href="#source-transcript"
-                            onClick={(event) => {
-                              event.preventDefault();
-                              setTranscriptOpen(true);
-                              const target = transcript.current;
-                              if (target) {
-                                target.open = true;
-                                target.scrollIntoView({ block: "start" });
-                                target.focus({ preventScroll: true });
-                              }
-                            }}
-                          >
-                            Transcript ·{" "}
-                            {e.startMs === null
-                              ? "supplied text"
-                              : `${(e.startMs / 1000).toFixed(1)}s`}
-                          </a>
-                        )}
-                        {e.kind === "caption" &&
-                          detail.acquisition?.description && (
-                            <a
-                              href="#source-caption"
-                              onClick={() => {
-                                const target = document.getElementById(
-                                  "source-caption",
-                                ) as HTMLDetailsElement | null;
-                                if (target) {
-                                  target.open = true;
-                                  target.focus({ preventScroll: true });
-                                }
+              evidence={(selected) => {
+                const i = insights.find((item: any) => item.id === selected.id);
+                if (!i) return null;
+                return (
+                  <section className="insight-evidence">
+                    <ul className="evidence-links">
+                      {i.evidence?.map((e: any) => (
+                        <li key={e.id}>
+                          {e.kind === "frame" && !demo && (
+                            <button
+                              type="button"
+                              className="evidence-link"
+                              onClick={(event) => {
+                                event.currentTarget.focus({
+                                  preventScroll: true,
+                                });
+                                setViewFrame(e.id);
                               }}
                             >
-                              Post caption
+                              {untimedImages
+                                ? imageLabel(e.id)
+                                : `Frame · ${(e.startMs / 1000).toFixed(1)}s`}
+                            </button>
+                          )}
+                          {e.kind === "transcript" && (
+                            <a
+                              href="#source-transcript"
+                              onClick={(event) => {
+                                event.preventDefault();
+                                openPostSettings("source-transcript");
+                              }}
+                            >
+                              Transcript ·{" "}
+                              {e.startMs === null
+                                ? "supplied text"
+                                : `${(e.startMs / 1000).toFixed(1)}s`}
                             </a>
                           )}
-                        {[
-                          "github_file",
-                          "reddit_post",
-                          "reddit_comment",
-                          "supplied_text",
-                        ].includes(e.kind) && (
-                          <span>{label(e.kind)} · see cited excerpt below</span>
-                        )}
-                        {![
-                          "github_file",
-                          "reddit_post",
-                          "reddit_comment",
-                          "supplied_text",
-                        ].includes(e.kind) &&
-                          e.kind !== "caption" &&
-                          e.kind !== "transcript" &&
-                          (e.kind !== "frame" || demo) && (
+                          {e.kind === "caption" &&
+                            (detail.preparedService?.post?.text || detail.acquisition?.description) && (
+                              <a
+                                href="#source-caption"
+                                onClick={(event) => {
+                                  event.preventDefault();
+                                  openPostSettings("source-caption");
+                                }}
+                              >
+                                Post caption
+                              </a>
+                            )}
+                          {[
+                            "github_file",
+                            "reddit_post",
+                            "reddit_comment",
+                            "supplied_text",
+                          ].includes(e.kind) && (
                             <span>
-                              {label(e.kind)} ·{" "}
-                              {e.startMs === null
-                                ? "Supplied text"
-                                : `${(e.startMs / 1000).toFixed(1)}s`}
+                              {label(e.kind)} · see cited excerpt below
                             </span>
                           )}
-                      </li>
-                    ))}
-                  </ul>
-                  {detail.evidenceRegistry && (
-                    <TypedSourceEvidence
-                      evidenceRegistry={detail.evidenceRegistry.filter(
-                        (record: any) =>
-                          i.evidence.some((e: any) => e.id === record.id),
+                          {![
+                            "github_file",
+                            "reddit_post",
+                            "reddit_comment",
+                            "supplied_text",
+                          ].includes(e.kind) &&
+                            e.kind !== "caption" &&
+                            e.kind !== "transcript" &&
+                            (e.kind !== "frame" || demo) && (
+                              <span>
+                                {label(e.kind)} ·{" "}
+                                {e.startMs === null
+                                  ? "Supplied text"
+                                  : `${(e.startMs / 1000).toFixed(1)}s`}
+                              </span>
+                            )}
+                        </li>
+                      ))}
+                    </ul>
+                    {detail.orderedMedia &&
+                      !isCloudObservedMedia(detail.orderedMedia.post) && (
+                        <ul>
+                          {i.evidence.map((ref: any) => {
+                            const citation = socialCitation(
+                              ref,
+                              detail.orderedMedia.evidence,
+                            );
+
+                            const record = detail.orderedMedia.evidence.find(
+                              (e: any) =>
+                                e.id === ref.id && e.kind === ref.kind,
+                            );
+
+                            return (
+                              <li key={ref.id}>
+                                <p>
+                                  Observed video - {ref.kind} -{" "}
+                                  {ref.startMs === null
+                                    ? "untimed"
+                                    : `${(ref.startMs / 1000).toFixed(1)}s`}{" "}
+                                  - {citation.basis}
+                                </p>
+                                <p>{record?.text}</p>
+                                {citation.uncertainty && (
+                                  <p>{citation.uncertainty}</p>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
                       )}
-                      sourceRevision={detail.sourceRevision}
-                    />
-                  )}
-                </details>
-              )}
-            </article>
-          ))}
-        {!detailLoading && !insights.length && !detail.error && (
-          <p>
-            {["processing", "queued"].includes(detail.state)
-              ? "Analysis is underway."
-              : "No main points yet. Review the source's analysis options."}
-          </p>
-        )}
-        <details
-          id="source-transcript"
-          ref={transcript}
-          tabIndex={-1}
-          open={transcriptOpen}
-          onToggle={(event) => setTranscriptOpen(event.currentTarget.open)}
-        >
-          <summary>
-            {detail.kind === "text"
-              ? "Original supplied text and corrections"
-              : "Original transcript and corrections"}
-          </summary>
-          {cloudSpeechSegments ? (
-            cloudSpeechSegments.length ? (
-              cloudSpeechSegments.map((segment: any) => (
-                <div key={segment.id}>
-                  <p className="fine">
-                    Original transcript segment:{" "}
-                    {(segment.startMs / 1000).toFixed(1)}–
-                    {(segment.endMs / 1000).toFixed(1)} seconds.
-                  </p>
-                  <p style={{ whiteSpace: "pre-wrap" }}>{segment.text}</p>
-                </div>
-              ))
-            ) : (
-              <p>Original transcript is unavailable.</p>
-            )
-          ) : (
-            <>
-              <p style={{ whiteSpace: "pre-wrap" }}>
-                {detail.originalText ??
-                  detail.text ??
-                  (detail.kind === "text"
-                    ? "Original supplied text is unavailable."
-                    : "Original transcript is unavailable.")}
-              </p>
-              {detail.originalText && (
-                <p>Current user correction: {detail.text}</p>
-              )}
-            </>
+                    {detail.sharedCloud && (
+                      <ul>
+                        {i.evidence.map((ref: any) => {
+                          const observation =
+                            detail.sharedCloud.observations.find(
+                              (entry: any) => entry.id === ref.id,
+                            );
+                          return (
+                            <li key={ref.id}>
+                              <blockquote>
+                                {observation?.text ??
+                                  "Observation unavailable."}
+                              </blockquote>
+                              <p className="fine">
+                                {observation?.basis}
+                                {observation?.uncertainty
+                                  ? `. ${observation.uncertainty}`
+                                  : ""}
+                              </p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+
+                    {detail.evidenceRegistry && (
+                      <TypedSourceEvidence
+                        evidenceRegistry={detail.evidenceRegistry.filter(
+                          (record: any) =>
+                            i.evidence?.some((e: any) => e.id === record.id),
+                        )}
+                        sourceRevision={detail.sourceRevision}
+                      />
+                    )}
+                  </section>
+                );
+              }}
+            />
           )}
-          {!cloudSpeechSegments &&
-            (detail.originalMediaEvidence ?? detail.mediaEvidence)
-              ?.filter((e: any) => e.kind === "transcript")
-              .map((e: any) => (
-                <p key={e.id} className="fine">
-                  Original transcript segment: {(e.startMs / 1000).toFixed(1)}–
-                  {(e.endMs / 1000).toFixed(1)} seconds.
-                </p>
-              ))}
-          {detail.analysis?.correctedText && (
-            <p>Confirmed correction: {detail.analysis.correctedText}</p>
+          {!detailLoading && !insights.length && !detail.error && (
+            <p className="post-empty-insights">
+              {["processing", "queued"].includes(detail.state)
+                ? "Insights will appear here as soon as analysis finishes."
+                : "Insights appear here after a post is analyzed."}
+            </p>
           )}
-        </details>
-      </section>
-      {detail.acquisition?.description && (
-        <details id="source-caption" className="panel" tabIndex={-1}>
-          <summary>Post caption</summary>
-          <p style={{ whiteSpace: "pre-wrap" }}>
-            {detail.acquisition.description}
-          </p>
-        </details>
-      )}
-      {!demo && savedFrames.length > 0 && (
-        <section
-          className="panel"
-          aria-label={untimedImages ? "Image evidence" : "Video evidence"}
-        >
-          <h2>{untimedImages ? "Image evidence" : "Video evidence"}</h2>
-          <div className="evidence-grid">
-            {visibleFrames.map((frame: any) => (
-              <figure key={frame.id}>
-                <button
-                  type="button"
-                  className="evidence-image-button"
-                  onClick={(event) => {
-                    event.currentTarget.focus({ preventScroll: true });
-                    setViewFrame(frame.id);
-                  }}
+        </section>
+        <div className="post-reader-actions">
+          {!!insights.length && <section className="post-project-choices" id="source-analysis-actions">
+            <h2>Apply to a project</h2>
+            {canCompose ? (
+              <ProjectProposalComposer
+                key={`${sourceId}:${detail.analysisVersion.id}`}
+                organizationId={org}
+                sourceId={sourceId}
+                analysisVersionId={detail.analysisVersion.id}
+                insight={{
+                  id: insights[0].id,
+                  title: insights[0].title || insights[0].claim,
+                  claim: insights[0].claim,
+                }}
+                insights={detail.analysis.insights}
+                sourceTitle={postDisplayTitle(detail)}
+                projects={eligibleProjects}
+                compactProjects={eligibleProjects}
+                existingProposals={sourceProposals}
+                suggestions={
+                  projectSuggestions?.versionId === detail.analysisVersion.id
+                    ? projectSuggestions.items
+                    : []
+                }
+                aiFirst={!demo}
+                localPreview={localPreview}
+                showRepositoryIcons={!demo && !localPreview}
+                quickActionHost={quickApplyHost}
+                applyRef={applyRef}
+                disabled={readOnly || !canSuggestCategories || demo}
+                call={strictCall}
+                onSaved={onRefresh}
+              />
+            ) : <Link prefetch={false} href={`/app/${org}/projects`}>
+              {repos.length ? "Manage projects" : "Connect a project"}
+            </Link>}
+          </section>}
+          {!!detail.proposals?.length && (!canCompose || demo) && <section className="post-project-choices">
+            <h2>Proposals</h2>
+            {detail.proposals.map((proposal: any) => (
+                <Link
+                  key={id(proposal)}
+                  className="project-choice-row"
+                  href={
+                    demo
+                      ? `/demo?proposal=${id(proposal)}`
+                      : `/app/${org}/proposals/${id(proposal)}`
+                  }
                 >
-                  <Image
-                    src={`/api/evidence/${encodeURIComponent(frame.id)}?inline=true`}
-                    alt={
-                      untimedImages
-                        ? `Private source ${imageLabel(frame.id).toLowerCase()}`
-                        : `Private sampled video frame at ${(frame.startMs / 1000).toFixed(1)} seconds`
-                    }
-                    width={960}
-                    height={540}
-                    unoptimized
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </button>
-                <figcaption>
-                  {untimedImages
-                    ? imageLabel(frame.id)
-                    : `${(frame.startMs / 1000).toFixed(1)}s`}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-          {savedFrames.length > visibleFrames.length || allFrames ? (
-            <Button onClick={() => setAllFrames(!allFrames)}>
-              {allFrames
-                ? `Show fewer ${untimedImages ? "images" : "frames"}`
-                : `View all ${savedFrames.length} ${untimedImages ? "images" : "frames"}`}
-            </Button>
-          ) : null}
-          <p className="fine">
-            {untimedImages
-              ? "Images support the analysis. Open one to inspect the evidence."
-              : "Selected frames support the analysis. Sampling can miss short scenes."}
-          </p>
-        </section>
-      )}
-      {detail.privateLibrary && !demo && !detailLoading && (
-        <section
-          className="panel source-notes"
-          aria-label="Private space filing"
-        >
-          <h2>File this post</h2>
-          <p className="fine">
-            Personal and Business are views of your private library. Filing
-            never shares this post or runs another analysis.
-          </p>
-          <div className="row">
-            {(["personal", "business"] as const).map((space) => (
-              <label key={space} className="check">
-                <input
-                  type="checkbox"
-                  checked={(detail.spaces ?? []).includes(space)}
-                  disabled={readOnly || busy}
-                  onChange={async (event) => {
-                    const spaces = event.target.checked
-                      ? [...(detail.spaces ?? []), space]
-                      : (detail.spaces ?? []).filter(
-                          (s: string) => s !== space,
-                        );
-                    const result = await call("fileSourceSpaces", {
-                      organizationId: org,
-                      sourceId,
-                      spaces,
-                    });
-                    if (result)
-                      setDetail((old: any) => ({
-                        ...old,
-                        spaces: result.spaces,
-                      }));
-                  }}
-                />
-                {space === "personal" ? "Personal" : "Business"}
-              </label>
-            ))}
-          </div>
-        </section>
-      )}
-      {detail.privateLibrary && !demo && !detailLoading && (
-        <TeamKnowledgeSharing
-          key={sourceId}
-          organizationId={org}
-          source={detail}
-          call={call}
-          readOnly={readOnly}
-        />
-      )}
-      <details
-        className="panel source-notes"
-        onToggle={(e) => {
-          if (e.currentTarget.open)
-            setCategoryDraft(
-              (detail.categoryNames ?? [])
-                .filter(
-                  (_: string, index: number) =>
-                    !detail.categoryKeys?.[index]?.startsWith("domain_"),
-                )
-                .join(", "),
-            );
-        }}
-      >
-        <summary>
-          Categories
-          {detail.categoryNames?.length
-            ? ` (${detail.categoryNames.length})`
-            : ""}
-        </summary>
-        {!readOnly && (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const names = categoryDraft
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean);
-              const result = await call("assignCategories", {
-                id: sourceId,
-                names,
-              });
-              if (result?.saved)
-                setDetail({
-                  ...detail,
-                  categoryNames: result.names,
-                  categoryKeys: result.keys,
-                });
-            }}
-          >
-            <label>
-              Separate categories with commas
-              <input
-                value={categoryDraft}
-                maxLength={400}
-                onChange={(e) => setCategoryDraft(e.target.value)}
-                placeholder="Music, Reading, Product design"
-              />
-            </label>
-            <button
-              type="submit"
-              className="secondary"
-              disabled={busy}
-              aria-busy={busy || undefined}
-            >
-              {busy ? "Saving…" : "Save categories"}
-            </button>
-          </form>
-        )}
-        {!demo && canSuggestCategories && !!detail.categoryKeys?.length && (
-          <details>
-            <summary>Suggest a shared category</summary>
-            <p className="fine">
-              Only this category name is submitted for review. Your videos and
-              insights stay private. Workspace owners and admins can submit.
-            </p>
-            {detail.categoryKeys.map((key: string, index: number) => (
-              <Button
-                key={key}
-                busy={busy}
-                onClick={() =>
-                  call("suggestCategory", { organizationId: org, key })
-                }
-              >
-                Suggest {detail.categoryNames[index]}
-              </Button>
-            ))}
-          </details>
-        )}
-      </details>
-      {detail.state === "needs_upload" &&
-        !detail.currentRevisionId &&
-        !["github_repository", "reddit_thread"].includes(detail.sourceType) && (
-          <details className="panel" open={!detail.assistantIntake}>
-            <summary>
-              {detail.assistantIntake
-                ? "Supply content if link retrieval fails"
-                : "Supply permitted content"}
-            </summary>
-            <p>
-              {detail.assistantIntake
-                ? "Automatic analysis uses your saved link. If retrieval fails, you can attach permitted media or a transcript here."
-                : "This saved URL has no verified audiovisual analysis. Attach a permitted upload or supplied transcript to this saved source."}
-            </p>
-            <CaptureForm
-              demo={demo}
-              organizationId={org}
-              call={call}
-              existingSourceId={id(source)}
-              existingGeneration={detail.generation}
-              devices={devices}
-              personalEnabled={personalEnabled}
-              linkAnalysisEnabled={linkAnalysisEnabled}
-              onDone={() => {}}
-            />
-          </details>
-        )}
-      <details className="panel" hidden={Boolean(detail.publicImportId)}>
-        <summary>Edit summary, tags and transcript correction</summary>
-        <form
-          key={`${id(source)}:${detail.updatedAt}`}
-          className="form-grid"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            await call("editSource", {
-              id: id(source),
-              summary: f.get("summary"),
-              tags: String(f.get("tags") ?? "")
-                .split(",")
-                .map((t) => t.trim())
-                .filter(Boolean),
-              ...(f.get("correction")
-                ? { correctedText: f.get("correction") }
-                : {}),
-            });
-          }}
-        >
-          <label>
-            Summary
-            <textarea
-              name="summary"
-              maxLength={1500}
-              defaultValue={detail.summary ?? ""}
-            />
-          </label>
-          <label>
-            Tags, separated by commas
-            <input name="tags" defaultValue={detail.tags?.join(", ") ?? ""} />
-          </label>
-          <label
-            hidden={Boolean(
-              detail.currentRevisionId ||
-              detail.publicImportId ||
-              ["github_repository", "reddit_thread"].includes(
-                detail.sourceType,
-              ),
-            )}
-          >
-            Transcript correction, retained beside the original
-            <textarea
-              name="correction"
-              disabled={Boolean(
-                detail.currentRevisionId ||
-                detail.publicImportId ||
-                ["github_repository", "reddit_thread"].includes(
-                  detail.sourceType,
-                ),
-              )}
-              maxLength={60000}
-              defaultValue={detail.analysis?.correctedText ?? ""}
-            />
-          </label>
-          <button className="primary">Save source edits</button>
-        </form>
-      </details>
-      <section className="panel" id="source-analysis-actions">
-        <h2>Applies to your projects</h2>
-        <a
-          href="/help/evaluate-an-idea-for-a-project"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Review project context and alternatives
-        </a>
-        {detail.analysis?.insights?.length > 0 && (
-          <>
-            <p>
-              Use{" "}
-              {insightIds.length === detail.analysis.insights.length
-                ? "the whole post"
-                : `${insightIds.length} selected main points`}
-              .
-            </p>
-            <label className="check-label">
-              <input
-                type="checkbox"
-                checked={includeProjectSourceContent}
-                disabled={busy || readOnly}
-                onChange={(event) =>
-                  setIncludeProjectSourceContent(event.target.checked)
-                }
-              />
-              Include full transcript and images
-            </label>
-            <p className="fine">
-              On by default. Include the retained transcript, caption and
-              available sampled image pixels. Turn this off to use extracted
-              insights and citations with less input usage. Missing or expired
-              media is reported and is not downloaded again. A post can produce
-              up to five distinct proposals per project, each reviewed
-              separately.
-            </p>
-            <details className="point-selection">
-              <summary>Advanced · choose main points</summary>
-              {detail.analysis.insights.map((insight: any) => (
-                <label key={insight.id}>
-                  <input
-                    type="checkbox"
-                    checked={!excludedInsights.includes(insight.id)}
-                    onChange={(event) =>
-                      setExcludedInsights((old) =>
-                        event.target.checked
-                          ? old.filter((key) => key !== insight.id)
-                          : [...old, insight.id],
-                      )
-                    }
-                  />
-                  {insight.title}
-                </label>
+                  <span>{proposal.title}</span>
+                </Link>
               ))}
-            </details>
-            <button
-              className="secondary"
-              disabled={busy || readOnly || !insightIds.length}
-              onClick={() =>
-                call("suggestRepositories", {
-                  id: id(source),
-                  insightIds,
-                  maxCredits: 10,
-                })
-              }
-            >
-              Find up to five plausible projects, maximum 10 credits
-            </button>
-            <p className="fine">
-              This selection uses confirmed business profiles. It does not
-              establish implementation fit or approve coding. Evaluate a project
-              separately to inspect repository evidence.
-            </p>
-            {selection && (
-              <div>
-                <p>
-                  {selection.candidates.length
-                    ? "Possible project matches"
-                    : "No plausible project match"}
-                </p>
-                {selection.noFitReason && <p>{selection.noFitReason}</p>}
-                {selection.candidates.map((candidate: any) => (
-                  <article key={candidate.repositoryId}>
-                    <h3>
-                      {repos.find(
-                        (repo: any) => id(repo) === candidate.repositoryId,
-                      )?.fullName ?? "Selected project"}
-                    </h3>
-                    <p>{candidate.reason}</p>
-                    <button
-                      className="secondary"
-                      disabled={busy || readOnly || !insightIds.length}
-                      onClick={() =>
-                        call("match", {
-                          id: id(source),
-                          repositoryId: candidate.repositoryId,
-                          insightIds,
-                          includeSourceContent: includeProjectSourceContent,
-                          multipleProposals: true,
-                          maxCredits: 10,
-                        })
-                      }
-                    >
-                      Evaluate inspected repository, maximum 10 credits
-                    </button>
-                  </article>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-        {detail.matches?.map((m: any) => (
-          <article key={m.repositoryId}>
-            <h3>{label(m.disposition)}</h3>
-            <p>{m.reason}</p>
-          </article>
-        ))}
-        {detail.proposals?.map((p: any) => (
-          <button
-            className="secondary"
-            key={id(p)}
-            onClick={() => onProposal(p)}
-          >
-            {p.title} · {label(p.disposition)}
-          </button>
-        ))}
-        {repos.map((r: any) => (
-          <button
-            className="secondary"
-            key={id(r)}
-            disabled={
-              busy ||
-              readOnly ||
-              !insightIds.length ||
-              detail.state !== "ready" ||
-              !r.enabled ||
-              !r.confirmed
-            }
-            onClick={() =>
-              call("match", {
-                id: id(source),
-                repositoryId: id(r),
-                insightIds,
-                includeSourceContent: includeProjectSourceContent,
-                multipleProposals: true,
-                maxCredits: 10,
-              })
-            }
-          >
-            Match {r.fullName}, maximum 10 credits
-          </button>
-        ))}
-        {!repos.length && !detail.matches?.length && (
-          <p>
-            No selected repository yet. Your source can remain useful as a
-            reference.
-          </p>
-        )}
-      </section>
-      <div className="panel">
-        <h2>Processing and retention</h2>
-        {detail.localAnalysisReceipt && (
-          <p>
-            GPT-6.1 Sol · Medium · Your Codex subscription · 0 app credits.{" "}
-            {detail.localAnalysisReceipt.frames} sampled frames; video coverage
-            is sampled.
-          </p>
-        )}
-        {!detail.localAnalysisReceipt && detail.processingReceipt && (
-          <details>
-            <summary>
-              Cloud · {detail.processingReceipt.chargedCredits} credits ·{" "}
-              {Math.round(
-                (detail.processingReceipt.completedAt -
-                  detail.processingReceipt.startedAt) /
-                  1000,
-              )}
-              s
-            </summary>
-            <p>
-              Model: {detail.processingReceipt.model}. Funded by your VibeScroll
-              allowance.
-            </p>
-            <p>
-              Inference estimate:{" "}
-              {new Intl.NumberFormat("en", {
-                style: "currency",
-                currency: "EUR",
-                minimumFractionDigits: 4,
-                maximumFractionDigits: 4,
-              }).format(detail.processingReceipt.inferenceMicros / 1000000)}
-              . This includes a conservative currency and tax provision; it is
-              not a provider invoice. Cloud preparation used{" "}
-              {detail.processingReceipt.computeCredits} processing credits.
-            </p>
-            <p>
-              {detail.processingReceipt.inputTokens.toLocaleString()} input
-              tokens · {detail.processingReceipt.outputTokens.toLocaleString()}{" "}
-              output tokens, including thinking.
-            </p>
-            {detail.processingReceipt.reusedMedia && (
-              <p>Previously prepared speech and frames were reused.</p>
-            )}
-          </details>
-        )}
-        {detail.speechProvenance && (
-          <details>
-            <summary>Transcription details</summary>
-            <p>
-              {detail.speechProvenance.model} ·{" "}
-              {detail.speechProvenance.language || "Language uncertain"} ·
-              approximate timestamps
-            </p>
-            {detail.speechProvenance.uncertainty && (
-              <p>{detail.speechProvenance.uncertainty}</p>
-            )}
-          </details>
-        )}
-        {!demo &&
-          !readOnly &&
-          !detailLoading &&
-          detail.state === "queued" &&
-          source.state === "queued" &&
-          id(detail) === sourceId &&
-          detail.generation === source.generation &&
-          detail.updatedAt === source.updatedAt &&
-          detail.organizationId === org &&
-          detail.workCloudHandoff &&
-          source.workCloudHandoff !== null &&
-          (source.workCloudHandoff === undefined ||
-            workCloudHandoffKey(source.workCloudHandoff) ===
-              workCloudHandoffKey(detail.workCloudHandoff)) &&
-          (detail.workCloudHandoff.media
-            ? source.workCloudMediaEnabled !== false
-            : source.workCloudTextEnabled !== false) &&
-          (detail.workCloudHandoff.media
-            ? detail.workCloudMediaEnabled
-            : detail.workCloudTextEnabled) && (
-            <PersistedWorkCloudHandoff
-              receipt={detail.workCloudHandoff}
-              sourceId={sourceId}
-              organizationId={org}
-              generation={detail.generation}
-              revision={detail.updatedAt}
-            />
-          )}
-        {detail.personalAnalysis?.executor === "work_cloud" && (
-          <section className="panel" aria-label="Work Cloud analysis status">
-            <h3>Work Cloud analysis</h3>
-            <p>
-              {label(detail.personalAnalysis.state)}. Requested{" "}
-              {detail.personalAnalysis.model}, {detail.personalAnalysis.effort}{" "}
-              reasoning. Host execution settings and subscription usage are not
-              verified by VibeScroll.
-            </p>
-            {["queued", "running"].includes(detail.personalAnalysis.state) && (
-              <button
-                className="secondary"
-                disabled={readOnly || detailLoading || busy}
-                onClick={() =>
-                  call("cancelPersonalAnalysis", { id: id(detail) })
-                }
-              >
-                Revoke this request's app access
-              </button>
-            )}
-            <p>
-              Revocation blocks further input and result return. Stop the host
-              task too. VibeScroll cannot confirm that the host stopped or
-              restore subscription allowance. No alternate provider starts
-              automatically.
-            </p>
-          </section>
-        )}
-        {detail.workCloudPrivateLibraryRequired && !readOnly && (
-          <section className="card">
-            <h3>Work Cloud needs your private library</h3>
-            <p>
-              This older workspace still uses team access. Review whether it can
-              become your private library while keeping these posts and links in
-              place.
-            </p>
-            <Link prefetch={false} href={`/app/${org}/team#private-library`}>
-              Review private-library setup
-            </Link>
-          </section>
-        )}
-        {(detail.workCloudTextEnabled || detail.workCloudMediaEnabled) &&
-          !orderedSource &&
-          !detail.publicImportId &&
-          ((detail.workCloudTextEnabled &&
-            (detail.kind === "text" || detail.currentRevisionId)) ||
-            (detail.workCloudMediaEnabled &&
-              detail.kind === "url" &&
-              !detail.currentRevisionId)) &&
-          !["ready", "queued", "processing"].includes(detail.state) && (
-            <WorkCloudText
-              sourceId={id(detail)}
-              organizationId={org}
-              generation={detail.generation}
-              revision={detail.updatedAt}
-              media={detail.kind === "url" && !detail.currentRevisionId}
-              retentionUntil={detail.sourceRetentionUntil}
-              call={strictCall}
-              disabled={readOnly || detailLoading}
-            />
-          )}
-        {personalEnabled &&
-          detail.personalAnalysis?.executor !== "work_cloud" && (
-            <PersonalSourceAnalysis
-              key={`${id(detail)}:${detail.generation}:${detail.currentRevisionId ?? "legacy"}`}
-              source={detail}
-              devices={devices}
-              linkAnalysisEnabled={linkAnalysisEnabled}
-              orderedPersonalEnabled={orderedPersonalEnabled}
-              call={strictCall}
-              readOnly={readOnly || detailLoading}
-            />
-          )}
-        {detail.error && <p role="alert">{detail.error}</p>}
-        {orderedSource && !personalEnabled && detail.state !== "ready" && (
-          <p>
-            Ordered-media analysis is awaiting its supported route. Legacy video
-            and cloud analysis are unavailable for this source.
-          </p>
-        )}
-        {cloudEnabled && !orderedSource && detail.state !== "ready" && (
-          <button
-            className="primary"
-            disabled={
-              readOnly ||
-              detailLoading ||
-              busy ||
-              ["queued", "processing"].includes(detail.state)
-            }
-            onClick={() => call("process", { id: id(source), maxCredits: 10 })}
-          >
-            Analyze in cloud, up to 10 credits
-          </button>
-        )}
-        <button
-          className="secondary"
-          onClick={() => {
-            if (
-              confirm(
-                "Delete this source and its private evidence? Existing GitHub PRs remain on GitHub.",
-              )
-            )
-              call("deleteSource", { id: id(source) });
-          }}
-        >
-          Delete source
-        </button>
-        <p>
-          Benefit remains unmeasured. A merged PR does not prove the idea
-          worked.
-        </p>
-      </div>
+          </section>}
+        </div>
+      </PostInsightReader>}
     </>
   );
 }
-export function PersonalSourceAnalysis({
+function PersonalSourceAnalysis({
   source,
   devices,
   call,
   linkAnalysisEnabled,
-  orderedPersonalEnabled = false,
-  readOnly = false,
 }: any) {
-  const controlId = useId();
   const [deviceId, setDeviceId] = useState(""),
     [model, setModel] = useState(""),
-    [effort, setEffort] = useState(""),
-    [consent, setConsent] = useState(""),
+    [consent, setConsent] = useState(false),
     [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [catalogueTime, setCatalogueTime] = useState(() => Date.now());
-  const orderedInput =
-    source.personalOrderedInput?.schemaVersion === "ordered-personal-input-v1";
   const eligible = devices.filter(
     (d: any) =>
       d.personalOwned &&
       d.state === "paired" &&
       d.personalOnline &&
-      d.personalModels?.length &&
-      (!orderedInput ||
-        d.personalInputProtocols?.includes("ordered-personal-v1")),
+      d.personalModels?.length,
   );
   const device = eligible.find((d: any) => id(d) === deviceId);
-  const catalogueExpiry = Math.min(
-    device?.subscriptionCapabilities?.expiresAt ?? 0,
-    device?.subscriptionCapabilities?.sessionExpiresAt ?? 0,
-  );
-  useEffect(() => {
-    if (!catalogueExpiry) return;
-    const timer = setTimeout(
-      () => setCatalogueTime(Date.now()),
-      Math.max(1, catalogueExpiry - Date.now() + 1),
-    );
-    return () => clearTimeout(timer);
-  }, [catalogueExpiry]);
   const typedSource = Boolean(source.currentRevisionId);
-  const orderedSource = Boolean(
-    source.orderedPreparation ||
-    source.serviceIntent ||
-    (source.orderedMedia && !orderedInput),
-  );
-  const textSource = source.kind === "text" || typedSource;
-  const currentCatalogue =
-    catalogueExpiry > catalogueTime
-      ? device.subscriptionCapabilities.value
-      : null;
-  const models = currentCatalogue
-    ? currentCatalogue.models.filter(
-        (entry: any) =>
-          entry.inputModalities.includes("text") &&
-          (textSource || entry.inputModalities.includes("image")),
-      )
-    : [];
-  const selectedModel = models.find((item: any) => item.slug === model);
-  const efforts: string[] = selectedModel ? selectedModel.reasoningEfforts : [];
-  const selectionKey = `${id(source)}:${source.generation}:${deviceId}:${model}:${effort}:${device?.subscriptionCapabilities?.hash ?? ""}`;
-  const consented = consent === selectionKey;
-  const locked = readOnly || busy;
   const typedRequired =
     typedSource ||
     ["github_repository", "reddit_thread"].includes(source.sourceType);
+  const textSource = source.kind === "text" || typedSource;
   const running = ["preparing", "queued", "running"].includes(
     source.personalAnalysis?.state,
   );
   return (
     <section aria-label="Personal ChatGPT analysis" className="panel">
       <h3>Use your ChatGPT plan</h3>
-      {error && <p role="alert">{error}</p>}
-      {running && orderedInput && !orderedSource && (
-        <output>
-          {source.personalAnalysis.ordered?.phase === "preflight"
-            ? "Waiting for your paired computer to check its current account, selected model and local audio tools. Media preparation has not started."
-            : source.personalAnalysis.ordered?.phase === "preparing"
-              ? "Preparing the supplied files in isolation. Your computer will inspect the available images and transcribe any supported audio."
-              : "Your paired computer is inspecting the prepared images and audio, then saving cited insights."}
-        </output>
-      )}
-      {running && !orderedSource && !orderedInput && (
+      {running && (
         <ol
           className="processing-steps"
           aria-label="Analysis progress"
@@ -5309,19 +5280,10 @@ export function PersonalSourceAnalysis({
       {running ? (
         <Button
           busy={busy}
-          disabled={readOnly}
           onClick={async () => {
-            if (locked) return;
             setBusy(true);
-            setError("");
             try {
               await call("cancelPersonalAnalysis", { id: id(source) });
-            } catch (failure) {
-              setError(
-                failure instanceof Error
-                  ? failure.message
-                  : "Cancellation was not confirmed. Refresh current status before retrying.",
-              );
             } finally {
               setBusy(false);
             }
@@ -5329,11 +5291,6 @@ export function PersonalSourceAnalysis({
         >
           Cancel personal analysis
         </Button>
-      ) : orderedSource || (orderedInput && !orderedPersonalEnabled) ? (
-        <p>
-          Ordered-media analysis is awaiting its supported route. Legacy video
-          and cloud analysis are unavailable for this source.
-        </p>
       ) : typedRequired && !typedSource ? (
         <p>
           Review and acquire the current permitted source evidence above before
@@ -5345,41 +5302,35 @@ export function PersonalSourceAnalysis({
           (source.kind === "url" && linkAnalysisEnabled)
         ) ? (
         <p>
-          Upload the permitted video to start automatic transcription and frame
-          analysis.
+          Automatic analysis is unavailable for this link.
         </p>
       ) : (
         source.state !== "ready" && (
           <>
             <p>
-              {orderedInput
-                ? "Your paired computer first checks its actual account, selected image-capable model and local audio tools. Only then can isolated file preparation reserve up to 10 compute credits. It inspects prepared images and transcribes supported audio using your account and local tools."
-                : !textSource
-                  ? "Your laptop transcribes audio locally, then sends sampled frames and the transcript to your ChatGPT account. Media preparation reserves up to 10 compute credits."
-                  : typedSource
-                    ? "Your laptop sends only the reviewed file or discussion excerpts to your ChatGPT account. This source uses text citations and no media preparation credits."
-                    : "Your laptop sends this text to your ChatGPT account."}{" "}
+              {!textSource
+                ? "Your laptop transcribes audio locally, then sends sampled frames and the transcript to your ChatGPT account. Media preparation reserves up to 10 compute credits."
+                : typedSource
+                  ? "Your laptop sends only the reviewed file or discussion excerpts to your ChatGPT account. This source uses text citations and no media preparation credits."
+                  : "Your laptop sends this text to your ChatGPT account."}{" "}
               No VibeScroll inference credits or paid AI fallback. Your ChatGPT
               limits apply.
             </p>
             {!eligible.length ? (
               <p>
-                Start your paired companion and connect your eligible account,
-                then refresh account status to see its advertised models.
+                Start the personal runner on your paired laptop to see its
+                available models.
               </p>
             ) : (
               <>
-                <label htmlFor={`${controlId}-computer`}>
+                <label>
                   Computer
                   <ChoiceSelect
-                    id={`${controlId}-computer`}
-                    disabled={locked}
                     value={deviceId}
                     onValueChange={(value) => {
                       setDeviceId(value);
                       setModel("");
-                      setEffort("");
-                      setConsent("");
+                      setConsent(false);
                     }}
                   >
                     <option value="">Choose your computer</option>
@@ -5390,41 +5341,19 @@ export function PersonalSourceAnalysis({
                     ))}
                   </ChoiceSelect>
                 </label>
-                <label htmlFor={`${controlId}-model`}>
+                <label>
                   Account model
                   <ChoiceSelect
-                    id={`${controlId}-model`}
-                    disabled={locked || !currentCatalogue}
                     value={model}
                     onValueChange={(value) => {
                       setModel(value);
-                      setEffort("");
-                      setConsent("");
+                      setConsent(false);
                     }}
                   >
                     <option value="">Choose an available model</option>
-                    {models.map((m: any) => (
+                    {device?.personalModels.map((m: any) => (
                       <option key={m.slug} value={m.slug}>
                         {m.displayName}
-                      </option>
-                    ))}
-                  </ChoiceSelect>
-                </label>
-                <label htmlFor={`${controlId}-effort`}>
-                  Reasoning effort
-                  <ChoiceSelect
-                    id={`${controlId}-effort`}
-                    disabled={locked || !selectedModel}
-                    value={effort}
-                    onValueChange={(value) => {
-                      setEffort(value);
-                      setConsent("");
-                    }}
-                  >
-                    <option value="">Choose an available effort</option>
-                    {efforts.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
                       </option>
                     ))}
                   </ChoiceSelect>
@@ -5432,90 +5361,48 @@ export function PersonalSourceAnalysis({
                 <label className="check-label">
                   <input
                     type="checkbox"
-                    checked={consented}
-                    disabled={
-                      locked || !selectedModel || !efforts.includes(effort)
-                    }
-                    onChange={(e) =>
-                      setConsent(e.target.checked ? selectionKey : "")
-                    }
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
                   />
-                  Use my connected ChatGPT plan for this source with the
-                  selected model and reasoning effort.
+                  Use my connected ChatGPT plan for this source with medium
+                  reasoning.
                 </label>
                 <Button
                   primary
                   busy={busy}
                   disabled={
-                    readOnly ||
-                    !consented ||
+                    !consent ||
                     !device ||
                     !model ||
-                    !efforts.includes(effort) ||
                     ["queued", "processing"].includes(source.state)
                   }
                   onClick={async () => {
-                    if (
-                      locked ||
-                      !consented ||
-                      !device ||
-                      !selectedModel ||
-                      !efforts.includes(effort) ||
-                      catalogueExpiry <= Date.now() ||
-                      orderedSource ||
-                      (orderedInput && !orderedPersonalEnabled) ||
-                      (orderedInput &&
-                        !device.personalInputProtocols?.includes(
-                          "ordered-personal-v1",
-                        ))
-                    ) {
-                      setError(
-                        "Review the current account catalogue, model and effort before approving this source.",
-                      );
-                      return;
-                    }
                     setBusy(true);
-                    setError("");
                     try {
                       await call("approvePersonalAnalysis", {
                         id: id(source),
                         generation: source.generation,
                         deviceId,
                         model,
-                        effort,
+                        effort: "medium",
                         useOwnPlan: true,
                         ...(!textSource ? { maxComputeCredits: 10 } : {}),
                       });
-                      setConsent("");
-                    } catch (failure) {
-                      setError(
-                        failure instanceof Error
-                          ? failure.message
-                          : "Analysis approval was not confirmed. Refresh account status before retrying.",
-                      );
+                      setConsent(false);
                     } finally {
                       setBusy(false);
                     }
                   }}
                 >
-                  {orderedInput
-                    ? "Check account and analyze files"
-                    : !textSource
-                      ? "Transcribe and analyze video"
-                      : "Analyze with my plan"}
+                  {!textSource
+                    ? "Transcribe and analyze video"
+                    : "Analyze with my plan"}
                 </Button>
                 <p className="fine">
                   Approval expires after 15 minutes if unclaimed.
                   Reauthentication may be required. There is no automatic model
                   or paid-provider fallback.
                 </p>
-                {!currentCatalogue && (
-                  <p>
-                    Current account choices are unavailable or expired.
-                    Reconnect your eligible account on the paired companion and
-                    refresh status. No model or reasoning effort is assumed.
-                  </p>
-                )}
               </>
             )}
           </>
@@ -5556,7 +5443,7 @@ function ExecutionApproval({ proposal, call, routes, usage, busy }: any) {
   return (
     <section className="panel">
       <h2>Separate execution approval</h2>
-      <p>Repository: {proposal.repositoryId ?? "Demo Planner"}</p>
+      <p>Repository: {proposal.repo?.fullName ?? proposal.repositoryId ?? "Demo Planner"}</p>
       <p>
         Base commit: <code>{proposal.baseSha ?? "Synthetic base"}</code>
       </p>
@@ -5688,130 +5575,145 @@ function ExecutionApproval({ proposal, call, routes, usage, busy }: any) {
     </section>
   );
 }
-function RunCard({ run, title, call, busy, readOnly }: any) {
+function RunCard({ run, title, repository, handoff, call, busy, readOnly }: any) {
+  const pullRequest = run.prNumber ? `Pull request #${run.prNumber}` : "Pull request";
+  const taskTitle =
+    title ??
+    (run.prUrl ? pullRequest : run.state === "canceled" ? "Canceled execution" : "Coding task");
+  const status = run.reverted ? "reverted" : run.prState ?? run.state;
+  const date = workDate(run.updatedAt ?? run.createdAt);
+  const canCancel = !["completed", "canceled", "failed", "publishing"].includes(run.state);
+  const checkFailed = /^Exit (?!0\b)\d+:/m.test(run.report ?? "");
   return (
-    <article className="panel">
-      <span className="status">{label(run.state)}</span>
-      <h2>{title ?? "Coding task"}</h2>
-      <p>
-        {run.executor} · {label(run.fundingRoute)} · Ceiling {run.maxCredits}{" "}
-        credits
-      </p>
-      {run.fundingRoute === "customer_api_key" && (
-        <p>
-          Customer API model: {run.customerModel?.id}. Provider ceiling USD{" "}
-          {((run.maxProviderUsdCents ?? 0) / 100).toFixed(2)}.{" "}
-          {!run.providerRequestState
-            ? "No provider request was issued."
-            : run.providerRequestState === "settled"
-              ? `Reported provider usage USD ${(run.providerUsdCents / 100).toFixed(2)}.`
-              : `Provider request: ${label(run.providerRequestState ?? "unissued")}. Unknown usage requires reconciliation.`}
-        </p>
+    <article className="work-task">
+      <header className="work-task-heading">
+        <span className="work-record-icon"><GitPullRequest size={18} aria-hidden="true" /></span>
+        <div className="work-record-body">
+          <h2>{taskTitle}</h2>
+          <div className="work-task-byline">
+            {repository && <span>{repository}</span>}
+            {date && <span>{date}</span>}
+          </div>
+        </div>
+        <WorkStatus value={status} />
+      </header>
+      {run.error && <p className="notice">Task needs attention. Open execution details.</p>}
+      {checkFailed && (
+        <p className="notice">Some approved checks failed. Review the report before publishing.</p>
       )}
-      <p>Benefit: not measured</p>
-      <ul>
-        {run.events?.map((e: string, i: number) => (
-          <li key={i}>{e}</li>
-        ))}
-      </ul>
-      {run.error && <p role="alert">{run.error}</p>}
-      {/^Exit (?!0\b)\d+:/m.test(run.report ?? "") && (
-        <p className="notice">
-          Some approved checks failed. Review the report before publishing.
-        </p>
-      )}
-      {run.patch && (
-        <details>
-          <summary>Review patch and check report</summary>
-          <pre>{run.patch}</pre>
-          <p>{run.report}</p>
-          {run.state === "awaiting_review" && (
-            <p className="fine">
-              The reviewed patch and title will be shared with the selected
-              GitHub repository. Detailed check output and source evidence stay
-              private.
-            </p>
+      <div className="work-task-actions">
+      {(run.prUrl || run.reverted || canCancel) && (
+        <div className="work-task-links">
+          {run.prUrl && (
+            <a className="work-inline-action" href={run.prUrl} target="_blank" rel="noopener noreferrer">
+              Open pull request <ExternalLink size={15} aria-hidden="true" />
+            </a>
           )}
-          {run.state === "awaiting_review" && (
+          {run.reverted && (
+            <a className="work-inline-action" href={run.reverted.url} target="_blank" rel="noopener noreferrer">
+              View reversal <ExternalLink size={15} aria-hidden="true" />
+            </a>
+          )}
+          {canCancel && (
             <button
-              className="primary"
+              type="button"
+              className="secondary"
               disabled={busy || readOnly}
-              onClick={async () => {
-                const hash = await crypto.subtle.digest(
-                  "SHA-256",
-                  new TextEncoder().encode(run.patch),
-                );
-                const patchDigest = Array.from(new Uint8Array(hash), (n) =>
-                  n.toString(16).padStart(2, "0"),
-                ).join("");
-                call("publish", {
-                  id: id(run),
-                  generation: run.generation,
-                  patchDigest,
-                });
-              }}
+              onClick={() => call("cancel", { id: id(run) })}
             >
-              Approve this patch for a draft PR
+              Cancel execution
             </button>
           )}
-        </details>
+        </div>
       )}
-      {run.prUrl && (
-        <>
-          <a
-            className="secondary"
-            href={run.prUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {label(run.prState ?? "status unavailable")} · Open GitHub PR
-          </a>
-          <button
-            className="secondary"
-            disabled={busy || readOnly}
-            onClick={() => call("refreshPR", { id: id(run) })}
-          >
-            Refresh authoritative PR status
-          </button>
+      <details className="work-task-details" open={run.state === "awaiting_review" ? true : undefined}>
+        <summary><ChevronDown size={16} aria-hidden="true" /> Execution details</summary>
+        <div>
+          {run.error && <p role="alert">{run.error}</p>}
           <p>
-            Last checked{" "}
-            {run.observedAt
-              ? new Date(run.observedAt).toLocaleString()
-              : "not checked"}
+            {[
+              run.executor && label(run.executor),
+              run.fundingRoute && label(run.fundingRoute),
+              typeof run.maxCredits === "number" && `Ceiling ${run.maxCredits} credits`,
+            ].filter(Boolean).join(" · ") || "Execution details unavailable"}
           </p>
-          {run.reverted && (
+          {run.fundingRoute === "customer_api_key" && (
             <p>
-              Reverted ·{" "}
-              <a
-                href={run.reverted.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View verified reversal
-              </a>
-              . The original merge remains in its history.
+              Customer API model: {run.customerModel?.id}. Provider ceiling USD{" "}
+              {((run.maxProviderUsdCents ?? 0) / 100).toFixed(2)}.{" "}
+              {!run.providerRequestState
+                ? "No provider request was issued."
+                : run.providerRequestState === "settled"
+                  ? `Reported provider usage USD ${(run.providerUsdCents / 100).toFixed(2)}.`
+                  : `Provider request: ${label(run.providerRequestState ?? "unissued")}. Unknown usage requires reconciliation.`}
             </p>
           )}
-          {["unverified", "search_limited"].includes(run.revertStatus) &&
-            !run.reverted && (
-              <p className="fine">
-                The bounded reversal check is incomplete. The historical merge
-                remains recorded.
+          <p>Benefit has not been measured.</p>
+          <ProposalWorkObservations handoff={handoff} />
+          {run.events?.length > 0 && (
+            <ul>
+              {run.events.map((event: string, index: number) => <li key={index}>{event}</li>)}
+            </ul>
+          )}
+          {run.patch && (
+            <details>
+              <summary>Review patch and check report</summary>
+              <pre>{run.patch}</pre>
+              <p>{run.report}</p>
+              {run.state === "awaiting_review" && (
+                <>
+                  <p className="fine">
+                    The reviewed patch and title will be shared with the selected
+                    GitHub repository. Detailed check output and source evidence stay private.
+                  </p>
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={busy || readOnly}
+                    onClick={async () => {
+                      const hash = await crypto.subtle.digest(
+                        "SHA-256",
+                        new TextEncoder().encode(run.patch),
+                      );
+                      const patchDigest = Array.from(new Uint8Array(hash), (byte) =>
+                        byte.toString(16).padStart(2, "0"),
+                      ).join("");
+                      call("publish", {
+                        id: id(run),
+                        generation: run.generation,
+                        patchDigest,
+                      });
+                    }}
+                  >
+                    Approve this patch for a draft PR
+                  </button>
+                </>
+              )}
+            </details>
+          )}
+          {run.prUrl && (
+            <>
+              <p className="work-task-meta">
+                {run.observedAt
+                  ? `Last checked ${calendarDateTime.format(run.observedAt)} UTC`
+                  : "GitHub status has not been checked."}
               </p>
-            )}
-        </>
-      )}
-      {!["completed", "canceled", "failed", "publishing"].includes(
-        run.state,
-      ) && (
-        <button
-          className="secondary"
-          disabled={busy || readOnly}
-          onClick={() => call("cancel", { id: id(run) })}
-        >
-          Cancel pending execution
-        </button>
-      )}
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy || readOnly}
+                onClick={() => call("refreshPR", { id: id(run) })}
+              >
+                Refresh GitHub status
+              </button>
+              {["unverified", "search_limited"].includes(run.revertStatus) && !run.reverted && (
+                <p className="fine">The reversal check is incomplete. The historical merge remains recorded.</p>
+              )}
+            </>
+          )}
+        </div>
+      </details>
+      </div>
     </article>
   );
 }

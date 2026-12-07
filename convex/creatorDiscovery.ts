@@ -1,589 +1,672 @@
-import { internalQuery } from "./_generated/server";
-import { internalMutation } from "./lib/projectedMutations";
+import {
+  candidateSponsor,
+  creatorPoolEnabled,
+  rankSponsors,
+  requireCreatorFunding,
+} from "./lib/creatorPool";
+import { captureAuthorized, digest } from "./product";
+import { cacheCandidate } from "./lib/cloudCatalog";
+import { preparedCreditQuote } from "../packages/contracts/prepared-service";
+import {
+  openAiGrantConfiguration,
+  openAiGrantCapacity,
+} from "./lib/openAiGrant";
+
+import { PolicyError } from "../packages/policy";
 import { v } from "convex/values";
 import {
-  creatorConfiguration,
-  creatorPermission,
-  creatorBounds,
-} from "./lib/creatorPolicy";
-import { ensure } from "../packages/policy";
-import { canonicalJson } from "../packages/contracts/canonical-json.mjs";
-import { digest } from "./product";
-import { writeCreatorPage } from "./creators";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+  internalAction,
+  internalMutation,
+  internalQuery,
+} from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { MutationCtx } from "./_generated/server";
 import {
-  creatorOperationLimits,
-  type CreatorOperation,
-} from "../packages/providers/creator-transport";
+  creatorFeedPolicy,
+  creatorFeedAvailable,
+  instagramCreatorFeedPolicy,
+  readCreatorVideoPage,
+  readInstagramCreatorPage,
+} from "../packages/social/creator-feed";
+import { platformPostKey } from "../packages/sources/post-identity";
+import { locateAuthorizedInstagramMedia } from "./lib/instagramMediaLocator";
+import {
+  publicCreatorFeedEnabled,
+  readPublicInstagramCreatorPage,
+  readPublicTikTokCreatorPage,
+  readPublicXCreatorPage,
+  publicCreatorProfile,
+  creatorProfileUrl,
+} from "../packages/social/public-creators";
 
-async function activeRecipient(ctx: QueryCtx, watch: Doc<"creatorWatches">) {
-  const subscriptions = await ctx.db
-    .query("creatorSubscriptions")
-    .withIndex("by_watch", (q) =>
-      q.eq("watchId", watch._id).eq("state", "active"),
+const hour = 3600000;
+const day = hour * 24;
+
+export async function ensureCreatorWatch(
+  ctx: MutationCtx,
+  creatorKey: string,
+  now: number,
+  handle?: string,
+) {
+  if (!creatorFeedAvailable(creatorKey, now)) return;
+  const old = await ctx.db
+    .query("creatorWatches")
+    .withIndex("by_key", (q) => q.eq("creatorKey", creatorKey))
+    .unique();
+  if (!old)
+    await ctx.db.insert("creatorWatches", {
+      creatorKey,
+      ...(handle ? { handle } : {}),
+      dueAt: now,
+      state: "incomplete",
+    });
+  else if (
+    handle &&
+    (!old.handle ||
+      old.handle !== handle ||
+      (old.state === "incomplete" && !old.windowStartAt && !old.leaseUntil))
+  )
+    await ctx.db.patch(old._id, {
+      handle,
+      ...(old.state !== "checking" ? { dueAt: now } : {}),
+    });
+}
+
+export const indexInstagramBusinessCreator = internalMutation({
+  args: { creatorKey: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { creatorKey }) => {
+    const now = Date.now();
+    if (
+      process.env.RESTORE_LOCK === "true" ||
+      !instagramCreatorFeedPolicy(creatorKey, now)?.businessDiscoveryRequesterId
     )
-    .take(creatorBounds.recipients + 1);
-  ensure(
-    subscriptions.length <= creatorBounds.recipients,
-    "QUOTA_EXCEEDED",
-    "Review and reduce this watch's global delivery fanout before discovery.",
-  );
-  for (const sub of subscriptions) {
-    const [actor, org, membership] = await Promise.all([
-      ctx.db.get(sub.actor),
-      ctx.db.get(sub.organizationId),
+      return false;
+    await ensureCreatorWatch(ctx, creatorKey, now);
+    return true;
+  },
+});
+
+export const schedule = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    if (
+      process.env.VIBESCROLL_CREATOR_DISCOVERY_ENABLED !== "true" ||
+      process.env.RESTORE_LOCK === "true"
+    )
+      return null;
+    const now = Date.now();
+    const due = await ctx.db
+      .query("creatorWatches")
+      .withIndex("by_due", (q) => q.lte("dueAt", now))
+      .take(8);
+    for (const watch of due) {
+      const follower = await ctx.db
+        .query("creatorFollows")
+        .withIndex("by_creator_state", (q) =>
+          q.eq("creatorKey", watch.creatorKey).eq("state", "following"),
+        )
+        .first();
+      if (
+        !follower &&
+        !instagramCreatorFeedPolicy(watch.creatorKey, now)
+          ?.businessDiscoveryRequesterId
+      ) {
+        if (watch.profile && watch.profile.observedAt > now - 86400000) {
+          await ctx.db.patch(watch._id, {
+            dueAt: watch.profile.observedAt + 86400000,
+          });
+          continue;
+        }
+        await ctx.db.delete(watch._id);
+        continue;
+      }
+      if (!creatorFeedAvailable(watch.creatorKey, now)) {
+        await ctx.db.patch(watch._id, {
+          state: "unavailable",
+          dueAt: now + day,
+          leaseUntil: undefined,
+        });
+        continue;
+      }
+      const leaseUntil = now + 60000;
+      const windowStartAt =
+        watch.windowStartAt ?? (watch.lastSuccessAt ?? now) - 2 * day;
+      await ctx.db.patch(watch._id, {
+        state: "checking",
+        leaseUntil,
+        dueAt: leaseUntil,
+        windowStartAt,
+      });
+      await ctx.scheduler.runAfter(0, internal.creatorDiscovery.check, {
+        id: watch._id,
+        creatorKey: watch.creatorKey,
+        leaseUntil,
+        windowStartAt,
+        cursor: watch.cursor ?? null,
+        ...(watch.handle ? { handle: watch.handle } : {}),
+      });
+    }
+    const old = await ctx.db
+      .query("creatorDiscoveries")
+      .withIndex("by_observed", (q) => q.lt("observedAt", now - 7 * day))
+      .take(40);
+    for (const item of old) await ctx.db.delete(item._id);
+    return null;
+  },
+});
+
+const lease = {
+  id: v.id("creatorWatches"),
+  creatorKey: v.string(),
+  leaseUntil: v.number(),
+};
+const discovery = v.object({
+  postKey: v.string(),
+  url: v.string(),
+  publishedAt: v.number(),
+  durationMs: v.optional(v.number()),
+  providerMediaId: v.optional(v.string()),
+});
+
+export const finish = internalMutation({
+  args: {
+    ...lease,
+    result: v.union(
+      v.null(),
+      v.object({
+        posts: v.array(discovery),
+        profile: v.optional(
+          v.object({
+            key: v.string(),
+            handle: v.string(),
+            links: v.array(v.string()),
+            observedAt: v.number(),
+          }),
+        ),
+        nextCursor: v.union(v.number(), v.string(), v.null()),
+      }),
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, { id, creatorKey, leaseUntil, result }) => {
+    const now = Date.now(),
+      watch = await ctx.db.get(id);
+    if (
+      process.env.RESTORE_LOCK === "true" ||
+      !watch ||
+      watch.creatorKey !== creatorKey ||
+      watch.leaseUntil !== leaseUntil ||
+      leaseUntil <= now ||
+      watch.state !== "checking"
+    )
+      return null;
+    if (!result || !creatorFeedAvailable(creatorKey, now)) {
+      await ctx.db.patch(id, {
+        state: "unavailable",
+        leaseUntil: undefined,
+        dueAt: now + 6 * hour,
+      });
+      return null;
+    }
+    if (result.posts.length > 20) throw new Error("CREATOR_FEED_LIMIT");
+    if (result.profile) {
+      const profile = publicCreatorProfile.parse(result.profile);
+      if (profile.key !== creatorKey) throw Error("CREATOR_IDENTITY_CHANGED");
+      await ctx.db.patch(id, {
+        profile,
+        handle: profile.handle,
+        profileUrl: creatorProfileUrl(profile.key, profile.handle),
+      });
+    }
+    for (const post of result.posts) {
+      if (
+        !Number.isSafeInteger(post.publishedAt) ||
+        post.publishedAt > now + 300000 ||
+        post.publishedAt < (watch.windowStartAt ?? now - 2 * day) ||
+        platformPostKey(post.url) !== post.postKey
+      )
+        continue;
+      const old = await ctx.db
+        .query("creatorDiscoveries")
+        .withIndex("by_creator_post", (q) =>
+          q.eq("creatorKey", creatorKey).eq("postKey", post.postKey),
+        )
+        .unique();
+      const discoveryId =
+        old?._id ??
+        (await ctx.db.insert("creatorDiscoveries", {
+          ...post,
+          creatorKey,
+          observedAt: now,
+        }));
+      if (creatorPoolEnabled(creatorKey) && post.publishedAt >= now - 2 * day)
+        await ctx.scheduler.runAfter(
+          0,
+          internal.creatorDiscovery.sponsorDiscovered,
+          { discoveryId },
+        );
+    }
+    if (result.nextCursor === null) {
+      await ctx.db.patch(id, {
+        state: "ready",
+        lastSuccessAt: now,
+        dueAt: now + day,
+        leaseUntil: undefined,
+        cursor: undefined,
+        windowStartAt: undefined,
+      });
+    } else {
+      await ctx.db.patch(id, {
+        state: "incomplete",
+        dueAt: now + 15 * 60000,
+        leaseUntil: undefined,
+        cursor: result.nextCursor,
+      });
+    }
+    return null;
+  },
+});
+
+export const check = internalAction({
+  args: {
+    ...lease,
+    cursor: v.union(v.number(), v.string(), v.null()),
+    windowStartAt: v.number(),
+    handle: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const tiktok = creatorFeedPolicy(args.creatorKey);
+    const instagram = instagramCreatorFeedPolicy(args.creatorKey);
+    let result: Awaited<
+      | ReturnType<typeof readCreatorVideoPage>
+      | ReturnType<typeof readInstagramCreatorPage>
+      | ReturnType<typeof readPublicInstagramCreatorPage>
+      | ReturnType<typeof readPublicTikTokCreatorPage>
+      | ReturnType<typeof readPublicXCreatorPage>
+    > | null = null;
+    if (
+      (tiktok ||
+        instagram ||
+        (args.handle && publicCreatorFeedEnabled(args.creatorKey))) &&
+      args.leaseUntil > Date.now() &&
+      process.env.RESTORE_LOCK !== "true"
+    ) {
+      try {
+        if (tiktok && typeof args.cursor !== "string") {
+          result = await readCreatorVideoPage(tiktok, args.cursor);
+        } else if (instagram && typeof args.cursor !== "number") {
+          result = await readInstagramCreatorPage(
+            instagram,
+            instagram.businessDiscoveryRequesterId ? null : args.cursor,
+          );
+          if (instagram.businessDiscoveryRequesterId) result.nextCursor = null;
+        } else if (
+          args.handle &&
+          args.creatorKey.startsWith("tiktok:") &&
+          typeof args.cursor !== "string"
+        ) {
+          result = await readPublicTikTokCreatorPage(
+            { creatorKey: args.creatorKey, handle: args.handle },
+            args.cursor,
+          );
+        } else if (
+          args.handle &&
+          args.creatorKey.startsWith("x:") &&
+          typeof args.cursor !== "number"
+        ) {
+          result = await readPublicXCreatorPage(
+            { creatorKey: args.creatorKey, handle: args.handle },
+            args.cursor,
+          );
+        } else if (
+          args.handle &&
+          args.creatorKey.startsWith("instagram:") &&
+          typeof args.cursor !== "number"
+        ) {
+          result = await readPublicInstagramCreatorPage(
+            { creatorKey: args.creatorKey, handle: args.handle },
+            args.cursor,
+          );
+        }
+        // Old pinned posts can precede newer posts. Finish only after a whole
+        // nonempty page is older than the overlap window.
+        if (
+          result?.posts.length &&
+          result.posts.every((post) => post.publishedAt < args.windowStartAt)
+        )
+          result.nextCursor = null;
+        if (
+          result &&
+          typeof result.nextCursor === "number" &&
+          result.nextCursor < args.windowStartAt
+        )
+          result.nextCursor = null;
+      } catch {
+        // Credentials, raw provider responses and transport details stay private.
+      }
+    }
+    await ctx.runMutation(internal.creatorDiscovery.finish, {
+      id: args.id,
+      creatorKey: args.creatorKey,
+      leaseUntil: args.leaseUntil,
+      result,
+    });
+    return null;
+  },
+});
+
+export const sponsorDiscovered = internalMutation({
+  args: { discoveryId: v.id("creatorDiscoveries") },
+  returns: v.null(),
+  handler: async (ctx, { discoveryId }) => {
+    const item = await ctx.db.get(discoveryId);
+    if (!item || !creatorPoolEnabled(item.creatorKey)) return null;
+    const prior = await ctx.db
+      .query("creatorPoolRuns")
+      .withIndex("by_post", (q) => q.eq("postKey", item.postKey))
+      .take(3);
+    const ready = prior.find((run) => run.state === "ready");
+    if (ready) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.creatorDiscovery.deliverPublished,
+        { poolId: ready._id },
+      );
+      return null;
+    }
+    if (prior.length >= 2 || prior.some((run) => run.state !== "failed"))
+      return null;
+    if (prior.length) {
+      const prep = await ctx.db.get(prior[0].runId);
+      // Deliberately retry only a returned, isolated provider result. A denied
+      // source or an uncertain dispatch cannot start a different paid attempt.
+      if (
+        prep?.receipt?.billing?.state !== "settled" ||
+        !prep.receipt?.analysis_output ||
+        prep.receipt?.billing?.chargedCredits !== 0
+      )
+        return null;
+      const providerId = prep.receipt.admission?.providerReservationId
+        ? ctx.db.normalizeId(
+            "providerFundingReservations",
+            prep.receipt.admission.providerReservationId,
+          )
+        : null;
+      if (providerId) {
+        const settled = await ctx.db.get(providerId);
+        if (!settled || !["settled", "released"].includes(settled.state))
+          return null;
+      }
+      if (
+        prep.receipt.admission?.quote?.openAi &&
+        prep.receipt.analysis?.provider !== "openai"
+      )
+        return null;
+    }
+    const followers = await ctx.db
+      .query("creatorFollows")
+      .withIndex("by_creator_sponsor", (q) =>
+        q
+          .eq("creatorKey", item.creatorKey)
+          .eq("state", "following")
+          .eq("sponsor", true),
+      )
+      .take(64);
+    if (followers.length === 64) return null;
+    const candidates = [];
+    const seen = new Set<string>();
+    const dayStart = Math.floor(Date.now() / day) * day;
+    for (const follower of followers) {
+      if (
+        seen.has(follower.actorId) ||
+        prior.some((run) => run.sponsorId === follower.actorId)
+      )
+        continue;
+      const candidate = await candidateSponsor(ctx, follower, item.publishedAt);
+      if (!candidate) continue;
+      seen.add(follower.actorId);
+      const policy = openAiGrantConfiguration(candidate.actor.subject);
+      let grantAvailable = false;
+      if (policy?.allowedModels.includes("gpt-6.2-sol")) {
+        try {
+          await openAiGrantCapacity(ctx, policy);
+          grantAvailable = true;
+        } catch {
+          // Admission repeats the exact and current authorization check.
+        }
+      }
+      const estimate = preparedCreditQuote(
+        Math.min(600000, (item.durationMs ?? 600000) + 1000),
+        "gateway",
+        false,
+        grantAvailable ? "gpt-6.2-sol" : "meta/muse-ember",
+      ).maximum;
+      candidates.push({
+        followId: follower._id,
+        sponsorId: follower.actorId,
+        used: candidate.allowance.used,
+        cap: candidate.allowance.cap,
+        quote: estimate,
+        draw: await digest(
+          `creator-sponsor-v1:${dayStart}:${item.postKey}:${follower.actorId}`,
+        ),
+      });
+    }
+    for (const candidate of rankSponsors(candidates).slice(0, 8)) {
+      try {
+        const result = await ctx.runMutation(
+          internal.preparedService.startCreatorSponsored,
+          {
+            discoveryId,
+            followId: candidate.followId,
+          },
+        );
+        if (result) return null;
+      } catch (error) {
+        const code =
+          error instanceof PolicyError
+            ? error.code
+            : error instanceof Error
+              ? error.message.match(/\b([A-Z][A-Z_]{1,63}):/)?.[1]
+              : null;
+        if (
+          ![
+            "INSUFFICIENT_CREDITS",
+            "PAYMENT_REQUIRED",
+            "PAYMENT_REVIEW_REQUIRED",
+            "PRO_REQUIRED",
+            "QUOTA_EXCEEDED",
+          ].includes(code ?? "")
+        ) {
+          // Budget, source, provider and inconclusive results stop the rotation.
+          return null;
+        }
+      }
+    }
+    return null;
+  },
+});
+
+export const deliverPublished = internalMutation({
+  args: { poolId: v.id("creatorPoolRuns") },
+  returns: v.null(),
+  handler: async (ctx, { poolId }) => {
+    const pool = await ctx.db.get(poolId);
+    if (!pool || pool.state !== "ready" || !creatorPoolEnabled(pool.creatorKey))
+      return null;
+    const [source, item] = await Promise.all([
+      ctx.db.get(pool.sourceId),
       ctx.db
-        .query("memberships")
-        .withIndex("by_pair", (q) =>
-          q.eq("organizationId", sub.organizationId).eq("userId", sub.actor),
+        .query("creatorDiscoveries")
+        .withIndex("by_creator_post", (q) =>
+          q.eq("creatorKey", pool.creatorKey).eq("postKey", pool.postKey),
         )
         .unique(),
     ]);
     if (
-      actor?.status === "active" &&
-      org?.status === "active" &&
-      org.privateOwnerId === sub.actor &&
-      membership &&
-      sub.rightsAttested
+      !source ||
+      !item ||
+      source.state !== "ready" ||
+      !source.rightsAttested ||
+      source.catalogStatus?.state !== "published"
     )
-      return true;
-  }
-  return false;
-}
-export const due = internalQuery({
-  args: { transportOnly: v.optional(v.boolean()) },
-  handler: async (ctx, a) => {
-    const configuration = creatorConfiguration();
-    if (!configuration || (a.transportOnly && !configuration.transport))
-      return [];
-    return (
-      (
-        await ctx.db
-          .query("creatorWatches")
-          .withIndex("by_due", (q) =>
-            q.eq("state", "active").lte("nextCheckAt", Date.now()),
-          )
-          .take(5)
+      return null;
+    const followers = await ctx.db
+      .query("creatorFollows")
+      .withIndex("by_creator_sponsor", (q) =>
+        q
+          .eq("creatorKey", pool.creatorKey)
+          .eq("state", "following")
+          .eq("sponsor", true),
       )
-        // Do not filter unsupported platforms after a bounded prefix read. Their
-        // preflight pauses them without a reservation so later watches progress.
-        .map((watch) => ({
-          id: watch._id,
-          version: watch.version,
-          generation: watch.generation,
-        }))
-    );
+      .take(64);
+    if (followers.length === 64) return null;
+    for (const follower of followers) {
+      if (
+        follower.sponsor &&
+        follower.actorId !== pool.sponsorId &&
+        (follower.activeSince ?? follower.firstFollowedAt) < item.publishedAt
+      )
+        await ctx.scheduler.runAfter(0, internal.creatorDiscovery.deliverOne, {
+          poolId,
+          followId: follower._id,
+        });
+    }
+    return null;
   },
 });
-// A stale recipient or abandoned attempt must not remain the first due watch
-// forever. This preflight never allocates or releases a funding reservation.
-export const preflight = internalMutation({
-  args: {
-    id: v.id("creatorWatches"),
-    expectedVersion: v.number(),
-    expectedGeneration: v.number(),
-  },
-  handler: async (ctx, a) => {
-    const watch = await ctx.db.get(a.id),
-      now = Date.now();
+
+export const deliverOne = internalMutation({
+  args: { poolId: v.id("creatorPoolRuns"), followId: v.id("creatorFollows") },
+  returns: v.null(),
+  handler: async (ctx, { poolId, followId }) => {
+    const [pool, follow] = await Promise.all([
+      ctx.db.get(poolId),
+      ctx.db.get(followId),
+    ]);
     if (
-      !watch ||
-      watch.state !== "active" ||
-      watch.version !== a.expectedVersion ||
-      watch.generation !== a.expectedGeneration ||
-      watch.nextCheckAt > now
+      !pool ||
+      pool.state !== "ready" ||
+      !follow ||
+      !follow.sponsor ||
+      follow.state !== "following" ||
+      follow.creatorKey !== pool.creatorKey ||
+      !creatorPoolEnabled(pool.creatorKey)
     )
-      return "stale" as const;
-    // A second dispatcher must not cancel another still-current action.
-    if (watch.lease && (watch.leaseUntil ?? 0) > now) return "busy" as const;
-    const reservationKey =
-      watch.reservationKey ?? watch.supplierAttempt?.reservationKey;
-    const previous = reservationKey
-      ? await ctx.db
-          .query("inferenceReservations")
-          .withIndex("by_key", (q) => q.eq("key", reservationKey))
-          .unique()
-      : null;
-    const unknown = Boolean(
-      watch.lease ||
-      watch.reservationKey ||
-      (watch.supplierAttempt &&
-        (previous?.state !== "social_discovery_bounded_complete" ||
-          ((watch.supplierOperations?.start ?? 0) > 0 &&
-            watch.supplierCleanup !== "confirmed"))),
-    );
-    if (unknown) {
-      if (previous?.state === "social_discovery_reserved")
-        await ctx.db.patch(previous._id, { state: "social_discovery_unknown" });
-      await ctx.db.patch(watch._id, {
-        state: "paused",
-        leaseUntil: 0,
-        incomplete: true,
-        version: watch.version + 1,
-        updatedAt: now,
-      });
-      return "unknown" as const;
-    }
-    const policy = creatorPermission(watch.platform, watch.creatorId);
+      return null;
+    const source = await ctx.db.get(pool.sourceId);
+    const item = await ctx.db
+      .query("creatorDiscoveries")
+      .withIndex("by_creator_post", (q) =>
+        q.eq("creatorKey", pool.creatorKey).eq("postKey", pool.postKey),
+      )
+      .unique();
     if (
-      !policy ||
-      policy.provider !== watch.provider ||
-      policy.rights.evidenceId !== watch.rightsEvidenceId ||
-      !policy.transport?.actors.some(
-        (actor) => actor.platform === watch.platform,
-      ) ||
-      !(await activeRecipient(ctx, watch))
-    ) {
-      await ctx.db.patch(watch._id, {
-        state: "paused",
-        version: watch.version + 1,
-        updatedAt: now,
-      });
-      return "unavailable" as const;
-    }
-    return "ready" as const;
-  },
-});
-export const claim = internalMutation({
-  args: {
-    id: v.id("creatorWatches"),
-    expectedVersion: v.number(),
-    expectedGeneration: v.optional(v.number()),
-    requireTransport: v.optional(v.boolean()),
-  },
-  handler: async (ctx, a) => {
-    const now = Date.now(),
-      watch = await ctx.db.get(a.id);
-    ensure(
-      watch &&
-        watch.state === "active" &&
-        watch.version === a.expectedVersion &&
-        (a.expectedGeneration === undefined ||
-          watch.generation === a.expectedGeneration) &&
-        watch.nextCheckAt <= now,
-      "APPROVAL_STALE",
-      "Creator discovery changed.",
-    );
-    const policy = creatorPermission(watch.platform, watch.creatorId);
-    ensure(
-      policy &&
-        policy.provider === watch.provider &&
-        policy.rights.evidenceId === watch.rightsEvidenceId &&
-        (await activeRecipient(ctx, watch)),
-      "POLICY_BLOCKED",
-      "No current authorized recipient or discovery permission.",
-    );
-    ensure(
-      !a.requireTransport ||
-        !!policy.transport?.actors.some(
-          (row) => row.platform === watch.platform,
-        ),
-      "POLICY_BLOCKED",
-      "A reviewed platform transport is required before reserving discovery.",
-    );
-    // A lost acknowledgement cannot allocate a fresh paid attempt. Existing
-    // supplier work and its full hold require explicit reconciliation first.
-    ensure(
-      !watch.lease && !watch.reservationKey,
-      "COST_RECONCILIATION_REQUIRED",
-      "Reconcile the previous discovery attempt before another dispatch.",
-    );
-    if (watch.supplierAttempt) {
-      const previous = await ctx.db
-        .query("inferenceReservations")
-        .withIndex("by_key", (q) =>
-          q.eq("key", watch.supplierAttempt!.reservationKey),
+      !item ||
+      (follow.activeSince ?? follow.firstFollowedAt) >= item.publishedAt ||
+      source?.catalogStatus?.state !== "published" ||
+      source?.state !== "ready" ||
+      !source.rightsAttested
+    )
+      return null;
+    const [actor, organization, membership] = await Promise.all([
+      ctx.db.get(follow.actorId),
+      ctx.db.get(follow.organizationId),
+      ctx.db
+        .query("memberships")
+        .withIndex("by_pair", (q) =>
+          q
+            .eq("organizationId", follow.organizationId)
+            .eq("userId", follow.actorId),
         )
-        .unique();
-      ensure(
-        previous?.state === "social_discovery_bounded_complete" &&
-          (!(watch.supplierOperations?.start ?? 0) ||
-            watch.supplierCleanup === "confirmed"),
-        "COST_RECONCILIATION_REQUIRED",
-        "Restoring or resolving a watch cannot clear an unresolved supplier attempt.",
-      );
-    }
-    let budget = await ctx.db
-      .query("operatorBudgets")
-      .withIndex("by_key", (q) => q.eq("key", policy.budgetKey))
-      .unique();
-    if (!budget) {
-      const id = await ctx.db.insert("operatorBudgets", {
-        key: policy.budgetKey,
-        ceiling: policy.ceilingUsdMicros,
-        reserved: 0,
-        spent: 0,
-        updatedAt: now,
-      });
-      budget = (await ctx.db.get(id))!;
-    }
-    ensure(
-      budget.ceiling === policy.ceilingUsdMicros &&
-        Number.isSafeInteger(budget.reserved) &&
-        budget.reserved >= 0 &&
-        Number.isSafeInteger(budget.spent) &&
-        budget.spent >= 0 &&
-        budget.reserved % policy.perCheckUsdMicros === 0 &&
-        budget.spent % policy.perCheckUsdMicros === 0 &&
-        budget.reserved + budget.spent + policy.perCheckUsdMicros <=
-          budget.ceiling,
-      "BUDGET_EXCEEDED",
-      "The shared discovery ceiling cannot cover this complete check.",
-    );
-    const lease = crypto.randomUUID(),
-      reservationKey = `social-discovery:${watch._id}:${watch.generation}:${lease}`;
-    const policyHash = await digest(canonicalJson(policy));
-    await ctx.db.insert("inferenceReservations", {
-      key: reservationKey,
-      budgetKey: policy.budgetKey,
-      max: policy.perCheckUsdMicros,
-      state: "social_discovery_reserved",
-      createdAt: now,
-      payloadDigest: policyHash,
-      brokerConsumedAt: now,
-    });
-    await ctx.db.patch(budget._id, {
-      reserved: budget.reserved + policy.perCheckUsdMicros,
-      updatedAt: now,
-    });
-    await ctx.db.patch(watch._id, {
-      lease,
-      reservationKey,
-      claimPosts: 0,
-      claimBatches: 0,
-      supplierOperations: {},
-      supplierAttempt: {
-        generation: watch.generation,
-        lease,
-        reservationKey,
-        cleanupDeadline: now + 84_000,
-      },
-      supplierRun: undefined,
-      supplierCleanup: undefined,
-      leaseUntil: now + 60_000,
-      updatedAt: now,
-    });
-    return {
-      id: watch._id,
-      generation: watch.generation,
-      lease,
-      reservationKey,
-      deadline: now + 60_000,
-      provider: watch.provider,
-      platform: watch.platform,
-      creatorId: watch.creatorId,
-      canonical: watch.canonical,
-      cursor: watch.checkpoint ?? null,
-      rights: policy.rights,
-      maximumUsdMicros: policy.perCheckUsdMicros,
-      policyHash,
-      transport: policy.transport ?? null,
-    };
-  },
-});
-
-async function currentClaim(
-  ctx: MutationCtx,
-  a: {
-    id: Doc<"creatorWatches">["_id"];
-    generation: number;
-    lease: string;
-    reservationKey: string;
-  },
-) {
-  const watch = await ctx.db.get(a.id),
-    policy = watch && creatorPermission(watch.platform, watch.creatorId);
-  ensure(
-    watch &&
-      watch.state === "active" &&
-      watch.generation === a.generation &&
-      watch.lease === a.lease &&
-      watch.reservationKey === a.reservationKey &&
-      (watch.leaseUntil ?? 0) > Date.now() &&
-      policy &&
-      policy.provider === watch.provider &&
-      policy.rights.evidenceId === watch.rightsEvidenceId &&
-      (await activeRecipient(ctx, watch)),
-    "APPROVAL_STALE",
-    "Discovery lease or recipient authority changed.",
-  );
-  const reservation = await ctx.db
-    .query("inferenceReservations")
-    .withIndex("by_key", (q) => q.eq("key", a.reservationKey))
-    .unique();
-  ensure(
-    reservation?.state === "social_discovery_reserved" &&
-      reservation.payloadDigest === (await digest(canonicalJson(policy))),
-    "COST_RECONCILIATION_REQUIRED",
-    "Discovery funding or permission changed.",
-  );
-  return { watch, reservation };
-}
-export const heartbeat = internalMutation({
-  args: {
-    id: v.id("creatorWatches"),
-    generation: v.number(),
-    lease: v.string(),
-    reservationKey: v.string(),
-  },
-  handler: async (ctx, a) => {
-    await currentClaim(ctx, a);
-    return { current: true };
-  },
-});
-export const commit = internalMutation({
-  args: {
-    id: v.id("creatorWatches"),
-    generation: v.number(),
-    lease: v.string(),
-    reservationKey: v.string(),
-    posts: v.array(v.any()),
-    complete: v.boolean(),
-    cursor: v.union(v.string(), v.null()),
-    finalBatch: v.boolean(),
-    pauseIncomplete: v.optional(v.boolean()),
-  },
-  handler: async (ctx, a) => {
-    const { watch, reservation } = await currentClaim(ctx, a);
-    ensure(
-      a.finalBatch || !a.complete,
-      "INVALID_INPUT",
-      "Only the final bounded batch can complete a check.",
-    );
-    ensure(
-      Number.isSafeInteger(watch.claimPosts ?? 0) &&
-        Number.isSafeInteger(watch.claimBatches ?? 0) &&
-        (watch.claimBatches ?? 0) < 11 &&
-        (watch.claimPosts ?? 0) + a.posts.length <= creatorBounds.postsPerCheck,
-      "QUOTA_EXCEEDED",
-      "The complete discovery check reached its post bound.",
-    );
-    const result = await writeCreatorPage(
-      ctx,
-      watch,
-      a.posts,
-      a.complete,
-      a.cursor,
-      a.reservationKey,
-    );
-    await ctx.db.patch(watch._id, {
-      claimPosts: (watch.claimPosts ?? 0) + a.posts.length,
-      claimBatches: (watch.claimBatches ?? 0) + 1,
-    });
-    if (a.finalBatch) {
-      ensure(
-        !watch.supplierRun || watch.supplierCleanup === "confirmed",
-        "COST_RECONCILIATION_REQUIRED",
-        "Owned supplier storage cleanup must be confirmed before closing this attempt.",
-      );
-      const budget = await ctx.db
-        .query("operatorBudgets")
-        .withIndex("by_key", (q) => q.eq("key", reservation.budgetKey))
-        .unique();
-      ensure(
-        budget && budget.reserved >= reservation.max,
-        "COST_RECONCILIATION_REQUIRED",
-        "Discovery reservation is inconsistent.",
-      );
-      // Charge the conservative full envelope locally. No unobserved actual
-      // provider amount is invented and no difference is released for reuse.
-      await ctx.db.patch(budget._id, {
-        reserved: budget.reserved - reservation.max,
-        spent: budget.spent + reservation.max,
-        updatedAt: Date.now(),
-      });
-      await ctx.db.patch(reservation._id, {
-        state: "social_discovery_bounded_complete",
-      });
-      await ctx.db.patch(watch._id, {
-        ...(a.pauseIncomplete ? { state: "paused" as const } : {}),
-        ...(watch.supplierRun ? { nextCheckAt: Date.now() + 86_400_000 } : {}),
-        lease: undefined,
-        leaseUntil: undefined,
-        reservationKey: undefined,
-        version: watch.version + 1,
-      });
-    }
-    return result;
-  },
-});
-
-const attemptArgs = {
-  id: v.id("creatorWatches"),
-  generation: v.number(),
-  lease: v.string(),
-  reservationKey: v.string(),
-};
-// Cleanup may outlive content authority. It remains bound to the original
-// attempt and cannot allocate funds, start a run, or touch another run's IDs.
-async function cleanupAttempt(
-  ctx: MutationCtx,
-  a: {
-    id: Doc<"creatorWatches">["_id"];
-    generation: number;
-    lease: string;
-    reservationKey: string;
-  },
-) {
-  const watch = await ctx.db.get(a.id);
-  ensure(
-    watch &&
-      watch.supplierAttempt?.generation === a.generation &&
-      watch.supplierAttempt.lease === a.lease &&
-      watch.supplierAttempt.reservationKey === a.reservationKey &&
-      watch.reservationKey === a.reservationKey &&
-      watch.supplierAttempt.cleanupDeadline > Date.now(),
-    "APPROVAL_STALE",
-    "Discovery attempt changed or cleanup window ended.",
-  );
-  const reservation = await ctx.db
-    .query("inferenceReservations")
-    .withIndex("by_key", (q) => q.eq("key", a.reservationKey))
-    .unique();
-  ensure(
-    reservation &&
-      ["social_discovery_reserved", "social_discovery_unknown"].includes(
-        reservation.state,
-      ),
-    "COST_RECONCILIATION_REQUIRED",
-    "Discovery hold is unavailable.",
-  );
-  return watch;
-}
-export const operation = internalMutation({
-  args: { ...attemptArgs, operation: v.string() },
-  handler: async (ctx, a) => {
-    const cleanup = [
-      "abort",
-      "delete_dataset",
-      "delete_store",
-      "delete_queue",
-      "delete_run",
-    ].includes(a.operation);
-    const watch = cleanup
-      ? await cleanupAttempt(ctx, a)
-      : (await currentClaim(ctx, a)).watch;
-    ensure(
-      Object.hasOwn(creatorOperationLimits, a.operation),
-      "INVALID_INPUT",
-      "Unknown supplier operation.",
-    );
-    const kind = a.operation as CreatorOperation;
-    const counts = watch.supplierOperations ?? {};
-    const count = counts[kind] ?? 0;
-    ensure(
-      Number.isSafeInteger(count) &&
-        count >= 0 &&
-        count < creatorOperationLimits[kind],
-      "QUOTA_EXCEEDED",
-      "The supplier attempt reached its physical request bound.",
-    );
-    ensure(
-      kind === "start" ? !watch.supplierRun : !!watch.supplierRun,
-      "APPROVAL_STALE",
-      "Supplier run binding is unavailable.",
-    );
-    await ctx.db.patch(watch._id, {
-      supplierOperations: { ...counts, [kind]: count + 1 },
-      supplierCleanup: "pending",
-    });
-  },
-});
-export const recordRun = internalMutation({
-  args: {
-    ...attemptArgs,
-    run: v.object({
-      id: v.string(),
-      actorId: v.string(),
-      buildId: v.string(),
-      datasetId: v.string(),
-      storeId: v.string(),
-      queueId: v.string(),
-      status: v.string(),
-    }),
-  },
-  handler: async (ctx, a) => {
-    const watch = await cleanupAttempt(ctx, a);
-    const prior = watch.supplierRun;
-    ensure(
-      Object.values(a.run).every((value) =>
-        /^[a-zA-Z0-9_-]{1,100}$/.test(value),
-      ) &&
-        (!prior ||
-          ["id", "actorId", "buildId", "datasetId", "storeId", "queueId"].every(
-            (key) =>
-              prior[key as keyof typeof prior] ===
-              a.run[key as keyof typeof a.run],
-          )),
-      "POLICY_BLOCKED",
-      "Supplier run identity changed.",
-    );
-    ensure(
-      (watch.supplierOperations?.start ?? 0) === 1,
-      "POLICY_BLOCKED",
-      "A supplier run needs its durable dispatch receipt.",
-    );
-    await ctx.db.patch(watch._id, {
-      supplierRun: a.run,
-      supplierCleanup: "pending",
-    });
-  },
-});
-export const recordCleanup = internalMutation({
-  args: { ...attemptArgs, confirmed: v.boolean() },
-  handler: async (ctx, a) => {
-    const watch = await cleanupAttempt(ctx, a);
-    const counts = watch.supplierOperations ?? {};
-    ensure(
-      !a.confirmed ||
-        (watch.supplierRun &&
-          [
-            "delete_dataset",
-            "delete_store",
-            "delete_queue",
-            "delete_run",
-          ].every((kind) => counts[kind as CreatorOperation] === 1)),
-      "POLICY_BLOCKED",
-      "Cleanup confirmation needs every owned storage deletion.",
-    );
-    await ctx.db.patch(watch._id, {
-      supplierCleanup: a.confirmed ? "confirmed" : "unknown",
-    });
-  },
-});
-export const retainUnknown = internalMutation({
-  args: {
-    id: v.id("creatorWatches"),
-    generation: v.number(),
-    lease: v.string(),
-    reservationKey: v.string(),
-  },
-  handler: async (ctx, a) => {
-    const watch = await ctx.db.get(a.id);
+        .unique(),
+    ]);
     if (
-      !watch ||
-      (watch.supplierAttempt
-        ? watch.supplierAttempt.generation !== a.generation ||
-          watch.supplierAttempt.lease !== a.lease
-        : watch.generation !== a.generation || watch.lease !== a.lease) ||
-      watch.reservationKey !== a.reservationKey
+      actor?.status !== "active" ||
+      organization?.status !== "active" ||
+      organization.privateOwnerId !== actor._id ||
+      membership?.role !== "owner"
     )
-      return;
-    const reservation = await ctx.db
-      .query("inferenceReservations")
-      .withIndex("by_key", (q) => q.eq("key", a.reservationKey))
-      .unique();
-    if (reservation?.state === "social_discovery_reserved")
-      await ctx.db.patch(reservation._id, {
-        state: "social_discovery_unknown",
-      });
-    await ctx.db.patch(watch._id, {
-      state: "paused",
-      leaseUntil: 0,
-      incomplete: true,
-      updatedAt: Date.now(),
-    });
-    return { usage: "unknown_retained", automaticRetry: false };
+      return null;
+    await requireCreatorFunding(ctx, actor, organization._id);
+    if (!(await cacheCandidate(ctx, organization._id, item.url))) return null;
+    await captureAuthorized(
+      ctx,
+      {
+        organizationId: organization._id,
+        key: `creator-${await digest(item.postKey)}`.slice(0, 56),
+        kind: "url",
+        url: item.url,
+        title: source.title,
+        rightsAttested: true,
+      },
+      { actor, organization, membership },
+      true,
+      true,
+      true,
+    );
+    return null;
+  },
+});
+
+export const notifyPublisher = internalMutation({
+  args: { sourceId: v.id("sources") },
+  returns: v.null(),
+  handler: async (ctx, { sourceId }) => {
+    if (process.env.VIBESCROLL_CREATOR_POOL_ENABLED !== "true") return null;
+    const pool = await ctx.db
+      .query("creatorPoolRuns")
+      .withIndex("by_source", (q) => q.eq("sourceId", sourceId))
+      .order("desc")
+      .first();
+    if (pool?.state === "ready" && creatorPoolEnabled(pool.creatorKey))
+      await ctx.scheduler.runAfter(
+        0,
+        internal.creatorDiscovery.deliverPublished,
+        { poolId: pool._id },
+      );
+    return null;
+  },
+});
+
+export const instagramMediaLocator = internalQuery({
+  args: { runId: v.id("mediaPreparations") },
+  returns: v.union(
+    v.null(),
+    v.object({
+      creatorKey: v.string(),
+      postKey: v.string(),
+      mediaId: v.string(),
+      method: v.optional(v.literal("business_discovery")),
+    }),
+  ),
+  handler: async (ctx, { runId }) => {
+    const run = await ctx.db.get(runId);
+    const source = run ? await ctx.db.get(run.sourceId) : null;
+    const expected = run?.receipt?.admission?.quote?.instagramGraph;
+    if (
+      !run ||
+      !source?.rightsAttested ||
+      source.generation !== run.generation ||
+      source.organizationId !== run.organizationId ||
+      (!expected && process.env.VIBESCROLL_ORDERED_SOCIAL_ENABLED !== "true")
+    )
+      return null;
+    const locator = await locateAuthorizedInstagramMedia(
+      ctx,
+      source.url ?? source.canonical,
+    );
+    if (
+      expected &&
+      (locator?.creatorKey !== expected.creatorKey ||
+        locator?.mediaId !== expected.mediaId ||
+        locator?.postKey !== expected.postKey ||
+        locator?.method !== expected.method)
+    )
+      return null;
+    return locator;
   },
 });

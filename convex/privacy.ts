@@ -5,8 +5,6 @@ import { v } from "convex/values";
 import { invoiceDeadline } from "../packages/policy";
 import { redactSource } from "./product";
 import { queueDeletion } from "./assets";
-import { sweepExpiredServiceArtifacts } from "./lib/serviceArtifacts";
-import { sweepCreatorRetention } from "./creators";
 export const receipt = internalMutation({
   args: { provider: v.string(), key: v.string() },
   handler: async (ctx, a) => {
@@ -58,8 +56,6 @@ export const sweep = internalMutation({
   args: {},
   handler: async (ctx) => {
     if (process.env.RESTORE_LOCK === "true") return;
-    await sweepExpiredServiceArtifacts(ctx);
-    await sweepCreatorRetention(ctx);
     for (const stage of await ctx.db
       .query("mediaStages")
       .withIndex("by_updated", (q) =>
@@ -121,30 +117,12 @@ export const retentionPage = internalMutation({
         if (!id) continue;
         const source = await ctx.db.get(id);
         // Bind tombstone ownership as well as the target ID before restore redaction.
-        if (source && source.organizationId !== row.organizationId) continue;
-        if (source && source.state !== "deleted")
-          await redactSource(
-            ctx,
-            id,
-            row.catalogDisposition === "personal-association-v1"
-              ? "association_remove"
-              : "unspecified",
-          );
-        else if (row.catalogDisposition !== "personal-association-v1")
-          // Restore redaction may have run while canonical cleanup was locked.
-          // A durable safety marker must finish cleanup even without its source.
-          // Keep the artifact page in its existing cleanup mutation: Convex
-          // permits only one paginated query in this tombstone-page execution.
-          await ctx.scheduler.runAfter(
-            0,
-            internal.serviceArtifacts.invalidateSource,
-            {
-              sourceId: id,
-              maxGeneration: Number.MAX_SAFE_INTEGER,
-              reason: "unspecified",
-              expectedOriginOrganizationId: row.organizationId,
-            },
-          );
+        if (
+          source &&
+          source.organizationId === row.organizationId &&
+          source.state !== "deleted"
+        )
+          await redactSource(ctx, id);
       } else if ("context" in row) {
         if (
           (row.context || row.contentStored) &&

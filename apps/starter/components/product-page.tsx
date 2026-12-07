@@ -1,7 +1,14 @@
 import { Console } from "./console";
 import { workspaceData } from "@/lib/workspace-data";
+import { localSnapshotRequest } from "@/lib/local-snapshot-request";
 import { withAuth } from "@workos-inc/authkit-nextjs";
-import { notFound } from "next/navigation";
+import { cache } from "react";
+import { notFound, redirect } from "next/navigation";
+import { backend, api } from "@/lib/backend";
+import { uploadDateFilter } from "@/lib/post-list-filters";
+const onboardingStatus = cache(async () =>
+  (await backend()).query(api.onboarding.status, {}),
+);
 export async function ProductPage({
   org,
   view,
@@ -10,7 +17,9 @@ export async function ProductPage({
   filter = "",
   category = "",
   sort = "newest",
+  uploaded = "",
   sourceId,
+  proposalId,
   compactHome = false,
   reviewDraftId,
   sharedSourceId,
@@ -25,7 +34,9 @@ export async function ProductPage({
   filter?: string;
   category?: string;
   sort?: string;
+  uploaded?: string;
   sourceId?: string;
+  proposalId?: string;
   compactHome?: boolean;
   reviewDraftId?: string;
   sharedSourceId?: string;
@@ -33,7 +44,19 @@ export async function ProductPage({
   publicEdition?: string;
   publicVersion?: number;
 }) {
-  const { user } = await withAuth();
+  const localSnapshot =
+    process.env.VIBESCROLL_LOCAL_SNAPSHOT === "1" &&
+    (await localSnapshotRequest());
+  const auth = localSnapshot ? null : withAuth();
+  if (!["account", "menu", "connections"].includes(view)) {
+    const onboarding = await onboardingStatus();
+    if (
+      !onboarding.legacy &&
+      (!onboarding.paid || onboarding.progress?.stage !== "complete")
+    )
+      redirect("/onboarding/resume");
+  }
+  const user = (await auth)?.user;
   const initial = await workspaceData({
     org,
     view: draft ? "full" : view,
@@ -41,15 +64,24 @@ export async function ProductPage({
     filter,
     category,
     sort,
+    uploaded: uploadDateFilter(uploaded),
     sourceId,
+    proposalId,
     compactHome,
+    seedLibrary: true,
     sharedSourceId,
     sharedGrantId,
   });
   if (sourceId && !("selectedSource" in initial && initial.selectedSource))
     notFound();
+  if (
+    proposalId &&
+    !("selectedProposal" in initial && initial.selectedProposal)
+  )
+    notFound();
   return (
     <Console
+      localSnapshot={localSnapshot}
       profile={
         user
           ? {
@@ -61,9 +93,13 @@ export async function ProductPage({
       }
       compactHomePreview={compactHome}
       initialReviewDraftId={reviewDraftId}
-      key={`${org}:${sourceId ?? "workspace"}`}
+      key={`${org}:${sourceId ?? proposalId ?? "workspace"}`}
       initialSource={
-        "selectedSource" in initial ? initial.selectedSource : null
+        "selectedSource" in initial
+          ? initial.selectedSource
+          : "selectedProposal" in initial
+            ? initial.selectedProposal
+            : null
       }
       initialSharedDraft={draft.slice(0, 2048)}
       publicEdition={publicEdition}
@@ -72,9 +108,12 @@ export async function ProductPage({
       initialFilter={filter}
       initialCategory={category}
       initialSort={sort}
+      initialUploaded={uploadDateFilter(uploaded)}
+      viewerId={localSnapshot ? "local-preview" : user?.id}
       organizationId={org}
       initialView={view}
       readOnly={initial.role === "viewer"}
+      canRepairEvidence={initial.role === "owner"}
       canSuggestCategories={["owner", "admin"].includes(initial.role)}
       initial={initial}
     />

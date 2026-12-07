@@ -4,10 +4,6 @@ import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import {
-  serviceInvalidationReasons,
-  type ServiceInvalidationReason,
-} from "../packages/social/catalog-authority";
 import { access, user, recentAuthentication, limit, short } from "./lib";
 import { ensure, containsSecret } from "../packages/policy";
 import { digest, captureAuthorized } from "./product";
@@ -18,24 +14,10 @@ import {
   publicEdition,
   reusableArtifact,
   editionDto,
-  suppliedPublicReference,
 } from "./lib/publicKnowledge";
-import {
-  publicModerationBlocked,
-  recordModerationBlock,
-  moderationReasons,
-  moderationReason,
-  legacyModerationPending,
-  preserveLegacyEditionModeration,
-} from "./lib/publicModeration";
-import { sharingRegions, contributorBand } from "../packages/sources/geography";
 import { validateEvidenceRegistry } from "../packages/sources/evidence";
 import { sharedTypedCitations } from "./lib/sourceCitations";
 import { sourceRetained } from "./lib/sourceAuthority";
-import {
-  retainedServiceArtifactCopy,
-  invalidateServiceSource,
-} from "./lib/serviceArtifacts";
 import { canonicalJson } from "../packages/contracts/canonical-json.mjs";
 import { knowledgeReadContext } from "./lib/knowledgeReadContext";
 
@@ -70,7 +52,7 @@ async function publicationSource(ctx: QueryCtx, id: Id<"sources">) {
     source &&
       source.state === "ready" &&
       source.rightsAttested &&
-      sourceRetained(source) &&
+      sourceRetained(source.sourceRetentionUntil) &&
       !source.publicImportId,
     "SOURCE_UNAVAILABLE",
     "Choose a current original analyzed source.",
@@ -80,11 +62,6 @@ async function publicationSource(ctx: QueryCtx, id: Id<"sources">) {
     "admin",
   ]);
   await sharedTypedCitations(ctx, source);
-  ensure(
-    !(await publicModerationBlocked(ctx, source, actor._id)),
-    "PUBLIC_MODERATION_BLOCKED",
-    "A moderator must explicitly clear this publication restriction.",
-  );
   return { source: source!, actor };
 }
 async function payload(
@@ -92,7 +69,6 @@ async function payload(
   source: Doc<"sources">,
   selected: string[],
   publisher: string,
-  suppliedReference?: { url: string; explicitlyReviewed: true },
 ) {
   const analysis = source.analysis;
   ensure(
@@ -105,7 +81,6 @@ async function payload(
     "Choose current source-level insights.",
   );
   let registry: any[] = [];
-  let supplied = source.kind === "text" && !source.currentRevisionId;
   await sharedTypedCitations(ctx, source);
   if (source.currentRevisionId) {
     const revision = await ctx.db.get(source.currentRevisionId);
@@ -122,26 +97,8 @@ async function payload(
     registry = (
       await validateEvidenceRegistry(revision!.revision, revision!.evidence)
     ).evidence;
-    supplied = revision.revision.sourceType === "supplied_text";
   }
-  ensure(
-    !suppliedReference || supplied,
-    "INVALID_SUPPLIED_REFERENCE",
-    "Only supplied text can have a separately reviewed source reference.",
-  );
-  let suppliedUrl: string | null = null;
-  if (suppliedReference) {
-    try {
-      suppliedUrl = suppliedPublicReference(suppliedReference.url);
-    } catch {
-      ensure(
-        false,
-        "INVALID_SUPPLIED_REFERENCE",
-        "Use the exact HTTPS GitHub file URL pinned to its 40-character commit.",
-      );
-    }
-  }
-  const sourceUrl = suppliedUrl ?? publicSourceUrl(source.url);
+  const sourceUrl = publicSourceUrl(source.url);
   const insights = selected.map((id, index) => {
     const item = analysis.insights.find((i: any) => i.id === id);
     ensure(
@@ -173,9 +130,7 @@ async function payload(
                 : record.kind === "supplied_text"
                   ? "User-supplied excerpt, not provider-verified"
                   : `${record.role === "op" ? "Original post" : "Comment"} by ${record.author}`,
-            url: supplied
-              ? (sourceUrl ?? record.canonicalUrl)
-              : record.canonicalUrl,
+            url: record.canonicalUrl,
             kind: record.kind,
           };
         ensure(
@@ -184,19 +139,9 @@ async function payload(
           "INVALID_EVIDENCE",
           "A citation is no longer current.",
         );
-        ensure(
-          !supplied ||
-            (e.kind === "user_note" &&
-              e.id === "supplied_text" &&
-              e.startMs === null &&
-              e.endMs === null),
-          "INVALID_EVIDENCE",
-          "Supplied text requires untimed supplied evidence.",
-        );
         return {
-          label: supplied
-            ? "User-supplied text and reference, not provider-verified"
-            : e.startMs === null
+          label:
+            e.startMs === null
               ? "Untimed source evidence"
               : `Source evidence at ${Math.floor(e.startMs / 1000)} seconds`,
           url: sourceUrl,
@@ -215,10 +160,7 @@ async function payload(
     summary: clean(source.summary ?? analysis.summary, 1500),
     publisher: clean(publisher, 100),
     sourceUrl,
-    coverage: supplied ? "source_text" : source.coverage,
-    ...(supplied
-      ? { sourceProvenance: "supplied_text_unverified" as const }
-      : {}),
+    coverage: source.coverage,
     language: "en",
     pipelineVersion: source.analysisPipelineVersion ?? "legacy-unverified",
     schemaVersion: analysis.schemaVersion,
@@ -284,13 +226,9 @@ export const prepareEdition = mutation({
     ),
     permissionReference: v.string(),
     permissionExpiresAt: v.number(),
-    suppliedReference: v.optional(
-      v.object({ url: v.string(), explicitlyReviewed: v.literal(true) }),
-    ),
   },
   handler: async (ctx, a) => {
     enabled();
-    await recentAuthentication(ctx);
     const { source, actor } = await publicationSource(ctx, a.sourceId);
     ensure(
       source.generation === a.generation && source.updatedAt === a.revision,
@@ -322,13 +260,7 @@ export const prepareEdition = mutation({
       "LIMIT_REACHED",
       "This source already has five public editions.",
     );
-    const publicData = await payload(
-      ctx,
-      source,
-      a.insightIds,
-      a.publisher,
-      a.suppliedReference,
-    );
+    const publicData = await payload(ctx, source, a.insightIds, a.publisher);
     ensure(
       !a.reuseAllowed || publicData.pipelineVersion !== "legacy-unverified",
       "PROVENANCE_REQUIRED",
@@ -374,7 +306,7 @@ export const publishEdition = mutation({
   },
   handler: async (ctx, a) => {
     enabled();
-    await recentAuthentication(ctx);
+    await recentAuthentication(ctx, "publish_private_edition");
     const edition = await ctx.db.get(a.id);
     ensure(edition, "SOURCE_UNAVAILABLE", "Publication is unavailable.");
     const { source, actor } = await publicationSource(ctx, edition!.sourceId);
@@ -508,7 +440,7 @@ export const saveEdition = mutation({
       .take(10);
     const artifact = candidates.find(
       (a) =>
-        a.origin !== "service" &&
+        "editionVersion" in a &&
         a.editionVersion === edition!.version &&
         a.state === "eligible",
     );
@@ -571,38 +503,13 @@ export const savedDetail = query({
       ? await ctx.db.get(source!.publicImportId)
       : null;
     if (!layer || source!.state === "deleted") return null;
-    if (
-      layer.sourceId !== source._id ||
-      layer.organizationId !== source.organizationId
-    )
-      return null;
-    if (layer.origin === "service") {
-      ensure(
-        layer.actor === actor._id,
-        "FORBIDDEN",
-        "These saved insights belong to another user.",
-      );
-      const service = await retainedServiceArtifactCopy(ctx, layer);
-      const available = !!service;
-      return {
-        origin: "service" as const,
-        available,
-        edition: null,
-        service,
-        privateNote: layer.privateNote,
-        corrections: layer.corrections,
-        updatedAt: layer.updatedAt,
-        canEdit: true,
-      };
-    }
     const base = await reusableArtifact(ctx, layer.artifactId);
     const available =
       !!base &&
       base.artifact.compatibilityKey === layer.compatibilityKey &&
+      "editionVersion" in layer &&
       base.edition.version === layer.editionVersion;
     return {
-      origin: "edition" as const,
-      service: null,
       available,
       edition: available ? editionDto(base!.edition) : null,
       privateNote: layer.actor === actor._id ? layer.privateNote : "",
@@ -633,10 +540,7 @@ export const savePersonalLayer = mutation({
     ]);
     const layer = (await ctx.db.get(source!.publicImportId!))!;
     ensure(
-      layer &&
-        layer.sourceId === source._id &&
-        layer.organizationId === source.organizationId &&
-        layer.actor === actor._id,
+      layer.actor === actor._id,
       "FORBIDDEN",
       "These personal notes belong to another user.",
     );
@@ -648,33 +552,15 @@ export const savePersonalLayer = mutation({
       "APPROVAL_STALE",
       "Review the current private notes.",
     );
-    const service =
-      layer.origin === "service"
-        ? await retainedServiceArtifactCopy(ctx, layer)
-        : null;
-    const base =
-      layer.origin !== "service"
-        ? await reusableArtifact(ctx, layer.artifactId)
-        : null;
-    const insights = service
-      ? service.insights
-      : base &&
-          layer.origin !== "service" &&
-          base.edition.version === layer.editionVersion &&
-          base.artifact.compatibilityKey === layer.compatibilityKey
-        ? base.edition.payload.insights
-        : null;
+    const base = await reusableArtifact(ctx, layer.artifactId);
     ensure(
-      (layer.origin === "service" &&
-        !insights &&
-        canonicalJson(a.corrections) === canonicalJson(layer.corrections)) ||
-        (insights &&
-          a.corrections.every(
-            (c) =>
-              insights.some((i) => i.id === c.insightId) &&
-              c.text.length <= 2000 &&
-              !containsSecret(c.text),
-          )),
+      base &&
+        a.corrections.every(
+          (c) =>
+            base.edition.payload.insights.some((i) => i.id === c.insightId) &&
+            c.text.length <= 2000 &&
+            !containsSecret(c.text),
+        ),
       "INVALID_EVIDENCE",
       "Correct only current published insights.",
     );
@@ -775,7 +661,7 @@ export const publishCollection = mutation({
   },
   handler: async (ctx, a) => {
     enabled();
-    await recentAuthentication(ctx);
+    await recentAuthentication(ctx, "publish_public_collection");
     const row = await ctx.db.get(a.id);
     ensure(row, "SOURCE_UNAVAILABLE", "Collection unavailable.");
     await access(ctx, row!.organizationId, ["owner", "admin"]);
@@ -1044,54 +930,14 @@ export const moderate = mutation({
   },
   handler: async (ctx, a) => {
     const actor = await moderator(ctx);
-    await recentAuthentication(ctx);
     const report = await ctx.db.get(a.reportId);
     ensure(report, "INVALID_INPUT", "Report unavailable.");
-    if (report.state === (a.action === "remove" ? "removed" : "dismissed"))
-      return { reviewed: true };
-    ensure(
-      report.state === "open",
-      "APPROVAL_STALE",
-      "This report was already reviewed.",
-    );
-    if (a.action === "remove") {
-      const edition = await ctx.db.get(report.editionId);
-      const source = edition ? await ctx.db.get(edition.sourceId) : null;
-      ensure(
-        edition &&
-          source &&
-          source.organizationId === edition.organizationId &&
-          report.organizationId === edition.organizationId &&
-          moderationReason(report.reason),
-        "SOURCE_UNAVAILABLE",
-        "The moderation identity requires operator repair.",
-      );
-      const blockId = await recordModerationBlock(
-        ctx,
-        edition,
-        report,
-        actor._id,
-        await digest(source.canonical),
-      );
-      await ctx.db.patch(report.editionId, {
+    if (a.action === "remove")
+      await ctx.db.patch(report!.editionId, {
         state: "removed",
-        removalReason: report.reason,
-        moderationBlockId: blockId,
+        removalReason: report!.reason,
         updatedAt: Date.now(),
       });
-      await ctx.db.patch(report._id, { moderationBlockId: blockId });
-      // The durable block denies reads immediately; scrub canonical payloads
-      // and dependent snapshots through the existing bounded cleanup.
-      await ctx.scheduler.runAfter(
-        0,
-        internal.serviceArtifacts.invalidateSource,
-        {
-          sourceId: source._id,
-          maxGeneration: source.generation,
-          reason: "moderation",
-        },
-      );
-    }
     await ctx.db.patch(a.reportId, {
       state: a.action === "remove" ? "removed" : "dismissed",
       reviewedBy: actor._id,
@@ -1100,299 +946,33 @@ export const moderate = mutation({
     return { reviewed: true };
   },
 });
-export const moderationBlocks = query({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: async (ctx, a) => {
-    await moderator(ctx);
-    const page = await ctx.db
-      .query("publicModerationBlocks")
-      .withIndex("by_state", (q) => q.eq("state", "active"))
-      .order("desc")
-      .paginate({ cursor: a.cursor, numItems: 25 });
-    return {
-      ...page,
-      page: page.page.map(
-        ({ _id, reportId, reason, state, version, createdAt, updatedAt }) => ({
-          _id,
-          reportId,
-          reason,
-          state,
-          version,
-          createdAt,
-          updatedAt,
-        }),
-      ),
-    };
-  },
-});
-export const releaseModerationBlock = mutation({
-  args: {
-    id: v.id("publicModerationBlocks"),
-    expectedVersion: v.number(),
-    note: v.string(),
-    explicitlyApproved: v.literal(true),
-  },
-  handler: async (ctx, a) => {
-    const actor = await moderator(ctx);
-    await recentAuthentication(ctx);
-    ensure(
-      process.env.RESTORE_LOCK !== "true",
-      "POLICY_BLOCKED",
-      "Recovery is in progress.",
-    );
-    const block = await ctx.db.get(a.id);
-    ensure(
-      block && block.state === "active" && block.version === a.expectedVersion,
-      "APPROVAL_STALE",
-      "The moderation restriction changed.",
-    );
-    const note = clean(a.note, 500);
-    ensure(
-      note.length > 0,
-      "INVALID_INPUT",
-      "Record the reason for releasing this restriction.",
-    );
-    await ctx.db.patch(block._id, {
-      state: "released",
-      version: block.version + 1,
-      releasedBy: actor._id,
-      releasedAt: Date.now(),
-      releaseNote: note,
-      updatedAt: Date.now(),
-    });
-    return { released: true };
-  },
-});
-// Run explicitly before broad activation, repeatedly until done. Missing source
-// identity is never guessed or pardoned; an operator must repair that record.
-export const normalizeLegacyModeration = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const reports = await ctx.db
-      .query("publicReports")
-      .withIndex("by_state_block", (q) =>
-        q.eq("state", "removed").eq("moderationBlockId", undefined),
-      )
-      .take(5);
-    const pendingReports: Id<"publicReports">[] = [];
-    let normalized = 0;
-    for (const report of reports) {
-      const edition = await ctx.db.get(report.editionId);
-      const source = edition ? await ctx.db.get(edition.sourceId) : null;
-      if (
-        !edition ||
-        !source ||
-        source.organizationId !== edition.organizationId ||
-        report.organizationId !== edition.organizationId ||
-        !moderationReason(report.reason)
-      ) {
-        pendingReports.push(report._id);
-        continue;
-      }
-      await preserveLegacyEditionModeration(ctx, edition, source);
-      const blockId = (await ctx.db.get(edition._id))!.moderationBlockId!;
-      await ctx.db.patch(report._id, { moderationBlockId: blockId });
-      await ctx.db.patch(edition._id, { moderationBlockId: blockId });
-      normalized++;
-    }
-    const pendingEditions: Id<"publicEditions">[] = [];
-    let remaining = 5 - reports.length;
-    for (const reason of moderationReasons) {
-      if (!remaining) break;
-      const editions = await ctx.db
-        .query("publicEditions")
-        .withIndex("by_moderation_pending", (q) =>
-          q.eq("removalReason", reason).eq("moderationBlockId", undefined),
-        )
-        .take(remaining);
-      remaining -= editions.length;
-      for (const edition of editions) {
-        const source = await ctx.db.get(edition.sourceId);
-        if (!source || source.organizationId !== edition.organizationId) {
-          pendingEditions.push(edition._id);
-          continue;
-        }
-        await preserveLegacyEditionModeration(ctx, edition, source);
-        normalized++;
-      }
-    }
-    return {
-      normalized,
-      pendingReports,
-      pendingEditions,
-      done: !(await legacyModerationPending(ctx)),
-    };
-  },
-});
-export const repairLegacyModeration = mutation({
-  args: {
-    editionId: v.id("publicEditions"),
-    reportId: v.optional(v.id("publicReports")),
-    expectedEditionVersion: v.number(),
-    canonicalHash: v.string(),
-    note: v.string(),
-    explicitlyApproved: v.literal(true),
-  },
-  handler: async (ctx, a) => {
-    const actor = await moderator(ctx);
-    await recentAuthentication(ctx);
-    ensure(
-      process.env.RESTORE_LOCK !== "true",
-      "POLICY_BLOCKED",
-      "Recovery is in progress.",
-    );
-    const edition = await ctx.db.get(a.editionId);
-    let report = a.reportId ? await ctx.db.get(a.reportId) : null;
-    ensure(
-      edition &&
-        !edition.moderationBlockId &&
-        edition.version === a.expectedEditionVersion &&
-        /^[a-f0-9]{64}$/.test(a.canonicalHash) &&
-        (a.reportId
-          ? report &&
-            report.editionId === edition._id &&
-            report.state === "removed" &&
-            !report.moderationBlockId &&
-            report.organizationId === edition.organizationId &&
-            moderationReason(report.reason)
-          : moderationReason(edition.removalReason)),
-      "APPROVAL_STALE",
-      "Recover the original report and edition identity before repair.",
-    );
-    const source = await ctx.db.get(edition.sourceId);
-    ensure(
-      !source ||
-        (source.organizationId === edition.organizationId &&
-          (await digest(source.canonical)) === a.canonicalHash),
-      "INVALID_INPUT",
-      "The repaired identity differs from the retained source.",
-    );
-    const note = clean(a.note, 500);
-    ensure(
-      note.length > 0,
-      "INVALID_INPUT",
-      "Record the identity-repair evidence without source text.",
-    );
-    if (!report) {
-      // This is a new, explicit operator repair decision, not an invented old
-      // anonymous report. The retained removal reason remains authoritative.
-      const id = await ctx.db.insert("publicReports", {
-        organizationId: edition.organizationId,
-        editionId: edition._id,
-        key: `moderator-repair-${crypto.randomUUID()}`,
-        reason: edition.removalReason!,
-        state: "removed",
-        reviewedBy: actor._id,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      });
-      report = (await ctx.db.get(id))!;
-    }
-    const blockId = await recordModerationBlock(
-      ctx,
-      edition,
-      report,
-      actor._id,
-      a.canonicalHash,
-    );
-    await ctx.db.patch(blockId, { identityRepairNote: note });
-    await ctx.db.patch(report._id, { moderationBlockId: blockId });
-    await ctx.db.patch(edition._id, { moderationBlockId: blockId });
-    return { repaired: true };
-  },
-});
 export const setGeography = mutation({
   args: {
     ...org,
     cell: v.union(v.string(), v.null()),
     explicitlyOptedIn: v.boolean(),
   },
+  returns: v.object({ sharing: v.literal(false) }),
   handler: async (ctx, a) => {
     const { actor } = await access(ctx, a.organizationId, ["owner", "admin"]);
     ensure(
-      a.cell === null ||
-        (a.explicitlyOptedIn && sharingRegions.some((r) => r.id === a.cell)),
-      "INVALID_INPUT",
-      "Choose a voluntary broad region.",
+      a.cell === null,
+      "POLICY_BLOCKED",
+      "Region sharing has been retired. Existing sharing can be withdrawn.",
     );
-    if (a.cell !== null) enabled();
     const old = await ctx.db
       .query("publicGeography")
       .withIndex("by_actor", (q) => q.eq("actor", actor._id))
       .take(50);
     for (const row of old) await ctx.db.delete(row._id);
-    if (a.cell)
-      await ctx.db.insert("publicGeography", {
-        organizationId: a.organizationId,
-        actor: actor._id,
-        cell: a.cell,
-        enabled: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      });
-    return { sharing: a.cell !== null };
+    return { sharing: false as const };
   },
 });
+// Compatibility for old clients. Retirement never reads regional aggregates.
 export const geography = query({
   args: {},
-  handler: async (ctx) => {
-    if (!publicEnabled()) return [];
-    ctx = knowledgeReadContext(ctx);
-    const budget = publicReadBudget(ctx, 25);
-    let remainingCandidates = 100;
-    let remainingEditionCandidates = 25;
-    const seen = new Set<string>();
-    const result = [];
-    for (const region of sharingRegions) {
-      if (
-        remainingCandidates <= 0 ||
-        remainingEditionCandidates <= 0 ||
-        budget.remaining() <= 0
-      )
-        break;
-      const candidates = await ctx.db
-        .query("publicGeography")
-        .withIndex("by_cell", (q) =>
-          q.eq("cell", region.id).eq("enabled", true),
-        )
-        .take(remainingCandidates);
-      remainingCandidates -= candidates.length;
-      const actors = new Set<string>();
-      for (const person of candidates) {
-        if (
-          actors.size >= 25 ||
-          remainingEditionCandidates <= 0 ||
-          budget.remaining() <= 0
-        )
-          break;
-        const identity = `${person.actor}:${person.organizationId}:${person.cell}`;
-        if (seen.has(identity)) continue;
-        seen.add(identity);
-        const editions = await ctx.db
-          .query("publicEditions")
-          .withIndex("by_actor", (q) => q.eq("actor", person.actor))
-          .order("desc")
-          .take(1);
-        remainingEditionCandidates -= editions.length;
-        for (const edition of editions)
-          if (
-            edition.organizationId === person.organizationId &&
-            (await budget.current(edition))
-          ) {
-            actors.add(person.actor);
-            break;
-          }
-      }
-      const band = contributorBand(actors.size);
-      if (band)
-        result.push({
-          ...region,
-          contributors: band,
-          coverage: "bounded_snapshot" as const,
-        });
-    }
-    return result;
-  },
+  returns: v.array(v.any()),
+  handler: async () => [],
 });
 export async function invalidatePublicEditions(
   ctx: MutationCtx,
@@ -1401,8 +981,7 @@ export async function invalidatePublicEditions(
   for (const row of await ctx.db
     .query("publicEditions")
     .withIndex("by_source", (q) => q.eq("sourceId", sourceId))
-    .take(6)) {
-    await preserveLegacyEditionModeration(ctx, row);
+    .take(6))
     await ctx.db.patch(row._id, {
       state: "removed",
       payload: {
@@ -1417,7 +996,6 @@ export async function invalidatePublicEditions(
       removalReason: "source_removed",
       updatedAt: Date.now(),
     });
-  }
 }
 export const invalidateEditions = internalMutation({
   args: { sourceId: v.id("sources") },
@@ -1426,16 +1004,7 @@ export const invalidateEditions = internalMutation({
 export async function invalidatePublicSource(
   ctx: MutationCtx,
   sourceId: Id<"sources">,
-  reason: ServiceInvalidationReason = "unspecified",
 ) {
-  const serviceSource = await ctx.db.get(sourceId);
-  // Canonical rights/safety removal must still work after personal source purge.
-  await invalidateServiceSource(
-    ctx,
-    sourceId,
-    serviceSource?.generation ?? Number.MAX_SAFE_INTEGER,
-    reason,
-  );
   await invalidatePublicEditions(ctx, sourceId);
   for (const row of await ctx.db
     .query("sourceRevisions")
@@ -1457,7 +1026,6 @@ export async function invalidatePublicSource(
   if (more)
     await ctx.scheduler.runAfter(0, internal.publicKnowledge.invalidateSource, {
       sourceId,
-      reason,
     });
   const imports = await ctx.db
     .query("publicImports")
@@ -1466,11 +1034,6 @@ export async function invalidatePublicSource(
   for (const row of imports) await ctx.db.delete(row._id);
 }
 export const invalidateSource = internalMutation({
-  args: {
-    sourceId: v.id("sources"),
-    reason: v.optional(
-      v.union(...serviceInvalidationReasons.map((r) => v.literal(r))),
-    ),
-  },
-  handler: (ctx, a) => invalidatePublicSource(ctx, a.sourceId, a.reason),
+  args: { sourceId: v.id("sources") },
+  handler: (ctx, a) => invalidatePublicSource(ctx, a.sourceId),
 });

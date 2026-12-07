@@ -51,127 +51,39 @@
       "height": 700,
       "captureCommit": "76ec7bf0b9812e670207cba199b8d07cc07839fd",
       "synthetic": true
+    },
+    {
+      "path": "/help/task-locations.png",
+      "status": "approved",
+      "alt": "Three task locations with own ChatGPT Cloud recommended, separate VibeScroll credits and local subscription use. All are disabled in this synthetic account.",
+      "caption": "Actual candidate interface with a synthetic account. Availability depends on your setup. Recommended does not mean automatic analysis is enabled.",
+      "width": 652,
+      "height": 1066,
+      "captureCommit": "63e5d0b617481aae4cb9931ad9a3120b3dd2a2e0",
+      "synthetic": true
     }
   ],
   "articles": [
-    {
-      "slug": "work-cloud-text-review",
-      "title": "Use experimental Work Cloud analysis",
-      "summary": "Set up exact private video requests through MCP, or review a separate diagnostic handoff.",
-      "file": "work-cloud-text-review.md",
-      "status": "approved",
-      "reviewMode": "Source-reviewed private candidate; production media/host return and independent walkthrough pending",
-      "lastVerifiedCommit": "a687552",
-      "dependencies": [
-        "convex/workCloudAnalysis.ts",
-        "convex/assistant.ts",
-        "convex/assistantGrants.ts",
-        "convex/assistantSchema.ts",
-        "packages/contracts/work-cloud-text.ts",
-        "packages/mcp/server.ts",
-        "apps/starter/components/assistant-connections.tsx",
-        "apps/starter/components/work-cloud-text.tsx",
-        "convex/lib/workCloudSourceAccess.ts"
-      ],
-      "related": [
-        "processing-and-recovery",
-        "share-a-post",
-        "connect-your-computer"
-      ],
-      "assets": []
-    },
-    {
-      "slug": "share-a-post",
-      "title": "Send a post explicitly to VibeScroll",
-      "summary": "Distinguish processing from tool connection, explicitly invoke VibeScroll and use the web fallback.",
-      "file": "share-a-post.md",
-      "status": "approved",
-      "reviewMode": "source-reviewed implementation candidate; native-device and supported-host walkthrough pending",
-      "lastVerifiedCommit": "58df6ec",
-      "dependencies": [
-        "apps/starter/components/companion-setup.tsx",
-        "apps/starter/components/assistant-connections.tsx",
-        "packages/onboarding/project-builder-journey.ts",
-        "apps/starter/components/project-builder-guide.tsx"
-      ],
-      "related": [
-        "getting-started",
-        "connect-your-computer",
-        "first-useful-insight"
-      ],
-      "assets": []
-    },
-    {
-      "slug": "instagram-export-guide",
-      "title": "Learn how to bring Instagram Saved links",
-      "summary": "Complete export education without requesting an archive; keep actual import and processing separate.",
-      "file": "instagram-export-guide.md",
-      "status": "approved",
-      "reviewMode": "source-reviewed implementation candidate with text-equivalent steps; native Meta screens and independent comprehension pending",
-      "lastVerifiedCommit": "58df6ec",
-      "dependencies": [
-        "apps/starter/components/companion-setup.tsx",
-        "apps/starter/components/setup-journey.tsx",
-        "packages/onboarding/project-builder-journey.ts",
-        "convex/setupJourney.ts",
-        "convex/librarySpacesSchema.ts",
-        "packages/instagram-import.ts",
-        "packages/instagram-zip.ts",
-        "apps/starter/components/project-builder-guide.tsx"
-      ],
-      "related": ["getting-started", "imports-and-data", "share-a-post"],
-      "assets": []
-    },
-    {
-      "slug": "connect-your-computer",
-      "title": "Connect your computer for own-plan work",
-      "summary": "Prepare, pair, connect and run one companion without confusing local checks with a cited result.",
-      "file": "connect-your-computer.md",
-      "status": "approved",
-      "reviewMode": "source-reviewed October 23 candidate; two-queue companion and phased checks locally tested; portable runtime and native/live/independent acceptance pending",
-      "lastVerifiedCommit": "58df6ec803de816fe99d9c1b85a3cf3707fc55bc",
-      "dependencies": [
-        "apps/starter/components/setup-journey.tsx",
-        "packages/onboarding/companion-setup.ts",
-        "packages/onboarding/pairing-configuration.ts",
-        "packages/onboarding/preflight-report.ts",
-        "packages/runner/companion-preflight.mjs",
-        "packages/runner/pair.mjs",
-        "packages/runner/config.example.json",
-        "scripts/companion.mjs",
-        "convex/setupJourney.ts",
-        "docs/PERSONAL-VIDEO-GUIDE.md"
-      ],
-      "related": [
-        "getting-started",
-        "first-useful-insight",
-        "processing-and-recovery"
-      ],
-      "assets": []
-    },
     {
       "slug": "getting-started",
       "title": "Get started with one saved source",
       "summary": "Choose a first task and a processing route without connecting everything at once.",
       "file": "getting-started.md",
       "status": "approved",
-      "reviewMode": "source-reviewed N5/N6 candidate; prior illustrations retain original versions; native/device and independent walkthrough pending",
-      "lastVerifiedCommit": "58df6ec",
+      "reviewMode": "source-reviewed unreleased candidate; reviewed synthetic illustrations and local browser checks; independent live walkthrough pending",
+      "lastVerifiedCommit": "76ec7bf0b9812e670207cba199b8d07cc07839fd",
       "dependencies": [
         "apps/starter/components/console.tsx",
         "docs/CAPABILITIES.md",
         "docs/HOSTED-TUTORIAL.md",
         "apps/starter/components/setup-journey.tsx",
         "convex/setupJourney.ts",
-        "packages/onboarding/preflight-report.ts",
-        "packages/onboarding/companion-setup.ts",
-        "apps/starter/components/project-builder-guide.tsx"
+        "packages/onboarding/preflight-report.ts"
       ],
       "related": [
         "first-useful-insight",
         "organize-your-library",
-        "evaluate-an-idea-for-a-project",
-        "connect-your-computer"
+        "evaluate-an-idea-for-a-project"
       ],
       "assets": ["/help/library-tree.png", "/help/save-form.png"]
     },
@@ -181,8 +93,8 @@
       "summary": "Review a permitted source, its processing choice and the evidence behind a ready result.",
       "file": "first-useful-insight.md",
       "status": "approved",
-      "reviewMode": "source-reviewed October 23 candidate; prior illustrations retain original capture versions; portable runtime and native/live/independent setup pending",
-      "lastVerifiedCommit": "58df6ec803de816fe99d9c1b85a3cf3707fc55bc",
+      "reviewMode": "source-reviewed unreleased candidate; reviewed synthetic illustrations and local browser checks; independent live walkthrough pending",
+      "lastVerifiedCommit": "76ec7bf0b9812e670207cba199b8d07cc07839fd",
       "dependencies": [
         "apps/starter/components/console.tsx",
         "docs/CAPABILITIES.md",
@@ -190,14 +102,9 @@
         "apps/starter/components/source-acquisition-panel.tsx",
         "apps/starter/components/typed-source-evidence.tsx",
         "convex/sourceAcquisition.ts",
-        "packages/sources/types.ts",
-        "packages/onboarding/companion-setup.ts"
+        "packages/sources/types.ts"
       ],
-      "related": [
-        "getting-started",
-        "processing-and-recovery",
-        "connect-your-computer"
-      ],
+      "related": ["getting-started", "processing-and-recovery"],
       "assets": ["/help/save-form.png", "/help/source-evidence.png"]
     },
     {
@@ -222,17 +129,13 @@
       "summary": "Compare cited knowledge with confirmed project context and retain a private next step.",
       "file": "evaluate-an-idea-for-a-project.md",
       "status": "approved",
-      "reviewMode": "source-reviewed private text-variant candidate; prior synthetic illustrations retained; new native browser/model/production and independent walkthrough pending",
-      "lastVerifiedCommit": "a0c5044518de131d3e09d9b6c442610a2047fbfc",
+      "reviewMode": "source-reviewed unreleased candidate; reviewed synthetic illustrations and local browser checks; independent live walkthrough pending",
+      "lastVerifiedCommit": "76ec7bf0b9812e670207cba199b8d07cc07839fd",
       "dependencies": [
         "apps/starter/components/console.tsx",
         "docs/CAPABILITIES.md",
         "docs/HOSTED-TUTORIAL.md",
-        "apps/starter/components/repository-checklist.tsx",
-        "apps/starter/components/private-source-analysis.tsx",
-        "apps/starter/components/own-plan-task-controls.tsx",
-        "convex/lib/privateProjectVariant.ts",
-        "packages/contracts/private-project-variant.ts"
+        "apps/starter/components/repository-checklist.tsx"
       ],
       "related": ["getting-started", "processing-and-recovery"],
       "assets": ["/help/project-draft.png", "/help/no-fit.png"]
@@ -243,8 +146,8 @@
       "summary": "Distinguish waiting work, unavailable accounts, reservations and settled usage.",
       "file": "processing-and-recovery.md",
       "status": "approved",
-      "reviewMode": "source-reviewed private Cloud handoff candidate; existing local/private-layer guidance preserved; real Cloud video and independent setup pending",
-      "lastVerifiedCommit": "0c71c9810484b45786769528f571e0b8fda49e77",
+      "reviewMode": "source-reviewed three-location candidate with actual synthetic screenshot and local keyboard/mobile checks; production and independent setup pending",
+      "lastVerifiedCommit": "63e5d0b617481aae4cb9931ad9a3120b3dd2a2e0",
       "dependencies": [
         "apps/starter/components/console.tsx",
         "docs/CAPABILITIES.md",
@@ -255,23 +158,15 @@
         "scripts/companion.mjs",
         "packages/companion/README.md",
         "apps/starter/components/source-acquisition-panel.tsx",
-        "packages/onboarding/companion-setup.ts",
-        "apps/starter/components/own-plan-task-controls.tsx",
-        "convex/localLibraryTasks.ts",
-        "convex/lib/privateEvaluationContext.ts",
-        "packages/contracts/private-evaluation-context.ts",
-        "apps/starter/components/private-source-analysis.tsx",
-        "convex/privateSourceAnalysis.ts",
-        "convex/lib/privateSourceAnalysis.ts",
-        "packages/contracts/private-source-analysis.ts",
-        "packages/runner/local-task-runtime.mjs",
         "convex/workCloudAnalysis.ts",
         "apps/starter/components/work-cloud-text.tsx",
         "packages/contracts/work-cloud-text.ts",
-        "docs/adr/146-compatible-private-work-cloud-release.md"
+        "docs/adr/146-compatible-private-work-cloud-release.md",
+        "apps/starter/components/task-runtime-picker.tsx",
+        "convex/aiPreferences.ts"
       ],
-      "related": ["getting-started", "connect-your-computer"],
-      "assets": []
+      "related": ["getting-started"],
+      "assets": ["/help/task-locations.png"]
     },
     {
       "slug": "imports-and-data",
@@ -279,8 +174,8 @@
       "summary": "Preview metadata, inspect duplicates and find export or deletion controls.",
       "file": "imports-and-data.md",
       "status": "approved",
-      "reviewMode": "source-reviewed N5/N6 candidate; prior illustrations retain original versions; native/device and independent walkthrough pending",
-      "lastVerifiedCommit": "58df6ec",
+      "reviewMode": "source-reviewed unreleased candidate; reviewed synthetic illustrations and local browser checks; independent live walkthrough pending",
+      "lastVerifiedCommit": "76ec7bf0b9812e670207cba199b8d07cc07839fd",
       "dependencies": [
         "apps/starter/components/console.tsx",
         "docs/CAPABILITIES.md",
@@ -325,6 +220,48 @@
       "dependencies": [],
       "related": [],
       "assets": []
+    },
+    {
+      "slug": "share-a-post",
+      "title": "Send a post explicitly to VibeScroll",
+      "summary": "Send an Instagram video post, TikTok video, or public X post through ChatGPT or web Save.",
+      "file": "share-a-post.md",
+      "status": "approved",
+      "reviewMode": "Root source-reviewed compatible release; actual native-device and independent comprehension pending",
+      "lastVerifiedCommit": "d8e97a393fb86fce57ee17d47c0779f02c554cfe",
+      "dependencies": [
+        "apps/starter/components/assistant-connections.tsx",
+        "convex/assistantHttp.ts",
+        "packages/mcp/server.ts",
+        "apps/starter/components/console.tsx"
+      ],
+      "related": [
+        "getting-started",
+        "first-useful-insight",
+        "processing-and-recovery"
+      ],
+      "assets": []
+    },
+    {
+      "slug": "work-cloud-text-review",
+      "title": "Set up automatic Cloud analysis",
+      "summary": "Set up exact private video requests through MCP, or review a separate diagnostic handoff.",
+      "file": "work-cloud-text-review.md",
+      "status": "approved",
+      "reviewMode": "Source-reviewed private candidate; production media/host return and independent walkthrough pending",
+      "lastVerifiedCommit": "a687552",
+      "dependencies": [
+        "convex/workCloudAnalysis.ts",
+        "convex/assistant.ts",
+        "convex/assistantGrants.ts",
+        "convex/assistantSchema.ts",
+        "packages/contracts/work-cloud-text.ts",
+        "packages/mcp/server.ts",
+        "apps/starter/components/assistant-connections.tsx",
+        "apps/starter/components/work-cloud-text.tsx"
+      ],
+      "related": ["processing-and-recovery", "share-a-post"],
+      "assets": []
     }
   ],
   "candidateReview": {
@@ -351,62 +288,6 @@
       }
     ]
   },
-  "continuationReview": {
-    "date": "2026-10-23",
-    "baseline": "58df6ec803de816fe99d9c1b85a3cf3707fc55bc",
-    "status": "source-reviewed-candidate",
-    "updated": [
-      "connect-your-computer",
-      "getting-started",
-      "first-useful-insight",
-      "processing-and-recovery"
-    ],
-    "limits": "Ordered pairing/connection/full-check instructions, workspace-safe configuration and serial existing source/assistant dispatch source-reviewed/local-tested. Eight static SSR cases passed; native browser failed before task-tab creation. No actual processing, installation or independent walkthrough. Full portable runtime preparation and project/plan route integration remain pending."
-  },
-  "chapterReview": {
-    "date": "2026-10-23",
-    "baseline": "58df6ec",
-    "status": "source-reviewed-candidate",
-    "updated": [
-      "getting-started",
-      "imports-and-data",
-      "share-a-post",
-      "instagram-export-guide"
-    ],
-    "limits": "Versioned opt-in chapter state and mandatory static/manual education implemented and locally tested. Request intent is self-reported; no import, account, native share target, installation, following or cited result is manufactured. Native-device and live/independent acceptance remain pending."
-  },
-  "workCloudTextReview": {
-    "date": "2026-10-24",
-    "baseline": "5bddde1",
-    "status": "source-reviewed-candidate",
-    "updated": ["work-cloud-text-review", "processing-and-recovery"],
-    "limits": "Default-off text/retained-source handoff only; no hosted/provider call, real video, official-host readiness, browser or independent walkthrough. Current creator digest separates delivery and source progress."
-  },
-  "orderedPreparationReview": {
-    "date": "2026-10-24",
-    "baseline": "30d7218",
-    "status": "source-reviewed-candidate",
-    "updated": ["processing-and-recovery"],
-    "limits": "Eligible newly stamped recovery only under fresh preflight. Inference/transcription not promised free. Native/package tests passed; actual provider, browser and production acceptance pending."
-  },
-  "mediaPreparationReview": {
-    "date": "2026-10-24",
-    "status": "source-reviewed-candidate",
-    "updated": [
-      "product overview media",
-      "setup final caption",
-      "library/social alternatives"
-    ],
-    "unaffectedArticleText": "Existing textual setup/capture/publication instructions remain; new media are edited synthetic captures and not live setup proof. Asset manifest binds exact bytes.",
-    "limits": "Root actual exported-frame review and offline full decodes; native playback/independent acceptance pending."
-  },
-  "privateVariantProjectReview": {
-    "date": "2026-10-24",
-    "baseline": "a0c5044518de131d3e09d9b6c442610a2047fbfc",
-    "status": "source-reviewed-candidate",
-    "updated": ["evaluate-an-idea-for-a-project"],
-    "limits": "Explicit earned private text insight selection through existing project/plan controls only. No media reanalysis, skills or official Cloud claim. Focused tests are separate from native browser, real provider, production and independent acceptance."
-  },
   "soleOwnerCloudReview": {
     "date": "2026-10-25",
     "status": "source-reviewed-candidate",
@@ -422,5 +303,32 @@
     "status": "source-reviewed-candidate",
     "updated": ["work-cloud-text-review"],
     "limits": "Conservative confidence and exact owner result-return recovery source-reviewed; real completion pending. Existing funding/local/retention instructions remain."
+  },
+  "taskLocationReview": {
+    "date": "2026-10-26",
+    "baseline": "63e5d0b617481aae4cb9931ad9a3120b3dd2a2e0",
+    "updated": ["processing-and-recovery"],
+    "limits": "No route activated. Actual synthetic screenshot and local keyboard/mobile checks; automatic Cloud video, production publication and independent setup remain separate."
+  },
+  "neutralCloudCatalogReview": {
+    "date": "2026-10-28",
+    "status": "source-reviewed-candidate",
+    "updated": ["work-cloud-text-review"],
+    "unaffectedWithReason": {
+      "processing-and-recovery": "Existing illustrated one-time connection and monitor setup stays unchanged. Shared catalog enablement remains a separate gate."
+    },
+    "limits": "Local neutral contribution, paid cached reads, version-pinned notes and withdrawal guidance. No shared production publication, independent paid account acceptance, new screenshots or general availability claimed."
+  },
+  "automaticMcpCloudReview": {
+    "date": "2026-10-28",
+    "status": "source-reviewed-candidate",
+    "updated": ["work-cloud-text-review"],
+    "limits": "V2 app and ChatGPT link defaults, existing native monitor, old grants unchanged, manual diagnostics collapsed. Local protocol/UI tests only; actual ordinary-chat production canary pending."
+  },
+  "normalSessionPreferenceReview": {
+    "date": "2026-10-28",
+    "status": "source-reviewed-candidate",
+    "updated": ["work-cloud-text-review"],
+    "limits": "Assistant access preferences use the normal signed-in app session; review and expiry remain. Unrelated credential, billing and source approvals retain their own controls. Publication and ordinary-chat canary pending."
   }
 }

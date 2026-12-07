@@ -1,7 +1,5 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { privateEvaluationOriginValue } from "../packages/contracts/private-evaluation-context";
-import { privateVariantReferenceValue } from "../packages/contracts/private-project-variant";
 const tenant = {
   organizationId: v.id("organizations"),
   createdAt: v.number(),
@@ -13,10 +11,6 @@ export const evidenceRef = v.object({
   revision: v.number(),
   insightId: v.string(),
 });
-export const evaluationEvidenceRef = v.union(
-  evidenceRef,
-  privateVariantReferenceValue,
-);
 export const knowledgeTables = {
   knowledgePolicies: defineTable({
     ...tenant,
@@ -116,32 +110,24 @@ export const knowledgeTables = {
     .index("by_key", ["key"]),
   knowledgeEvaluations: defineTable({
     ...tenant,
-    privateEvaluationOrigin: v.optional(privateEvaluationOriginValue),
     topicBindings: v.optional(
       v.array(v.object({ id: v.id("knowledgeTopics"), version: v.number() })),
     ),
     localRunId: v.optional(v.id("localLibraryRuns")),
-    topicId: v.optional(v.id("knowledgeTopics")),
+    topicId: v.id("knowledgeTopics"),
     repositoryId: v.id("repositories"),
     actor: v.id("users"),
-    topicVersion: v.optional(v.number()),
+    topicVersion: v.number(),
     baseSha: v.string(),
     profileVersion: v.number(),
     selectionVersion: v.optional(v.number()),
-    references: v.array(evaluationEvidenceRef),
+    references: v.array(evidenceRef),
     sourceSetHash: v.string(),
     preferenceVersion: v.optional(v.number()),
     key: v.string(),
     state: v.string(),
     decision: v.string(),
     output: v.optional(v.any()),
-    opportunityGroup: v.optional(
-      v.object({
-        schemaVersion: v.literal("project-opportunity-group-v1"),
-        opportunities: v.array(v.any()),
-        outputHash: v.string(),
-      }),
-    ),
     credits: v.optional(v.number()),
     processingVersion: v.string(),
     model: v.optional(v.string()),
@@ -158,15 +144,14 @@ export const knowledgeTables = {
     .index("by_key", ["key"]),
   issueDrafts: defineTable({
     ...tenant,
-    privateEvaluationOrigin: v.optional(privateEvaluationOriginValue),
     evaluationId: v.id("knowledgeEvaluations"),
     repositoryId: v.id("repositories"),
-    topicId: v.optional(v.id("knowledgeTopics")),
-    topicVersion: v.optional(v.number()),
+    topicId: v.id("knowledgeTopics"),
+    topicVersion: v.number(),
     baseSha: v.string(),
     profileVersion: v.number(),
     selectionVersion: v.optional(v.number()),
-    references: v.array(evaluationEvidenceRef),
+    references: v.array(evidenceRef),
     title: v.string(),
     body: v.string(),
     hash: v.string(),

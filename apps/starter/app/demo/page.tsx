@@ -1,6 +1,22 @@
 import { Console } from "@/components/console";
+import { readAppThemeBeforePaint } from "@/lib/app-theme-preference";
 import { libraryDemoSources } from "@/lib/library-demo";
 import fixture from "../../../../fixtures/dashboard.json";
+const demoTopics = [
+  { key: "product_design", name: "Product design", count: 1, level: "topic" },
+  { key: "marketing", name: "Marketing", count: 1, level: "topic" },
+  { key: "engineering", name: "Engineering", count: 1, level: "collection" },
+];
+const sharedPost = {
+  grantId: "demo-grant",
+  sourceId: "demo-shared-post",
+  title: "Workflow notes for a first project",
+  state: "ready",
+  generation: 1,
+  grantVersion: 1,
+  expiresAt: Date.UTC(2035, 0, 1),
+  sharedBy: "Sample teammate",
+};
 export const metadata = {
   title: "Labeled workflow demo",
   robots: { index: false, follow: false },
@@ -11,8 +27,10 @@ export default async function Demo({
   searchParams: Promise<{
     uiState?: string;
     view?: string;
+    category?: string;
     proposal?: string;
     source?: string;
+    sampleShare?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -25,11 +43,15 @@ export default async function Demo({
     demoState === "ready"
       ? libraryDemoSources.find((s) => s._id === params.source)
       : undefined;
-  return (
+  const sharedSample = params.view === "shared" && demoState === "ready";
+  const showShare = sharedSample && ["sample", "detail"].includes(params.sampleShare ?? "");
+  const demo = (
     <Console
-      key={[demoState, params.view, source?._id, params.proposal].join(":")}
+      key={[demoState, params.view, source?._id, params.proposal, params.sampleShare, params.category].join(":")}
       demo
       readOnly
+      initialCategory={params.view === "posts" ? params.category : undefined}
+      initialFilter={params.view === "posts" ? "ready" : undefined}
       initialReviewDraftId={params.proposal}
       initialSource={source}
       demoState={demoState}
@@ -40,24 +62,52 @@ export default async function Demo({
             ? "source"
             : [
                   "library",
+                  "posts",
+                  "inbox",
+                  "trends",
                   "projects",
                   "proposals",
                   "runs",
                   "connections",
                   "account",
+                  "shared",
                 ].includes(params.view ?? "")
               ? params.view
               : "home"
       }
       initialSearch={demoState === "empty" ? "Synthetic absent source" : ""}
       initial={{
+        ...(sharedSample ? {
+          workspaceName: "Demo workspace",
+          sharedKnowledge: { items: showShare ? [sharedPost] : [], next: null },
+          ...(params.sampleShare === "detail" ? {
+            selectedSharedKnowledge: {
+              ...sharedPost,
+              coverage: "text",
+              insights: [{
+                id: "demo-shared-insight",
+                title: "Show an example before setup",
+                claim: "Give teammates a useful starting point before asking for configuration.",
+                evidence: [{ kind: "Cited excerpt" }],
+              }],
+            },
+          } : params.sampleShare === "revoked" ? {
+            sharedKnowledgeError: "Access to this sample post was withdrawn.",
+          } : {}),
+        } : {}),
         sources:
           demoState === "loading" || demoState === "empty"
             ? []
-            : fixture.sources.map((source) => ({
+            : fixture.sources.map((source, index) => ({
                 ...source,
                 state: source.state ?? "ready",
+                ...(demoTopics[index] ? {
+                  categoryKeys: [demoTopics[index].key],
+                  categoryNames: [demoTopics[index].name],
+                } : {}),
+                insightCount: source.mainPoints.length,
               })),
+        categories: demoTopics,
         repositories:
           demoState === "ready"
             ? [
@@ -99,12 +149,19 @@ export default async function Demo({
                   sourceId: "src_demo_001",
                   repositoryId: "synthetic-project",
                   title: "Preview a useful result before setup",
+                  repo: { fullName: "synthetic/demo-planner" },
                   review: "unreviewed",
                   disposition: "relevant",
                   version: 1,
                   baseSha: "a".repeat(40),
                   profileVersion: 1,
                   detail: {
+                    schemaVersion: "chat-project-proposal-v1",
+                    steps: [
+                      "Show a labeled example.",
+                      "Keep project setup optional.",
+                    ],
+                    insightIds: ["synthetic-insight"],
                     currentProblem:
                       "The synthetic setup flow asks for configuration before showing a useful result.",
                     proposedChange:
@@ -155,5 +212,11 @@ export default async function Demo({
       }}
       organizationId="demo"
     />
+  );
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: readAppThemeBeforePaint }} />
+      {demo}
+    </>
   );
 }

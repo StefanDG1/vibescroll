@@ -4,6 +4,8 @@ import { action, internalAction } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { ActionCtx } from "./_generated/server";
+import { singleProConfigured } from "../packages/billing/credit-policy";
+import { verifiedProPortal } from "../packages/billing/pro-portal";
 const stripe = () => {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("Billing is not configured.");
@@ -20,15 +22,11 @@ const appUrl = () => {
   if (!url) throw new Error("Application URL is missing.");
   return new URL(url).origin;
 };
-type RefreshResult = { allowance: "held" | "not_due" } | null | void;
-async function refresh(
-  ctx: ActionCtx,
-  customerId: string,
-  eventId?: string,
-): Promise<RefreshResult> {
+async function refresh(ctx: ActionCtx, customerId: string, eventId?: string) {
   // The exported legacy catalogue must never overwrite V1 allowance state.
   if (process.env.STRIPE_V1_WEBHOOK_SECRET) {
-    return ctx.runAction(internal.reconciliation.customer, { customerId });
+    await ctx.runAction(internal.reconciliation.customer, { customerId });
+    return;
   }
   const reservation = await ctx.runMutation(internal.billing.reserveRefresh, {
     customerId,
@@ -70,7 +68,7 @@ export const checkout = action({
     if (!auth.configured)
       throw new Error("Subscriptions are not available for this deployment.");
     throw new Error(
-      "Use the VibeScroller allowance catalogue. Foundation checkout is disabled.",
+      "Use the VibeScroll allowance catalogue. Foundation checkout is disabled.",
     );
   },
 });
@@ -80,10 +78,22 @@ export const portal = action({
     const auth = await ctx.runQuery(api.billing.authorize, { organizationId });
     await ctx.runMutation(internal.billing.throttle, { organizationId });
     if (!auth.billing) throw new Error("No billing account yet.");
+    const client = stripe();
+    let configuration = process.env.STRIPE_PORTAL_CONFIG_ID;
+    if (singleProConfigured(process.env)) {
+      if (
+        (await client.accounts.retrieve(null)).id !==
+        process.env.STRIPE_ACCOUNT_ID
+      )
+        throw new Error(
+          "The provider account does not match billing configuration.",
+        );
+      configuration = await verifiedProPortal(client, process.env);
+    }
     return (
-      await stripe().billingPortal.sessions.create({
+      await client.billingPortal.sessions.create({
         customer: auth.billing.customerId,
-        configuration: process.env.STRIPE_PORTAL_CONFIG_ID,
+        configuration,
         return_url: `${appUrl()}/app/${organizationId}/billing`,
       })
     ).url;
@@ -91,10 +101,10 @@ export const portal = action({
 });
 export const refreshBilling = action({
   args: { organizationId: v.id("organizations") },
-  handler: async (ctx, { organizationId }): Promise<RefreshResult> => {
+  handler: async (ctx, { organizationId }) => {
     const auth = await ctx.runQuery(api.billing.authorize, { organizationId });
     await ctx.runMutation(internal.billing.throttle, { organizationId });
-    if (auth.billing) return refresh(ctx, auth.billing.customerId);
+    if (auth.billing) await refresh(ctx, auth.billing.customerId);
   },
 });
 export const webhook = internalAction({

@@ -1,6 +1,25 @@
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 
+export const cloudEvidenceRepairValue = v.object({
+  state: v.union(
+    v.literal("queued"),
+    v.literal("running"),
+    v.literal("completed"),
+  ),
+  actor: v.id("users"),
+  grantId: v.id("assistantGrants"),
+  grantVersion: v.number(),
+  preparationHash: v.string(),
+  approvedAt: v.number(),
+  expiresAt: v.number(),
+  leaseUntil: v.number(),
+  rawMediaDeleteBy: v.number(),
+  taskId: v.optional(v.string()),
+  leaseTokenHash: v.optional(v.string()),
+  consentId: v.optional(v.string()),
+});
+
 const common = {
   actor: v.id("users"),
   generation: v.number(),
@@ -35,28 +54,28 @@ const cloudCommon = {
   reportedModel: v.optional(v.string()),
   reportedEffort: v.optional(v.string()),
 };
+const legacyPaired = v.object({
+  deviceId: v.id("devices"),
+  actor: v.id("users"),
+  generation: v.number(),
+  model: v.string(),
+  profileBinding: v.string(),
+  sourceRevisionId: v.optional(v.id("sourceRevisions")),
+  sourceContentHash: v.optional(v.string()),
+  effort: v.union(v.literal("low"), v.literal("medium"), v.literal("high")),
+  state: v.string(),
+  approvedAt: v.number(),
+  expiresAt: v.number(),
+  leaseUntil: v.number(),
+  deadline: v.number(),
+  stage: v.optional(v.string()),
+  inputTokens: v.optional(v.number()),
+  outputTokens: v.optional(v.number()),
+});
 export const personalAnalysisValue = v.union(
   v.object({
-    ...common,
-    // Missing executor preserves every existing paired job without a migration.
+    ...legacyPaired.fields,
     executor: v.optional(v.literal("paired_computer")),
-    deviceId: v.id("devices"),
-    profileBinding: v.string(),
-    capabilityHash: v.optional(v.string()),
-    ordered: v.optional(
-      v.object({
-        schemaVersion: v.literal("ordered-personal-v1"),
-        phase: v.union(
-          v.literal("preflight"),
-          v.literal("preparing"),
-          v.literal("analysis"),
-        ),
-        inputBinding: v.string(),
-        leaseToken: v.optional(v.string()),
-        preflightHash: v.optional(v.string()),
-        preparedHash: v.optional(v.string()),
-      }),
-    ),
   }),
   v.object({
     ...common,
@@ -75,12 +94,16 @@ export const personalAnalysisValue = v.union(
       }),
       v.object({
         ...cloudCommon,
-        schemaVersion: v.literal("work-cloud-media-v2"),
+        schemaVersion: v.union(
+          v.literal("work-cloud-media-v2"),
+          v.literal("work-cloud-media-v3"),
+        ),
         media: v.object({
           canonicalUrl: v.string(),
           toolchainHash: v.string(),
           retainUntil: v.number(),
           preparationHash: v.optional(v.string()),
+          evidenceRepair: v.optional(cloudEvidenceRepairValue),
         }),
       }),
     ),

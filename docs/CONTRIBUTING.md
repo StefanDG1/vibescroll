@@ -1,4 +1,4 @@
-# Contribute to VibeScroller
+# Contribute to VibeScroll
 
 Mode: how-to. Read [AGENTS](../AGENTS.md), [start here](START-HERE.md), [decisions](decisions.md) and the work package. Read all four [foundational documents](foundational/README.md) for copy changes. Preserve upstream notices and one core for personal and hosted use.
 

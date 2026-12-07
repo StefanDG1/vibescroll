@@ -1,4 +1,4 @@
-# Deploy and operate VibeScroller
+# Deploy and operate VibeScroll
 
 Mode: how-to.
 
@@ -30,7 +30,7 @@ Register the GitHub App and webhook route with the minimum required permissions.
 
 Use `scroll.companynerve.com` as the initial origin after authorization. Preserve all existing CompanyNerve DNS and mail records. Add only the required target and verification records.
 
-Verify HTTPS, canonical redirects, callback origins, cookie scope, and private-route noindex behavior. Do not scope VibeScroller session cookies to every `companynerve.com` subdomain. Separate products should not inherit one another's sessions.
+Verify HTTPS, canonical redirects, callback origins, cookie scope, and private-route noindex behavior. Do not scope VibeScroll session cookies to every `companynerve.com` subdomain. Separate products should not inherit one another's sessions.
 
 Verify the transactional email sender and required DNS records without replacing existing email configuration. Send actual staging messages before enabling customer email.
 

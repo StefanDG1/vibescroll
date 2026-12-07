@@ -4,9 +4,11 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { queueDeletion } from "./assets";
 import { rememberDeletion } from "./lib/deletionMarkers";
-import { preserveLegacyEditionModeration } from "./lib/publicModeration";
-import { ensure } from "../packages/policy";
-import type { Doc } from "./_generated/dataModel";
+import { cloudArtifact } from "./lib/cloudCatalog";
+import {
+  retireCloudArtifact,
+  withdrawCatalogContribution,
+} from "./lib/cloudCatalogRetention";
 export const deletionJob = internalQuery({
   args: { jobId: v.id("deletionJobs") },
   handler: (ctx, { jobId }) => ctx.db.get(jobId),
@@ -31,6 +33,9 @@ export const purgeOrganization = internalMutation({
       return;
     }
     for (const table of [
+      "catalogContributions",
+      "catalogAliases",
+      "catalogFamilies",
       "publicEditions",
       "publicCollections",
       "publicReports",
@@ -38,6 +43,9 @@ export const purgeOrganization = internalMutation({
       "publicArtifacts",
       "publicImports",
       "publicGeography",
+      "analysisAttempts",
+      "analysisVersions",
+      "analysisEvidence",
       "sourceRevisions",
       "sourceAcquisitions",
       "sourceRelationships",
@@ -50,6 +58,7 @@ export const purgeOrganization = internalMutation({
       "librarySetup",
       "sourceSpaces",
       "dashboardCards",
+      "projectRecommendationPreferences",
       "improvements",
       "improvementOutcomes",
       "improvementPolicies",
@@ -58,8 +67,6 @@ export const purgeOrganization = internalMutation({
       "subscriptionTrials",
       "localLibraryRuns",
       "localSourceImports",
-      "creatorSubscriptions",
-      "creatorDeliveries",
       "knowledgePolicies",
       "knowledgeTopics",
       "knowledgeMembers",
@@ -77,6 +84,9 @@ export const purgeOrganization = internalMutation({
       "assets",
       "storageUsage",
       "sources",
+      "creatorFollows",
+      "creatorPoolRuns",
+      "creatorAccountLinks",
       "workspaceCategories",
       "sourceCategories",
       "categorySuggestions",
@@ -84,6 +94,7 @@ export const purgeOrganization = internalMutation({
       "repositoryContent",
       "repositoryManifests",
       "proposals",
+      "proposalOperations",
       "runs",
       "wallets",
       "reservations",
@@ -99,34 +110,30 @@ export const purgeOrganization = internalMutation({
       "billing",
       "audit",
     ] as const) {
-      // A legacy public identity can require a full source document read.
-      const batchSize = table === "publicEditions" ? 5 : 100;
       const rows = await ctx.db
         .query(table)
-        // Independent service artifacts have no organizationId, so this indexed
-        // purge removes editions/associations without skipping canonical rows.
         .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
-        .take(batchSize);
+        .take(100);
       for (const row of rows) {
-        // Safety restrictions outlive the content records and this workspace.
-        // Normalize known legacy identities before destroying their evidence.
-        if (table === "publicEditions")
-          await preserveLegacyEditionModeration(
+        if (table === "catalogContributions")
+          await withdrawCatalogContribution(
             ctx,
-            row as Doc<"publicEditions">,
+            row as import("./_generated/dataModel").Doc<"catalogContributions">,
           );
-        if (table === "publicReports") {
-          const report = row as Doc<"publicReports">;
-          ensure(
-            report.state !== "removed" || report.moderationBlockId,
-            "MODERATION_REPAIR_REQUIRED",
-            "Repair the retained moderation identity before completing deletion.",
+        if (
+          table === "publicArtifacts" &&
+          cloudArtifact(
+            row as import("./_generated/dataModel").Doc<"publicArtifacts">,
+          )
+        )
+          await retireCloudArtifact(
+            ctx,
+            row._id as import("./_generated/dataModel").Id<"publicArtifacts">,
           );
-        }
         if (table === "assets") await queueDeletion(ctx, (row as any).key);
         await ctx.db.delete(row._id);
       }
-      if (rows.length === batchSize) {
+      if (rows.length === 100) {
         await ctx.scheduler.runAfter(
           0,
           internal.maintenance.purgeOrganization,
@@ -135,6 +142,32 @@ export const purgeOrganization = internalMutation({
         return;
       }
     }
+    const searchRows = await Promise.all([
+      ctx.db
+        .query("workspaceSearchOrigins")
+        .withIndex("by_path", (q) => q.eq("organizationId", organizationId))
+        .take(100),
+      ctx.db
+        .query("workspaceSearchDocuments")
+        .withIndex("by_post", (q) => q.eq("organizationId", organizationId))
+        .take(100),
+      ctx.db
+        .query("workspaceSearchVectors")
+        .withIndex("by_pending", (q) => q.eq("organizationId", organizationId))
+        .take(100),
+    ]);
+    for (const row of searchRows.flat()) await ctx.db.delete(row._id);
+    if (searchRows.some((rows) => rows.length === 100)) {
+      await ctx.scheduler.runAfter(0, internal.maintenance.purgeOrganization, {
+        organizationId,
+      });
+      return;
+    }
+    const searchState = await ctx.db
+      .query("workspaceSearchState")
+      .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
+      .unique();
+    if (searchState) await ctx.db.delete(searchState._id);
     await ctx.db.delete(organizationId);
   },
 });

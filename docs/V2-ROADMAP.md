@@ -24,7 +24,7 @@ Exponential Education SRL bills only for VibeScroller. Its Stripe account must n
 
 The setup assistant can use official authorization flows and documented provider APIs. It can ask the user to create an account, complete verification, or authorize a project. A checklist distinguishes user-attested setup from a tested connection. Identity checks and KYC are completed by the actual owner.
 
-A failed required connection keeps a generated app in setup or preview mode. It must not substitute VibeScroller's own payment identity, credentials, business address, or terms.
+A failed required connection keeps a generated app in setup or preview mode. It must not substitute VibeScroll's own payment identity, credentials, business address, or terms.
 
 ## Build and launch
 

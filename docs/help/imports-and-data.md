@@ -2,8 +2,6 @@
 
 A saved-link export is an inventory. It does not contain permission to retrieve every source or a completed analysis.
 
-If you need an Instagram export, [read the complete lesson](/help/instagram-export-guide). The new setup guide records education separately from a self-reported request and an actual import. You can finish the lesson without an Instagram account or file, and return when a real download is available. Never upload the complete archive into ChatGPT as the tutorial's import mechanism.
-
 ## Before you start
 
 Use an export you are allowed to process and a role that permits import. Keep the archive private. Start with a small preview before requesting any batch processing.
@@ -14,7 +12,7 @@ Use an export you are allowed to process and a role that permits import. Keep th
 2. Select the supported saved-link export. Review the local preview, source count, duplicates and unsupported entries.
 3. Choose whether to save metadata only or analyze through an enabled route. Batch processing needs explicit scope and a reviewed maximum.
 4. Submit the reviewed batch. Keep its accepted, duplicate and waiting results separate.
-5. Open a saved entry. A blocked or private source may require a permitted upload or supplied text. Do not assume imported means analyzed.
+5. Open a saved entry. A blocked or private source stays saved with an availability status. Open the result to check if analysis is ready.
 
 ## Export and deletion
 

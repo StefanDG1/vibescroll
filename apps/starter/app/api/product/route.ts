@@ -1,37 +1,68 @@
 import { NextRequest, NextResponse } from "next/server";
 import { backend, api, configured } from "@/lib/backend";
 import { withAuth } from "@workos-inc/authkit-nextjs";
+import { localSnapshotEnabled } from "@/lib/local-snapshot-mode";
 import { allowedRequestOrigin } from "@/lib/request-origin";
 const operations = {
+  setPostLike: ["mutation", api.postEngagement.setLike],
+  postTrends: ["query", api.postTrends.read],
+  projectRecommendations: ["query", api.projectRecommendations.read],
+  setProjectPriority: ["mutation", api.projectRecommendations.setPriority],
+  postEngagementRead: ["query", api.postEngagement.read],
+  proposalDiscussion: ["query", api.proposalLoop.read],
+  proposalReply: ["mutation", api.proposalLoop.reply],
+  proposalComment: ["mutation", api.proposalLoop.comment],
+  proposalPlanQuote: ["query", api.proposalLoop.quote],
+  proposalPlanStart: ["mutation", api.proposalLoop.start],
+  proposalIssuePreview: ["action", api.proposalIssueActions.preview],
+  proposalIssueApprove: ["mutation", api.proposalIssues.approve],
+  proposalIssueRetry: ["mutation", api.proposalIssues.retry],
+  projectPlanningContext: ["query", api.projectPlanning.context],
+  projectProposalSave: ["mutation", api.projectPlanning.save],
+  preparedAnalysisOptions: ["query", api.preparedService.options],
+  preparedAnalysisQuote: ["query", api.preparedService.quote],
+  preparedAnalysisStart: ["mutation", api.preparedService.start],
+  preparedAnalysisStatus: ["query", api.preparedService.status],
+  catalogAccess: ["query", api.catalogAccess.status],
+  setCatalogBrowsing: ["mutation", api.catalogAccess.setEnabled],
+  catalogBrowse: ["query", api.catalogBrowse.list],
+  catalogPost: ["mutation", api.catalogBrowse.detail],
+  createTeamWorkspace: ["mutation", api.organizations.createTeam],
+  preparedComparisonBegin: ["mutation", api.preparedAnalysis.begin],
+  preparedComparisonStatus: ["query", api.preparedAnalysis.status],
+  cloudCatalogPreview: ["query", api.cloudCatalog.preview],
+  cloudCatalogContribute: ["action", api.cloudCatalogActions.contribute],
+  cloudCatalogWithdraw: ["mutation", api.cloudCatalog.withdrawContribution],
+  cloudCatalogNotes: ["mutation", api.cloudCatalog.saveNotes],
+  cloudCatalogOwn: ["query", api.cloudCatalog.own],
+  analysisHistory: ["query", api.analysisVersions.history],
+  analysisVersion: ["query", api.analysisVersions.read],
+  analysisCompare: ["query", api.analysisVersions.compare],
+  analysisSelect: ["mutation", api.analysisVersions.select],
+  analysisFollowRecommended: [
+    "mutation",
+    api.analysisVersions.followRecommendation,
+  ],
+  analysisReanalyze: ["mutation", api.analysisVersions.request],
+  analysisCancelWaiting: ["mutation", api.analysisVersions.cancelWaiting],
+  analysisKeepResult: ["mutation", api.analysisVersions.keepResult],
+  analysisEnroll: ["mutation", api.analysisVersions.enroll],
   previewPrivateAdoption: ["query", api.organizations.previewPrivateAdoption],
   adoptPrivateLibrary: ["mutation", api.organizations.adoptPrivate],
+  workCloudEvidenceRepairApprove: [
+    "mutation",
+    api.workCloudEvidenceRepair.approve,
+  ],
+  workCloudTextPreview: ["query", api.workCloudAnalysis.preview],
+  workCloudTextApprove: ["mutation", api.workCloudAnalysis.approve],
   publicModerationReports: ["query", api.publicKnowledge.reports],
-  publicModerationBlocks: ["query", api.publicKnowledge.moderationBlocks],
-  publicReleaseModerationBlock: [
-    "mutation",
-    api.publicKnowledge.releaseModerationBlock,
-  ],
-  publicRepairLegacyModeration: [
-    "mutation",
-    api.publicKnowledge.repairLegacyModeration,
-  ],
   publicModerationInspect: ["query", api.publicKnowledge.inspectReport],
   publicModerateReport: ["mutation", api.publicKnowledge.moderate],
   sourceRelationships: ["query", api.sourceRelationships.list],
   saveSourceRelationship: ["mutation", api.sourceRelationships.save],
   removeSourceRelationship: ["mutation", api.sourceRelationships.remove],
   setupJourney: ["query", api.setupJourney.status],
-  workCloudTextPreview: ["query", api.workCloudAnalysis.preview],
-  workCloudTextApprove: ["mutation", api.workCloudAnalysis.approve],
   saveSetupJourney: ["mutation", api.setupJourney.save],
-  creatorFollowing: ["query", api.creators.list],
-  creatorFollow: ["mutation", api.creators.follow],
-  creatorFollowChange: ["mutation", api.creators.change],
-  creatorDigest: ["query", api.creators.digest],
-  creatorSuppress: ["mutation", api.creators.suppress],
-  creatorSavePost: ["mutation", api.creators.savePost],
-  creatorPreviewBackfill: ["query", api.creators.previewBackfill],
-  creatorApproveBackfill: ["mutation", api.creators.approveBackfill],
   acquisitionPrepare: ["mutation", api.sourceAcquisition.prepare],
   acquisitionStatus: ["query", api.sourceAcquisition.status],
   acquisitionSelect: ["mutation", api.sourceAcquisition.select],
@@ -50,13 +81,11 @@ const operations = {
   savedPublicDetail: ["query", api.publicKnowledge.savedDetail],
   savePersonalLayer: ["mutation", api.publicKnowledge.savePersonalLayer],
   publicSaveEdition: ["mutation", api.publicKnowledge.saveEdition],
-  serviceArtifactPreview: ["query", api.serviceArtifacts.preview],
-  serviceArtifactBrowse: ["query", api.serviceArtifacts.browse],
-  serviceArtifactSave: ["mutation", api.serviceArtifacts.save],
   assistantIntakeStatus: ["query", api.assistantIntakeUi.status],
   assistantIntakeAction: ["mutation", api.assistantIntakeUi.act],
   assistantSetup: ["query", api.assistantGrants.setup],
   assistantProjectChoices: ["query", api.assistantGrants.projectChoices],
+  continueAssistantSetup: ["mutation", api.assistantGrants.continueSetup],
   saveAssistantGrant: ["mutation", api.assistantGrants.save],
   revokeAssistantGrant: ["mutation", api.assistantGrants.revoke],
   autoOrganizeExploreTopics: ["mutation", api.knowledgeExplore.autoOrganize],
@@ -79,14 +108,6 @@ const operations = {
   spaceSources: ["query", api.librarySpaces.list],
   exportSourceSpaces: ["query", api.librarySpaces.exportPage],
   localLibraryPrepare: ["mutation", api.localLibrary.prepare],
-  localTaskCapabilities: ["query", api.localLibraryTasks.capabilities],
-  privateSourceAnalysisDetail: ["query", api.privateSourceAnalysis.detail],
-  localTaskResume: ["query", api.localLibraryTasks.resume],
-  localTaskQuote: ["query", api.localLibraryTasks.quote],
-  localTaskApprove: ["mutation", api.localLibraryTasks.approve],
-  localTaskStatus: ["query", api.localLibraryTasks.status],
-  localTaskCancel: ["mutation", api.localLibraryTasks.cancel],
-  localTaskReconcile: ["mutation", api.localLibraryTasks.reconcile],
   localLibraryList: ["query", api.localLibrary.list],
   localLibraryCancel: ["mutation", api.localLibrary.cancel],
   localSourcePrepare: ["mutation", api.localLibrary.sourcePrepare],
@@ -131,11 +152,15 @@ const operations = {
   issuePublish: ["action", api.issueActions.publish],
   issueRefresh: ["action", api.issueActions.refresh],
   selectRepositories: ["action", api.integrations.selectRepositories],
+  refreshRepository: ["action", api.integrations.refreshRepository],
   refreshGithubChoices: ["action", api.githubOAuth.refreshChoices],
   confirmProfile: ["mutation", api.profiles.confirmDraft],
   saveProfileDraft: ["mutation", api.profiles.saveDraft],
   capture: ["mutation", api.product.capture],
-  captureOrdered: ["mutation", api.product.captureOrdered],
+  saveLink: ["mutation", api.product.saveLink],
+  captureWorkCloud: ["mutation", api.workCloudSaves.capture],
+  analyzeSavedWorkCloud: ["mutation", api.workCloudSaves.analyzeSaved],
+  retrySavedWorkCloud: ["mutation", api.workCloudSaves.retrySaved],
   importLinks: ["mutation", api.imports.links],
   process: ["mutation", api.product.processSource],
   processBatch: ["mutation", api.product.processBatch],
@@ -163,6 +188,7 @@ const operations = {
   reviewAnalysis: ["mutation", api.product.reviewAnalysis],
   preferences: ["mutation", api.commerce.preferences],
   aiPreference: ["mutation", api.aiPreferences.save],
+  managedPostDefaults: ["mutation", api.aiPreferences.saveManagedPostDefaults],
   revokeDevice: ["mutation", api.devices.revoke],
   startDevice: ["mutation", api.devices.start],
   approveDevice: ["mutation", api.devices.approve],
@@ -177,6 +203,39 @@ export async function POST(req: NextRequest) {
       { error: "Request origin is not allowed.", code: "ORIGIN_DENIED" },
       { status: 403 },
     );
+  if (localSnapshotEnabled(req.headers.get("host"))) {
+    try {
+      if (Number(req.headers.get("content-length") ?? 0) > 150000)
+        return NextResponse.json(
+          { error: "Request too large." },
+          { status: 413 },
+        );
+      const body = await req.text();
+      if (new TextEncoder().encode(body).length > 150000)
+        return NextResponse.json(
+          { error: "Request too large." },
+          { status: 413 },
+        );
+      const { operation, args } = JSON.parse(body);
+      const { localProductOperation } = await import("@/lib/local-snapshot");
+      const result = await localProductOperation(operation, args);
+      return NextResponse.json(
+        { result },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    } catch (error) {
+      return NextResponse.json(
+        {
+          error:
+            error instanceof Error
+              ? error.message
+              : "Local action unavailable.",
+          code: "LOCAL_SNAPSHOT",
+        },
+        { status: 400 },
+      );
+    }
+  }
   if (!configured())
     return NextResponse.json(
       { error: "Configure product identity and backend first." },
@@ -229,6 +288,8 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     const messages: Record<string, string> = {
+      PERSONAL_FUNDING_REQUIRED:
+        "Use your personal credit account for this plan.",
       ACCESS_LOST:
         "Your session or workspace access changed. Sign in again to continue.",
       EVIDENCE_REQUIRED:
@@ -278,6 +339,10 @@ export async function POST(req: NextRequest) {
         "This workspace has reached its source or repository allowance.",
       BASE_CHANGED:
         "The repository changed. Refresh its snapshot and review a new plan.",
+      IDEMPOTENCY_CONFLICT:
+        "This request already saved different draft content. Open the saved proposal before making another edit.",
+      LIMIT_REACHED:
+        "This post has reached its proposal limit. Open an existing draft.",
       APPROVAL_STALE:
         "Something changed since the last review. Review the latest idea or plan.",
       MATCH_IN_PROGRESS:
@@ -342,9 +407,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error: category
-          ? category === "CONTEXT_REQUIRED" && operationName.startsWith("scan")
-            ? "Confirm the selected projects’ proposed context in Projects before starting this scan."
-            : messages[category]
+          ? category === "SETUP_REQUIRED" &&
+            operationName.startsWith("proposalPlan")
+            ? "Credit plan generation is not enabled for this account yet. You can still refine this saved proposal through your existing ChatGPT connection."
+            : category === "CONTEXT_REQUIRED" &&
+                operationName.startsWith("scan")
+              ? "Confirm the selected projects’ proposed context in Projects before starting this scan."
+              : messages[category]
           : "This action could not be completed. Check its latest status before trying again.",
         code: category ?? "UNCLASSIFIED",
       },

@@ -1,56 +1,14 @@
 # Interface contracts
 
-## Bounded Home post summaries and progress
-
-`packages/contracts/post-summary.ts` defines strict versioned Home, post-summary and progress responses. Home contains at most thirty recent posts and labels its counts as the loaded window. Each post contains a title, nullable coverage/dates/counts, at most three short insight previews and an authenticated thumbnail pointer. Transcripts, original text, images, analysis payloads, private variants, job credentials and repository context are absent. Unknown legacy values remain null.
-
-`GET /api/workspace/{org}?view=post-progress&sourceIds=A&sourceIds=B` accepts at most thirty distinct IDs and performs one scoped `dashboard.progress` query after validation. This is a projection read, not a source-detail loop. The current actor, membership, generation, retention and rights still govern every response. Status stages have no fabricated percentage. Running work stops appearing active when its execution lease ends; return-only recovery uses its own fresh lease.
-
-The existing Console request owner patches stage changes while content hashes remain stable. Changed generation, content, retention or authorization removes stale previews before a full read. Mutations always request a serialized full refresh. Idle Home has no periodic query; active Home uses compact progress through the existing visible/online poller. Visibility and reconnect refresh remain. The Home preview marker is never a Library pagination cursor. These contracts do not complete Library's separate projected-list migration or the Cloud host bridge.
-
-## Global catalog and Cloud setup direction, October25
-
-[ADR154](adr/154-global-catalog-defaults-and-cloud-intake.md) requires one global paid catalog, no region or opt-out in normal neutral analysis, and personal-post removal that preserves independent canonical insights. Actual privacy, rights and moderation erasure remain separate. Existing source/account-coupled artifacts need a versioned ownership/lifecycle change; this is not accomplished by skipping one delete call. Keep private context out and preserve the existing stores, approved public examples and advanced editions.
-
-For an explicitly requested video already sent in a ready Work Cloud chat, the host can complete the existing save/status/request/lease/media/result chain in that turn. New tool guidance does not grant automatic future work or launch a host. External saves and creator monitoring require one-time standing setup and a proven signed Events-to-operational-host bridge. Reconnect only when provider authorization expires or is revoked. Current Cloud output remains private-only until the independent generic-contribution path is implemented and admitted.
-
-## Current source loading candidate, October25
-
-[ADR153](adr/153-source-page-loading-and-active-refresh.md) limits the existing source workspace slice to five authorized direct queries, reuses current full detail, lazily loads related-source choices and stops idle periodic reads while retaining active updates and visibility/reconnect refresh. This is a frontend candidate, not a complete compact-progress contract or production acceptance. Preserve every source action, stale-scope fence and retention check.
-
-The earlier Cloud return is now verified in production: five insights and twenty-nine citations, without GitHub, through exact retained-result recovery. [The receipt](operations/evidence/launch-20261025-cloud-video-return.json) supersedes older pending-return wording below. Automatic dispatch, ordinary fresh-run reliability, shared catalog and full-main migration remain open. Cumulative EUR5 and earlier unknown/future holds remain; only completed HTTP compute was reconciled, leaving USD4.916258194860614 conservatively retained and USD0.3837418051393857 unreserved.
+R161 implementation candidate adds selected public X/Twitter status URLs to existing Save and server-preparation routes. Media selectors canonicalize to the whole status ID. `service-prepared-post-v2` retains full caption text plus all direct attachment metadata, per-attachment transcripts and sampled JPEGs; text-only posts have duration0 and no frames. Caption and still-image citations use null times. The existing private analysis/context protocols accept those references. Catalog permissions remain Instagram/TikTok-only. [Contract decision and limits](adr/236-complete-x-post-evidence.md), [operational state](operations/X-POST-SUPPORT.md). Production acceptance is pending.
 
 ## Conservative Cloud result return, October 25
 
 [ADR 152](adr/152-conservative-cloud-result-return.md) records a real accepted preparation and rejected completion, followed by exact-payload offline verification. The adapter reduces overstated confidence and supports a recent-owner-reviewed, hash-bound return of the same retained attempt. It starts no processing and preserves saved posts/insights. Current Cloud status overrides old local-intake advice. Production completion remains pending; cumulative EUR5 and all prior holds remain.
 
-## Existing sole-owner Cloud posts, October 25
-
-[ADR 151](adr/151-existing-sole-owner-cloud-posts.md) extends the experimental route to the original creator/current sole owner of an active team without active invitations. Reuse existing post IDs and separate organization-bound grants; preserve all saved insights. The cumulative run ceiling is now EUR5 with every prior hold retained. A fresh metadata-capable Cloud chat has no executor; the earlier task currently verifies operational cached tools and enforced restricted Instagram access. Actual production video return remains pending.
-
 ## Explicit experimental MCP Cloud requests
 
 [ADR 150](adr/150-explicit-mcp-cloud-analysis-requests.md) adds `request_analysis(mode=work_cloud)` with required current `generation`, `revision`, `grantVersion` and strict `cloud:{model,effort,useOwnPlan:true,maxApiUsd:0,retainUntil}`. It requires the reviewed `explicit_per_source_v1` app-grant policy, server-owned current media-policy hash, both request/execution scopes and owner-private media authority. Old grants do not acquire approval authority. Identical unclaimed replay is idempotent; claimed/unknown work cannot be replaced. `get_job_status` returns compact identities and Cloud state/stage. This does not launch a host, dispatch future links, publish catalog data or authorize paid processing.
-
-## Private source-text reanalysis candidate
-
-[ADR 138](adr/138-private-source-text-results-on-existing-runs.md) adds `source_reanalysis_text` to existing task quote/approval with source ID, expected private version and optional private source brief; reject repository/member/proposal arguments. The strict task is protocol2.0.0, while project/plan1.0.0 and HTTP envelopes stay unchanged. Separately hashed local runtime admission is not an official model capability. The actual run ID binds processing/input/output hashes. `privateSourceAnalysis.detail({sourceId,runId?})` returns owner-qualified parsed output/provenance and a transient effective `readUntil`; status/history contain no raw context/output. Complete source thread/turn requests including schema/instructions are capped before model dispatch; persistent result is canonical `outputJson` only.
-
-## Setup text-review availability candidate
-
-`SetupSnapshot.workCloudTextState?` is `unavailable` or `available_unverified`. The existing private-owner setup query uses the existing subject/feature gate and performs no extra read. It grants no account, host or source authority. Missing legacy values are conservative. Existing `cloudAvailable` and `local/cloud/save_only` continue to represent their original managed/paired/save routes. See [ADR 137](adr/137-distinct-processing-availability-in-setup.md).
-
-## Private evaluation brief candidate
-
-[ADR 136](adr/136-private-evaluation-brief-origin.md) adds only optional caller `privateEvaluationBrief` to the existing project task quote/approval. A server-owned private workspace is required. Validate exact non-whitespace, well-formed text up to4,000 UTF-8 bytes, unsafe controls and secrets. Server origin `{schemaVersion:"1.0.0",kind:"private_evaluation_brief",ownerId,briefHash,model,effort}` is immutable and client text supplies no authority. Plan draft input rejects a new brief and inherits the current accepted proposal origin under a separate approval. Default keys/operations remain unchanged. Raw text belongs only to the approved task/leased context; status exposes origin only.
-
-## Purchased allowance candidate
-
-`AllowancePolicy` version `allowance-policy-v1` binds policy/catalogue/price, tier, billing interval, grant schedule, credits per grant and recorded acceptance or explicit `legacy_not_reconstructed` provenance. `PaidAllowance` version `paid-allowance-v1` binds provider account/mode, subscription/item, paid start/end, original UTC anchor, base policy/invoice and optional existing upgrade-change ID. These are internal server contracts, not client-provided quantities. Checkout metadata carries only the locator for an exact server-created legal acceptance. Reconciliation verifies complete provider records and paid invoice coverage before persisting the commitment; `commerce.grantPeriod` rechecks commitment/revision/environment and the current grant period. See [ADR 134](adr/134-purchased-allowance-commitments.md).
-
-## Work Cloud text handoff candidate
-
-[ADR 129](adr/129-gated-work-cloud-text-handoff.md) defines the private, default-off `work-cloud-text-v1` route. App `workCloudAnalysis.preview` and `approve` bind a recent owner's exact input/grant/model/effort approval. MCP `work_cloud_claim`, `work_cloud_input`, `work_cloud_heartbeat`, `work_cloud_complete` and `work_cloud_fail` require the new `analysis:execute` OAuth and app scope. A first claim returns its lease token once; subsequent operations require the same task/consent/token and current authority. Canonical output schema, run and evidence are supplied in the bounded input. Complete accepts `resultJson`, at most 120,000 UTF-8 bytes, then uses existing insight validators. Only completion gets the 262,144-byte envelope limit; ordinary MCP/backend limits remain 32,768/8,192 bytes. No source acquisition, media, repository authority, public artifact or paid fallback follows. Official host and production acceptance remain pending.
 
 Mode: reference. These are proposed application interfaces, not existing provider endpoints.
 
@@ -76,12 +34,6 @@ Mode: reference. These are proposed application interfaces, not existing provide
 A GET request cannot import, approve, bill, delete, or execute work. The GET share receiver only populates an uncommitted draft. Login callbacks must prevent open redirects and bind the intended draft to the current session.
 
 ## Application backend functions
-
-[ADR 128](adr/128-pro-catalog-search-and-page-map.md) advances the unreleased catalog response to `service-catalog-v2`. `browse` accepts an optional explicit search phrase; its nullable `query` binds continuation to browse versus search. `searchCoverage` remains `indexed-eligible-generic-analysis`, not a completeness count. Cards add generic categories/topics and public creator/date metadata separately from saved-copy DTOs. Search uses one five-candidate index page with the same pre-read authorization and per-result validation, plus exact projection validation. Internal `reindexCatalog` has one bounded manual page and no automatic continuation. The earlier v1 contract below records ADR 127's staged candidate, never a released production catalog.
-
-`serviceArtifacts.browse` takes the selected private `organizationId` and an opaque nullable `cursor`. It checks private ownership and current verified Pro before reading global catalog records. The versioned `service-catalog-v1` response contains at most five sanitized cards and nullable continuation, with a distinct unavailable state when operational configuration is missing. A filtered empty page can have another page; it is not an exhaustive empty-catalog claim. The fixed existing index range keeps pagination stable as time advances. Each candidate is revalidated against source, rights, settlement, moderation, revision, hashes and retention. Cards contain a clipped generic summary, original-post provenance and counts, never raw evidence, contributor identity or private taxonomy. Preview and explicit save retain their independent currentness and Pro checks. No browse starts processing.
-
-`serviceArtifacts.preview` and `save` require the caller's own private library and current verified Pro access before reading catalog content. Pro authority combines a current verified subscription with its current Pro allowance grant; an annual subscription can have a shorter monthly allowance period. Every request rechecks authority. `publicKnowledge.savedDetail`, personal note edits and owner export use only a validated immutable retained copy after cancellation, without fetching newer catalog content. An explicit Pro save can snapshot a still-valid legacy reference; a read cannot. Approved public editions retain their separate release/reuse contract. These are candidate software contracts, not a claim that the proprietary catalog is deployed or open.
 
 Assistant grant saves require `expiresAt` as either a numeric expiry within thirty days or explicit `null` for access until revoked. Profile discovery returns `expires_at: null` for that reviewed duration. Existing numeric expiries remain unchanged. See [ADR 108](adr/108-assistant-access-until-revoked.md).
 
@@ -143,18 +95,8 @@ The authenticated, same-origin product endpoint exposes scanList, scanPrepare, s
 
 Improvement operations list, start a bounded issue-linked plan, separately execute an accepted plan, refresh provider receipts and append reported outcomes. Owner/admin policy operations configure or pause a repository policy; routine mode requires verified activation. Preference updates remain tenant-private and version evaluation context. Outcome validators distinguish judgment from data and require actual completed periods, samples, measures and limitations for reported data. An issue, PR or merge receipt cannot claim measured benefit.
 
-## Private variant project references, October 24
-
-A strict private-source-variant selection identifies actual run/version/output hash and one to twelve insight IDs. Only private project evaluation accepts it. Its separate evaluation reference cannot enter canonical synthesis. Task3.0.0 requires project_private_variant_v1 runtime admission. No additional project brief is accepted for this mode.
-
 ## Explicit legacy private-library adoption
 
 Existing product operations `previewPrivateAdoption` and `adoptPrivateLibrary` dispatch to `organizations.previewPrivateAdoption` and `organizations.adoptPrivate`. Preview input is `organizationId`. It returns organization identity/name, membership ID, eligibility/reason, `expectedVersion`, `previewedAt`, `expiresAt` and explicit post/project preservation/team-invitation restriction flags.
 
 Adoption input is `organizationId`, the exact `expectedVersion`, exact `previewedAt` and `acknowledgePrivateOnly: true`. The server rechecks current authority and eligibility, rather than trusting preview fields. Success returns the same `organizationId` and `status: adopted | already_private`. Snapshot expiry, changed state or permission failure creates no partial adoption. No processing, grant, billing or default-workspace authority follows. See [ADR 147](adr/147-explicit-legacy-private-library-adoption.md).
-
-## Profile Cloud Events candidate, October25
-
-Modern `events/subscribe` and `events/unsubscribe` accept `work_cloud_waiting` or `work_cloud_connection_verified` with strict arguments `{profileId, grantVersion}` and existing verified webhook delivery settings. Source/generation arguments belong only to legacy `analysis_completed`; mixing the argument shapes fails validation. Subscription identity binds the event name, principal, callback and exact arguments. Existing legacy identities are preserved.
-
-Waiting payload `work-cloud-waiting-v1` contains `sourceId`, `profileId`, `generation`, `grantVersion`, `approvedAt`, `status=waiting` and protected `reviewUrl`. The existing delivery store deduplicates by subscription/source/generation/approval time. Connection payload `work-cloud-connection-v1` contains `profileId`, `grantVersion`, `status=webhook_verified` and literal `hostExecutionVerified=false`. Only new subscription creation emits it; TTL renewal does not. No retrospective work scan or job creation follows either subscription. See [setup and limits](operations/assistant-access.md#profile-cloud-events-candidate-october25) and [candidate evidence](operations/evidence/launch-20261025-catalog-cloud-events.json). Neither contract is production-accepted yet.

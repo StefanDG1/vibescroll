@@ -1,5 +1,9 @@
 # Implementation status
 
+## December 8 Stripe webhook provisioning
+
+The Stripe setup script now includes dispute creation, dispute closure, and early fraud warnings, matching the existing reconciliation handlers. A read of the intended live Stripe endpoint at 20:14 UTC verified all 13 required events and confirmed that production can read disputes and early fraud warnings. The endpoint already had the required coverage. Local verification passed with 35 focused billing tests, one skipped test, and a clean dependency audit.
+
 ## December 7 Stripe Radar review
 
 Checkout no longer uses the age of the Radar verification as a release gate. The account, mode, policy, rule, enforcement, sandbox acceptance and timestamp validation still apply. The billing regression covers live readiness with a verification older than 30 days. [Decision](adr/035-managed-tax-covered-markets.md)

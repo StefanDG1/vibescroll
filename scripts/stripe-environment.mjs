@@ -133,6 +133,9 @@ const events = [
   "invoice.paid",
   "invoice.payment_failed",
   "charge.refunded",
+  "charge.dispute.created",
+  "charge.dispute.closed",
+  "radar.early_fraud_warning.created",
 ];
 if (
   matching.some((e) => e.metadata.product !== "vibescroller") ||

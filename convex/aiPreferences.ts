@@ -8,8 +8,11 @@ import { personalAllowed } from "./lib/personalAccess";
 import { freeWorkersConfigured } from "../packages/providers/workers-plan";
 import { hostedMediaAllowed } from "./lib/hostedMediaAccess";
 import { googleConfigured } from "../packages/providers/google-inference";
-import { savedCloudRoute } from "./lib/workCloudSave";
-import { preparedServiceAvailable } from "./lib/preparedServicePolicy";
+import { effectiveSavedCloudRoute } from "./lib/workCloudSave";
+import {
+  preparedServiceAvailable,
+  preparedServiceConfiguration,
+} from "./lib/preparedServicePolicy";
 const managedDefaults = v.object({
   enabled: v.boolean(),
   model: v.string(),
@@ -57,7 +60,7 @@ export const read = query({
             .unique()
         : null;
     return {
-      workCloud: await savedCloudRoute(ctx, actor, organization),
+      workCloud: await effectiveSavedCloudRoute(ctx, actor, organization),
       processingRoute:
         setup?.actor === actor._id ? (setup.processingRoute ?? null) : null,
       preferChatGPTPlan: actor.preferChatGPTPlan ?? false,
@@ -115,7 +118,10 @@ export const saveManagedPostDefaults = mutation({
       "owner",
     ]);
     ensure(
-      organization.privateOwnerId === actor._id,
+      organization.privateOwnerId === actor._id ||
+        (!organization.privateOwnerId &&
+          preparedServiceConfiguration(actor.subject, true)
+            ?.legacyOwnerFundingOrganizationId === organizationId),
       "PERSONAL_FUNDING_REQUIRED",
       "Set automatic managed analysis in your own workspace.",
     );

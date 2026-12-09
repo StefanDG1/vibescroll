@@ -6,7 +6,7 @@ import {
 } from "../../packages/policy/assistant";
 import { canonicalJson } from "../../packages/contracts/canonical-json.mjs";
 import { workCloudMediaPolicy } from "../../packages/contracts/work-cloud-text";
-import { preparedSubscriptionAllowed } from "./preparedServicePolicy";
+import { preparedServiceConfiguration, preparedSubscriptionAllowed } from "./preparedServicePolicy";
 import { workCloudSourceEligible } from "./workCloudSourceAccess";
 import { digest } from "../product";
 import { sourceRetained } from "./sourceAuthority";
@@ -69,6 +69,24 @@ export async function automaticAnalysisEnabled(
     (await savedCloudGrantCurrent(ctx, actor, organization, grant)) &&
     (await savedCloudMonitorCurrent(ctx, grant))
   );
+}
+export async function effectiveSavedCloudRoute(
+  ctx: QueryCtx,
+  actor: Doc<"users">,
+  organization: Doc<"organizations">,
+) {
+  const servicePrepared = preparedServiceConfiguration(
+    actor.subject,
+  )?.automaticOwnSubscriptionPreparation;
+  const primary = await savedCloudRoute(
+    ctx,
+    actor,
+    organization,
+    servicePrepared ? "work_cloud_waiting" : "video_link_saved",
+  );
+  if (servicePrepared && primary && !primary.available)
+    return savedCloudRoute(ctx, actor, organization, "video_link_saved");
+  return primary;
 }
 export async function savedCloudRoute(
   ctx: QueryCtx,

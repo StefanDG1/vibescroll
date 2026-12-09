@@ -7,7 +7,7 @@ import { personalAllowed } from "./lib/personalAccess";
 import { hostedMediaAllowed } from "./lib/hostedMediaAccess";
 import { privateLibrary } from "./librarySpaces";
 import { parsePreflightReport } from "../packages/onboarding/preflight-report";
-import { savedCloudRoute } from "./lib/workCloudSave";
+import { effectiveSavedCloudRoute } from "./lib/workCloudSave";
 import { preparedServiceAvailable } from "./lib/preparedServicePolicy";
 
 export const status = query({
@@ -44,7 +44,7 @@ export const status = query({
       .query("assistantGrants")
       .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
       .take(30);
-    const workCloud = await savedCloudRoute(ctx, actor, organization);
+    const workCloud = await effectiveSavedCloudRoute(ctx, actor, organization);
     return {
       workCloud,
       version: setup?.version ?? 0,
@@ -110,7 +110,7 @@ export const save = mutation({
     const { actor, organization } = await privateLibrary(ctx, a.organizationId);
     if (a.route === "work_cloud")
       ensure(
-        (await savedCloudRoute(ctx, actor, organization))?.available,
+        (await effectiveSavedCloudRoute(ctx, actor, organization))?.available,
         "SETUP_REQUIRED",
         "Finish the reviewed ChatGPT saved-link setup before selecting automatic Cloud analysis.",
       );

@@ -1659,3 +1659,47 @@ it("wakes the prepared host after a save-only acknowledgement was already delive
     (await s.t.run((ctx) => ctx.db.get(saved.source_id)))?.personalAnalysis,
   ).toBeUndefined();
 });
+
+it("reports workCloud available when server-prepared mode has an active work_cloud_waiting monitor", async () => {
+  const s = await setup();
+  vi.stubEnv(
+    "PREPARED_ANALYSIS_CONFIGURATION_JSON",
+    JSON.stringify({
+      version: "prepared-service-v1",
+      id: "synthetic-prepared-monitor",
+      enabled: true,
+      subjects: [subject],
+      maximumDurationMs: 600000,
+      maximumApiUsd: 0.05,
+      maximumDailyJobs: 20,
+      maximumHourlyJobs: 10,
+      maximumTotalJobs: 100,
+      contributorAllowed: true,
+      providerPermissionReference: "synthetic-owner-reference-1234",
+      catalogPublicationAllowed: false,
+      automaticOwnSubscriptionPreparation: true,
+    }),
+  );
+  await s.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("assistantSubscriptions").collect())
+      await ctx.db.patch(row._id, { state: "cancelled" });
+  });
+  expect(
+    (await s.owner.query(api.aiPreferences.read, { organizationId: s.org }))
+      .workCloud?.available,
+  ).toBe(false);
+  await s.assistant.mutation(internal.assistantEvents.install, {
+    profileId: s.org,
+    grantVersion: s.grant.version,
+    eventName: "work_cloud_waiting",
+    externalId: "sub_" + "d".repeat(64),
+    ciphertext: "synthetic-waiting-authority",
+    keyVersion: "1",
+    expiresAt: Date.now() + 600000,
+    callbackVerifiedAt: Date.now(),
+  });
+  expect(
+    (await s.owner.query(api.aiPreferences.read, { organizationId: s.org }))
+      .workCloud,
+  ).toMatchObject({ available: true, configured: true, grantId: s.grant.id });
+});

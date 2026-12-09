@@ -352,6 +352,127 @@ it("auto-submits on Paste without focusing the input, and only focuses on clipbo
   expect(focus).toHaveBeenCalledTimes(1);
 });
 
+it("auto-submits and starts managed cloud analysis without a per-save credit checkbox", async () => {
+  const requestSubmit = vi.fn();
+  const input = { value: "", focus: vi.fn(), blur: vi.fn() };
+  const form = { requestSubmit };
+  const call = vi.fn(async (op: string) =>
+    op === "saveLink"
+      ? { sourceId: "managed-source", alreadySaved: false }
+      : op === "preparedAnalysisQuote"
+        ? { maximumCredits: 4, quoteHash: "managed-quote", generation: 0 }
+        : { state: "queued" },
+  );
+  vi.stubGlobal("crypto", { randomUUID: () => "managed-key" });
+  vi.stubGlobal("document", { activeElement: null });
+  vi.stubGlobal("FormData", class {
+    get(name: string) {
+      return name === "url" ? "https://www.instagram.com/reel/Managed/" : null;
+    }
+  });
+  const props = {
+    organizationId: "workspace",
+    workCloud: { configured: true, available: false },
+    preparedEnabled: true,
+    managedPostDefaults: { enabled: true, model: "auto", maximumCredits: 11 },
+    automaticClipboard: true,
+    clipboardOffer: "https://www.instagram.com/reel/Managed/",
+    call,
+    onDone: vi.fn(),
+  };
+
+  hooks.index = 0;
+  hooks.effects = [];
+  const tree = CaptureForm(props);
+  expect(elements(tree).some((node) => node.props.name === "cloudCredits")).toBe(false);
+  tree.props.ref.current = form;
+  elements(tree).find((node) => node.props.name === "url")!.props.ref.current = input;
+  for (const effect of hooks.effects) effect.fn();
+  expect(input.value).toBe("https://www.instagram.com/reel/Managed/");
+  expect(requestSubmit).toHaveBeenCalledTimes(1);
+
+  await tree.props.onSubmit({ preventDefault() {}, currentTarget: {} });
+  expect(call.mock.calls).toEqual([
+    ["saveLink", { organizationId: "workspace", key: "managed-key", url: "https://www.instagram.com/reel/Managed/" }],
+    ["preparedAnalysisQuote", { sourceId: "managed-source", executor: "gateway" }],
+    [
+      "preparedAnalysisStart",
+      {
+        sourceId: "managed-source",
+        executor: "gateway",
+        key: "app-save-managed-source-0",
+        quoteHash: "managed-quote",
+        maximumCredits: 4,
+      },
+    ],
+  ]);
+  hooks.index = 0;
+  const confirmed = elements(CaptureForm(props));
+  expect(confirmed.some((node) => node.type === "strong" && node.props.children === "Post saved")).toBe(true);
+});
+
+it("still saves automatically when managed cloud credits are unavailable or no analysis route is active", async () => {
+  const requestSubmit = vi.fn();
+  const input = { value: "", focus: vi.fn(), blur: vi.fn() };
+  const form = { requestSubmit };
+  const call = vi.fn(async (op: string) =>
+    op === "saveLink"
+      ? { sourceId: "saved-without-credits", alreadySaved: false }
+      : undefined,
+  );
+  vi.stubGlobal("crypto", { randomUUID: () => "no-credit-key" });
+  vi.stubGlobal("document", { activeElement: null });
+  vi.stubGlobal("FormData", class {
+    get(name: string) {
+      return name === "url" ? "https://www.instagram.com/reel/NoCredits/" : null;
+    }
+  });
+  const managedBlocked = {
+    organizationId: "workspace",
+    workCloud: { configured: true, available: false },
+    preparedEnabled: true,
+    managedPostDefaults: { enabled: true, model: "auto", maximumCredits: 11 },
+    automaticClipboard: true,
+    clipboardOffer: "https://www.instagram.com/reel/NoCredits/",
+    call,
+    onDone: vi.fn(),
+  };
+
+  hooks.index = 0;
+  hooks.effects = [];
+  const tree = CaptureForm(managedBlocked);
+  tree.props.ref.current = form;
+  elements(tree).find((node) => node.props.name === "url")!.props.ref.current = input;
+  for (const effect of hooks.effects) effect.fn();
+  expect(requestSubmit).toHaveBeenCalledTimes(1);
+
+  await tree.props.onSubmit({ preventDefault() {}, currentTarget: {} });
+  expect(call.mock.calls.map(([op]) => op)).toEqual(["saveLink", "preparedAnalysisQuote"]);
+  hooks.index = 0;
+  const confirmed = elements(CaptureForm(managedBlocked));
+  expect(confirmed.some((node) => node.type === "strong" && node.props.children === "Post saved")).toBe(true);
+  expect(confirmed.some((node) => node.type === "p" && node.props.children === "Analysis needs attention.")).toBe(true);
+
+  hooks.values = [];
+  hooks.index = 0;
+  hooks.effects = [];
+  const saveOnlySubmit = vi.fn();
+  const saveOnlyInput = { value: "", focus: vi.fn(), blur: vi.fn() };
+  const saveOnlyTree = CaptureForm({
+    organizationId: "workspace",
+    workCloud: { configured: true, available: false },
+    automaticClipboard: true,
+    clipboardOffer: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    call: vi.fn(),
+    onDone: vi.fn(),
+  });
+  saveOnlyTree.props.ref.current = { requestSubmit: saveOnlySubmit };
+  elements(saveOnlyTree).find((node) => node.props.name === "url")!.props.ref.current = saveOnlyInput;
+  for (const effect of hooks.effects) effect.fn();
+  expect(saveOnlyInput.value).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  expect(saveOnlySubmit).toHaveBeenCalledTimes(1);
+});
+
 function elements(value: any): Node[] {
   if (Array.isArray(value)) return value.flatMap(elements);
   if (!isValidElement(value)) return [];

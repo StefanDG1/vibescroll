@@ -184,6 +184,12 @@ type Initial = {
     linkAnalysisEnabled?: boolean;
     cloudAnalysisEnabled?: boolean;
     preparedAnalysisEnabled?: boolean;
+    managedPostDefaults?: {
+      enabled: boolean;
+      model: string;
+      effort?: string;
+      maximumCredits: number;
+    } | null;
     processingRoute?: "local" | "cloud" | "save_only" | "work_cloud" | null;
     workCloud?: {
       available: boolean;
@@ -1159,6 +1165,7 @@ export function Console({
     const inline =
       operation === "setPostLike" ||
       operation === "postEngagementRead" ||
+      operation === "preparedAnalysisQuote" ||
       operation === "projectPlanningContext" ||
       operation === "projectProposalSave" ||
       operation.startsWith("proposal") && [
@@ -1244,6 +1251,7 @@ export function Console({
           "sourceRelationships",
           "setPostLike",
           "postEngagementRead",
+          "preparedAnalysisQuote",
           "postTrends",
           "projectRecommendations",
           "setProjectPriority",
@@ -1253,7 +1261,11 @@ export function Console({
       const event = productAnalyticsEvent(operation, args, body.result);
       if (!demo && event && operation !== "editPlan")
         track(event.event, event.properties);
-      if (operation === "captureWorkCloud" || operation === "saveLink") {
+      if (
+        operation === "captureWorkCloud" ||
+        operation === "saveLink" ||
+        operation === "preparedAnalysisStart"
+      ) {
         void refreshData().catch(() => {});
         return body.result;
       }
@@ -2880,6 +2892,7 @@ export function Console({
             cloudEnabled={captureOptions?.aiPreference?.cloudAnalysisEnabled}
             preparedEnabled={captureOptions?.aiPreference?.preparedAnalysisEnabled}
             preferredRoute={captureOptions?.aiPreference?.processingRoute}
+            managedPostDefaults={captureOptions?.aiPreference?.managedPostDefaults}
             workCloud={captureOptions?.aiPreference?.workCloud}
             onSetupNavigate={() => setCaptureOpen(false)}
             sharedDraft={captureDraft.current ?? sharedDraft}
@@ -2919,6 +2932,7 @@ export function CaptureForm({
   cloudEnabled = false,
   preparedEnabled = false,
   preferredRoute,
+  managedPostDefaults = null,
   workCloud = null,
   onSetupNavigate,
   sharedDraft,
@@ -2950,28 +2964,42 @@ export function CaptureForm({
   const operationKey = useRef<{ url: string; key: string } | null>(null);
   const [autoAnalyzeOverride, setAutoAnalyze] = useState<boolean>();
   const autoAnalyze = autoAnalyzeOverride ?? preferredRoute !== "save_only";
+  const managedAuto = Boolean(
+    preparedEnabled &&
+      kind === "url" &&
+      managedPostDefaults?.enabled &&
+      managedPostDefaults.maximumCredits > 0,
+  );
   const [routeOverride, setAnalysisRoute] = useState<string>();
   const analysisRoute = routeOverride ?? (
     preferredRoute === "local"
       ? "personal"
-      : preferredRoute === "work_cloud"
-        ? "work_cloud"
-        : preferredRoute === "cloud"
-          ? "cloud"
-          : workCloud?.configured
+      : preferredRoute === "cloud"
+        ? "cloud"
+        : preferredRoute === "work_cloud"
+          ? workCloud?.available
+            ? "work_cloud"
+            : managedAuto
+              ? "cloud"
+              : "work_cloud"
+          : managedAuto
+            ? "cloud"
+            : workCloud?.available
               ? "work_cloud"
-              : personalEnabled &&
-                  devices.some(
-                    (device: any) =>
-                      device.personalOwned &&
-                      device.state === "paired" &&
-                      device.personalOnline &&
-                      device.personalModels?.length,
-                  )
-                ? "personal"
-                : cloudEnabled || preparedEnabled
-                  ? "cloud"
-                  : ""
+              : workCloud?.configured
+                ? "work_cloud"
+                : personalEnabled &&
+                    devices.some(
+                      (device: any) =>
+                        device.personalOwned &&
+                        device.state === "paired" &&
+                        device.personalOnline &&
+                        device.personalModels?.length,
+                    )
+                  ? "personal"
+                  : cloudEnabled || preparedEnabled
+                    ? "cloud"
+                    : ""
   );
   const paired = devices.filter(
     (d: any) => d.personalOwned && d.state === "paired",
@@ -3001,7 +3029,10 @@ export function CaptureForm({
     (linkAnalysisEnabled || (preparedEnabled && kind === "url"));
   const workCloudAutomatic =
     analysisRoute === "work_cloud" && kind === "url" && workCloud?.available;
+  const managedCloudAutomatic = analysisRoute === "cloud" && managedAuto;
   const automatic = personalAutomatic || cloudAutomatic || workCloudAutomatic;
+  const needsManualApproval =
+    personalAutomatic || (cloudAutomatic && !managedCloudAutomatic);
   const approval = {
     deviceId: chosenDevice,
     model: effectiveModel,
@@ -3017,7 +3048,7 @@ export function CaptureForm({
       throw new Error(
         "Finish ChatGPT setup in Connections to start analysis.",
       );
-    if (cloudAutomatic && f.get("cloudCredits") !== "on")
+    if (cloudAutomatic && !managedCloudAutomatic && f.get("cloudCredits") !== "on")
       throw new Error("Approve the processing-credit maximum before analysis.");
     if (!personalAutomatic) return;
     if (!computer || !effectiveModel || f.get("ownPlan") !== "on")
@@ -3048,13 +3079,13 @@ export function CaptureForm({
   }, [clipboardOffer, kind]);
   useEffect(() => {
     const autoKey = autoLink ? `${autoSubmitNonce}:${autoLink}` : "";
-    if (kind !== "url" || preparing || optionsError || demo || !workCloudAutomatic ||
+    if (kind !== "url" || preparing || optionsError || demo || needsManualApproval ||
       !autoLink || autoAttempted.current === autoKey ||
-      inputRef.current?.value !== autoLink || !cloudAcceptsLink(autoLink)) return;
+      inputRef.current?.value !== autoLink) return;
     autoAttempted.current = autoKey;
     if (document.activeElement === inputRef.current) inputRef.current?.blur();
     captureForm.current?.requestSubmit();
-  }, [autoLink, autoSubmitNonce, demo, kind, optionsError, preparing, workCloudAutomatic]);
+  }, [autoLink, autoSubmitNonce, demo, kind, needsManualApproval, optionsError, preparing]);
   if (saved) return (
     <div className="capture-confirmed">
       <span className="capture-confirmed-visual" aria-hidden="true">
@@ -3206,7 +3237,46 @@ export function CaptureForm({
             setSaved({ id: sourceId, alreadySaved: true });
             return;
           }
-          if (personalAutomatic || cloudAutomatic) {
+          if (managedCloudAutomatic) {
+            if (cloudAcceptsLink(url)) {
+              try {
+                const managedModelArgs =
+                  managedPostDefaults?.model && managedPostDefaults.model !== "auto"
+                    ? {
+                        model: managedPostDefaults.model,
+                        ...(managedPostDefaults.effort
+                          ? { effort: managedPostDefaults.effort }
+                          : managedPostDefaults.model === "gpt-6-luna"
+                            ? { effort: "medium" }
+                            : {}),
+                      }
+                    : {};
+                const quote = await call("preparedAnalysisQuote", {
+                  sourceId,
+                  executor: "gateway",
+                  ...managedModelArgs,
+                });
+                const queued =
+                  quote && quote.maximumCredits <= managedPostDefaults.maximumCredits
+                    ? await call("preparedAnalysisStart", {
+                        sourceId,
+                        executor: "gateway",
+                        ...managedModelArgs,
+                        key: `app-save-${sourceId}-${quote.generation}`,
+                        quoteHash: quote.quoteHash,
+                        maximumCredits: quote.maximumCredits,
+                      })
+                    : undefined;
+                if (queued === undefined) {
+                  setSaved({ id: sourceId, alreadySaved: false, detail: "Analysis needs attention." });
+                  return;
+                }
+              } catch {
+                setSaved({ id: sourceId, alreadySaved: false, detail: "Analysis needs attention." });
+                return;
+              }
+            }
+          } else if (personalAutomatic || cloudAutomatic) {
             const queued = personalAutomatic
               ? await call("approvePersonalBatch", {
                   ...approval,
@@ -3568,6 +3638,7 @@ export function CaptureForm({
           </section>
         )}
       {analysisRoute === "cloud" &&
+        !managedCloudAutomatic &&
         (cloudEnabled || (preparedEnabled && kind === "url")) &&
         (linkAnalysisEnabled || (preparedEnabled && kind === "url")) && (
           <section

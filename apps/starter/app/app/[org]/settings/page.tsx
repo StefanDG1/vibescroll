@@ -126,11 +126,13 @@ export default async function Page({
           <Link prefetch={false} href={`/app/${org}/library/maintenance`}>Knowledge maintenance</Link>
         </AccountSection>
       )}
-      {info.role === "owner" && info.private && defaults && (
+      {info.role === "owner" &&
+        (info.private || models?.preparedAnalysisEnabled) &&
+        defaults && (
         <AccountSection
           title="Managed post analysis"
           icon={Sparkles}
-          description="Use VibeScroll credits for future links shared with your connected ChatGPT. Auto uses eligible OpenAI grant funding first."
+          description="Use VibeScroll credits to analyze saved and shared links automatically. Auto uses eligible OpenAI grant funding first."
         >
           <ActionForm
             action={setPostAnalysisDefaults}
@@ -143,7 +145,7 @@ export default async function Page({
                 type="checkbox"
                 defaultChecked={defaults.enabled}
               />
-              <span>Analyze shared links automatically</span>
+              <span>Analyze saved and shared links automatically</span>
             </Label>
             <Label htmlFor="post-model">Default model</Label>
             <select name="model" id="post-model" defaultValue={defaults.model}>

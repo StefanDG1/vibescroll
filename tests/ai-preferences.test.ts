@@ -179,3 +179,55 @@ it("returns a saved processing route only for the exact private owner and setup 
       .processingRoute,
   ).toBeNull();
 });
+
+it("allows saving managed post defaults in the configured legacy owner workspace while rejecting team workspaces", async () => {
+  const t = convexTest(schema, modules);
+  const subject = "user_LegacyManagedOwner123456";
+  await t.mutation(internal.accounts.syncUser, {
+    subject,
+    email: "legacy-managed@example.test",
+    name: "Legacy Owner",
+  });
+  const owner = t.withIdentity({ subject });
+  const legacyOrg = await owner.mutation(api.organizations.create, {
+    name: "Legacy Owner Workspace",
+  });
+  const otherOrg = await owner.mutation(api.organizations.create, {
+    name: "Other Shared Workspace",
+  });
+  vi.stubEnv("VIBESCROLL_MANAGED_AUTO_ENABLED", "true");
+  vi.stubEnv(
+    "PREPARED_ANALYSIS_CONFIGURATION_JSON",
+    JSON.stringify({
+      version: "prepared-service-v1",
+      id: "synthetic-legacy-managed",
+      enabled: true,
+      subjects: [subject],
+      maximumDurationMs: 600000,
+      maximumApiUsd: 0.05,
+      maximumDailyJobs: 20,
+      maximumHourlyJobs: 10,
+      maximumTotalJobs: 100,
+      legacyOwnerFundingOrganizationId: legacyOrg,
+      contributorAllowed: true,
+      providerPermissionReference: "synthetic-owner-reference-1234",
+      catalogPublicationAllowed: false,
+      automaticOwnSubscriptionPreparation: true,
+    }),
+  );
+  const saved = await owner.mutation(api.aiPreferences.saveManagedPostDefaults, {
+    organizationId: legacyOrg,
+    defaults: { enabled: true, model: "auto", maximumCredits: 11 },
+  });
+  expect(saved).toEqual({ enabled: true, model: "auto", maximumCredits: 11 });
+  expect(
+    (await owner.query(api.aiPreferences.read, { organizationId: legacyOrg }))
+      .managedPostDefaults,
+  ).toEqual({ enabled: true, model: "auto", maximumCredits: 11 });
+  await expect(
+    owner.mutation(api.aiPreferences.saveManagedPostDefaults, {
+      organizationId: otherOrg,
+      defaults: { enabled: true, model: "auto", maximumCredits: 11 },
+    }),
+  ).rejects.toThrow("PERSONAL_FUNDING_REQUIRED");
+});

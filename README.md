@@ -101,6 +101,6 @@ See [security and privacy for users](docs/SECURITY-FOR-USERS.md) for the exact d
 
 Read [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md), [community conduct](CODE_OF_CONDUCT.md) and the [documentation map](docs/README.md). Use synthetic reproductions and keep private content out of issues.
 
-The [complete implementation plan](docs/launch-plan/2026-10-22/README.md) distinguishes engineering from live acceptance and release. [Versioning](docs/VERSIONING.md) binds immutable alpha releases to exact commits and CI. [Changelog](CHANGELOG.md) preserves historical release context. Stars are a discovery signal, not evidence of customer value.
+The [complete implementation plan](docs/launch-plan/2026-10-22/README.md) distinguishes engineering from live acceptance and release. [Versioning](docs/VERSIONING.md) binds immutable alpha tags to exact commits. [Changelog](CHANGELOG.md) preserves historical release context. Stars are a discovery signal, not evidence of customer value.
 
 V1 code uses [MIT](LICENSE), preserving [CompanyNerve and third-party notices](THIRD_PARTY_NOTICES.md). Hosting, managed processing and support are separate services. V2 remains a separate roadmap.

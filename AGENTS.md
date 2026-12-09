@@ -77,7 +77,7 @@ The owner expects the complete package to work without further product-design qu
 
 ## Version every main update
 
-Follow [the versioning policy](docs/VERSIONING.md). Main updates receive deterministic immutable alpha tags bound to the exact commit. Publish a GitHub prerelease only after required CI passes for that commit. Preserve the build version in the account menu. A tag or successful build does not close external release gates.
+Follow [the versioning policy](docs/VERSIONING.md). Main updates receive deterministic immutable alpha tags bound to the exact commit. GitHub CI and automatic GitHub prerelease publishing are retired under [ADR 262](docs/adr/262-retire-github-ci.md); do not wait for GitHub CI before releasing. Preserve the build version in the account menu. A tag or successful build does not close external release gates.
 
 ## Use the current hosting and execution decision
 
@@ -85,6 +85,6 @@ Routine releases are delegated without a cumulative engineering spending cap. Th
 
 Use fixed Basic Vercel build machines and normal queued builds, as requested October 3, 2026. Do not enable elastic/Standard machines or on-demand build concurrency without a new owner instruction. Follow [ADR 033](docs/adr/033-basic-builds-and-documentation-skips.md): documentation-only updates may skip deployment, but application/policy changes and uncertain baselines must build. Avoid redundant deployments and preserve the exact deployed version.
 
-The October 22 publication hold in [ADR 114](docs/adr/114-budget-gated-launch-rollout.md) resumes through [ADR 115](docs/adr/115-controlled-production-publication.md). The compatible backend and bounded reads passed before lifting main Git suppression. Full CI and validation remain required. Retain domain-promotion control until the exact staged production build passes verification, then promote that build and verify its canonical version. Preserve fixed Basic builds and provider/privacy gates.
+The October 22 publication hold in [ADR 114](docs/adr/114-budget-gated-launch-rollout.md) resumes through [ADR 115](docs/adr/115-controlled-production-publication.md). The compatible backend and bounded reads passed before lifting main Git suppression. Local validation (`pnpm check` and dependency audit), Vercel builds, and staged production verification remain required; GitHub CI is retired under [ADR 262](docs/adr/262-retire-github-ci.md). Retain domain-promotion control until the exact staged production build passes verification, then promote that build and verify its canonical version. Preserve fixed Basic builds and provider/privacy gates.
 
 The owner selected Vercel Pro and Vercel Sandbox on October 2, 2026. Netlify builds/publishing are stopped and E2B runtime integration is retired. Do not restore either as an automatic fallback. Use [ADR 023](docs/adr/023-vercel-isolated-execution.md) and [the sandbox runbook](docs/operations/vercel-sandbox.md). Historical provider evidence cannot verify the replacement. Customer code and media stay in ephemeral microVMs; Vercel persistence must be explicitly disabled. Keep commercial cloud execution gated until its whole approved job and draft-PR journey passes.

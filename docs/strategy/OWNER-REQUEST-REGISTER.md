@@ -1,5 +1,7 @@
 # Owner request register
 
+December 10 GitHub CI retirement. Remove GitHub CI (`.github/workflows/ci.yml`) and CI-gated GitHub prerelease publishing (`.github/workflows/release.yml`), and update repository instructions so releases rely on local checks, Vercel builds and staged production verification without waiting for GitHub CI. Keep daily encrypted production backups (`.github/workflows/encrypted-backup.yml`) and immutable `main` version tagging (`.github/workflows/version.yml`). [Decision](../adr/262-retire-github-ci.md)
+
 December 7 Stripe Radar review. Remove the automatic checkout shutdown based on the age of the Radar verification and update the billing documentation. Continue to require evidence for the configured Stripe account, the exact rule and the approved markets. [Decision](../adr/035-managed-tax-covered-markets.md)
 
 December 7 post headlines and proposal recovery. Use a short headline written independently of the summary and fill missing headlines using retained evidence. Keep titles readable on desktop and phones. Explain a stale project snapshot when implementation cannot start. [Production verification](../operations/evidence/launch-20261207-post-headlines-and-proposal-recovery.md)

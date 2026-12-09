@@ -29,13 +29,6 @@ type Topic = {
 };
 type Load = (operation: string, args: any) => Promise<any>;
 
-const scopeNames: Record<string, string> = {
-  personal: "Private library",
-  business: "Business library",
-  connected: "Connected spaces",
-  workspace: "This workspace",
-};
-
 const fixture: TopicPage = {
   items: [
     { id: "demo-topic", name: "Business", autoCategory: true, ideas: 0, posts: 0 },
@@ -111,7 +104,7 @@ export function LibraryExplore({
   call?: Load;
   load?: Load;
 }) {
-  const [scope, setScope] = useState("");
+  const [scope] = useState("");
   const [search, setSearch] = useState("");
   const [folders, setFolders] = useState(false);
   const [topicPage, setTopicPage] = useState<TopicPage | null>(null);
@@ -342,7 +335,6 @@ export function LibraryExplore({
   const unfiled = !readOnly && !demo && !query
     ? (topics?.items ?? []).filter((topic) => !topic.parentId && !topic.autoCategory).slice(0, 20)
     : [];
-  const scopeOptions = topics?.scopes ?? [];
   return (
     <LibraryAtlas
       topics={topics}
@@ -374,22 +366,7 @@ export function LibraryExplore({
       organizationId={organizationId}
       demo={demo}
       badges={badges}
-      scopeControl={scopeOptions.length > 1 ? (
-        <ChoiceSelect
-          aria-label="Library access scope"
-          value={scope || topics?.scope || ""}
-          onValueChange={(value) => {
-            if (value === (scope || topics?.scope)) return;
-            clearAccess();
-            setError("");
-            setSearch("");
-            setLoading(true);
-            setScope(value);
-          }}
-        >
-          {scopeOptions.map((option) => <option key={option} value={option}>{scopeNames[option] ?? option}</option>)}
-        </ChoiceSelect>
-      ) : null}
+      scopeControl={null}
       maintenance={unfiled.length > 0 && (
         <details className={styles.topicTools}>
           <summary>Unfiled topics</summary>

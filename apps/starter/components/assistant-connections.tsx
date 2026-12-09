@@ -1,45 +1,46 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import { Plug } from "lucide-react";
-import { AccountSection } from "./account-layout";
+import { Plug, Sparkles } from "lucide-react";
+import { AccountSection, AccountStatus } from "./account-layout";
 import { ChoiceSelect } from "./choice-select";
 import { LibrarySkeleton } from "./library-skeleton";
-import { TaskRuntimePicker, type TaskRuntime } from "./task-runtime-picker";
 import {
   defaultWorkCloudAnalysis,
   workCloudModelChoices,
 } from "../../../packages/onboarding/work-cloud-models";
 import { workCloudMonitorMessage } from "../../../packages/onboarding/work-cloud-monitor";
-const AssistantAccessAdvanced = dynamic(() =>
-  import("./assistant-access-advanced").then((m) => m.AssistantAccessAdvanced),
-);
+
 type Grant = Parameters<typeof workCloudMonitorMessage>[1] & {
   id: string;
   state: string;
   expiresAt: number | null;
-  analysisDefaults?: { enabled: boolean; deviceId: string };
   cloudSaveDefaults?: { version: string; model: string; effort?: string };
 };
+
+type ManagedDefaults = {
+  enabled: boolean;
+  model: string;
+  effort?: string;
+  maximumCredits: number;
+};
+
 type Setup = {
   serverPreparationEnabled?: boolean;
+  preparedAnalysisEnabled?: boolean;
+  canManagePostDefaults?: boolean;
+  managedPostDefaults?: ManagedDefaults | null;
   checkedAt: number;
-  processingRoute?: TaskRuntime;
+  processingRoute?: "cloud" | "work_cloud" | "local" | "save_only";
   enabled: boolean;
   workCloudMediaEnabled: boolean;
   workCloudSavedEnabled: boolean;
   eventsEnabled: boolean;
   clients: { id: string; name: string; scopes: string[] }[];
   grants: Grant[];
-  devices: {
-    id: string;
-    name: string;
-    profileBinding?: string;
-    online: boolean;
-  }[];
   modelChoices?: { id: string; name: string }[];
 };
+
 type Props = {
   organizationId: string;
   call: (op: string, args: unknown) => Promise<unknown>;
@@ -47,9 +48,19 @@ type Props = {
   demo: boolean;
   canLoad?: boolean;
 };
+
+const managedModels = [
+  { id: "auto", name: "Auto (OpenAI grant first)" },
+  { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
+  { id: "gpt-6-luna", name: "GPT-6 Luna" },
+  { id: "meta/muse-ember", name: "Muse Ember" },
+  { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5" },
+];
+
 export function AssistantConnections(props: Props) {
   return <ConnectionSetup key={props.organizationId} {...props} />;
 }
+
 function ConnectionSetup({
   organizationId,
   call,
@@ -58,17 +69,18 @@ function ConnectionSetup({
   canLoad = true,
 }: Props) {
   const [setup, setSetup] = useState<Setup | null>(null);
+  const [managedEnabled, setManagedEnabled] = useState(false);
+  const [managedModel, setManagedModel] = useState("auto");
+  const [managedEffort, setManagedEffort] = useState("");
+  const [managedMaxCredits, setManagedMaxCredits] = useState(11);
   const [clientId, setClientId] = useState("");
-  const [route, setRoute] = useState<TaskRuntime>("work_cloud");
-  const [model, setModel] = useState("");
-  const [effort, setEffort] = useState("");
-  const [deviceId, setDeviceId] = useState("");
+  const [workCloudModel, setWorkCloudModel] = useState("");
+  const [workCloudEffort, setWorkCloudEffort] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [advanced, setAdvanced] = useState(false);
   const [setupMessage, setSetupMessage] = useState("");
-  const routeEdited = useRef(false);
+
   const load = useCallback(
     async (signal?: AbortSignal) => {
       const response = await fetch("/api/product", {
@@ -90,13 +102,18 @@ function ConnectionSetup({
       const data = (await response.json()).result as Setup;
       if (!signal?.aborted) {
         setSetup(data);
-        if (!routeEdited.current && data.processingRoute)
-          setRoute(data.processingRoute);
+        if (data.managedPostDefaults) {
+          setManagedEnabled(data.managedPostDefaults.enabled);
+          setManagedModel(data.managedPostDefaults.model);
+          setManagedEffort(data.managedPostDefaults.effort ?? "");
+          setManagedMaxCredits(data.managedPostDefaults.maximumCredits);
+        }
       }
       return data;
     },
     [organizationId],
   );
+
   useEffect(() => {
     if (demo || !canLoad) return;
     const controller = new AbortController();
@@ -108,6 +125,13 @@ function ConnectionSetup({
     });
     return () => controller.abort();
   }, [canLoad, demo, load]);
+
+  const activeGrants =
+    setup?.grants.filter(
+      (g) =>
+        g.state === "active" &&
+        (g.expiresAt === null || g.expiresAt > (setup?.checkedAt ?? 0)),
+    ) ?? [];
   const client =
     setup?.clients.find((c) => c.id === clientId) ??
     setup?.clients.find((c) =>
@@ -118,24 +142,59 @@ function ConnectionSetup({
     ) ??
     setup?.clients[0];
   const grant = setup?.grants.find((g) => g.clientId === client?.id);
-  const active =
-    grant?.state === "active" &&
-    (grant.expiresAt === null || grant.expiresAt > (setup?.checkedAt ?? 0));
-  const devices = setup?.devices.filter((d) => d.profileBinding) ?? [];
-  const chosenDevice =
-    deviceId || grant?.analysisDefaults?.deviceId || devices[0]?.id || "";
-  const chosenModel =
-    model || grant?.cloudSaveDefaults?.model || defaultWorkCloudAnalysis.model;
-  const chosenEffort =
-    effort ||
+  const chosenWorkCloudModel =
+    workCloudModel ||
+    grant?.cloudSaveDefaults?.model ||
+    defaultWorkCloudAnalysis.model;
+  const chosenWorkCloudEffort =
+    workCloudEffort ||
     grant?.cloudSaveDefaults?.effort ||
     defaultWorkCloudAnalysis.effort;
-  const models = [...(setup?.modelChoices ?? workCloudModelChoices)];
-  if (!models.some((m) => m.id === chosenModel))
-    models.push({ id: chosenModel, name: `${chosenModel} (saved setting)` });
-  const disabled = pending || readOnly || demo || !setup?.enabled;
-  async function continueSetup() {
-    if (!client || disabled || route === "cloud") return;
+  const workCloudModels = [...(setup?.modelChoices ?? workCloudModelChoices)];
+  if (!workCloudModels.some((m) => m.id === chosenWorkCloudModel))
+    workCloudModels.push({
+      id: chosenWorkCloudModel,
+      name: `${chosenWorkCloudModel} (saved setting)`,
+    });
+  const disabled = pending || readOnly || demo;
+  const loading = !setup && !error && canLoad && !demo;
+
+  async function saveManagedServerProcessing() {
+    if (disabled || !setup?.managedPostDefaults) return;
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      const defaults: ManagedDefaults = {
+        enabled: managedEnabled,
+        model: managedModel,
+        ...(managedModel === "auto" || !managedEffort
+          ? {}
+          : { effort: managedEffort }),
+        maximumCredits: Number(managedMaxCredits) || 11,
+      };
+      const result = await call("managedPostDefaults", {
+        organizationId,
+        defaults,
+      });
+      if (!result) throw Error("Processing settings were not saved.");
+      await load();
+      setMessage(
+        managedEnabled
+          ? "VibeScroll server processing saved. Saved and shared links will analyze automatically."
+          : "Processing settings saved.",
+      );
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Processing settings were not saved.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function saveWorkCloud() {
+    if (!client || disabled || !setup?.enabled) return;
     setPending(true);
     setError("");
     setMessage("");
@@ -144,16 +203,15 @@ function ConnectionSetup({
         organizationId,
         clientId: client.id,
         expectedVersion: grant?.version ?? 0,
-        route,
-        model: chosenModel,
-        effort: chosenEffort,
-        ...(route === "local" ? { deviceId: chosenDevice } : {}),
+        route: "work_cloud",
+        model: chosenWorkCloudModel,
+        effort: chosenWorkCloudEffort,
       });
       if (!result) throw Error("Setup was not saved. Refresh and try again.");
       const data = await load();
       const saved = data.grants.find((g) => g.clientId === client.id);
       setSetupMessage(
-        route === "work_cloud" && saved && data.eventsEnabled
+        saved && data.eventsEnabled
           ? (workCloudMonitorMessage(
               organizationId,
               saved,
@@ -164,9 +222,7 @@ function ConnectionSetup({
           : "",
       );
       setMessage(
-        route === "work_cloud"
-          ? "Preferences saved. Finish or resume the ChatGPT task below once."
-          : "Preferences saved. Your paired computer will process new links when online.",
+        "ChatGPT Work Cloud saved. Finish or resume the ChatGPT task below once.",
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Setup was not saved.");
@@ -174,6 +230,26 @@ function ConnectionSetup({
       setPending(false);
     }
   }
+
+  async function disconnectGrant(target: Grant) {
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await call("revokeAssistantGrant", {
+        id: target.id,
+        expectedVersion: target.version,
+      });
+      if (!result) throw Error("Disconnect was not confirmed.");
+      await load();
+      setMessage("Assistant disconnected.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Disconnect failed.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   const monitorMessage =
     setupMessage ||
     (grant && client && setup?.eventsEnabled
@@ -185,50 +261,134 @@ function ConnectionSetup({
           setup.serverPreparationEnabled,
         ) ?? "")
       : "");
-  const loading = !setup && !error && canLoad && !demo;
+  const serverProcessingActive = Boolean(
+    setup?.managedPostDefaults?.enabled && setup?.preparedAnalysisEnabled,
+  );
+  const workCloudActive = Boolean(
+    !serverProcessingActive &&
+      setup?.processingRoute === "work_cloud" &&
+      grant?.cloudSaveDefaults,
+  );
+
   return (
-    <AccountSection
-      title="Where tasks run"
-      icon={Plug}
-      description="Choose where VibeScroll sends supported tasks."
-      className="assistant-connections"
-    >
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {!canLoad && <p>Assistant setup details are unavailable.</p>}
-      {loading ? (
-        <LibrarySkeleton kind="page" rows={3} />
-      ) : (
-        <TaskRuntimePicker
-          organizationId={organizationId}
-          value={setup || demo ? route : undefined}
-          onChange={(value) => {
-            routeEdited.current = true;
-            setRoute(value);
-            setSetupMessage("");
-            setMessage("");
-          }}
-          workCloudAvailable={!!setup?.workCloudMediaEnabled}
-          workCloudConfigured={!!grant?.cloudSaveDefaults}
-          localAvailable={devices.length > 0}
-          localConfigured={devices.length > 0}
-          localStatus={
-            devices.some((d) => d.online) ? "check_before_running" : "offline"
-          }
-          disabled={pending || readOnly || demo || !setup}
-          overviewOnly={!canLoad || Boolean(error && !setup)}
-          setupMode
-        />
-      )}
-      {!setup && !loading && !demo && (
-        <div className="account-actions">
-          <Link href="/help/processing-and-recovery" prefetch={false}>
-            Setup guide
-          </Link>
-          {canLoad && error && (
+    <div className="account-content">
+      <AccountSection
+        title="AI processing"
+        icon={Sparkles}
+        description="Analyze saved and shared links automatically on VibeScroll's servers using your credits."
+        trailing={
+          setup && (
+            <AccountStatus
+              tone={
+                serverProcessingActive
+                  ? "positive"
+                  : workCloudActive
+                    ? "neutral"
+                    : "neutral"
+              }
+            >
+              {serverProcessingActive
+                ? "VibeScroll servers"
+                : workCloudActive
+                  ? "ChatGPT Work Cloud"
+                  : "Manual"}
+            </AccountStatus>
+          )
+        }
+        className="assistant-connections"
+      >
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        {!canLoad && (
+          <p className="muted">
+            VibeScroll server processing uses your credits to analyze saved and
+            shared links automatically.
+          </p>
+        )}
+        {loading ? (
+          <LibrarySkeleton kind="page" rows={3} />
+        ) : setup ? (
+          setup.managedPostDefaults && setup.canManagePostDefaults ? (
+            <form
+              className="form-grid"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveManagedServerProcessing();
+              }}
+            >
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={managedEnabled}
+                  disabled={disabled}
+                  onChange={(event) => setManagedEnabled(event.target.checked)}
+                />
+                <span>Use VibeScroll servers automatically for saved and shared links</span>
+              </label>
+              <label>
+                Default model
+                <ChoiceSelect
+                  value={managedModel}
+                  disabled={disabled}
+                  onValueChange={(value) => {
+                    setManagedModel(value);
+                    if (value === "auto") setManagedEffort("");
+                  }}
+                >
+                  {managedModels.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </ChoiceSelect>
+              </label>
+              {managedModel !== "auto" && (
+                <label htmlFor={`managed-effort-${organizationId}`}>
+                  Reasoning effort
+                  <ChoiceSelect
+                    id={`managed-effort-${organizationId}`}
+                    value={managedEffort}
+                    disabled={disabled}
+                    onValueChange={setManagedEffort}
+                  >
+                    <option value="">Model default</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </ChoiceSelect>
+                </label>
+              )}
+              <label>
+                Maximum VibeScroll credits per post
+                <input
+                  type="number"
+                  min={1}
+                  max={501}
+                  required
+                  disabled={disabled}
+                  value={managedMaxCredits}
+                  onChange={(event) =>
+                    setManagedMaxCredits(Number(event.target.value))
+                  }
+                />
+              </label>
+              <div className="account-actions">
+                <button type="submit" className="primary" disabled={disabled}>
+                  {pending ? "Saving…" : "Save processing settings"}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="muted">
+              {setup.preparedAnalysisEnabled
+                ? "Automatic server processing can be configured by the workspace owner."
+                : "VibeScroll server processing is currently unavailable for this account."}
+            </p>
+          )
+        ) : !demo && canLoad && error ? (
+          <div className="account-actions">
             <button
               type="button"
               className="secondary"
@@ -241,201 +401,175 @@ function ConnectionSetup({
             >
               Retry setup
             </button>
-          )}
-        </div>
-      )}
-      {setup && route === "work_cloud" && (
-        <div className="form-grid">
-          <p>
-            {active
-              ? "VibeScroll access is enabled."
-              : "Connect VibeScroll in ChatGPT, then continue here."}{" "}
-            Saving a supported video link uses this route automatically.
-          </p>
-          {setup.clients.length > 1 && (
-            <label>
-              ChatGPT connection
-              <ChoiceSelect
-                value={client?.id ?? ""}
-                onValueChange={setClientId}
-              >
-                {setup.clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </ChoiceSelect>
-            </label>
-          )}
-          <label>
-            Model
-            <ChoiceSelect
-              value={chosenModel}
-              disabled={disabled}
-              onValueChange={setModel}
-            >
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </ChoiceSelect>
-          </label>
-          <p className="fine">
-            ChatGPT checks which models your plan can use during setup.
-          </p>
-          <button
-            type="button"
-            className="primary"
-            disabled={disabled || !setup.workCloudSavedEnabled}
-            onClick={() => void continueSetup()}
-          >
-            {pending ? "Saving…" : "Continue"}
-          </button>
-          {monitorMessage && (
-            <details open={!!setupMessage}>
-              <summary>Finish or resume ChatGPT setup</summary>
-              <p>
-                Open a ChatGPT Work chat with Cloud and VibeScroll selected.
-                Send this message once and let the task finish setup. Keep its
-                saved-link task enabled. A normal chat alone does not enable
-                background processing.
+          </div>
+        ) : null}
+        {message && <output aria-live="polite">{message}</output>}
+        {setup && (
+          <details className="account-disclosure">
+            <summary>Advanced settings (ChatGPT Work Cloud)</summary>
+            <p className="fine">
+              Optional alternative: route supported video links through your own
+              ChatGPT Work Cloud subscription instead of VibeScroll credits.
+            </p>
+            {setup.workCloudMediaEnabled && client ? (
+              <div className="form-grid">
+                {setup.clients.length > 1 && (
+                  <label>
+                    Assistant connection
+                    <ChoiceSelect
+                      value={client.id}
+                      onValueChange={setClientId}
+                    >
+                      {setup.clients.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </ChoiceSelect>
+                  </label>
+                )}
+                <label>
+                  Model
+                  <ChoiceSelect
+                    value={chosenWorkCloudModel}
+                    disabled={disabled || !setup.enabled}
+                    onValueChange={setWorkCloudModel}
+                  >
+                    {workCloudModels.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </ChoiceSelect>
+                </label>
+                <label htmlFor={`connection-effort-${organizationId}`}>
+                  Reasoning effort
+                  <ChoiceSelect
+                    id={`connection-effort-${organizationId}`}
+                    value={chosenWorkCloudEffort}
+                    onValueChange={setWorkCloudEffort}
+                    disabled={disabled || !setup.enabled}
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="xhigh">Extra high</option>
+                  </ChoiceSelect>
+                </label>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={disabled || !setup.enabled || !setup.workCloudSavedEnabled}
+                  onClick={() => void saveWorkCloud()}
+                >
+                  {pending ? "Saving…" : "Use ChatGPT Work Cloud"}
+                </button>
+                {monitorMessage && (
+                  <details open={!!setupMessage}>
+                    <summary>Finish or resume ChatGPT setup</summary>
+                    <p className="fine">
+                      Open a ChatGPT Work chat with Cloud and VibeScroll
+                      selected. Send this message once and keep its saved-link
+                      task enabled.
+                    </p>
+                    <textarea
+                      aria-label="ChatGPT setup message"
+                      readOnly
+                      value={monitorMessage}
+                      rows={5}
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
+                    <div className="account-actions">
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(monitorMessage);
+                            setMessage(
+                              "Copied. Paste into your ChatGPT Work chat.",
+                            );
+                          } catch {
+                            setError(
+                              "Select and copy the setup message in your browser.",
+                            );
+                          }
+                        }}
+                      >
+                        Copy setup message
+                      </button>
+                      <a
+                        href="https://chatgpt.com/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Open ChatGPT
+                      </a>
+                    </div>
+                  </details>
+                )}
+              </div>
+            ) : (
+              <p className="muted">
+                Connect VibeScroll in ChatGPT first to enable Work Cloud.
               </p>
-              <textarea
-                aria-label="ChatGPT setup message"
-                readOnly
-                value={monitorMessage}
-                rows={5}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-              <button
-                type="button"
-                className="secondary"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(monitorMessage);
-                    setMessage("Copied. Paste into your ChatGPT Work chat.");
-                  } catch {
-                    setError(
-                      "Select and copy the setup message in your browser.",
-                    );
-                  }
-                }}
-              >
-                Copy setup message
-              </button>
-              <a href="https://chatgpt.com/" target="_blank" rel="noreferrer">
-                Open ChatGPT
-              </a>
-            </details>
-          )}
-          <Link href="/help/processing-and-recovery" prefetch={false}>
-            Setup guide
-          </Link>
-        </div>
-      )}
-      {route === "local" && (
-        <div className="form-grid">
-          <p>
-            Keep your paired computer and VibeScroll runner on. Your ChatGPT
-            login stays on that computer.
+            )}
+          </details>
+        )}
+      </AccountSection>
+
+      <AccountSection
+        title="Connected AI assistants"
+        icon={Plug}
+        description="Use VibeScroll inside Gemini, Antigravity, ChatGPT, Codex, or Claude via MCP."
+        trailing={
+          activeGrants.length > 0 && (
+            <AccountStatus tone="positive">
+              {activeGrants.length} connected
+            </AccountStatus>
+          )
+        }
+      >
+        {activeGrants.length > 0 ? (
+          <ul className="account-record-list">
+            {activeGrants.map((item) => {
+              const name =
+                setup?.clients.find((c) => c.id === item.clientId)?.name ??
+                "Connected assistant";
+              return (
+                <li key={item.id}>
+                  <div>
+                    <strong>{name}</strong>
+                    <p className="fine">Full library access · Until disconnected</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={disabled}
+                    onClick={() => void disconnectGrant(item)}
+                  >
+                    Disconnect
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="muted">
+            No assistants connected yet. Connect Gemini, Antigravity, ChatGPT,
+            or Claude using the MCP guide.
           </p>
-          {!!devices.length && (
-            <label>
-              Computer
-              <ChoiceSelect value={chosenDevice} onValueChange={setDeviceId}>
-                {devices.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                    {d.online ? " · online" : " · offline"}
-                  </option>
-                ))}
-              </ChoiceSelect>
-            </label>
-          )}
-          <Link href={`/app/${organizationId}/runners`} prefetch={false}>
-            Connect your computer
-          </Link>
-          <button
-            type="button"
-            className="primary"
-            disabled={disabled || !chosenDevice}
-            onClick={() => void continueSetup()}
+        )}
+        <div className="account-actions">
+          <Link
+            className="button secondary"
+            href="/connect"
+            prefetch={false}
           >
-            {pending ? "Saving…" : "Continue"}
-          </button>
+            Connect an assistant
+          </Link>
         </div>
-      )}
-      {route === "cloud" && (
-        <p>
-          VibeScroll server processing is not available yet. Credits will be
-          bought separately when this route is ready.
-        </p>
-      )}
-      {message && <output aria-live="polite">{message}</output>}
-      {(setup || demo) && (
-        <details
-          className="account-disclosure"
-          onToggle={(e) => setAdvanced(e.currentTarget.open)}
-        >
-          <summary>Advanced settings</summary>
-          <p>
-            Library access and supported actions are included by default. Saved
-            results stay until deleted. Optional restrictions apply only when
-            you save them below.
-          </p>
-          {route === "work_cloud" && (
-            <label htmlFor={`connection-effort-${organizationId}`}>
-              Reasoning effort
-              <ChoiceSelect
-                id={`connection-effort-${organizationId}`}
-                value={chosenEffort}
-                onValueChange={setEffort}
-                disabled={disabled}
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="xhigh">Extra high</option>
-              </ChoiceSelect>
-            </label>
-          )}
-          {advanced && (
-            <AssistantAccessAdvanced
-              organizationId={organizationId}
-              call={call}
-              readOnly={readOnly}
-              demo={demo}
-              route={route}
-            />
-          )}
-        </details>
-      )}
-      {active && grant && (
-        <button
-          type="button"
-          className="secondary"
-          disabled={disabled}
-          onClick={async () => {
-            setPending(true);
-            try {
-              const result = await call("revokeAssistantGrant", {
-                id: grant.id,
-                expectedVersion: grant.version,
-              });
-              if (!result) throw Error("Disconnect was not confirmed.");
-              await load();
-              setMessage("Disconnected.");
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Disconnect failed.");
-            } finally {
-              setPending(false);
-            }
-          }}
-        >
-          Disconnect ChatGPT access
-        </button>
-      )}
-    </AccountSection>
+      </AccountSection>
+    </div>
   );
 }

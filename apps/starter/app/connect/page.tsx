@@ -3,9 +3,9 @@ import { PublicIntro, PublicPage } from "@/components/site";
 import { McpConnectGuide } from "@/components/mcp-connect-guide";
 
 export const metadata = {
-  title: "Connect VibeScroll to your AI client",
+  title: "Connect VibeScroll to your AI assistant",
   description:
-    "Use your reviewed VibeScroll account from a supported ChatGPT or Codex connection.",
+    "Connect your VibeScroll library to Gemini, Antigravity, ChatGPT, Claude, or Codex via MCP with OAuth 2.1.",
   alternates: { canonical: "https://scroll.companynerve.com/connect" },
 };
 export default function Connect() {
@@ -13,9 +13,10 @@ export default function Connect() {
     <PublicPage layout="reader">
       <PublicIntro title="Connect your assistant">
         <p>
-          Connect your existing VibeScroll account to a supported AI client.
-          Browse current cited insights, save sources and review project
-          relevance with the same workspace permissions.
+          Connect your VibeScroll account to Gemini, Antigravity, ChatGPT,
+          Claude, or Codex. Search cited insights, save new links for automatic
+          server analysis, and draft project proposals with your workspace
+          permissions.
         </p>
       </PublicIntro>
       <McpConnectGuide />

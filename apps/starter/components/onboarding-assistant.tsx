@@ -33,7 +33,7 @@ export function OnboardingAssistant({
   compact?: boolean;
 }) {
   const [screen, setScreen] = useState<
-    "choose" | "chatgpt" | "codex" | "credits"
+    "choose" | "gemini" | "chatgpt" | "claude" | "codex" | "credits"
   >("choose");
   const [observed, setObserved] = useState(initialReady);
   const [setupStep, setSetupStep] = useState(0);
@@ -111,7 +111,13 @@ export function OnboardingAssistant({
           type="button"
           className={styles.secondary}
           onClick={() => {
-            if ((screen === "chatgpt" || screen === "codex") && setupStep > 0)
+            if (
+              (screen === "gemini" ||
+                screen === "chatgpt" ||
+                screen === "claude" ||
+                screen === "codex") &&
+              setupStep > 0
+            )
               setSetupStep((value) => value - 1);
             else {
               setScreen("choose");
@@ -195,13 +201,41 @@ export function OnboardingAssistant({
                   type="button"
                   onClick={() => {
                     setSetupStep(0);
+                    setScreen("gemini");
+                  }}
+                >
+                  <MessageCircle size={24} />
+                  <span>
+                    <strong>Connect Gemini</strong>
+                    <small>Use your insights in Gemini Web App or Antigravity</small>
+                  </span>
+                  <ArrowRight size={17} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSetupStep(0);
                     setScreen("chatgpt");
                   }}
                 >
                   <MessageCircle size={24} />
                   <span>
                     <strong>Connect ChatGPT</strong>
-                    <small>Recommended for working in your chats</small>
+                    <small>Work with your library inside ChatGPT</small>
+                  </span>
+                  <ArrowRight size={17} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSetupStep(0);
+                    setScreen("claude");
+                  }}
+                >
+                  <MessageCircle size={24} />
+                  <span>
+                    <strong>Connect Claude</strong>
+                    <small>Add as a custom remote connector in Claude</small>
                   </span>
                   <ArrowRight size={17} />
                 </button>
@@ -236,21 +270,35 @@ export function OnboardingAssistant({
             <>
               <OnboardingGraphic kind="assistant" />
               <p className={styles.subtle}>
-                {screen === "chatgpt"
-                  ? "In ChatGPT, use VibeScroll if it is already in your Plugins. Otherwise, add a custom MCP server if your account or workspace supports it."
-                  : "Add VibeScroll using your Codex client's supported plugin or HTTP MCP settings. Keep an existing connection if you already have one."}
+                {screen === "gemini"
+                  ? "In Gemini (gemini.google.com), open Settings → Connected Apps → Add a custom app and paste the MCP URL with OAuth."
+                  : screen === "chatgpt"
+                    ? "In ChatGPT, use VibeScroll if it is already in your Plugins. Otherwise, add a custom MCP server if your account or workspace supports it."
+                    : screen === "claude"
+                      ? "In Claude, open Customize → Connectors → Add custom connector and paste the MCP URL with OAuth."
+                      : "Add VibeScroll using your Codex client's supported plugin or HTTP MCP settings. Keep an existing connection if you already have one."}
               </p>
               <a
                 className={styles.secondary}
                 href={
-                  screen === "chatgpt" ? "https://chatgpt.com/" : "/connect"
+                  screen === "gemini"
+                    ? "https://gemini.google.com/"
+                    : screen === "chatgpt"
+                      ? "https://chatgpt.com/"
+                      : screen === "claude"
+                        ? "https://claude.ai/"
+                        : "/connect"
                 }
                 target="_blank"
                 rel="noreferrer"
               >
-                {screen === "chatgpt"
-                  ? "Open ChatGPT"
-                  : "Open connection guide"}{" "}
+                {screen === "gemini"
+                  ? "Open Gemini"
+                  : screen === "chatgpt"
+                    ? "Open ChatGPT"
+                    : screen === "claude"
+                      ? "Open Claude"
+                      : "Open connection guide"}{" "}
                 <ExternalLink size={15} />
               </a>
             </>

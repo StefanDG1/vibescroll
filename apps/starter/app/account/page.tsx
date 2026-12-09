@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, ReceiptText, Users } from "lucide-react";
+import { Download, ReceiptText } from "lucide-react";
 import { backend, api } from "@/lib/backend";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ActionForm } from "@/components/action-form";
@@ -28,7 +28,7 @@ export default async function Page({
   const name = local ? "Your account" : data.user.name || "Your account";
   return (
     <AccountPageFrame
-      title="Profile"
+      title="Account & data"
       back={
         workspace && { href: `/app/${workspace.id}/account`, label: "Account" }
       }
@@ -51,37 +51,21 @@ export default async function Page({
           </form>
         )}
       </section>
-      <div className="account-grid">
-        <AccountSection title="Workspaces" icon={Users}>
+      <AccountSection
+        title="Your data"
+        icon={Download}
+        description="Download your profile and workspace memberships."
+      >
+        {!local ? (
           <Button variant="outline" asChild>
-            <Link
-              prefetch={false}
-              href={
-                workspace
-                  ? `/app/workspaces?from=${workspace.id}`
-                  : "/app/workspaces"
-              }
-            >
-              Manage workspaces
+            <Link href="/account/export" prefetch={false}>
+              Download account data
             </Link>
           </Button>
-        </AccountSection>
-        <AccountSection
-          title="Your data"
-          icon={Download}
-          description="Download your profile and workspace memberships."
-        >
-          {!local ? (
-            <Button variant="outline" asChild>
-              <Link href="/account/export" prefetch={false}>
-                Download account data
-              </Link>
-            </Button>
-          ) : (
-            <p>Account export is unavailable.</p>
-          )}
-        </AccountSection>
-      </div>
+        ) : (
+          <p>Account export is unavailable.</p>
+        )}
+      </AccountSection>
       {invoiceAccess.allowed && (
         <AccountSection
           title="Invoice operations"

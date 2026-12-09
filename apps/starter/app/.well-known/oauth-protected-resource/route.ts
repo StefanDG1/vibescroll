@@ -1,1 +1,1 @@
-export { GET } from "./mcp/route";
+export { GET, OPTIONS } from "./mcp/route";

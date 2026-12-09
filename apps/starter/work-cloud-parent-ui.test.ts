@@ -174,36 +174,31 @@ function server(value: any) {
     ),
   );
 }
-it.each(["owner", "viewer", "unavailable"])(
-  "offers only the current eligible %s the legacy privacy repair without Cloud authority",
-  async (role) => {
-    const source = {
-      ...queued,
-      state: "needs_upload",
-      generation: 0,
-      privateLibrary: false,
-      workCloudMediaEnabled: false,
-      workCloudTextEnabled: false,
-      workCloudPrivateLibraryRequired: role !== "unavailable",
-      workCloudHandoff: null,
-      personalAnalysis: undefined,
-    };
-    server(source);
-    const parent = props(source, { readOnly: role === "viewer" });
-    render(parent);
-    await settle();
-    const html = render(parent);
-    expect(html.includes("Review private-library setup")).toBe(
-      role === "owner",
-    );
-    if (role === "owner")
-      expect(html).toContain(`/app/${org}/settings#private-library`);
-    expect(html).not.toContain("Review Work Cloud video");
-    expect(html).not.toContain("Resume this unclaimed Work Cloud handoff");
-    expect(parent.strictCall).not.toHaveBeenCalled();
-    expect(parent.call).not.toHaveBeenCalled();
-  },
-);
+it("omits legacy private-library repair and manual Work Cloud handoff from Post Advanced settings", async () => {
+  const source = {
+    ...queued,
+    state: "needs_upload",
+    generation: 0,
+    privateLibrary: false,
+    workCloudMediaEnabled: false,
+    workCloudTextEnabled: false,
+    workCloudPrivateLibraryRequired: true,
+    workCloudHandoff: null,
+    personalAnalysis: undefined,
+  };
+  server(source);
+  const parent = props(source, { readOnly: false });
+  render(parent);
+  await settle();
+  const html = render(parent);
+  expect(html).not.toContain("Review private-library setup");
+  expect(html).not.toContain("Review Work Cloud video");
+  expect(html).not.toContain("Resume this unclaimed Work Cloud handoff");
+  expect(html).not.toContain("Edit summary, tags and transcript correction");
+  expect(html).not.toContain("File this post");
+  expect(parent.strictCall).not.toHaveBeenCalled();
+  expect(parent.call).not.toHaveBeenCalled();
+});
 it("keeps a post visible when its automatic intent expires and puts progress ahead of its summary", async () => {
   const source = {
     ...queued,
@@ -231,48 +226,11 @@ it("keeps a post visible when its automatic intent expires and puts progress ahe
   expect(parent.call).not.toHaveBeenCalled();
   expect(parent.strictCall).not.toHaveBeenCalled();
 });
-it("keeps the existing unclaimed handoff after the actual source-detail refresh and a full remount without another approval", async () => {
-  const saved = {
-    ...queued,
-    state: "saved",
-    generation: 3,
-    updatedAt: now - 1,
-    workCloudHandoff: undefined,
-    personalAnalysis: undefined,
-  };
-  server(saved);
-  render(props(saved));
-  await settle();
-  expect(render(props(saved))).not.toContain("Resume this unclaimed");
-  // The Console's polled queued source causes the actual SourceDetail effect to reload it.
-  server(queued);
-  const parent = props(queued);
-  render(parent);
-  await settle();
-  let html = render(parent);
-  expect(html).toContain("Resume this unclaimed Work Cloud handoff");
-  expect(html).toContain("sourceId source-one, generation 4");
-  expect(html).toContain("work_cloud_prepare");
-  expect(html).toContain(
-    "before work_cloud_claim, prepare verified cached tools/model",
-  );
-  expect(html).toContain("supported Internet permission");
-  expect(html).toContain("Do not claim while setup is pending");
-  expect(html).toContain("gpt-6.1-sol, medium");
-  expect(parent.strictCall).not.toHaveBeenCalled();
-  expect(parent.call).not.toHaveBeenCalled();
-  remount();
-  render(parent);
-  await settle();
-  html = render(parent);
-  expect(html).toContain("Resume this unclaimed Work Cloud handoff");
-  expect(html).not.toContain("leaseToken");
-});
-it("hides an old unclaimed receipt immediately when the polled source is claimed, before a delayed detail response", async () => {
+it("keeps post status accurate when a queued source moves to processing without rendering legacy manual handoff", async () => {
   server(queued);
   render(props());
   await settle();
-  expect(render(props())).toContain("Resume this unclaimed");
+  expect(render(props())).not.toContain("Resume this unclaimed");
   vi.stubGlobal(
     "fetch",
     vi.fn(() => new Promise(() => {})),
@@ -288,48 +246,9 @@ it("hides an old unclaimed receipt immediately when the polled source is claimed
   expect(html).not.toContain("Waiting for Cloud");
   expect(html).toContain("Analyzing the evidence");
 });
-it.each(["gate", "revoked", "foreign", "viewer", "generation", "expired"])(
-  "does not reveal fresh claim instructions after %s changes",
-  async (change) => {
-    const source: any = structuredClone(queued);
-    const extra: any = {};
-    if (change === "gate") source.workCloudMediaEnabled = false;
-    if (change === "revoked") source.workCloudHandoff = undefined;
-    if (change === "foreign") extra.org = "another-org";
-    if (change === "viewer") extra.readOnly = true;
-    if (change === "generation") source.workCloudHandoff.generation = 3;
-    if (change === "expired") vi.setSystemTime(handoff.expiresAt + 1);
-    server(source);
-    const parent = props(source, extra);
-    render(parent);
-    await settle();
-    const html = render(parent);
-    expect(html).not.toContain("Resume this unclaimed Work Cloud handoff");
-    expect(html).not.toContain("unique correlation UUID");
-  },
-);
-
-it.each(["revoked", "gate", "selection"])(
-  "fences the previously displayed receipt on same-generation %s poll before delayed detail",
-  async (change) => {
-    server(queued);
-    render(props());
-    await settle();
-    expect(render(props())).toContain("Resume this unclaimed");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => new Promise(() => {})),
-    );
-    const next: any = structuredClone(queued);
-    if (change === "revoked") next.workCloudHandoff = null;
-    if (change === "gate") next.workCloudMediaEnabled = false;
-    if (change === "selection") next.workCloudHandoff.grantVersion++;
-    expect(render(props(next))).not.toContain("Resume this unclaimed");
-  },
-);
 
 it.each([false, true])(
-  "removes obsolete manual video review when automatic setup is available, ready=%s",
+  "offers Cloud defaults retry only when monitor is ready and omits obsolete manual video review, ready=%s",
   async (ready) => {
     const source = {
       ...queued,
@@ -349,10 +268,12 @@ it.each([false, true])(
     render(parent);
     await settle();
     const html = render(parent);
-    expect(html).toContain("My own Cloud Work");
-    expect(html).toContain(
-      ready ? "Analyze using Cloud defaults" : "Complete or resume Cloud setup",
-    );
+    if (ready) {
+      expect(html).toContain("ChatGPT Work Cloud");
+      expect(html).toContain("Analyze using Cloud defaults");
+    } else {
+      expect(html).not.toContain("Analyze using Cloud defaults");
+    }
     expect(html).not.toContain("Advanced: manual Cloud handoff");
     expect(html).not.toContain("Review Work Cloud video");
     expect(html).not.toContain("Experimental Work Cloud video");

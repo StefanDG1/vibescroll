@@ -1,9 +1,9 @@
 import type { QueryCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import {
-  assistantClients,
   assistantGrantActive,
   isAssistantIdentity,
+  resolveAssistantClient,
   type AssistantScope,
 } from "../../packages/policy/assistant";
 import { ensure, PolicyError } from "../../packages/policy";
@@ -25,7 +25,7 @@ export async function assistantPrincipal(
     "FORBIDDEN",
     "Assistant access is unavailable.",
   );
-  const client = assistantClients().find((c) => c.id === identity.client_id);
+  const client = resolveAssistantClient(identity.client_id);
   ensure(
     client &&
       typeof identity.scope === "string" &&

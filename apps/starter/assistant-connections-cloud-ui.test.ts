@@ -46,7 +46,6 @@ vi.mock("react", async (original) => ({
 }));
 import { AssistantAccessAdvanced as AssistantConnections } from "./components/assistant-access-advanced";
 import { AssistantConnections as SimpleConnections } from "./components/assistant-connections";
-import { TaskRuntimePicker } from "./components/task-runtime-picker";
 import runtimePackage from "../../packages/media/cloud-runtime-package.lock.json";
 import asrBootstrap from "../../packages/media/native-asr-bootstrap.lock.json";
 
@@ -629,27 +628,38 @@ it("uses the normal signed-in session without a five-minute sign-in instruction"
   expect(f.call).toHaveBeenCalledOnce();
 });
 
-it("offers one Continue for standard Cloud access without per-action checkboxes and hides local controls", async () => {
+it("puts VibeScroll server processing first and keeps ChatGPT Work Cloud under Advanced settings without local/retention clutter", async () => {
   const f = await fixture(
-    setup({ workCloudSavedEnabled: true, eventsEnabled: true }),
+    setup({
+      workCloudSavedEnabled: true,
+      eventsEnabled: true,
+      preparedAnalysisEnabled: true,
+      canManagePostDefaults: true,
+      managedPostDefaults: { enabled: true, model: "auto", maximumCredits: 11 },
+    }),
     {},
     SimpleConnections,
   );
   const tree = f.render();
   expect(
-    elements(tree).some((node) => node.props.title === "Where tasks run"),
+    elements(tree).some((node) => node.props.title === "AI processing"),
   ).toBe(true);
   expect(
-    elements(tree)
-      .filter((n) => n.type === "legend")
-      .map((n) => text(n)),
-  ).not.toContain("Library access");
+    elements(tree).some(
+      (node) => node.props.title === "Connected AI assistants",
+    ),
+  ).toBe(true);
+  expect(text(tree)).toContain(
+    "Use VibeScroll servers automatically for saved and shared links",
+  );
+  expect(text(tree)).toContain("Advanced settings (ChatGPT Work Cloud)");
   expect(text(tree)).not.toContain("Allowed actions");
+  expect(text(tree)).not.toContain("7 days");
+  expect(text(tree)).not.toContain("30 days");
   expect(text(tree)).not.toContain(localLabel);
-  expect(elements(tree).some((n) => n.props.type === "checkbox")).toBe(false);
-  expect(elements(tree).filter((n) => n.type === "textarea")).toHaveLength(0);
-  expect(button(tree, "Continue").props.disabled).toBe(false);
-  await button(tree, "Continue").props.onClick();
+  expect(text(tree)).not.toContain("Connect your computer");
+  expect(button(tree, "Use ChatGPT Work Cloud").props.disabled).toBe(false);
+  await button(tree, "Use ChatGPT Work Cloud").props.onClick();
   await flush();
   expect(f.call).toHaveBeenCalledWith("continueAssistantSetup", {
     organizationId: "private",
@@ -659,10 +669,4 @@ it("offers one Continue for standard Cloud access without per-action checkboxes 
     model: "gpt-6.2-sol",
     effort: "high",
   });
-  const picker = elements(f.render()).find(
-    (n) => n.type === TaskRuntimePicker,
-  )!;
-  picker.props.onChange("local");
-  expect(text(f.render())).not.toContain("ChatGPT checks which models");
-  expect(text(f.render())).toContain("Connect your computer");
 });

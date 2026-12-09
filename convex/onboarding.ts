@@ -6,6 +6,7 @@ import { assistantPrincipal, assistantGrant } from "./lib/assistantPrincipal";
 import {
   assistantGrantActive,
   assistantClients,
+  resolveAssistantClient,
 } from "../packages/policy/assistant";
 import { user, access, limit } from "./lib";
 import { ensure, PolicyError } from "../packages/policy";
@@ -98,7 +99,7 @@ async function observedConnection(ctx: QueryCtx, actor: Doc<"users">) {
   const proof = actor.onboarding?.assistantConnection;
   if (!proof || process.env.MCP_ENABLED !== "true") return null;
   const grant = await ctx.db.get(proof.grantId);
-  const client = assistantClients().find((item) => item.id === proof.clientId);
+  const client = resolveAssistantClient(proof.clientId);
   if (!grant) return null;
   const organization = await ctx.db.get(grant.organizationId);
   const membership = await ctx.db

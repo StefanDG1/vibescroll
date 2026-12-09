@@ -156,6 +156,19 @@ export const saveManagedPostDefaults = mutation({
     if (defaults.model !== "auto")
       apiModelSelection(defaults.model, defaults.effort);
     await ctx.db.patch(actor._id, { managedPostDefaults: defaults });
+    if (defaults.enabled && organization.privateOwnerId === actor._id) {
+      const setup = await ctx.db
+        .query("librarySetup")
+        .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
+        .unique();
+      if (setup && setup.actor === actor._id && setup.processingRoute !== "cloud") {
+        await ctx.db.patch(setup._id, {
+          processingRoute: "cloud",
+          version: setup.version + 1,
+          updatedAt: Math.max(Date.now(), setup.updatedAt + 1),
+        });
+      }
+    }
     return defaults;
   },
 });

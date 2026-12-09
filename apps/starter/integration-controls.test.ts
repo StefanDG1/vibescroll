@@ -431,7 +431,6 @@ it.each([undefined, "unavailable", "available_unverified"] as const)(
     )!;
     expect(picker.props.value).toBe("cloud");
     expect(picker.props.serverAvailable).toBe(false);
-    expect(picker.props.localAvailable).toBe(false);
     expect(call).toHaveBeenCalledExactlyOnceWith("setupJourney", {
       organizationId: "distinct-route-owner",
     });

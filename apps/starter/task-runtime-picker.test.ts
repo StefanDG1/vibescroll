@@ -19,34 +19,29 @@ function text(value: any): string {
   return typeof value === "string" ? value : "";
 }
 
-it("keeps all three locations visible and setup accessible without enabling unverified processing", () => {
+it("shows VibeScroll servers first as Recommended alongside optional ChatGPT Work Cloud without local machine", () => {
   const onChange = vi.fn();
   const tree = TaskRuntimePicker({ organizationId: "workspace", onChange });
   const nodes = elements(tree);
   const radios = nodes.filter((node) => node.props.type === "radio");
   expect(radios.map((node) => node.props.value)).toEqual([
-    "work_cloud",
     "cloud",
-    "local",
+    "work_cloud",
   ]);
   expect(radios.every((node) => node.props.disabled)).toBe(true);
   for (const radio of radios) radio.props.onChange();
   expect(onChange).not.toHaveBeenCalled();
   const copy = text(tree);
+  expect(copy).toContain("VibeScroll's servers");
   expect(copy).toContain("Recommended");
-  expect(copy).toContain("ChatGPT subscription");
-  expect(copy).toContain("credits bought separately");
-  expect(copy).toContain("Keep it on");
+  expect(copy).toContain("ChatGPT Work Cloud");
+  expect(copy).not.toContain("Local machine");
   expect(
     nodes
       .filter((node) => node.props.href?.startsWith("/app/workspace/"))
       .map((node) => node.props.href),
-  ).toEqual([
-    "/app/workspace/connections",
-    "/app/workspace/usage",
-    "/app/workspace/runners",
-  ]);
-  expect(nodes.filter((node) => node.type === "details")).toHaveLength(3);
+  ).toEqual(["/app/workspace/connections", "/app/workspace/connections"]);
+  expect(nodes.filter((node) => node.type === "details")).toHaveLength(2);
 });
 
 it("changes only the explicitly chosen available location and disables changes during a save", () => {
@@ -55,17 +50,15 @@ it("changes only the explicitly chosen available location and disables changes d
     organizationId: "workspace",
     onChange,
     serverAvailable: true,
-    localAvailable: true,
-    localConfigured: true,
-    value: "local" as const,
+    value: "work_cloud" as const,
   };
   const radios = elements(TaskRuntimePicker(props)).filter(
     (node) => node.props.type === "radio",
   );
-  expect(radios[2].props.checked).toBe(true);
-  radios[0].props.onChange();
-  expect(onChange).not.toHaveBeenCalled();
+  expect(radios[1].props.checked).toBe(true);
   radios[1].props.onChange();
+  expect(onChange).not.toHaveBeenCalled();
+  radios[0].props.onChange();
   expect(onChange).toHaveBeenCalledExactlyOnceWith("cloud");
   onChange.mockClear();
   const busy = elements(TaskRuntimePicker({ ...props, disabled: true })).filter(
@@ -75,17 +68,6 @@ it("changes only the explicitly chosen available location and disables changes d
   expect(onChange).not.toHaveBeenCalled();
 });
 
-it("does not mistake a paired offline computer for a ready runtime", () => {
-  const tree = TaskRuntimePicker({
-    organizationId: "workspace",
-    onChange: vi.fn(),
-    localAvailable: true,
-    localConfigured: true,
-    localStatus: "offline",
-  });
-  expect(text(tree)).toContain("Computer offline");
-  expect(text(tree)).not.toContain("Available");
-});
 it("allows only a current Cloud handoff and preserves its unavailable preference", () => {
   const onChange = vi.fn();
   const props = {

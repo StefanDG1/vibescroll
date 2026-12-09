@@ -1,0 +1,23 @@
+{
+  "name": "vibescroll",
+  "displayName": "VibeScroll",
+  "version": "1.0.0",
+  "description": "Search your saved social-media insights, inspect full post evidence and frames, save new links for automatic analysis, and turn ideas into reviewed project proposals via the official VibeScroll MCP server.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Search my VibeScroll library for UI design insights",
+    "Save this Reel link to VibeScroll and analyze it",
+    "List my active VibeScroll project proposals"
+  ],
+  "keywords": [
+    "vibescroll",
+    "saved-posts",
+    "insights",
+    "proposals",
+    "mcp"
+  ],
+  "homepage": "https://scroll.companynerve.com/connect",
+  "skills": [
+    "./skills"
+  ]
+}

@@ -145,9 +145,10 @@ export function SetupJourney({
           <TaskRuntimePicker
             organizationId={organizationId}
             value={
-              progress.snapshot.route === "save_only"
-                ? undefined
-                : progress.snapshot.route
+              progress.snapshot.route === "cloud" ||
+              progress.snapshot.route === "work_cloud"
+                ? progress.snapshot.route
+                : undefined
             }
             onChange={(route) => {
               void save({ route });
@@ -155,18 +156,6 @@ export function SetupJourney({
             serverAvailable={progress.snapshot.cloudAvailable}
             workCloudAvailable={progress.workCloud?.available}
             workCloudConfigured={progress.workCloud?.configured}
-            localAvailable={progress.snapshot.localEligible}
-            localConfigured={progress.snapshot.paired}
-            localStatus={
-              !progress.snapshot.paired
-                ? "setup_required"
-                : !progress.snapshot.workerAvailable
-                  ? "offline"
-                  : !progress.snapshot.accountConnected ||
-                      !progress.snapshot.prerequisitesChecked
-                    ? "setup_required"
-                    : "check_before_running"
-            }
             disabled={disabled || saving}
           />
         </>

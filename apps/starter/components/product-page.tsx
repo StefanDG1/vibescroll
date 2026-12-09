@@ -1,3 +1,4 @@
+import { logout } from "@/app/actions";
 import { Console } from "./console";
 import { workspaceData } from "@/lib/workspace-data";
 import { localSnapshotRequest } from "@/lib/local-snapshot-request";
@@ -82,6 +83,7 @@ export async function ProductPage({
   return (
     <Console
       localSnapshot={localSnapshot}
+      signOutAction={localSnapshot ? undefined : logout}
       profile={
         user
           ? {

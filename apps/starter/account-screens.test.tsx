@@ -64,23 +64,19 @@ const params = Promise.resolve({ org: organizationId });
 
 afterEach(() => vi.resetAllMocks());
 
-it("matches GitHub and credential controls to their existing role boundaries", () => {
+it("matches GitHub controls to role boundaries and omits removed legacy BYOK, Telegram, LaunchProof, and local-computer panels", () => {
   const renderConnections = (role: string, githubConnected: boolean) =>
     renderToStaticMarkup(
       <AccountConnections
         organizationId={organizationId}
         githubConnected={githubConnected}
-        providerStatus="stored"
-        reviewedModels={0}
         canLoad
         readOnly={role === "viewer"}
         role={role}
-        canViewLaunchChecks={false}
         demo={false}
         busy={false}
         call={vi.fn()}
         openProjects={vi.fn()}
-        openComputers={vi.fn()}
       />,
     );
 
@@ -89,12 +85,16 @@ it("matches GitHub and credential controls to their existing role boundaries", (
     `/api/github/connect?organizationId=${organizationId}`,
   );
   expect(admin).not.toContain('name="secret"');
+  expect(admin).not.toContain("Telegram");
+  expect(admin).not.toContain("LaunchProof");
+  expect(admin).not.toContain("Computers");
   expect(renderConnections("admin", true)).not.toContain("Disconnect GitHub");
   expect(renderConnections("member", false)).not.toContain("Link GitHub");
 
   const owner = renderConnections("owner", true);
   expect(owner).toContain("Disconnect GitHub");
-  expect(owner).toContain('name="secret"');
+  expect(owner).not.toContain('name="secret"');
+  expect(owner).not.toContain("OpenAI API credential");
 });
 
 it("shows a Team access state without requesting member records as a viewer", async () => {
@@ -184,7 +184,7 @@ it("keeps resolved audit activity visible with an exact older-page cursor", asyn
   expect(html).toContain("cursor=older%2B1");
 });
 
-it("groups privacy actions and only exposes workspace export to owners", () => {
+it("groups privacy actions and only exposes workspace export to owners without manual sharing clutter", () => {
   const render = (role: string) =>
     renderToStaticMarkup(
       <AccountPrivacy
@@ -192,14 +192,12 @@ it("groups privacy actions and only exposes workspace export to owners", () => {
         role={role}
         preview={false}
         demo={false}
-        disabled={role === "viewer"}
-        call={vi.fn()}
       />,
     );
   const owner = render("owner");
   expect(owner).toContain("Download content export");
-  expect(owner).toContain("Review shared posts");
   expect(owner).toContain("Manage account data");
+  expect(owner).not.toContain("Review shared posts");
   expect(render("viewer")).not.toContain("Download content export");
 });
 

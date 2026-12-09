@@ -265,3 +265,72 @@ it("seals Events credentials before backend dispatch and derives unsubscribe ide
   expect(stopped.status).toBe(200);
   expect(backend).toHaveBeenCalledTimes(2);
 });
+
+it("accepts verified WorkOS DCR and CIMD OAuth clients when MCP_ALLOW_DCR is enabled and rejects them when disabled", async () => {
+  const dcrIssuer = "https://synthetic-dcr-route.authkit.app";
+  const dcrClientId = "client_01DCRGEMINI0000000000000001";
+  const cimdClientId = "https://gemini.google.com/oauth/client-metadata.json";
+  for (const [key, value] of Object.entries({
+    MCP_ENABLED: "true",
+    MCP_ALLOW_DCR: "false",
+    MCP_AUTH_ISSUER: dcrIssuer,
+    NEXT_PUBLIC_CONVEX_URL: "https://synthetic-test.convex.cloud",
+    MCP_CLIENTS: JSON.stringify([
+      { id: clientId, name: "ChatGPT", scopes: ["knowledge:read"] },
+    ]),
+  }))
+    vi.stubEnv(key, value);
+  const keys = await generateKeyPair("RS256");
+  jwks = {
+    keys: [
+      {
+        ...(await exportJWK(keys.publicKey)),
+        kid: "synthetic-dcr-key",
+        alg: "RS256",
+      },
+    ],
+  };
+  const now = Math.floor(Date.now() / 1000);
+  const signFor = (cid: string) =>
+    new SignJWT({
+      iss: dcrIssuer,
+      aud: resource,
+      sub: subject,
+      client_id: cid,
+      sid: "app_consent_01234567890123456789012345",
+      scope: "knowledge:read context:read",
+      iat: now,
+      exp: now + 600,
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "synthetic-dcr-key" })
+      .sign(keys.privateKey);
+  const backend = vi.fn(async () => Response.json({ profiles: [] }));
+  vi.stubGlobal("fetch", backend);
+  const makeRequest = (token: string) =>
+    new Request(resource, {
+      method: "POST",
+      headers: {
+        host: "scroll.companynerve.com",
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "get_profile", arguments: {} },
+      }),
+    });
+
+  // Rejected when MCP_ALLOW_DCR is disabled.
+  expect((await POST(makeRequest(await signFor(dcrClientId)))).status).toBe(401);
+  expect((await POST(makeRequest(await signFor(cimdClientId)))).status).toBe(401);
+  expect(backend).not.toHaveBeenCalled();
+
+  // Accepted when MCP_ALLOW_DCR is enabled.
+  vi.stubEnv("MCP_ALLOW_DCR", "true");
+  expect((await POST(makeRequest(await signFor(dcrClientId)))).status).toBe(200);
+  expect((await POST(makeRequest(await signFor(cimdClientId)))).status).toBe(200);
+  expect(backend).toHaveBeenCalledTimes(2);
+});

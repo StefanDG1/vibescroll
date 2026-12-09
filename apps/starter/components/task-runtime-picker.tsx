@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useId } from "react";
 
-export type TaskRuntime = "work_cloud" | "cloud" | "local";
+export type TaskRuntime = "cloud" | "work_cloud";
 
 // These are presentation choices. Availability comes from the existing route
 // checks; choosing one never starts work or grants processing authority.
@@ -13,9 +13,6 @@ export function TaskRuntimePicker({
   serverAvailable = false,
   workCloudAvailable = false,
   workCloudConfigured = false,
-  localAvailable = false,
-  localConfigured = false,
-  localStatus = "setup_required",
   disabled = false,
   setupMode = false,
   overviewOnly = false,
@@ -28,9 +25,6 @@ export function TaskRuntimePicker({
   serverAvailable?: boolean;
   workCloudAvailable?: boolean;
   workCloudConfigured?: boolean;
-  localAvailable?: boolean;
-  localConfigured?: boolean;
-  localStatus?: "setup_required" | "offline" | "check_before_running";
   disabled?: boolean;
   setupMode?: boolean;
   overviewOnly?: boolean;
@@ -40,50 +34,32 @@ export function TaskRuntimePicker({
   const name = useId();
   const options = [
     {
+      id: "cloud" as const,
+      title: "VibeScroll's servers",
+      shortTitle: "VibeScroll credits",
+      description: "Runs automatically using your VibeScroll credits.",
+      available: serverAvailable,
+      configured: serverAvailable,
+      status: serverAvailable ? "Available" : "Not available yet",
+      href: `/app/${organizationId}/connections`,
+      detail:
+        "Analyzes saved and shared links on VibeScroll's servers using your credits and configured credit limit.",
+    },
+    {
       id: "work_cloud" as const,
-      title: "My own Cloud Work",
+      title: "ChatGPT Work Cloud",
       shortTitle: "ChatGPT",
-      description: "Uses your ChatGPT subscription. Your computer can be off.",
+      description: "Uses your own ChatGPT subscription. Your computer can be off.",
       available: workCloudAvailable,
       configured: workCloudConfigured,
       status: workCloudAvailable
         ? "Ready to send to ChatGPT"
         : workCloudConfigured
           ? "Check ChatGPT setup"
-          : "Not available yet",
+          : "Optional setup",
       href: `/app/${organizationId}/connections`,
       detail:
-        "Recommended once automatic analysis is verified. Connect VibeScroll in ChatGPT Work with Cloud selected. A connected account alone does not mean automatic video analysis is ready. Your ChatGPT plan limits apply.",
-    },
-    {
-      id: "cloud" as const,
-      title: "VibeScroll's servers",
-      shortTitle: "VibeScroll credits",
-      description: "Runs online using credits bought separately.",
-      available: serverAvailable,
-      configured: serverAvailable,
-      status: serverAvailable ? "Available" : "Not available yet",
-      href: `/app/${organizationId}/usage`,
-      detail:
-        "Uses VibeScroll processing credits, separately from your ChatGPT subscription. Review the credit maximum before starting. An unavailable route cannot be enabled by buying credits.",
-    },
-    {
-      id: "local" as const,
-      title: "Local machine",
-      shortTitle: "My computer",
-      description: "Uses your own subscription on your computer. Keep it on.",
-      available: localAvailable,
-      configured: localConfigured,
-      status: !localAvailable
-        ? "Not available yet"
-        : localStatus === "offline"
-          ? "Computer offline"
-          : localStatus === "check_before_running"
-            ? "Check account and runtime before running"
-            : "Setup required",
-      href: `/app/${organizationId}/runners`,
-      detail:
-        "Pair your computer and connect your own eligible account. The companion and its isolated runtime must be ready. Review any preparation credits and task limits before starting.",
+        "Optional alternative route. Connect VibeScroll in ChatGPT Work with Cloud selected. Your ChatGPT plan limits apply.",
     },
   ];
   if (overviewOnly)
@@ -124,7 +100,7 @@ export function TaskRuntimePicker({
             <span>
               <span className="task-runtime-title">
                 {compact ? option.shortTitle : option.title}
-                {!compact && option.id === "work_cloud" && (
+                {!compact && option.id === "cloud" && (
                   <span className="task-runtime-recommended">Recommended</span>
                 )}
               </span>
@@ -152,11 +128,7 @@ export function TaskRuntimePicker({
                   </summary>
                   <p>{option.detail}</p>
                   <Link
-                    href={
-                      option.id === "local"
-                        ? "/help/connect-your-computer"
-                        : "/help/processing-and-recovery"
-                    }
+                    href="/help/processing-and-recovery"
                     prefetch={false}
                     onClick={onSetupNavigate}
                   >

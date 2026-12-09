@@ -29,13 +29,8 @@ import {
 import { classifySourceUrl } from "../../../packages/sources/classify";
 import { clipboardPostLink, clipboardSaveEnabled, cloudAcceptsLink } from "../lib/clipboard-capture";
 import { socialCitation } from "../../../packages/social/analysis";
-import {
-  WorkCloudText,
-  PersistedWorkCloudHandoff,
-  workCloudHandoffKey,
-} from "./work-cloud-text";
+import { workCloudHandoffKey } from "./work-cloud-text";
 import { AccountConnections } from "./account-connections";
-import { AccountComputers } from "./account-computers";
 import { AccountOverview } from "./account-overview";
 import { AccountBack } from "./account-layout";
 import {
@@ -100,9 +95,7 @@ import { LibrarySkeleton, PostsListPlaceholder } from "./library-skeleton";
 import { LibraryScan } from "./library-scan";
 import { Improvements } from "./improvements";
 import { NoticeToast } from "./notice-toast";
-import { TeamKnowledgeSharing } from "./team-knowledge-sharing";
 import { SharedKnowledge } from "./shared-knowledge";
-import { PrivateLibrary } from "./private-library";
 import { FeedPostCard } from "./home-feed-post";
 import feedStyles from "./home-feed.module.css";
 import { toFeedDetail } from "@/lib/feed-detail";
@@ -123,16 +116,11 @@ import { libraryPageAfterContext } from "@/lib/library-sources";
 import { ProposalTrail } from "./proposal-trail";
 import { ProposalWorkObservations } from "./proposal-work-observations";
 import { AppTheme } from "./app-theme";
-import { downloadText } from "@/lib/download";
 import { RepositoryChecklist, BusinessContext } from "./repository-checklist";
-import { PlanEditor } from "./plan-editor";
 import { ChoiceSelect } from "./choice-select";
 import { PostCategoryPicker } from "./post-category-picker";
-import { policyRelease } from "../../../packages/policy/publication";
 import { EvidenceViewer } from "./evidence-viewer";
-import { AnalysisReview } from "./analysis-review";
 import { AnalysisHistory } from "./analysis-history";
-import { CloudCatalogContribution } from "./cloud-catalog-controls";
 import { TaskRuntimePicker } from "./task-runtime-picker";
 import { SourceAcquisitionPanel } from "./source-acquisition-panel";
 import { SourceProgressPanel } from "./source-progress";
@@ -142,14 +130,8 @@ import {
   sourceProgressDeadline,
 } from "../../../packages/sources/progress";
 import { TypedSourceEvidence } from "./typed-source-evidence";
-import { PublicKnowledgePanel } from "./public-knowledge-panel";
 import { SavedPublicSource } from "./saved-public-source";
 import { PublicSaveContinuation } from "./public-save-continuation";
-import {
-  availableProcessingCredits,
-  cloudExecutionEstimate,
-} from "../../../packages/plans/execution-quote";
-import { reviewedPlan } from "../../../packages/plans/editor";
 import { rejectAnalytics } from "./consent";
 import { AccountPrivacy } from "./account-privacy";
 import { track } from "@/lib/analytics";
@@ -246,17 +228,6 @@ const calendarDateTime = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "UTC",
 });
-const blankPlan = {
-  scope: "",
-  nonGoals: [],
-  files: [{ path: "", isNew: true }],
-  steps: [""],
-  tests: [""],
-  risks: [],
-  rollout: "",
-  rollback: "",
-  unknowns: [],
-};
 const Button = ({
   children,
   onClick,
@@ -334,6 +305,7 @@ export function Console({
   profile,
   compactHomePreview = false,
   localSnapshot = false,
+  signOutAction,
   demo = false,
   readOnly = false,
   canSuggestCategories = false,
@@ -357,6 +329,7 @@ export function Console({
   profile?: AccountProfile;
   compactHomePreview?: boolean;
   localSnapshot?: boolean;
+  signOutAction?: () => Promise<void>;
   demo?: boolean;
   readOnly?: boolean;
   canSuggestCategories?: boolean;
@@ -427,9 +400,7 @@ export function Console({
     ),
     [captureOpen, setCaptureOpen] = useState(
       !readOnly && Boolean(initialSharedDraft),
-    ),
-    [planText, setPlanText] = useState(JSON.stringify(blankPlan, null, 2)),
-    [libraryPreferencesOpen, setLibraryPreferencesOpen] = useState(false);
+    );
   const [homeData, setHomeData] = useState<Initial | null>(
     initialView === "home" ? initial : null,
   );
@@ -1121,24 +1092,6 @@ export function Console({
       : organizationId,
     view !== "source" && !showingPosts,
   );
-  const planIdentity = selected
-    ? `${id(selected)}:${selected.planHash ?? (selected.planDraftVersion === selected.version ? (selected.planDraftKey ?? JSON.stringify(selected.planDraft ?? null)) : "")}`
-    : "";
-  const [editedPlanIdentity, setEditedPlanIdentity] = useState("");
-  if (editedPlanIdentity !== planIdentity) {
-    setEditedPlanIdentity(planIdentity);
-    setPlanText(
-      JSON.stringify(
-        selected?.plan ??
-          (selected?.planDraftVersion === selected?.version
-            ? selected?.planDraft
-            : undefined) ??
-          blankPlan,
-        null,
-        2,
-      ),
-    );
-  }
   async function call(operation: string, args: any, strict = false) {
     if (
       readOnly &&
@@ -1710,6 +1663,8 @@ export function Console({
             workspace={data.workspaceName}
             go={go}
             demo={demo}
+            localSnapshot={localSnapshot}
+            signOutAction={signOutAction}
             profile={profile}
             active={mobileNavigationGroup(view) === "account"}
           />
@@ -1951,32 +1906,7 @@ export function Console({
                   />
                 </div>
               )}
-              {view === "home" && (
-                <>
-                  {data.privateLibrary && !demo && (
-                    <details
-                      id="library-purpose"
-                      className="quiet-overview"
-                      onToggle={(event) =>
-                        setLibraryPreferencesOpen(event.currentTarget.open)
-                      }
-                    >
-                      <summary>Library preferences</summary>
-                      {libraryPreferencesOpen && (
-                        <PrivateLibrary
-                          key={organizationId}
-                          organizationId={organizationId}
-                          call={call}
-                          readOnly={readOnly}
-                          onOpenSource={findSource}
-                          onSave={() => void openCapture()}
-                          onProjects={() => go("projects")}
-                        />
-                      )}
-                    </details>
-                  )}
-                </>
-              )}
+              {view === "home" && null}
               {showingPosts && (
                 <>
                   <search
@@ -2499,112 +2429,6 @@ export function Console({
                           </form>
                         </details>
                       )}
-                      {!localSnapshot && (!readOnly || demo) && (
-                        <>
-                          <details className="work-detail-card work-review-detail">
-                            <summary>Plan editor and export</summary>
-                            <div className="form-grid">
-                              <a
-                                href="/help/evaluate-an-idea-for-a-project"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                Project decision and plan help
-                              </a>
-                              <Button
-                                busy={busy}
-                                disabled={selected.review !== "accepted"}
-                                onClick={() =>
-                                  call("draftPlan", {
-                                    id: id(selected),
-                                    version: selected.version,
-                                    maxCredits: 10,
-                                  })
-                                }
-                              >
-                                Draft editable plan · up to 10 credits
-                              </Button>
-                              {selected.planDraft &&
-                                selected.planDraftVersion === selected.version && (
-                                  <details>
-                                    <summary>Unconfirmed plan draft</summary>
-                                    <pre>
-                                      {JSON.stringify(selected.planDraft, null, 2)}
-                                    </pre>
-                                    <Button
-                                      busy={busy}
-                                      onClick={() =>
-                                        setPlanText(
-                                          JSON.stringify(selected.planDraft, null, 2),
-                                        )
-                                      }
-                                    >
-                                      Copy draft into editor
-                                    </Button>
-                                  </details>
-                                )}
-                              <p>
-                                Save a new plan version before requesting execution.
-                                Existing files must appear in the repository snapshot.
-                              </p>
-                              <PlanEditor
-                                value={planText}
-                                onChange={setPlanText}
-                                disabled={busy || readOnly}
-                              />
-                              <div className="work-review-actions">
-                                <Button
-                                  primary
-                                  busy={busy}
-                                  disabled={selected.review !== "accepted"}
-                                  onClick={async () => {
-                                    try {
-                                      await call("editPlan", {
-                                        id: id(selected),
-                                        version: selected.version,
-                                        plan: reviewedPlan(planText),
-                                      });
-                                    } catch {
-                                      setNotice(
-                                        "Add a scope, at least one file, implementation step and check. Keep all required sections and valid JSON.",
-                                      );
-                                    }
-                                  }}
-                                >
-                                  Save new plan version
-                                </Button>
-                                <Button
-                                  busy={busy}
-                                  onClick={() => {
-                                    downloadText(
-                                      "vibescroll-plan.json",
-                                      planText,
-                                      "application/json",
-                                    );
-                                    if (!demo)
-                                      journey.planExported(
-                                        `${id(selected)}:${selected.version}:${selected.updatedAt}`,
-                                        "json",
-                                      );
-                                  }}
-                                >
-                                  Export plan
-                                </Button>
-                              </div>
-                            </div>
-                          </details>
-                          <details className="work-detail-card work-review-detail">
-                            <summary>Execution approval</summary>
-                            <ExecutionApproval
-                              proposal={selected}
-                              call={call}
-                              routes={data.customerRoutes}
-                              usage={data.usage}
-                              busy={busy}
-                            />
-                          </details>
-                        </>
-                      )}
                     </div>
                   )}
                 </StandaloneProposal>
@@ -2654,13 +2478,10 @@ export function Console({
                   retry={localSnapshot ? undefined : refreshData}
                 />
               )}
-              {view === "connections" && (
+              {(view === "connections" || view === "runners") && (
                 <AccountConnections
                   organizationId={organizationId}
                   canLoad={!localSnapshot}
-                  canViewLaunchChecks={
-                    !demo && (data.role === "owner" || data.role === "admin")
-                  }
                   githubConnected={Boolean(
                     data.connections?.some(
                       (connection) =>
@@ -2668,33 +2489,12 @@ export function Console({
                         connection.status === "connected",
                     ),
                   )}
-                  providerStatus={data.customerRoutes?.status}
-                  reviewedModels={data.customerRoutes?.models.length ?? 0}
                   readOnly={readOnly}
                   role={data.role}
                   demo={demo}
                   busy={busy}
                   call={call}
                   openProjects={() => go("projects")}
-                  openComputers={() => go("runners")}
-                />
-              )}
-              {view === "runners" && (
-                <AccountComputers
-                  key={organizationId}
-                  organizationId={organizationId}
-                  devices={data.devices ?? []}
-                  canPair={
-                    !demo &&
-                    !localSnapshot &&
-                    !readOnly &&
-                    (data.role === "owner" || data.role === "admin")
-                  }
-                  canRevoke={
-                    !demo && !localSnapshot && !readOnly && data.role === "owner"
-                  }
-                  busy={busy}
-                  call={call}
                 />
               )}
               {view === "privacy" && (
@@ -2737,6 +2537,8 @@ export function Console({
                   role={data.role}
                   privateLibrary={data.privateLibrary}
                   demo={demo}
+                  localSnapshot={localSnapshot}
+                  signOutAction={signOutAction}
                   go={openAccountView}
                   notificationSettings={
                     <details className="account-inline-disclosure">
@@ -2760,25 +2562,6 @@ export function Console({
                     >
                       Enable browser notification permission
                     </Button>
-
-                    <Button
-                      busy={busy}
-                      onClick={() =>
-                        call("preferences", {
-                          organizationId,
-                          email: true,
-                          telegram: false,
-                          analytics: false,
-                          legalVersion: policyRelease.id,
-                        })
-                      }
-                    >
-                      Request email notifications
-                    </Button>
-                    <p>
-                      Email stays unavailable until a verified sender is
-                      connected.
-                    </p>
                   </details>
                   }
                 />
@@ -3526,16 +3309,13 @@ export function CaptureForm({
             compact
             organizationId={organizationId}
             value={
-              analysisRoute === "personal"
-                ? "local"
-                : analysisRoute === "cloud"
-                  ? "cloud"
-                  : analysisRoute === "work_cloud"
-                    ? "work_cloud"
-                    : undefined
+              analysisRoute === "cloud"
+                ? "cloud"
+                : analysisRoute === "work_cloud"
+                  ? "work_cloud"
+                  : undefined
             }
             onChange={(value) => {
-              if (value === "local") setAnalysisRoute("personal");
               if (value === "cloud") setAnalysisRoute("cloud");
               if (value === "work_cloud") setAnalysisRoute("work_cloud");
             }}
@@ -3544,17 +3324,6 @@ export function CaptureForm({
             }
             workCloudAvailable={!!workCloud?.available && kind === "url"}
             workCloudConfigured={workCloud?.configured}
-            localAvailable={personalEnabled}
-            localConfigured={paired.length > 0}
-            localStatus={
-              eligible.length
-                ? "check_before_running"
-                : paired.some((device: any) => device.personalOnline)
-                  ? "setup_required"
-                  : paired.length
-                    ? "offline"
-                    : "setup_required"
-            }
             disabled={saving || importBusy}
             onSetupNavigate={onSetupNavigate}
           />
@@ -3746,8 +3515,7 @@ export function CaptureForm({
 const postSettingsSections = [
   { id: "post-settings-evidence", label: "Source evidence" },
   { id: "post-settings-analysis", label: "Analysis" },
-  { id: "post-settings-library", label: "Library and privacy" },
-  { id: "post-settings-processing", label: "Processing and retention" },
+  { id: "post-settings-processing", label: "Processing" },
 ];
 
 function focusPostSetting(anchor: string) {
@@ -3766,17 +3534,17 @@ export function SourceDetail({
   readOnly,
   busy,
   canSuggestCategories,
-  canRepairEvidence = false,
+  canRepairEvidence: _canRepairEvidence = false,
   onRefresh,
   demo,
   localPreview = false,
   org,
   repos = [],
   projectSuggestions,
-  devices,
-  personalEnabled,
-  linkAnalysisEnabled,
-  cloudEnabled,
+  devices: _devices,
+  personalEnabled: _personalEnabled,
+  linkAnalysisEnabled: _linkAnalysisEnabled,
+  cloudEnabled: _cloudEnabled,
   call,
   strictCall,
   journey,
@@ -3784,9 +3552,6 @@ export function SourceDetail({
   const [detail, setDetail] = useState(source);
   const [detailLoading, setDetailLoading] = useState(!demo && !authoritative);
   const [viewFrame, setViewFrame] = useState<string>();
-  const [categoryDraft, setCategoryDraft] = useState("");
-  const [manualCloudOpen, setManualCloudOpen] = useState(false);
-  const [publicationMounted, setPublicationMounted] = useState(false);
   const [analysisOptionsMounted, setAnalysisOptionsMounted] = useState(false);
   const [postSettingsOpen, setPostSettingsOpen] = useState(false);
   const [settingsAnchor, setSettingsAnchor] = useState<string | null>(null);
@@ -4249,336 +4014,14 @@ export function SourceDetail({
                 ? `Post published ${new Date(detail.publishedAt).toLocaleString()}.`
                 : "Post publication date unavailable."}
             </p>
-          </details>{" "}
-          {!demo &&
-            !detailLoading &&
-            detail.state === "ready" &&
-            detail.analysisHash && (
-              <AnalysisReview
-                key={`${sourceId}:${detail.generation}:${detail.analysisHash}`}
-                sourceId={sourceId}
-                generation={detail.generation}
-                analysisHash={detail.analysisHash}
-                initial={detail.analysisReview}
-                disabled={readOnly || busy}
-                call={call}
-                onSaved={(review) =>
-                  setDetail((current: any) => ({
-                    ...current,
-                    analysisReview: review,
-                  }))
-                }
-              />
-            )}
-          {!demo &&
-            canRepairEvidence &&
-            !readOnly &&
-            detail.personalAnalysis?.executor === "work_cloud" &&
-            detail.personalAnalysis.state === "completed" &&
-            isCloudObservedMedia(detail.orderedMedia?.post) &&
-            detail.orderedMedia.post.frames.length > savedFrames.length && (
-              <details className="source-notes">
-                <summary>Restore missing screenshots</summary>
-                <p>
-                  Restore the exact retained screenshots while preserving this
-                  analysis. A connected Cloud task must perform the bounded
-                  repair.
-                </p>
-                {detail.personalAnalysis.cloud.media?.evidenceRepair ? (
-                  <p>
-                    Evidence repair:{" "}
-                    {detail.personalAnalysis.cloud.media.evidenceRepair.state}.
-                    Review that attempt before starting another.
-                  </p>
-                ) : (
-                  <Button
-                    busy={busy}
-                    onClick={async () => {
-                      const result = await call(
-                        "workCloudEvidenceRepairApprove",
-                        {
-                          sourceId,
-                          generation: detail.generation,
-                          preparationHash:
-                            detail.personalAnalysis.cloud.media.preparationHash,
-                          acknowledged: true,
-                        },
-                      );
-                      if (result) await onRefresh?.();
-                    }}
-                  >
-                    Approve screenshot repair
-                  </Button>
-                )}
-              </details>
-            )}
+          </details>
         </section>
-        <section className="post-settings-group" id="post-settings-library" tabIndex={-1} aria-label="Library and privacy">
-          <h3>Library and privacy</h3>
-          {usesSharedPost && savedPublicReference}
-          {detail.privateLibrary && !demo && !detailLoading && (
-            <section
-              className="panel source-notes"
-              aria-label="Private space filing"
-            >
-              <h2>File this post</h2>
-              <p className="fine">
-                Personal and Business are views of your private library. Filing
-                never shares this post or runs another analysis.
-              </p>
-              <div className="row">
-                {(["personal", "business"] as const).map((space) => (
-                  <label key={space} className="check">
-                    <input
-                      type="checkbox"
-                      checked={(detail.spaces ?? []).includes(space)}
-                      disabled={readOnly || busy}
-                      onChange={async (event) => {
-                        const spaces = event.target.checked
-                          ? [...(detail.spaces ?? []), space]
-                          : (detail.spaces ?? []).filter(
-                              (s: string) => s !== space,
-                            );
-                        const result = await call("fileSourceSpaces", {
-                          organizationId: org,
-                          sourceId,
-                          spaces,
-                        });
-                        if (result)
-                          setDetail((old: any) => ({
-                            ...old,
-                            spaces: result.spaces,
-                          }));
-                      }}
-                    />
-                    {space === "personal" ? "Personal" : "Business"}
-                  </label>
-                ))}
-              </div>
-            </section>
-          )}
-          {detail.privateLibrary && !demo && !detailLoading && (
-            <TeamKnowledgeSharing
-              key={sourceId}
-              organizationId={org}
-              source={detail}
-              call={call}
-              readOnly={readOnly}
-            />
-          )}
-          <details
-            className="panel source-notes"
-            onToggle={(e) => {
-              if (e.currentTarget.open)
-                setCategoryDraft(
-                  (detail.categoryNames ?? [])
-                    .filter(
-                      (_: string, index: number) =>
-                        !detail.categoryKeys?.[index]?.startsWith("domain_"),
-                    )
-                    .join(", "),
-                );
-            }}
-          >
-            <summary>
-              Categories
-              {detail.categoryNames?.length
-                ? ` (${detail.categoryNames.length})`
-                : ""}
-            </summary>
-            {!readOnly && (
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const names = categoryDraft
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean);
-                  const result = await call("assignCategories", {
-                    id: sourceId,
-                    names,
-                  });
-                  if (result?.saved)
-                    setDetail({
-                      ...detail,
-                      categoryNames: result.names,
-                      categoryKeys: result.keys,
-                    });
-                }}
-              >
-                <label>
-                  Separate categories with commas
-                  <input
-                    value={categoryDraft}
-                    maxLength={400}
-                    onChange={(e) => setCategoryDraft(e.target.value)}
-                    placeholder="Music, Reading, Product design"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="secondary"
-                  disabled={busy}
-                  aria-busy={busy || undefined}
-                >
-                  {busy ? "Saving…" : "Save categories"}
-                </button>
-              </form>
-            )}
-            {!demo && canSuggestCategories && !!detail.categoryKeys?.length && (
-              <details>
-                <summary>Suggest a shared category</summary>
-                <p className="fine">
-                  Only this category name is submitted for review. Your videos and
-                  insights stay private. Workspace owners and admins can submit.
-                </p>
-                {detail.categoryKeys.map((key: string, index: number) => (
-                  <Button
-                    key={key}
-                    busy={busy}
-                    onClick={() =>
-                      call("suggestCategory", { organizationId: org, key })
-                    }
-                  >
-                    Suggest {detail.categoryNames[index]}
-                  </Button>
-                ))}
-              </details>
-            )}
-          </details>
-          {detail.state === "needs_upload" &&
-            !detail.currentRevisionId &&
-            !["github_repository", "reddit_thread"].includes(
-              detail.sourceType,
-            ) && (
-              <p className="fine">
-                The original link is saved. Complete source media has not
-                been retrieved.
-              </p>
-            )}
-          <details className="panel" hidden={Boolean(detail.publicImportId)}>
-            <summary>Edit summary, tags and transcript correction</summary>
-            <form
-              key={`${id(source)}:${detail.updatedAt}`}
-              className="form-grid"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                await call("editSource", {
-                  id: id(source),
-                  summary: f.get("summary"),
-                  tags: String(f.get("tags") ?? "")
-                    .split(",")
-                    .map((t) => t.trim())
-                    .filter(Boolean),
-                  ...(f.get("correction")
-                    ? { correctedText: f.get("correction") }
-                    : {}),
-                });
-              }}
-            >
-              <label>
-                Summary
-                <textarea
-                  name="summary"
-                  maxLength={1500}
-                  defaultValue={detail.summary ?? ""}
-                />
-              </label>
-              <label>
-                Tags, separated by commas
-                <input name="tags" defaultValue={detail.tags?.join(", ") ?? ""} />
-              </label>
-              <label
-                hidden={Boolean(
-                  detail.currentRevisionId ||
-                  detail.publicImportId ||
-                  ["github_repository", "reddit_thread"].includes(
-                    detail.sourceType,
-                  ),
-                )}
-              >
-                Transcript correction, retained beside the original
-                <textarea
-                  name="correction"
-                  disabled={Boolean(
-                    detail.currentRevisionId ||
-                    detail.publicImportId ||
-                    ["github_repository", "reddit_thread"].includes(
-                      detail.sourceType,
-                    ),
-                  )}
-                  maxLength={60000}
-                  defaultValue={detail.analysis?.correctedText ?? ""}
-                />
-              </label>
-              <button className="primary">Save source edits</button>
-            </form>
-          </details>
-          {detail.catalogContributionAvailable && (
-            <CloudCatalogContribution
-              key={`${sourceId}:${detail.analysisVersion.id}`}
-              sourceId={sourceId}
-              versionId={detail.analysisVersion.id}
-              disabled={readOnly || busy}
-              call={strictCall ?? call}
-            />
-          )}
-        {!demo &&
-          !detailLoading &&
-          canSuggestCategories &&
-          !(detail.publicImportId && !detail.sharedCloud) && (
-            <details
-              className="panel"
-              onToggle={(event) => {
-                if (event.currentTarget.open) setPublicationMounted(true);
-              }}
-            >
-              <summary>Privacy and publication</summary>
-              {publicationMounted && (
-                <PublicKnowledgePanel
-                  organizationId={org}
-                  source={detail}
-                  call={strictCall}
-                  readOnly={readOnly}
-                  enabled
-                />
-              )}
-            </details>
-          )}
-        </section>
-        {(detail.matches?.length > 0 || detail.repositorySelection?.candidates?.length > 0 || detail.repositorySelection?.noFitReason) && (
-          <details className="source-notes">
-            <summary>Earlier project evaluations</summary>
-            {detail.repositorySelection?.noFitReason && <p>{detail.repositorySelection.noFitReason}</p>}
-            {detail.repositorySelection?.candidates?.map((candidate: any) => (
-              <div key={candidate.repositoryId}>
-                <h3>{repos.find((repo: any) => id(repo) === candidate.repositoryId)?.fullName ?? "Project"}</h3>
-                <p>{candidate.reason}</p>
-              </div>
-            ))}
-            {detail.matches?.map((match: any) => (
-              <div key={match.repositoryId}>
-                <h3>{repos.find((repo: any) => id(repo) === match.repositoryId)?.fullName ?? "Project"} · {label(match.disposition)}</h3>
-                <p>{match.reason}</p>
-              </div>
-            ))}
-          </details>
-        )}
-        <section className="post-settings-group" id="post-settings-processing" tabIndex={-1} aria-label="Processing and retention">
-          <h3>Processing and retention</h3>
+        <section className="post-settings-group" id="post-settings-processing" tabIndex={-1} aria-label="Processing">
+          <h3>Processing</h3>
           {usesSharedPost && sourceAcquisition}
           {usesSharedPost && assistantStatus}
           <div className="panel" id="post-processing-options" tabIndex={-1}>
-
-            {detail.localAnalysisReceipt && (
-              <p>
-                GPT-6.1 Sol · Medium · Your Codex subscription · 0 app credits.{" "}
-                {detail.localAnalysisReceipt.frames} sampled frames; video
-                coverage is sampled.
-              </p>
-            )}
-            {!detail.localAnalysisReceipt && detail.processingReceipt && (
+            {detail.processingReceipt && (
               <details>
                 <summary>
                   Cloud · {detail.processingReceipt.chargedCredits} credits ·{" "}
@@ -4616,28 +4059,6 @@ export function SourceDetail({
                 )}
               </details>
             )}
-            {isCloudObservedMedia(detail.orderedMedia?.post) && (
-              <section className="panel">
-                <h3>Private host-reported media observations</h3>
-                <p>
-                  Partial sampled video evidence reported by the connected host.
-                  Retained screenshots can be opened through their citations.
-                  Source acquisition, model settings and raw-media deletion remain
-                  host-reported.
-                </p>
-                <p>
-                  App result retained until{" "}
-                  {new Date(
-                    detail.orderedMedia.post.retainUntil,
-                  ).toLocaleString()}
-                  .
-                </p>
-                {detail.orderedMedia.post.caption && (
-                  <p>{detail.orderedMedia.post.caption}</p>
-                )}
-              </section>
-            )}
-
             {detail.speechProvenance && (
               <details>
                 <summary>Transcription details</summary>
@@ -4651,19 +4072,6 @@ export function SourceDetail({
                 )}
               </details>
             )}
-            {detail.workCloudPrivateLibraryRequired && !readOnly && (
-              <section className="card">
-                <h3>Work Cloud needs your private library</h3>
-                <p>
-                  This older workspace still uses team access. Review whether it
-                  can become your private library while keeping these posts and
-                  links in place.
-                </p>
-                <Link prefetch={false} href={`/app/${org}/settings#private-library`}>
-                  Review private-library setup
-                </Link>
-              </section>
-            )}
             {(detail.workCloudTextEnabled || detail.workCloudMediaEnabled) &&
               !detail.publicImportId &&
               ((detail.workCloudTextEnabled &&
@@ -4672,141 +4080,58 @@ export function SourceDetail({
                   detail.kind === "url" &&
                   !detail.currentRevisionId)) &&
               !["ready", "processing"].includes(detail.state) &&
-              (detail.state !== "queued" || detail.workCloudRetryEligible) && (
-                <>
-                  {detail.kind === "url" && detail.workCloudLinkSetup && (
-                    <section className="panel">
-                      <h3>My own Cloud Work</h3>
-                      <p>
-                        {detail.workCloudLinkSetup?.chatLinksEnabled
-                          ? "New supported links sent to VibeScroll in ChatGPT or added with Cloud selected use your saved Cloud defaults. No per-post app review is needed."
-                          : "Complete automatic app and ChatGPT link setup once in Connections. After setup, supported links use your own Cloud Work without per-post review."}
-                      </p>
-                      {detail.workCloudLinkSetup?.monitorReady &&
-                      (detail.workCloudRetryEligible ||
-                        (detail.generation === 0 &&
-                          !detail.personalAnalysis &&
-                          !detail.personalMedia?.runId &&
-                          !detail.workCloudSaveIntent)) ? (
-                        <button
-                          className="primary"
-                          disabled={readOnly || detailLoading || busy || cloudRetrying || Boolean(cloudRequestError)}
-                          onClick={async () => {
-                            setCloudRequestError("");
-                            try {
-                              await strictCall(
-                                detail.workCloudRetryEligible
-                                  ? "retrySavedWorkCloud"
-                                  : "analyzeSavedWorkCloud",
-                                detail.workCloudRetryEligible
-                                  ? {
-                                      sourceId,
-                                      generation: detail.generation,
-                                      revision: detail.updatedAt,
-                                      key: crypto.randomUUID(),
-                                    }
-                                  : { sourceId },
-                              );
-                              onRefresh?.();
-                            } catch {
-                              setCloudRequestError(
-                                "The Cloud request was not confirmed. Check setup and the existing post before trying again.",
-                              );
-                            }
-                          }}
-                        >
-                          {detail.workCloudRetryEligible
-                            ? detail.workCloudLinkSetup.serverPrepared
-                              ? "Retry with subscription (up to 1 credit)"
-                              : "Retry using Cloud defaults"
-                            : "Analyze using Cloud defaults"}
-                        </button>
-                      ) : !detail.workCloudLinkSetup.monitorReady ? (
-                        <Link prefetch={false} href={`/app/${org}/connections`}>
-                          Complete or resume Cloud setup
-                        </Link>
-                      ) : null}
-                    </section>
-                  )}
-                  {!detail.workCloudLinkSetup && (
-                    <details
-                      className="panel"
-                      onToggle={(event) =>
-                        setManualCloudOpen(event.currentTarget.open)
+              (detail.state !== "queued" || detail.workCloudRetryEligible) &&
+              detail.kind === "url" &&
+              detail.workCloudLinkSetup?.monitorReady &&
+              (detail.workCloudRetryEligible ||
+                (detail.generation === 0 &&
+                  !detail.personalAnalysis &&
+                  !detail.personalMedia?.runId &&
+                  !detail.workCloudSaveIntent)) && (
+                <section className="panel">
+                  <h3>ChatGPT Work Cloud</h3>
+                  <button
+                    className="primary"
+                    disabled={readOnly || detailLoading || busy || cloudRetrying || Boolean(cloudRequestError)}
+                    onClick={async () => {
+                      setCloudRequestError("");
+                      try {
+                        await strictCall(
+                          detail.workCloudRetryEligible
+                            ? "retrySavedWorkCloud"
+                            : "analyzeSavedWorkCloud",
+                          detail.workCloudRetryEligible
+                            ? {
+                                sourceId,
+                                generation: detail.generation,
+                                revision: detail.updatedAt,
+                                key: crypto.randomUUID(),
+                              }
+                            : { sourceId },
+                        );
+                        onRefresh?.();
+                      } catch {
+                        setCloudRequestError(
+                          "The Cloud request was not confirmed. Check setup and the existing post before trying again.",
+                        );
                       }
-                    >
-                      <summary>Advanced: manual Cloud handoff</summary>
-                      <p>
-                        Use this only for a deliberate diagnostic. Normal
-                        automatic links do not need this review.
-                      </p>
-                      {manualCloudOpen && (
-                        <WorkCloudText
-                          sourceId={id(detail)}
-                          organizationId={org}
-                          generation={detail.generation}
-
-                          revision={detail.updatedAt}
-                          media={
-                            detail.kind === "url" && !detail.currentRevisionId
-                          }
-
-                          retentionUntil={detail.sourceRetentionUntil}
-                          call={strictCall}
-                          disabled={readOnly || detailLoading}
-                        />
-                      )}
-                    </details>
-                  )}
-                </>
+                    }}
+                  >
+                    {detail.workCloudRetryEligible
+                      ? detail.workCloudLinkSetup.serverPrepared
+                        ? "Retry with subscription (up to 1 credit)"
+                        : "Retry using Cloud defaults"
+                      : "Analyze using Cloud defaults"}
+                  </button>
+                </section>
               )}
-
-            {!demo &&
-              !readOnly &&
-              !detailLoading &&
-              detail.state === "queued" &&
-              source.state === "queued" &&
-              id(detail) === sourceId &&
-              detail.generation === source.generation &&
-              detail.updatedAt === source.updatedAt &&
-              detail.organizationId === org &&
-              detail.workCloudHandoff &&
-              source.workCloudHandoff !== null &&
-              (source.workCloudHandoff === undefined ||
-                workCloudHandoffKey(source.workCloudHandoff) ===
-                  workCloudHandoffKey(detail.workCloudHandoff)) &&
-              (detail.workCloudHandoff.media
-                ? source.workCloudMediaEnabled !== false
-                : source.workCloudTextEnabled !== false) &&
-              (detail.workCloudHandoff.media
-                ? detail.workCloudMediaEnabled
-                : detail.workCloudTextEnabled) && (
-                <PersistedWorkCloudHandoff
-                  receipt={detail.workCloudHandoff}
-                  sourceId={sourceId}
-                  organizationId={org}
-                  generation={detail.generation}
-                  revision={detail.updatedAt}
-                />
-              )}
-            {detail.personalAnalysis?.executor === "work_cloud" && (
-              <section className="panel">
-                <h3>Private Work Cloud request</h3>
-
-                <p>
-                  State: {detail.personalAnalysis.state}. Funding: your own
-                  subscription; API allowance 0 USD.
-                </p>
-
-                <p>
-                  Host execution, model settings, subscription usage and raw-media
-                  retention are unverified. The task ID is a client correlation
-                  UUID, not host attestation.
-                </p>
-
-                {["queued", "running"].includes(
-                  detail.personalAnalysis.state,
-                ) && (
+            {detail.personalAnalysis?.executor === "work_cloud" &&
+              ["queued", "running"].includes(detail.personalAnalysis.state) && (
+                <section className="panel">
+                  <h3>Work Cloud request</h3>
+                  <p>
+                    State: {detail.personalAnalysis.state}.
+                  </p>
                   <button
                     className="secondary"
                     disabled={readOnly || detailLoading || busy}
@@ -4816,43 +4141,9 @@ export function SourceDetail({
                   >
                     Revoke app access to this request
                   </button>
-                )}
-
-                <p>
-                  Stop the host task separately. Revocation does not confirm host
-                  cancellation or restore allowance. No alternate provider starts
-                  automatically.
-                </p>
-              </section>
-            )}
-
-            {personalEnabled &&
-              detail.personalAnalysis?.executor !== "work_cloud" && (
-                <PersonalSourceAnalysis
-                  key={`${id(detail)}:${detail.generation}:${detail.currentRevisionId ?? "legacy"}`}
-
-                  source={detail}
-
-                  devices={devices}
-
-                  linkAnalysisEnabled={linkAnalysisEnabled}
-
-                  call={call}
-                />
+                </section>
               )}
-
             {detail.error && <p role="alert">{detail.error}</p>}
-            {cloudEnabled && detail.state !== "ready" && (
-              <button
-                className="primary"
-                disabled={busy || ["queued", "processing"].includes(detail.state)}
-                onClick={() =>
-                  call("process", { id: id(source), maxCredits: 10 })
-                }
-              >
-                Analyze in cloud, up to 10 credits
-              </button>
-            )}
             <button
               className="secondary"
               type="button"
@@ -4860,7 +4151,7 @@ export function SourceDetail({
               onClick={() => {
                 if (
                   confirm(
-                    "Delete this source and its private evidence? Existing GitHub PRs remain on GitHub.",
+                    "Delete this source and its evidence? Existing GitHub PRs remain on GitHub.",
                   )
                 )
                   call("deleteSource", { id: id(source) });
@@ -5300,388 +4591,6 @@ export function SourceDetail({
         </div>
       </PostInsightReader>}
     </>
-  );
-}
-function PersonalSourceAnalysis({
-  source,
-  devices,
-  call,
-  linkAnalysisEnabled,
-}: any) {
-  const [deviceId, setDeviceId] = useState(""),
-    [model, setModel] = useState(""),
-    [consent, setConsent] = useState(false),
-    [busy, setBusy] = useState(false);
-  const eligible = devices.filter(
-    (d: any) =>
-      d.personalOwned &&
-      d.state === "paired" &&
-      d.personalOnline &&
-      d.personalModels?.length,
-  );
-  const device = eligible.find((d: any) => id(d) === deviceId);
-  const typedSource = Boolean(source.currentRevisionId);
-  const typedRequired =
-    typedSource ||
-    ["github_repository", "reddit_thread"].includes(source.sourceType);
-  const textSource = source.kind === "text" || typedSource;
-  const running = ["preparing", "queued", "running"].includes(
-    source.personalAnalysis?.state,
-  );
-  return (
-    <section aria-label="Personal ChatGPT analysis" className="panel">
-      <h3>Use your ChatGPT plan</h3>
-      {running && (
-        <ol
-          className="processing-steps"
-          aria-label="Analysis progress"
-          aria-live="polite"
-        >
-          {(!textSource
-            ? [
-                "Preparing media",
-                "Transcribing audio",
-                "Analyzing frames and saving insights",
-              ]
-            : ["Analyzing text and saving insights"]
-          ).map((step, index) => {
-            const active = textSource
-              ? 0
-              : source.personalAnalysis.state === "preparing"
-                ? 0
-                : source.personalAnalysis.stage === "transcribing"
-                  ? 1
-                  : 2;
-            return (
-              <li
-                key={step}
-                className={
-                  index === active
-                    ? "current"
-                    : index < active
-                      ? "complete"
-                      : ""
-                }
-              >
-                {index < active ? (
-                  <Check size={16} aria-hidden="true" />
-                ) : index === active ? (
-                  <Loader2 size={16} className="spinner" aria-hidden="true" />
-                ) : (
-                  <span className="step-dot" />
-                )}
-                {step}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {source.personalAnalysis && (
-        <p>
-          Personal analysis: {label(source.personalAnalysis.state)} ·{" "}
-          {source.personalAnalysis.model} · {source.personalAnalysis.effort}{" "}
-          reasoning.{" "}
-          {source.personalAnalysis.inputTokens === undefined
-            ? "Plan usage is not yet reported."
-            : `${source.personalAnalysis.inputTokens} input and ${source.personalAnalysis.outputTokens} output tokens reported.`}
-        </p>
-      )}
-      {running ? (
-        <Button
-          busy={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await call("cancelPersonalAnalysis", { id: id(source) });
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Cancel personal analysis
-        </Button>
-      ) : typedRequired && !typedSource ? (
-        <p>
-          Review and acquire the current permitted source evidence above before
-          approving analysis.
-        </p>
-      ) : !(
-          textSource ||
-          source.kind === "upload" ||
-          (source.kind === "url" && linkAnalysisEnabled)
-        ) ? (
-        <p>
-          Automatic analysis is unavailable for this link.
-        </p>
-      ) : (
-        source.state !== "ready" && (
-          <>
-            <p>
-              {!textSource
-                ? "Your laptop transcribes audio locally, then sends sampled frames and the transcript to your ChatGPT account. Media preparation reserves up to 10 compute credits."
-                : typedSource
-                  ? "Your laptop sends only the reviewed file or discussion excerpts to your ChatGPT account. This source uses text citations and no media preparation credits."
-                  : "Your laptop sends this text to your ChatGPT account."}{" "}
-              No VibeScroll inference credits or paid AI fallback. Your ChatGPT
-              limits apply.
-            </p>
-            {!eligible.length ? (
-              <p>
-                Start the personal runner on your paired laptop to see its
-                available models.
-              </p>
-            ) : (
-              <>
-                <label>
-                  Computer
-                  <ChoiceSelect
-                    value={deviceId}
-                    onValueChange={(value) => {
-                      setDeviceId(value);
-                      setModel("");
-                      setConsent(false);
-                    }}
-                  >
-                    <option value="">Choose your computer</option>
-                    {eligible.map((d: any) => (
-                      <option key={id(d)} value={id(d)}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </ChoiceSelect>
-                </label>
-                <label>
-                  Account model
-                  <ChoiceSelect
-                    value={model}
-                    onValueChange={(value) => {
-                      setModel(value);
-                      setConsent(false);
-                    }}
-                  >
-                    <option value="">Choose an available model</option>
-                    {device?.personalModels.map((m: any) => (
-                      <option key={m.slug} value={m.slug}>
-                        {m.displayName}
-                      </option>
-                    ))}
-                  </ChoiceSelect>
-                </label>
-                <label className="check-label">
-                  <input
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                  />
-                  Use my connected ChatGPT plan for this source with medium
-                  reasoning.
-                </label>
-                <Button
-                  primary
-                  busy={busy}
-                  disabled={
-                    !consent ||
-                    !device ||
-                    !model ||
-                    ["queued", "processing"].includes(source.state)
-                  }
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      await call("approvePersonalAnalysis", {
-                        id: id(source),
-                        generation: source.generation,
-                        deviceId,
-                        model,
-                        effort: "medium",
-                        useOwnPlan: true,
-                        ...(!textSource ? { maxComputeCredits: 10 } : {}),
-                      });
-                      setConsent(false);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  {!textSource
-                    ? "Transcribe and analyze video"
-                    : "Analyze with my plan"}
-                </Button>
-                <p className="fine">
-                  Approval expires after 15 minutes if unclaimed.
-                  Reauthentication may be required. There is no automatic model
-                  or paid-provider fallback.
-                </p>
-              </>
-            )}
-          </>
-        )
-      )}
-    </section>
-  );
-}
-function ExecutionApproval({ proposal, call, routes, usage, busy }: any) {
-  const available = availableProcessingCredits(usage?.pools ?? []);
-  const [executor, setExecutor] = useState(
-      routes?.execution?.localReady ? "local" : "cloud",
-    ),
-    [ceiling, setCeiling] = useState(() => Math.min(30, available)),
-    [modelId, setModelId] = useState(""),
-    [highRisk, setHighRisk] = useState(false);
-  const estimate = cloudExecutionEstimate(
-    ceiling,
-    routes?.execution?.computeReservationCredits,
-    routes?.execution?.creditsPerSecond,
-  );
-  const model = routes?.models.find((m: any) => m.id === modelId);
-  const cloud = executor !== "local";
-  const saved =
-    proposal.review === "accepted" &&
-    !!proposal.planHash &&
-    !!proposal.plan?.files?.length;
-  const ready = cloud
-    ? routes?.execution?.cloudReady === true
-    : routes?.execution?.localReady === true;
-  const reason = !saved
-    ? "Review and save a plan version to enable execution approval."
-    : !ready
-      ? cloud
-        ? "Cloud execution is awaiting isolation and funding verification."
-        : "Laptop coding is awaiting verified isolation. Your video analysis connection remains separate."
-      : undefined;
-  return (
-    <section className="panel">
-      <h2>Separate execution approval</h2>
-      <p>Repository: {proposal.repo?.fullName ?? proposal.repositoryId ?? "Demo Planner"}</p>
-      <p>
-        Base commit: <code>{proposal.baseSha ?? "Synthetic base"}</code>
-      </p>
-      <p>
-        Plan version: {proposal.version} · Hash:{" "}
-        <code>{proposal.planHash ?? "Save a validated plan first"}</code>
-      </p>
-      <label htmlFor="executor-choice">
-        Executor
-        <ChoiceSelect
-          id="executor-choice"
-          value={executor}
-          onValueChange={(value) => setExecutor(value)}
-        >
-          <option value="local" disabled={!routes?.execution?.localReady}>
-            Paired laptop, own local Codex session
-          </option>
-          <option value="cloud" disabled={!routes?.execution?.cloudReady}>
-            Metered cloud, managed API
-          </option>
-          <option
-            value="customer"
-            disabled={!routes?.execution?.cloudReady || !routes?.models.length}
-          >
-            Metered cloud, your OpenAI API credential
-          </option>
-        </ChoiceSelect>
-      </label>
-      {executor === "customer" && (
-        <>
-          <label>
-            Reviewed model
-            <ChoiceSelect
-              value={modelId}
-              onValueChange={(value) => setModelId(value)}
-            >
-              <option value="">Choose a verified model</option>
-              {routes?.models.map((m: any) => (
-                <option key={m.id} value={m.id}>
-                  {m.id} · {m.version}
-                </option>
-              ))}
-            </ChoiceSelect>
-          </label>
-          <p>
-            Separate provider ceiling:{" "}
-            {model
-              ? `USD ${(model.maxProviderUsdCents / 100).toFixed(2)}`
-              : "Choose a model"}
-            . OpenAI bills your API account directly. Platform credits cover
-            isolated compute; they do not pay this provider charge. One
-            generation request, no automatic retry or fallback.
-          </p>
-        </>
-      )}
-      {cloud && (
-        <label>
-          Maximum platform credits
-          <input
-            type="number"
-            min={1}
-            max={10000}
-            value={ceiling}
-            onChange={(e) => setCeiling(Number(e.target.value))}
-          />
-        </label>
-      )}
-      <p>
-        {cloud && estimate
-          ? `Up to ${Math.floor(estimate.maximumSeconds / 60)}m ${estimate.maximumSeconds % 60}s within this ceiling, including up to ${estimate.computeCredits} compute credits. ${available} credits available.`
-          : "Permitted files come from the reviewed plan."}{" "}
-        Publication requires final patch review.
-      </p>
-      {cloud && (!estimate || ceiling > available) && (
-        <output>
-          Choose a ceiling your available credits can cover, including isolated
-          compute and inference.
-        </output>
-      )}
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={highRisk}
-          onChange={(event) => setHighRisk(event.target.checked)}
-        />
-        I explicitly approve protected changes in this exact plan. Owner or
-        administrator permission and final patch review are required.
-      </label>
-      {reason && <p>{reason}</p>}
-      <Button
-        primary
-        busy={busy}
-        disabled={
-          !saved ||
-          !ready ||
-          (executor === "customer" && !model) ||
-          (cloud && (!estimate || ceiling > available))
-        }
-        onClick={() =>
-          call("approve", {
-            id: id(proposal),
-            version: proposal.version,
-            planHash: proposal.planHash ?? "",
-            baseSha: proposal.baseSha ?? "",
-            executor: cloud ? "cloud" : "local",
-            fundingRoute:
-              executor === "local"
-                ? "local_codex_subscription"
-                : executor === "customer"
-                  ? "customer_api_key"
-                  : "managed_api",
-            ...(executor === "customer"
-              ? {
-                  modelId: model.id,
-                  maxProviderUsdCents: model.maxProviderUsdCents,
-                }
-              : {}),
-            maxCredits: cloud ? ceiling : 0,
-            allowedPaths: proposal.plan?.files.map((f: any) => f.path) ?? [],
-            highRisk,
-          })
-        }
-      >
-        Approve exact scope and funding route
-      </Button>
-      <p className="fine">
-        Missing isolation blocks execution. No automatic paid fallback.
-      </p>
-    </section>
   );
 }
 function RunCard({ run, title, repository, handoff, call, busy, readOnly }: any) {

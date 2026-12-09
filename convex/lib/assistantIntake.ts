@@ -2,8 +2,8 @@ import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { ensure } from "../../packages/policy";
 import {
-  assistantClients,
   assistantGrantActive,
+  resolveAssistantClient,
 } from "../../packages/policy/assistant";
 import { workspaceReadable } from "./workspacePrivacy";
 import { personalAllowed } from "./personalAccess";
@@ -36,7 +36,7 @@ export async function intakeAuthority(
       q.eq("organizationId", intake.organizationId).eq("userId", intake.actor),
     )
     .unique();
-  const client = assistantClients().find((c) => c.id === intake.clientId);
+  const client = resolveAssistantClient(intake.clientId);
   ensure(
     process.env.MCP_ENABLED === "true" &&
       process.env.RESTORE_LOCK !== "true" &&

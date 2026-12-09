@@ -126,8 +126,8 @@ it.each(
   },
 );
 it.each([
-  { preferredRoute: "local", expected: "local" },
   { preferredRoute: "cloud", expected: "cloud" },
+  { preferredRoute: "work_cloud", expected: "work_cloud" },
   { preferredRoute: "save_only", expected: "work_cloud" },
 ])("preserves an explicit selected route: %j", (selection) => {
   const tree = CaptureForm({

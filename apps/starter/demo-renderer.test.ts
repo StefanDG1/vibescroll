@@ -118,9 +118,11 @@ it.each(["loading", "error", "empty"])(
 
 it("opens the demo Connections view without granting assistant access", async () => {
   const html = await renderDemo({ view: "connections" });
-  expect(html).toContain("Where tasks run");
-  expect(html).toContain("My own Cloud Work");
-  expect(html).toContain("Advanced settings");
+  expect(html).toContain("AI processing");
+  expect(html).toContain("Connected AI assistants");
+  expect(html).toContain("Connect an assistant");
+  expect(html).not.toContain("Telegram");
+  expect(html).not.toContain("OpenAI API credential");
 });
 
 it("opens the exact existing issue draft targeted by a project proposal link", async () => {

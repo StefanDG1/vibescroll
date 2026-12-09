@@ -1,8 +1,10 @@
-import { ProductPage } from "@/components/product-page";
+import { redirect } from "next/navigation";
+
 export default async function Page({
   params,
 }: {
   params: Promise<{ org: string }>;
 }) {
-  return <ProductPage org={(await params).org} view="runners" />;
+  const { org } = await params;
+  redirect(`/app/${org}/connections`);
 }

@@ -2,7 +2,9 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { clearAnalyticsJourney } from "@/lib/analytics";
+import { clearLibraryPlaces } from "@/lib/library-place";
 export type AccountProfile = {
   firstName?: string | null;
   name?: string;
@@ -43,6 +45,8 @@ import {
 export function AccountMenu({
   go,
   demo = false,
+  localSnapshot = false,
+  signOutAction,
   mobile = false,
   active = false,
   profile,
@@ -51,12 +55,15 @@ export function AccountMenu({
 }: {
   go: (view: string) => void;
   demo?: boolean;
+  localSnapshot?: boolean;
+  signOutAction?: () => Promise<void>;
   mobile?: boolean;
   active?: boolean;
   profile?: AccountProfile;
   organizationId?: string;
   workspace?: string;
 }) {
+  const [signingOut, startSignOut] = useTransition();
   if (mobile) {
     return (
       <button
@@ -127,12 +134,40 @@ export function AccountMenu({
               </Menu.SubContent>
             </Menu.Portal>
           </Menu.Sub>
-          <Menu.Item asChild className="menu-item">
-            <Link href={demo ? "/app" : "/account"} prefetch={false}>
+          {demo ? (
+            <Menu.Item asChild className="menu-item">
+              <Link href="/app" prefetch={false}>
+                <LogOut size={17} />
+                Open your library
+              </Link>
+            </Menu.Item>
+          ) : !localSnapshot && signOutAction ? (
+            <Menu.Item
+              className="menu-item"
+              disabled={signingOut}
+              onSelect={() => {
+                clearAnalyticsJourney();
+                try {
+                  clearLibraryPlaces(localStorage);
+                } catch {
+                  /* Signing out does not depend on storage. */
+                }
+                startSignOut(() => {
+                  void signOutAction();
+                });
+              }}
+            >
               <LogOut size={17} />
-              {demo ? "Open your library" : "Account & sign out"}
-            </Link>
-          </Menu.Item>
+              {signingOut ? "Signing out…" : "Sign out"}
+            </Menu.Item>
+          ) : !localSnapshot ? (
+            <Menu.Item asChild className="menu-item">
+              <Link href="/account" prefetch={false}>
+                <LogOut size={17} />
+                Sign out
+              </Link>
+            </Menu.Item>
+          ) : null}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>

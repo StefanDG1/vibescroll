@@ -29,7 +29,6 @@ import "./work-screens.css";
 const workDestinations = [
   ["projects", "Projects"],
   ["proposals", "Proposals"],
-  ["runs", "Tasks"],
   ["inbox", "Activity"],
   ["improvements", "Outcomes"],
 ] as const;

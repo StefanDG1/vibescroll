@@ -1,20 +1,22 @@
 import {
   ArrowLeftRight,
-  ChevronRight,
   CircleHelp,
   Cog,
   CreditCard,
+  Download,
   Gauge,
   Plug,
   ShieldCheck,
+  UserRound,
   Users,
 } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { AccountLink, AccountSection, AccountStatus } from "./account-layout";
 import { AppTheme } from "./app-theme";
+import { CookieSettings } from "./consent";
 import { MotionPreference } from "./motion-preference";
+import { SignOutButton } from "./sign-out-button";
 import { clipboardSaveEnabled, setClipboardSaveEnabled } from "../lib/clipboard-capture";
 
 export function AccountOverview({
@@ -25,6 +27,8 @@ export function AccountOverview({
   role,
   privateLibrary,
   demo,
+  localSnapshot = false,
+  signOutAction,
   go,
   notificationSettings,
   viewerId,
@@ -36,42 +40,33 @@ export function AccountOverview({
   role?: string | null;
   privateLibrary?: boolean;
   demo?: boolean;
+  localSnapshot?: boolean;
+  signOutAction?: () => Promise<void>;
   go: (view: string) => void;
   notificationSettings?: ReactNode;
   viewerId?: string;
 }) {
   const base = `/app/${organizationId}`;
-  const identity = (
-    <div className="account-identity-main">
-      {avatar}
-      <div>
-        <h2>{name}</h2>
-        <p>{workspace}</p>
-      </div>
-    </div>
-  );
+  const isTeam = !privateLibrary;
   return (
     <div className="account-content account-overview">
-      {demo ? (
-        <section className="account-identity">{identity}</section>
-      ) : (
-        <Link
-          className="account-identity account-identity-link"
-          href={`/account?workspace=${organizationId}`}
-          prefetch={false}
-        >
-          {identity}
-          <span className="account-identity-actions">
-            {privateLibrary && <AccountStatus>Private library</AccountStatus>}
-            <span className="account-manage-label">Manage profile</span>
-            <ChevronRight
-              className="account-chevron"
-              size={18}
-              aria-hidden="true"
-            />
-          </span>
-        </Link>
-      )}
+      <section className="account-identity">
+        <div className="account-identity-main">
+          {avatar}
+          <div>
+            <h2>{name}</h2>
+            <p>{workspace}</p>
+          </div>
+        </div>
+        <div className="account-identity-actions">
+          {privateLibrary && <AccountStatus>Private library</AccountStatus>}
+          {!demo && !localSnapshot && signOutAction && (
+            <form action={signOutAction}>
+              <SignOutButton />
+            </form>
+          )}
+        </div>
+      </section>
       <div className="account-grid">
         {!demo && (
           <AccountSection title="Workspace">
@@ -83,16 +78,14 @@ export function AccountOverview({
               />
               <AccountLink
                 title="Workspace settings"
-                description={
-                  role === "owner"
-                    ? "Name, shared library and exports"
-                    : "Name and shared library"
-                }
+                description="Name and workspace controls"
                 icon={Cog}
                 href={`${base}/settings`}
               />
-              <AccountLink title="Team" icon={Users} href={`${base}/team`} />
-              {(role === "owner" || role === "admin") && (
+              {isTeam && (
+                <AccountLink title="Team" icon={Users} href={`${base}/team`} />
+              )}
+              {isTeam && (role === "owner" || role === "admin") && (
                 <AccountLink
                   title="Audit log"
                   description="Recent workspace changes"
@@ -107,7 +100,7 @@ export function AccountOverview({
           <div className="account-link-list">
             <AccountLink
               title="Connections"
-              description="Assistants, GitHub and optional paired computers"
+              description="AI processing, assistants and GitHub"
               icon={Plug}
               onClick={() => go("connections")}
             />
@@ -131,16 +124,33 @@ export function AccountOverview({
             <MotionPreference control />
             {viewerId && !demo && <CapturePreference key={viewerId} viewerId={viewerId} />}
             <div id="notification-preferences">{notificationSettings}</div>
+            <CookieSettings className="secondary" />
           </div>
         </AccountSection>
-        <AccountSection title="Privacy and support">
+        <AccountSection title="Data and support">
           <div className="account-link-list">
-            <AccountLink
-              title="Privacy"
-              description="Workspace data, account exports and privacy controls"
-              icon={ShieldCheck}
-              onClick={() => go("privacy")}
-            />
+            {!demo && !localSnapshot && (
+              <AccountLink
+                title="Account & data"
+                description="Exports, invoices and account deletion"
+                icon={UserRound}
+                href={`/account?workspace=${organizationId}`}
+              />
+            )}
+            {!demo && !localSnapshot && role === "owner" && (
+              <a
+                className="account-link"
+                href={`${base}/content-export`}
+              >
+                <span className="account-icon" aria-hidden="true">
+                  <Download size={18} strokeWidth={1.7} />
+                </span>
+                <span className="account-link-copy">
+                  <strong>Download workspace content</strong>
+                  <span>Export saved posts, analysis and projects</span>
+                </span>
+              </a>
+            )}
             <AccountLink
               title="Help center"
               description="Guides and troubleshooting"

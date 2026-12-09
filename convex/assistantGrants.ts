@@ -1,5 +1,6 @@
 import { workCloudModelChoices } from "../packages/onboarding/work-cloud-models";
 import {
+  preparedServiceAvailable,
   preparedServiceConfiguration,
   preparedSubscriptionAllowed,
 } from "./lib/preparedServicePolicy";
@@ -15,6 +16,7 @@ import {
   assistantClients,
   assistantIssuer,
   assistantScopes,
+  resolveAssistantClient,
 } from "../packages/policy/assistant";
 import { ensure, containsSecret } from "../packages/policy";
 import { workCloudMediaPolicy } from "../packages/contracts/work-cloud-text";
@@ -41,7 +43,7 @@ export const setup = query({
     cursor: v.optional(v.union(v.string(), v.null())),
   },
   handler: async (ctx, a) => {
-    const { actor, organization } = await access(ctx, a.organizationId);
+    const { actor, organization, membership } = await access(ctx, a.organizationId);
     const grants = await ctx.db
       .query("assistantGrants")
       .withIndex("by_actor_org", (q) =>
@@ -62,10 +64,31 @@ export const setup = query({
       actor,
       organization._id,
     );
+    const preparedAnalysisEnabled = await preparedServiceAvailable(
+      ctx,
+      actor,
+      a.organizationId,
+    );
+    const canManagePostDefaults =
+      membership.role === "owner" &&
+      (organization.privateOwnerId === actor._id ||
+        (!organization.privateOwnerId &&
+          preparedServiceConfiguration(actor.subject, true)
+            ?.legacyOwnerFundingOrganizationId === a.organizationId));
     return {
       checkedAt: Date.now(),
       processingRoute:
         context?.actor === actor._id ? context.processingRoute : undefined,
+      preparedAnalysisEnabled,
+      canManagePostDefaults,
+      managedPostDefaults:
+        process.env.VIBESCROLL_MANAGED_AUTO_ENABLED === "true"
+          ? (actor.managedPostDefaults ?? {
+              enabled: false,
+              model: "auto",
+              maximumCredits: 11,
+            })
+          : null,
       enabled:
         process.env.MCP_ENABLED === "true" &&
         !!assistantIssuer(process.env.MCP_AUTH_ISSUER),
@@ -100,7 +123,17 @@ export const setup = query({
       nextCursor: null,
       coverage:
         "Choose all posts or a private library space. No per-post selection is needed.",
-      clients: assistantClients(),
+      clients: [
+        ...assistantClients(),
+        ...grants
+          .filter(
+            (g) =>
+              g.actor === actor._id &&
+              !assistantClients().some((c) => c.id === g.clientId),
+          )
+          .map((g) => resolveAssistantClient(g.clientId))
+          .filter((c): c is NonNullable<typeof c> => Boolean(c)),
+      ],
       grants: grants
         .filter((g) => g.actor === actor._id)
         .map((g) => ({
@@ -203,7 +236,7 @@ async function saveGrant(
   // clients, not an interactive settings-change quota shared across workspaces.
   if (!ordinaryMembershipDefault)
     await limit(ctx, `assistant-grant:${actor._id}`, 10);
-  const client = assistantClients().find((c) => c.id === a.clientId);
+  const client = resolveAssistantClient(a.clientId);
   ensure(
     process.env.MCP_ENABLED === "true" && client,
     "FORBIDDEN",
@@ -530,7 +563,7 @@ export const continueSetup = mutation({
       "admin",
       "member",
     ]);
-    const client = assistantClients().find((c) => c.id === a.clientId);
+    const client = resolveAssistantClient(a.clientId);
     ensure(client, "SETUP_REQUIRED", "Connect VibeScroll in ChatGPT first.");
     const scopes = client.scopes.filter(
       (s) =>
@@ -591,6 +624,17 @@ export const continueSetup = mutation({
         version: setup.version + 1,
         updatedAt: Math.max(Date.now(), setup.updatedAt + 1),
       });
+    if (a.route === "work_cloud") {
+      const { actor } = await access(ctx, a.organizationId, [
+        "owner",
+        "admin",
+        "member",
+      ]);
+      if (actor.managedPostDefaults?.enabled)
+        await ctx.db.patch(actor._id, {
+          managedPostDefaults: { ...actor.managedPostDefaults, enabled: false },
+        });
+    }
     return result;
   },
 });

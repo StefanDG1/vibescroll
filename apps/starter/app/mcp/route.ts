@@ -5,9 +5,9 @@ import {
 } from "../../../../packages/mcp/measurement";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
-  assistantClients,
   assistantIssuer,
   assistantResource,
+  resolveAssistantClient,
 } from "../../../../packages/policy/assistant";
 import {
   assistantRequestAllowed,
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       audience: assistantResource,
       algorithms: ["RS256"],
     });
-    const client = assistantClients().find((c) => c.id === payload.client_id);
+    const client = resolveAssistantClient(payload.client_id);
     if (
       payload.aud !== assistantResource ||
       !client ||

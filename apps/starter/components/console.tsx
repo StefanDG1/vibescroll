@@ -378,6 +378,7 @@ export function Console({
   const captureDraft = useRef<string | null>(null);
   const captureStart = useRef<"url" | "import">("url");
   const captureGeneration = useRef({ value: 0 });
+  const captureSkipInputFocus = useRef(false);
   const [captureOffer, setCaptureOffer] = useState("");
   const [captureOptions, setCaptureOptions] = useState<Pick<Initial, "devices" | "aiPreference">>();
   const [captureOptionsError, setCaptureOptionsError] = useState("");
@@ -694,14 +695,18 @@ export function Console({
           'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]',
         ) ?? []),
       ].filter((element) => element.getClientRects().length);
-    const linkInput = dialog?.querySelector<HTMLInputElement>('input[name="url"]');
-    (linkInput ?? controls()[0])?.focus();
+    if (captureSkipInputFocus.current) {
+      dialog.focus({ preventScroll: true });
+    } else {
+      const linkInput = dialog?.querySelector<HTMLInputElement>('input[name="url"]');
+      (linkInput ?? controls()[0])?.focus({ preventScroll: true });
+    }
     function keyboard(event: KeyboardEvent) {
       if (!dialog?.open || event.defaultPrevented || event.key !== "Tab") return;
       const items = controls(),
         first = items[0],
         last = items.at(-1);
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
         event.preventDefault();
         last?.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -715,6 +720,7 @@ export function Console({
       document.removeEventListener("keydown", keyboard);
       window.removeEventListener("popstate", dismiss);
       openState.disconnect();
+      captureSkipInputFocus.current = false;
       generation.value++;
       if (dialog?.open) dialog.close();
       const available = (element: HTMLElement | null) =>
@@ -904,16 +910,39 @@ export function Console({
         ? document.activeElement
         : null;
     const generation = ++captureGeneration.current.value;
+    const autoClipboard = Boolean(viewerId && !localSnapshot && clipboardSaveEnabled(viewerId));
+    const shouldReadClipboard =
+      !demo && kind === "url" && readClipboard && !localSnapshot && !captureDraft.current && !sharedDraft;
+    const clipboardRead = shouldReadClipboard
+      ? clipboardPostLink(!autoClipboard)
+      : null;
     captureStart.current = kind;
+    captureSkipInputFocus.current = shouldReadClipboard;
     setCaptureOptions(undefined);
     setCaptureOptionsError("");
     setCaptureOffer("");
     setNotice("");
     setCaptureOpen(true);
-    if (!demo && kind === "url" && readClipboard && !localSnapshot && !captureDraft.current && !sharedDraft) {
-      void clipboardPostLink(true).then((clipboard) => {
-        if (captureGeneration.current.value === generation && captureAccess.current && clipboard)
+    if (clipboardRead) {
+      void clipboardRead.then((clipboard) => {
+        if (captureGeneration.current.value !== generation || !captureAccess.current) return;
+        if (clipboard) {
           setCaptureOffer(clipboard);
+          return;
+        }
+        captureSkipInputFocus.current = false;
+        const dialog = captureDialog.current;
+        const linkInput = dialog?.querySelector<HTMLInputElement>('input[name="url"]');
+        if (
+          dialog?.open &&
+          linkInput &&
+          !linkInput.value &&
+          (!document.activeElement ||
+            document.activeElement === dialog ||
+            document.activeElement === document.body)
+        ) {
+          linkInput.focus({ preventScroll: true });
+        }
       });
     }
   }
@@ -2812,6 +2841,7 @@ export function Console({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: interfaceMotion ? 0.13 : 0 }}
           ref={captureDialog}
+          tabIndex={-1}
           aria-labelledby="capture-title"
           className="capture-modal"
           {...captureBackdrop}
@@ -2913,6 +2943,7 @@ export function CaptureForm({
   const [linkDraft, setLinkDraft] = useState<string>();
   const editedInput = useRef(false);
   const [autoLinkOverride, setAutoLink] = useState<string | undefined>(autoSubmit ? sharedDraft : undefined);
+  const [autoSubmitNonce, setAutoSubmitNonce] = useState(0);
   const autoLink = autoLinkOverride ?? (automaticClipboard ? clipboardOffer : "");
   const autoAttempted = useRef("");
   const submitting = useRef(false);
@@ -3014,15 +3045,16 @@ export function CaptureForm({
     const input = inputRef.current;
     if (!clipboardOffer || editedInput.current || !input || input.value) return;
     input.value = clipboardOffer;
-    onDraftChange?.(clipboardOffer);
-  }, [clipboardOffer, kind, onDraftChange]);
+  }, [clipboardOffer, kind]);
   useEffect(() => {
+    const autoKey = autoLink ? `${autoSubmitNonce}:${autoLink}` : "";
     if (kind !== "url" || preparing || optionsError || demo || !workCloudAutomatic ||
-      !autoLink || autoAttempted.current === autoLink ||
+      !autoLink || autoAttempted.current === autoKey ||
       inputRef.current?.value !== autoLink || !cloudAcceptsLink(autoLink)) return;
-    autoAttempted.current = autoLink;
+    autoAttempted.current = autoKey;
+    if (document.activeElement === inputRef.current) inputRef.current?.blur();
     captureForm.current?.requestSubmit();
-  }, [autoLink, demo, kind, optionsError, preparing, workCloudAutomatic]);
+  }, [autoLink, autoSubmitNonce, demo, kind, optionsError, preparing, workCloudAutomatic]);
   if (saved) return (
     <div className="capture-confirmed">
       <span className="capture-confirmed-visual" aria-hidden="true">
@@ -3371,13 +3403,19 @@ export function CaptureForm({
               if (!inputRef.current) return;
               if (url) {
                 inputRef.current.value = url;
-                onDraftChange?.(url);
                 setLinkError("");
-                setAutoLink(automaticClipboard ? url : "");
+                if (automaticClipboard) {
+                  setAutoLink(url);
+                  setAutoSubmitNonce((value) => value + 1);
+                  inputRef.current.blur();
+                } else {
+                  onDraftChange?.(url);
+                  setAutoLink("");
+                }
               } else {
                 setLinkError("No supported post link on the clipboard.");
+                inputRef.current.focus();
               }
-              inputRef.current.focus();
             }}>
               <Clipboard size={18} aria-hidden="true" />
             </button>

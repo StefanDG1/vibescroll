@@ -1,9 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
-const hooks = vi.hoisted(() => ({ values: [] as any[], index: 0 }));
+const hooks = vi.hoisted(() => ({
+  values: [] as any[],
+  index: 0,
+  effects: [] as Array<{ fn: () => void; deps?: unknown[] }>,
+}));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
-  useEffect: () => {},
+  useEffect: (fn: () => void, deps?: unknown[]) => {
+    hooks.effects.push({ fn, deps });
+  },
   useId: () => "synthetic-personal-control",
   useRef: (value: unknown) => {
     const index = hooks.index++;
@@ -27,11 +33,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 import { CaptureForm } from "./components/console";
+import { clipboardPostLink } from "./lib/clipboard-capture";
 import { TaskRuntimePicker } from "./components/task-runtime-picker";
 type Node = ReactElement<Record<string, any>>;
 afterEach(() => {
   hooks.values = [];
   hooks.index = 0;
+  hooks.effects = [];
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -238,6 +246,110 @@ it.each([true, false])("shows the correct confirmation for an automatic save, al
   expect(elements(output).some((node) => node.type === "p")).toBe(false);
   confirmed.find((node) => node.props.children === "Open post")?.props.onClick();
   expect(done).toHaveBeenCalledExactlyOnceWith("saved-source");
+});
+
+it("reads clipboard links directly on Save even when permissions.query is unsupported", async () => {
+  const readText = vi.fn(async () => " https://www.instagram.com/reel/Example/?igsh=abc ");
+  const query = vi.fn(async () => {
+    throw new TypeError("clipboard-read not supported");
+  });
+  vi.stubGlobal("navigator", { clipboard: { readText }, permissions: { query } });
+  expect(await clipboardPostLink(false)).toBe("https://www.instagram.com/reel/Example/");
+  expect(query).not.toHaveBeenCalled();
+  expect(readText).toHaveBeenCalledTimes(1);
+  expect(await clipboardPostLink(true)).toBe("");
+  expect(query).toHaveBeenCalledTimes(1);
+});
+
+it("auto-fills and submits a clipboard link once ready without focusing the input or sticking as a draft", () => {
+  const requestSubmit = vi.fn();
+  const focus = vi.fn();
+  const blur = vi.fn();
+  const onDraftChange = vi.fn();
+  const input = { value: "", focus, blur };
+  const form = { requestSubmit };
+  vi.stubGlobal("document", { activeElement: input });
+  const base = {
+    organizationId: "workspace",
+    preferredRoute: "work_cloud",
+    workCloud: { configured: true, available: true, grantId: "grant", grantVersion: 3 },
+    automaticClipboard: true,
+    clipboardOffer: "https://www.instagram.com/reel/Example/",
+    onDraftChange,
+    call: vi.fn(),
+    onDone: vi.fn(),
+  };
+
+  hooks.index = 0;
+  hooks.effects = [];
+  const preparingTree = CaptureForm({ ...base, preparing: true });
+  preparingTree.props.ref.current = form;
+  elements(preparingTree).find((node) => node.props.name === "url")!.props.ref.current = input;
+  for (const effect of hooks.effects) effect.fn();
+  expect(input.value).toBe("https://www.instagram.com/reel/Example/");
+  expect(onDraftChange).not.toHaveBeenCalled();
+  expect(requestSubmit).not.toHaveBeenCalled();
+  expect(focus).not.toHaveBeenCalled();
+
+  hooks.index = 0;
+  hooks.effects = [];
+  const readyTree = CaptureForm({ ...base, preparing: false });
+  readyTree.props.ref.current = form;
+  elements(readyTree).find((node) => node.props.name === "url")!.props.ref.current = input;
+  for (const effect of hooks.effects) effect.fn();
+  expect(blur).toHaveBeenCalledTimes(1);
+  expect(requestSubmit).toHaveBeenCalledTimes(1);
+  expect(focus).not.toHaveBeenCalled();
+});
+
+it("auto-submits on Paste without focusing the input, and only focuses on clipboard error", async () => {
+  const requestSubmit = vi.fn();
+  const focus = vi.fn();
+  const blur = vi.fn();
+  const onDraftChange = vi.fn();
+  const input = { value: "", focus, blur };
+  const form = { requestSubmit };
+  vi.stubGlobal("document", { activeElement: input });
+  vi.stubGlobal("navigator", {
+    clipboard: {
+      readText: vi
+        .fn()
+        .mockResolvedValueOnce("https://www.instagram.com/reel/Pasted/")
+        .mockResolvedValueOnce("not a link"),
+    },
+  });
+  const props = {
+    organizationId: "workspace",
+    preferredRoute: "work_cloud",
+    workCloud: { configured: true, available: true, grantId: "grant", grantVersion: 3 },
+    automaticClipboard: true,
+    onDraftChange,
+    call: vi.fn(),
+    onDone: vi.fn(),
+  };
+
+  hooks.index = 0;
+  hooks.effects = [];
+  const tree = CaptureForm(props);
+  tree.props.ref.current = form;
+  elements(tree).find((node) => node.props.name === "url")!.props.ref.current = input;
+  const paste = elements(tree).find((node) => node.props["aria-label"] === "Paste post link")!;
+
+  await paste.props.onClick();
+  expect(input.value).toBe("https://www.instagram.com/reel/Pasted/");
+  expect(focus).not.toHaveBeenCalled();
+  expect(blur).toHaveBeenCalledTimes(1);
+
+  hooks.index = 0;
+  hooks.effects = [];
+  const updated = CaptureForm(props);
+  updated.props.ref.current = form;
+  elements(updated).find((node) => node.props.name === "url")!.props.ref.current = input;
+  for (const effect of hooks.effects) effect.fn();
+  expect(requestSubmit).toHaveBeenCalledTimes(1);
+
+  await paste.props.onClick();
+  expect(focus).toHaveBeenCalledTimes(1);
 });
 
 function elements(value: any): Node[] {

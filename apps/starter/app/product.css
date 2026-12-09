@@ -1596,6 +1596,9 @@ dialog.capture-modal {
   color: var(--ink);
   border: 1px solid var(--line);
 }
+dialog.capture-modal:focus {
+  outline: none;
+}
 dialog.capture-modal::backdrop {
   background: #102a3a80;
 }

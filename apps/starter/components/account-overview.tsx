@@ -4,7 +4,6 @@ import {
   Cog,
   CreditCard,
   Download,
-  Gauge,
   Plug,
   ShieldCheck,
   UserRound,
@@ -26,6 +25,7 @@ export function AccountOverview({
   organizationId,
   role,
   privateLibrary,
+  soloWorkspace,
   demo,
   localSnapshot = false,
   signOutAction,
@@ -39,6 +39,7 @@ export function AccountOverview({
   organizationId: string;
   role?: string | null;
   privateLibrary?: boolean;
+  soloWorkspace?: boolean;
   demo?: boolean;
   localSnapshot?: boolean;
   signOutAction?: () => Promise<void>;
@@ -47,7 +48,7 @@ export function AccountOverview({
   viewerId?: string;
 }) {
   const base = `/app/${organizationId}`;
-  const isTeam = !privateLibrary;
+  const isTeam = !privateLibrary && !soloWorkspace;
   return (
     <div className="account-content account-overview">
       <section className="account-identity">
@@ -105,14 +106,8 @@ export function AccountOverview({
               onClick={() => go("connections")}
             />
             <AccountLink
-              title="Usage"
-              description="Credit balance and activity"
-              icon={Gauge}
-              onClick={() => go("usage")}
-            />
-            <AccountLink
-              title="Billing"
-              description="Subscription and payments"
+              title="Billing & credits"
+              description="Plan, credit balance and activity"
               icon={CreditCard}
               onClick={() => go("billing")}
             />

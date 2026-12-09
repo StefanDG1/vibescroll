@@ -26,12 +26,17 @@ export async function assistantPrincipal(
     "Assistant access is unavailable.",
   );
   const client = resolveAssistantClient(identity.client_id);
+  const validSid = client?.dynamic
+    ? identity.sid === undefined ||
+      (typeof identity.sid === "string" &&
+        /^[a-zA-Z0-9._:-]{8,120}$/.test(identity.sid))
+    : typeof identity.sid === "string" &&
+      /^app_consent_[a-zA-Z0-9]{20,80}$/.test(identity.sid);
   ensure(
     client &&
       typeof identity.scope === "string" &&
       identity.scope.length <= 2048 &&
-      typeof identity.sid === "string" &&
-      /^app_consent_[a-zA-Z0-9]{20,80}$/.test(identity.sid) &&
+      validSid &&
       /^user_[a-zA-Z0-9]{20,80}$/.test(identity.subject),
     "FORBIDDEN",
     "Use an approved user OAuth connection.",

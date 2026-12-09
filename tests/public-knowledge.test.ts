@@ -405,7 +405,7 @@ it.each([
       await ctx.db.patch(m._id, { role: "viewer" });
     });
   if (cause === "deletion")
-    await s.publisher.client.mutation(api.product.deleteSource, {
+    await s.t.mutation(internal.product.adminDeleteSource, {
       id: s.sourceId,
     });
   expect(

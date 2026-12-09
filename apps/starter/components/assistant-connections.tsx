@@ -26,6 +26,7 @@ type ManagedDefaults = {
 };
 
 type Setup = {
+  availableCredits?: number | null;
   serverPreparationEnabled?: boolean;
   preparedAnalysisEnabled?: boolean;
   canManagePostDefaults?: boolean;
@@ -373,6 +374,24 @@ function ConnectionSetup({
                     setManagedMaxCredits(Number(event.target.value))
                   }
                 />
+                {typeof setup.availableCredits === "number" && (
+                  <span className="fine">
+                    Available balance:{" "}
+                    <strong>
+                      {new Intl.NumberFormat("en").format(
+                        setup.availableCredits,
+                      )}{" "}
+                      {setup.availableCredits === 1 ? "credit" : "credits"}
+                    </strong>{" "}
+                    ·{" "}
+                    <Link
+                      href={`/app/${organizationId}/billing`}
+                      prefetch={false}
+                    >
+                      Billing &amp; credits
+                    </Link>
+                  </span>
+                )}
               </label>
               <div className="account-actions">
                 <button type="submit" className="primary" disabled={disabled}>

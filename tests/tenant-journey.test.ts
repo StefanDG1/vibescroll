@@ -437,7 +437,7 @@ it("binds bookmarked source details to the requested workspace even for a member
   await expect(
     owner.query(api.product.detail, { id: ids.source, organizationId: other }),
   ).rejects.toThrow("Source unavailable");
-  await owner.mutation(api.product.deleteSource, { id: ids.source });
+  await t.mutation(internal.product.adminDeleteSource, { id: ids.source });
   await expect(
     owner.query(api.product.detail, { id: ids.source, organizationId: org }),
   ).rejects.toThrow("Source unavailable");

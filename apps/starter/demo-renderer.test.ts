@@ -135,9 +135,9 @@ it("opens the exact existing issue draft targeted by a project proposal link", a
 });
 
 it.each([
-  ["text", "Original supplied text and corrections"],
-  ["upload", "Original transcript and corrections"],
-  ["url", "Original transcript and corrections"],
+  ["text", "Original post text"],
+  ["upload", "Original transcript"],
+  ["url", "Original transcript"],
 ])(
   "keeps %s source wording and original/corrected evidence distinct",
   (kind, title) => {

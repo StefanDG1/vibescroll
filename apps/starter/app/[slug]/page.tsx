@@ -36,8 +36,8 @@ const pages: Record<string, { title: string; body: string[] }> = {
     body: [
       "GitHub is optional. You can keep a library without creating a project or starting code work.",
       "Automatic analysis supports public Instagram Reels and video posts, TikTok videos, and public X posts. For private or blocked sources, use a permitted upload or supplied text when offered.",
-      "Set up your VibeScroll connection and automatic analysis in ChatGPT once. Hosted analysis runs while your computer is off. If you choose local processing, keep your paired computer awake.",
-      "ChatGPT has its own eligibility and usage limits. VibeScroll may charge preparation credits for a new analysis.",
+      "Enable automatic VibeScroll server processing in Connections to analyze saved and shared links using your credits while your computer is off. You can also connect Gemini, Antigravity, ChatGPT, Codex, or Claude via MCP.",
+      "VibeScroll server processing uses your credit allowance. Optional ChatGPT Work Cloud routing is available in Advanced settings and remains subject to ChatGPT's own eligibility and usage limits.",
       "No fit and already implemented are useful decisions. A plan, coding approval, patch approval, draft publication, merge and measured outcome remain separate.",
     ],
   },

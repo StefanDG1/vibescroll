@@ -205,7 +205,7 @@ it("drops revoked access immediately and source deletion removes filing before b
     sourceId: s.sourceId,
     spaces: ["personal", "business"],
   });
-  await s.owner.mutation(api.product.deleteSource, { id: s.sourceId });
+  await s.t.mutation(internal.product.adminDeleteSource, { id: s.sourceId });
   expect(
     await s.t.run((ctx) => ctx.db.query("sourceSpaces").collect()),
   ).toEqual([]);

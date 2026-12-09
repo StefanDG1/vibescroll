@@ -33,14 +33,10 @@ export async function readHelpArticle(slug: string) {
   const article = helpArticle(slug);
   if (!article || !/^[a-z][a-z-]*\.md$/.test(article.file)) return null;
   // Only manifest entries can select a file. No request text becomes a path.
-  const content = await readFile(
-    resolve(
-      process.cwd(),
-      basename(process.cwd()) === "starter" ? "../../docs/help" : "docs/help",
-      article.file,
-    ),
-    "utf8",
-  );
+  const helpDir =
+    basename(process.cwd()) === "starter" ? "../../docs/help" : "docs/help";
+  const filePath = resolve(/* turbopackIgnore: true */ process.cwd(), helpDir, article.file);
+  const content = await readFile(filePath, "utf8");
   return { article, content };
 }
 export { safeHelpUrl } from "./safe-document-url";

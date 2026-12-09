@@ -403,7 +403,7 @@ it("keeps unknown usage held, fences deletion and refuses recovery dispatch", as
   expect(
     (await a.query(api.knowledge.detail, { id: top._id })).topic.state,
   ).toBe("unknown");
-  await a.mutation(api.product.deleteSource, { id: sourceId });
+  await t.mutation(internal.product.adminDeleteSource, { id: sourceId });
   expect(
     (await a.query(api.knowledge.detail, { id: top._id })).members,
   ).toHaveLength(0);
@@ -746,7 +746,7 @@ it("invalidates approval after edits, refuses secrets/media links, and preserves
     url: "https://github.com/owned/synthetic/issues/42",
     externalState: "open",
   });
-  await s.a.mutation(api.product.deleteSource, {
+  await s.t.mutation(internal.product.adminDeleteSource, {
     id: d.references[0].sourceId,
   });
   expect(

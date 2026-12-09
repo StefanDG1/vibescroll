@@ -72,13 +72,18 @@ export async function POST(request: Request) {
       algorithms: ["RS256"],
     });
     const client = resolveAssistantClient(payload.client_id);
+    const validSid = client?.dynamic
+      ? payload.sid === undefined ||
+        (typeof payload.sid === "string" &&
+          /^[a-zA-Z0-9._:-]{8,120}$/.test(payload.sid))
+      : typeof payload.sid === "string" &&
+        /^app_consent_[a-zA-Z0-9]{20,80}$/.test(payload.sid);
     if (
       payload.aud !== assistantResource ||
       !client ||
       typeof payload.sub !== "string" ||
       !/^user_[a-zA-Z0-9]{20,80}$/.test(payload.sub) ||
-      typeof payload.sid !== "string" ||
-      !/^app_consent_[a-zA-Z0-9]{20,80}$/.test(payload.sid) ||
+      !validSid ||
       typeof payload.scope !== "string" ||
       payload.scope.length > 2048 ||
       typeof payload.exp !== "number" ||
@@ -184,12 +189,14 @@ export async function POST(request: Request) {
         );
         return { ok: response.ok, status: response.status, value };
       },
-      process.env.MCP_EVENTS_ENABLED === "true",
-      process.env.WORK_CLOUD_TEXT_ENABLED === "true" &&
+      !client.dynamic && process.env.MCP_EVENTS_ENABLED === "true",
+      !client.dynamic &&
+        process.env.WORK_CLOUD_TEXT_ENABLED === "true" &&
         process.env.WORK_CLOUD_TEXT_VERIFIED === "true",
-      process.env.WORK_CLOUD_MEDIA_ENABLED === "true" &&
+      !client.dynamic &&
+        process.env.WORK_CLOUD_MEDIA_ENABLED === "true" &&
         process.env.WORK_CLOUD_MEDIA_VERIFIED === "true",
-      embeddedUiEnabled,
+      !client.dynamic && embeddedUiEnabled,
       { observe },
     );
     const input = new Request(request.url, {

@@ -154,6 +154,7 @@ type Initial = {
   compact?: boolean;
   role?: string;
   privateLibrary?: boolean;
+  soloWorkspace?: boolean;
   sharedKnowledge?: { items: any[]; next: string | null };
   selectedSharedKnowledge?: any;
   sharedKnowledgeError?: string;
@@ -1232,13 +1233,10 @@ export function Console({
       await refreshData().catch(() =>
         setNotice("Saved. Refresh the page to see the update."),
       );
-      if (operation === "deleteSource") go("library");
       setNotice(
-        operation === "deleteSource"
-          ? "Source deleted."
-          : operation === "suggestCategory"
-            ? "Category name submitted for review."
-            : ((
+        operation === "suggestCategory"
+          ? "Category name submitted for review."
+          : ((
                 {
                   improvementStart: "Plan prepared. Review it in Improvements.",
                   subscriptionTrialPrepare:
@@ -2509,6 +2507,18 @@ export function Console({
               )}
               {view === "billing" && (
                 <div className="account-content">
+                  {data.usage && (
+                    <UsageSummary
+                      usage={
+                        data.workspaceSlice === "usage"
+                          ? data.usage
+                          : usageOverview(data.usage)
+                      }
+                      organizationId={organizationId}
+                      retry={localSnapshot ? undefined : refreshData}
+                      embedded
+                    />
+                  )}
                   <section className="account-section account-billing-offer">
                     <ProOfferSummary />
                     <Link className="button secondary" href="/pricing" prefetch={false}>
@@ -2536,13 +2546,12 @@ export function Console({
                   organizationId={organizationId}
                   role={data.role}
                   privateLibrary={data.privateLibrary}
+                  soloWorkspace={data.soloWorkspace}
                   demo={demo}
                   localSnapshot={localSnapshot}
                   signOutAction={signOutAction}
                   go={openAccountView}
                   notificationSettings={
-                    <details className="account-inline-disclosure">
-                    <summary>Notifications</summary>
                     <Button
                       busy={busy}
                       onClick={async () => {
@@ -2560,9 +2569,8 @@ export function Console({
                         );
                       }}
                     >
-                      Enable browser notification permission
+                      Enable browser notifications
                     </Button>
-                  </details>
                   }
                 />
               )}
@@ -4144,21 +4152,18 @@ export function SourceDetail({
                 </section>
               )}
             {detail.error && <p role="alert">{detail.error}</p>}
-            <button
-              className="secondary"
-              type="button"
-              disabled={readOnly || busy}
-              onClick={() => {
-                if (
-                  confirm(
-                    "Delete this source and its evidence? Existing GitHub PRs remain on GitHub.",
-                  )
-                )
-                  call("deleteSource", { id: id(source) });
-              }}
-            >
-              Delete source
-            </button>
+            {!detail.processingReceipt &&
+              !detail.speechProvenance &&
+              !detail.error &&
+              !(
+                detail.personalAnalysis?.executor === "work_cloud" &&
+                ["queued", "running"].includes(detail.personalAnalysis.state)
+              ) && (
+                <p className="fine">
+                  Posts and AI analysis versions are preserved permanently so you
+                  can compare versions reliably.
+                </p>
+              )}
           </div>
         </section>
       </SettingsPanel>

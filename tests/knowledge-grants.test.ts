@@ -297,7 +297,7 @@ it("source correction or deletion hides stale titles, counts and fetch results u
       })
     ).items,
   ).toHaveLength(1);
-  await s.owner.mutation(api.product.deleteSource, { id: s.sourceId });
+  await s.t.mutation(internal.product.adminDeleteSource, { id: s.sourceId });
   expect(
     (
       await s.reader.query(api.knowledgeGrants.shared, {

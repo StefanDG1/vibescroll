@@ -20,10 +20,12 @@ export function UsageSummary({
   usage,
   organizationId,
   retry,
+  embedded = false,
 }: {
   usage: UsageOverview | null;
   organizationId: string;
   retry?: () => Promise<unknown>;
+  embedded?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [retryError, setRetryError] = useState(false);
@@ -58,35 +60,39 @@ export function UsageSummary({
           ) : (
             <p>Allowance details are unavailable.</p>
           )}
-          <div className="account-actions">
-            <Link
-              prefetch={false}
-              className="button secondary"
-              href={`/app/${organizationId}/billing`}
-            >
-              Plans and billing
-            </Link>
-            {!usage && retry && (
-              <button
-                type="button"
-                className="button secondary"
-                disabled={pending}
-                aria-busy={pending}
-                onClick={() => {
-                  setRetryError(false);
-                  startTransition(async () => {
-                    try {
-                      await retry();
-                    } catch {
-                      setRetryError(true);
-                    }
-                  });
-                }}
-              >
-                {pending ? "Refreshing…" : "Refresh usage"}
-              </button>
-            )}
-          </div>
+          {(!embedded || (!usage && retry)) && (
+            <div className="account-actions">
+              {!embedded && (
+                <Link
+                  prefetch={false}
+                  className="button secondary"
+                  href={`/app/${organizationId}/billing`}
+                >
+                  Plans and billing
+                </Link>
+              )}
+              {!usage && retry && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={pending}
+                  aria-busy={pending}
+                  onClick={() => {
+                    setRetryError(false);
+                    startTransition(async () => {
+                      try {
+                        await retry();
+                      } catch {
+                        setRetryError(true);
+                      }
+                    });
+                  }}
+                >
+                  {pending ? "Refreshing…" : "Refresh usage"}
+                </button>
+              )}
+            </div>
+          )}
           {!usage && retryError && (
             <p className="error" role="alert">
               Could not refresh usage. Try again.

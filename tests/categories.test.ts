@@ -128,7 +128,7 @@ describe("evolving category boundaries", () => {
         })
       ).items[0].categoryNames,
     ).toEqual(["Learning", "Reading"]);
-    await a.mutation(api.product.deleteSource, { id });
+    await t.mutation(internal.product.adminDeleteSource, { id });
     expect(
       await t.run((ctx) =>
         ctx.db

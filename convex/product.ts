@@ -28,6 +28,7 @@ import { privateCloudMediaIdentity } from "../packages/social/contracts";
 import { workCloudSourceEligible } from "./lib/workCloudSourceAccess";
 import { currentOrderedSource } from "./lib/workCloudMediaSource";
 import {
+  personalSubjectAllowed,
   workCloudTextAllowed,
   workCloudMediaAllowed,
 } from "./lib/personalAccess";
@@ -2111,8 +2112,26 @@ export const deleteSource = mutation({
   handler: async (ctx, { id }) => {
     const s = await ctx.db.get(id);
     if (!s) return;
-    await writeAccess(ctx, s.organizationId);
+    const a = await writeAccess(ctx, s.organizationId);
+    const isAdmin =
+      personalSubjectAllowed(a.actor.subject) ||
+      (await readAdminProcessingAllowance(ctx, a.actor, s.organizationId)) !==
+        null;
+    ensure(
+      isAdmin,
+      "FORBIDDEN",
+      "Posts cannot be deleted by users. Contact an administrator if removal is required.",
+    );
     await redactSource(ctx, id);
+  },
+});
+export const adminDeleteSource = internalMutation({
+  args: { id: v.id("sources"), reason: v.optional(v.string()) },
+  handler: async (ctx, { id }) => {
+    const s = await ctx.db.get(id);
+    if (!s) return { deleted: false };
+    await redactSource(ctx, id);
+    return { deleted: true, organizationId: s.organizationId };
   },
 });
 export async function redactSource(ctx: MutationCtx, id: Id<"sources">) {

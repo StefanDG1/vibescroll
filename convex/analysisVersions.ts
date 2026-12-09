@@ -1449,3 +1449,63 @@ export const eraseSource = internalMutation({
     return null;
   },
 });
+export const adminDeleteAnalysisVersion = internalMutation({
+  args: {
+    versionId: v.id("analysisVersions"),
+    reason: v.optional(v.string()),
+  },
+  handler: async (ctx, { versionId }) => {
+    const version = await ctx.db.get(versionId);
+    if (!version) return { deleted: false, sourceId: null };
+    await ctx.db.patch(versionId, {
+      state: "removed",
+      output: undefined,
+      summary: "Removed by administrator.",
+      insightCount: 0,
+    });
+    if (version.sourceId) {
+      const source = await ctx.db.get(version.sourceId);
+      if (source && source.selectedAnalysisVersionId === versionId) {
+        const remaining = await ctx.db
+          .query("analysisVersions")
+          .withIndex("by_org_source", (q) =>
+            q
+              .eq("organizationId", source.organizationId)
+              .eq("sourceId", source._id),
+          )
+          .collect();
+        const fallback = remaining
+          .filter(
+            (item) =>
+              item._id !== versionId && item.state === "ready" && item.output,
+          )
+          .sort((a, b) => b.number - a.number)[0];
+        if (fallback) {
+          const parsed = analysisVersionOutput.safeParse(fallback.output);
+          await ctx.db.patch(source._id, {
+            selectedAnalysisVersionId: fallback._id,
+            selectedAnalysisSummary: fallback.summary,
+            selectedAnalysisInsightCount: fallback.insightCount,
+            selectedAnalysisMainPoints: parsed.success
+              ? parsed.data.insights.slice(0, 3).map((entry) => entry.title)
+              : undefined,
+            analysisSelectionRevision:
+              (source.analysisSelectionRevision ?? 0) + 1,
+            updatedAt: Date.now(),
+          });
+        } else {
+          await ctx.db.patch(source._id, {
+            selectedAnalysisVersionId: undefined,
+            selectedAnalysisSummary: undefined,
+            selectedAnalysisInsightCount: undefined,
+            selectedAnalysisMainPoints: undefined,
+            analysisSelectionRevision:
+              (source.analysisSelectionRevision ?? 0) + 1,
+            updatedAt: Date.now(),
+          });
+        }
+      }
+    }
+    return { deleted: true, sourceId: version.sourceId ?? null };
+  },
+});

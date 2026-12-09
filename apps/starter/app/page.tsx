@@ -57,7 +57,11 @@ const questions = [
   ],
   [
     "Do I need to keep my computer running?",
-    "Hosted analysis can run while your computer is off once an eligible route is set up. Your paired computer needs to stay available if you choose local processing.",
+    "No. Analysis runs on VibeScroll's servers using your credits, or through ChatGPT Work Cloud if configured under Advanced settings.",
+  ],
+  [
+    "Which AI assistants can I connect?",
+    "You can connect your VibeScroll library via MCP to Gemini, Antigravity, ChatGPT, Codex, or Claude to search insights, inspect evidence, and save new links.",
   ],
 ];
 

@@ -333,4 +333,57 @@ it("accepts verified WorkOS DCR and CIMD OAuth clients when MCP_ALLOW_DCR is ena
   expect((await POST(makeRequest(await signFor(dcrClientId)))).status).toBe(200);
   expect((await POST(makeRequest(await signFor(cimdClientId)))).status).toBe(200);
   expect(backend).toHaveBeenCalledTimes(2);
+
+  // Accepted for dynamic clients when sid is absent or generic, and omits ChatGPT-only work_cloud_* tools.
+  vi.stubEnv("WORK_CLOUD_TEXT_ENABLED", "true");
+  vi.stubEnv("WORK_CLOUD_TEXT_VERIFIED", "true");
+  vi.stubEnv("WORK_CLOUD_MEDIA_ENABLED", "true");
+  vi.stubEnv("WORK_CLOUD_MEDIA_VERIFIED", "true");
+  const dcrNoSidToken = await new SignJWT({
+    iss: dcrIssuer,
+    aud: resource,
+    sub: subject,
+    client_id: dcrClientId,
+    scope: "knowledge:read context:read links:save jobs:read analysis:request analysis:execute",
+    iat: now,
+    exp: now + 600,
+  })
+    .setProtectedHeader({ alg: "RS256", kid: "synthetic-dcr-key" })
+    .sign(keys.privateKey);
+  const listRes = await POST(
+    new Request(resource, {
+      method: "POST",
+      headers: {
+        host: "scroll.companynerve.com",
+        authorization: `Bearer ${dcrNoSidToken}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/list",
+        params: {},
+      }),
+    }),
+  );
+  expect(listRes.status).toBe(200);
+  const raw = await listRes.text();
+  const payloadText = raw.includes("data: ")
+    ? raw
+        .split("\n")
+        .filter((l) => l.startsWith("data: "))
+        .map((l) => l.slice(6))
+        .join("")
+    : raw;
+  const listed = JSON.parse(payloadText).result.tools.map(
+    (t: { name: string }) => t.name,
+  );
+  expect(listed).toContain("search");
+  expect(listed).toContain("save_link");
+  expect(listed).toContain("compare_analysis_versions");
+  expect(listed.some((name: string) => name.startsWith("work_cloud_"))).toBe(
+    false,
+  );
+  expect(listed).not.toContain("open_vibescroll");
 });

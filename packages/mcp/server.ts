@@ -579,33 +579,33 @@ export function createKnowledgeHandler(
           .strict(),
         false,
       );
+      register(
+        "analysis_history",
+        "Read bounded private analysis-version metadata, the selected version and any pending attempt. No raw speech or images. Use the returned selection revision for writes.",
+        "knowledge:read",
+        analysisHistoryInput,
+      );
+      register(
+        "analysis_version",
+        "Read the exact retained private analysis version, or the selected one. No raw transcript, image URLs or acquisition authority. Version IDs remain immutable after selection changes.",
+        "knowledge:read",
+        analysisReadInput,
+      );
+      register(
+        "compare_analysis_versions",
+        "Compare two retained analysis versions deterministically. This reports differences, not an AI-quality verdict; a newer model or higher effort is not proof of a better result.",
+        "knowledge:read",
+        analysisCompareInput,
+      );
+      register(
+        "select_analysis_version",
+        "Select or roll back to an existing retained private analysis only when explicitly requested by the user. Pass the current selection revision. Starts no analysis and spends no credits.",
+        "analysis:request",
+        versionSelection,
+        false,
+      );
       if (workCloudText || workCloudMedia) {
         if (workCloudMedia) {
-          register(
-            "analysis_history",
-            "Read bounded private analysis-version metadata, the selected version and any pending attempt. No raw speech or images. Use the returned selection revision for writes.",
-            "knowledge:read",
-            analysisHistoryInput,
-          );
-          register(
-            "analysis_version",
-            "Read the exact retained private analysis version, or the selected one. No raw transcript, image URLs or acquisition authority. Version IDs remain immutable after selection changes.",
-            "knowledge:read",
-            analysisReadInput,
-          );
-          register(
-            "compare_analysis_versions",
-            "Compare two retained analysis versions deterministically. This reports differences, not an AI-quality verdict; a newer model or higher effort is not proof of a better result.",
-            "knowledge:read",
-            analysisCompareInput,
-          );
-          register(
-            "select_analysis_version",
-            "Select or roll back to an existing retained private analysis only when explicitly requested by the user. Pass the current selection revision. Starts no analysis and spends no credits.",
-            "analysis:request",
-            versionSelection,
-            false,
-          );
           register(
             "request_analysis_version",
             "Only when explicitly requested, queue a fresh private analysis of existing retained evidence with a stable operation key and current selection revision. Preserves the incumbent. Returns a new attemptId; claim/input/heartbeat/complete must all carry it. No downloader, ASR, frame upload or paid API. Inspect actual images via work_cloud_retained_frame before completion. VibeScroll may publish a neutral version and update its shared recommendation under the configured operator preference; an explicitly pinned private selection is preserved.",

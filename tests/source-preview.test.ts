@@ -120,15 +120,15 @@ it("queues previews at capture, binds them to the original post and keeps thumbn
   expect(
     await t.run((ctx) => ctx.db.query("reservations").collect()),
   ).toHaveLength(0);
-  await owner.mutation(api.product.deleteSource, { id });
+  await t.mutation(internal.product.adminDeleteSource, { id });
   expect((await t.run((ctx) => ctx.db.get(id)))?.linkPreview).toBeUndefined();
   await expect(
     owner.query(api.assets.evidence, { id: asset }),
   ).rejects.toThrow();
 });
 it("deletion and changed post identity prevent late preview restoration and remove orphan objects", async () => {
-  const { t, owner, org, id, source } = await setup();
-  await owner.mutation(api.product.deleteSource, { id });
+  const { t, org, id, source } = await setup();
+  await t.mutation(internal.product.adminDeleteSource, { id });
   expect(
     await t.mutation(internal.sourcePreviewState.finish, {
       id,

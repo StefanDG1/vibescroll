@@ -306,10 +306,26 @@ export const details = query({
   handler: async (ctx, { organizationId }) => {
     const a = await access(ctx, organizationId);
     const b = await billingFor(ctx, organizationId);
+    let solo = Boolean(a.organization.privateOwnerId);
+    if (!solo) {
+      const members = await ctx.db
+        .query("memberships")
+        .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
+        .take(2);
+      if (members.length <= 1) {
+        const invites = await ctx.db
+          .query("invitations")
+          .withIndex("by_org", (q) => q.eq("organizationId", organizationId))
+          .take(10);
+        const now = Date.now();
+        solo = !invites.some((inv) => inv.expiresAt > now);
+      }
+    }
     return {
       name: a.organization.name,
       role: a.membership.role,
       private: Boolean(a.organization.privateOwnerId),
+      solo,
       billing: b
         ? { status: b.status, periodEnd: b.periodEnd, verifiedAt: b.verifiedAt }
         : null,

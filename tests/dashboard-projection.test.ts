@@ -209,7 +209,7 @@ it("atomically fences a proposal when an existing source mutation changes its re
   await expect(
     s.owner.query(api.product.proposal, { id: s.proposal }),
   ).rejects.toThrow("evidence unavailable");
-  await s.owner.mutation(api.product.deleteSource, { id: s.sources[0] });
+  await s.t.mutation(internal.product.adminDeleteSource, { id: s.sources[0] });
   expect(
     await s.t.run((ctx) =>
       ctx.db

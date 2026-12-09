@@ -145,7 +145,7 @@ it("rejects credential notes and deletes review text when its source is deleted"
       owner.mutation(api.product.reviewAnalysis, { ...args, note }),
     ).rejects.toThrow("INVALID_INPUT");
   await owner.mutation(api.product.reviewAnalysis, args);
-  await owner.mutation(api.product.deleteSource, { id: source });
+  await t.mutation(internal.product.adminDeleteSource, { id: source });
   expect(await t.run((ctx) => ctx.db.query("feedback").collect())).toHaveLength(
     0,
   );

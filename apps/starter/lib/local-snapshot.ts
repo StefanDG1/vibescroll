@@ -411,11 +411,13 @@ export async function localSnapshotClient() {
     name: data.workspaceName,
     role: "owner",
     private: data.privateLibrary,
+    solo: data.privateLibrary,
   };
   const basic = {
     role: workspace.role,
     workspaceName: workspace.name,
     privateLibrary: workspace.private,
+    soloWorkspace: workspace.solo,
   };
   const checkScope = (args: Row) => {
     if (

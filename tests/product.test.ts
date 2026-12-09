@@ -707,7 +707,7 @@ describe("VibeScroll product boundaries", () => {
     ).rejects.toThrow();
   });
   it("reuses only fingerprinted media stages and settles the prior compute hold once", async () => {
-    const { t, a, org } = await setup();
+    const { t, org } = await setup();
     const sourceId = await t.run(async (ctx) => {
       const now = Date.now(),
         key = `${org}/synthetic-media`;
@@ -863,7 +863,7 @@ describe("VibeScroll product boundaries", () => {
       expect(wallet?.spent).toBe(3);
       expect(wallet?.reserved).toBe(0);
     });
-    await a.mutation(api.product.deleteSource, { id: sourceId });
+    await t.mutation(internal.product.adminDeleteSource, { id: sourceId });
     await t.run(async (ctx) => {
       const deleted = await ctx.db.get(sourceId);
       expect(deleted?.processingReceipt).toBeUndefined();
@@ -1605,7 +1605,7 @@ describe("VibeScroll product boundaries", () => {
     await expect(
       b.mutation(api.product.deleteSource, { id }),
     ).rejects.toThrow();
-    await a.mutation(api.product.deleteSource, { id });
+    await t.mutation(internal.product.adminDeleteSource, { id });
     await expect(a.query(api.product.detail, { id })).rejects.toThrow();
     expect(
       (await a.query(api.product.library, { organizationId: org })).total,
@@ -1743,7 +1743,7 @@ describe("VibeScroll product boundaries", () => {
     ).toBe("2026-10-02T00:00:00.000Z");
   });
   it("grants the verified account trial once across workspaces and keeps the source cap after deletion", async () => {
-    const { a, org } = await setup();
+    const { t, a, org } = await setup();
     const ids = [];
     for (let i = 0; i < 3; i++)
       ids.push(
@@ -1756,7 +1756,7 @@ describe("VibeScroll product boundaries", () => {
           rightsAttested: true,
         }),
       );
-    await a.mutation(api.product.deleteSource, { id: ids[0] });
+    await t.mutation(internal.product.adminDeleteSource, { id: ids[0] });
     await expect(
       a.mutation(api.product.capture, {
         organizationId: org,
@@ -2312,7 +2312,7 @@ describe("verified media evidence", () => {
     expect((await a.query(api.product.detail, { id: sourceId })).coverage).toBe(
       "visual_only",
     );
-    await a.mutation(api.product.deleteSource, { id: sourceId });
+    await t.mutation(internal.product.adminDeleteSource, { id: sourceId });
     await expect(
       a.query(api.assets.evidence, { id: frame! }),
     ).rejects.toThrow();

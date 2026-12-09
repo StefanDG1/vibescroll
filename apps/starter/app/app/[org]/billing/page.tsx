@@ -6,6 +6,7 @@ import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { ActionForm } from "@/components/action-form";
 import { ChoiceSelect } from "@/components/choice-select";
 import { ProOfferSummary } from "@/components/pro-offer-summary";
+import { UsageSummary } from "@/components/usage-summary";
 import { ErrorState } from "@/components/assistant-elements/error-state";
 import { usageOverview } from "../../../../../../packages/billing/usage-overview";
 import { billingRecovery } from "@/lib/processing-recovery";
@@ -39,7 +40,7 @@ export default async function Page({
   if (await localSnapshotRequest()) {
     await c.query(api.organizations.details, { organizationId });
     return (
-      <AccountPageFrame title="Billing" back={back}>
+      <AccountPageFrame title="Billing & credits" back={back}>
         <AccountSection
           title="Credit balance"
           icon={Gauge}
@@ -75,7 +76,7 @@ export default async function Page({
   if (workspace.role !== "owner") {
     return (
       <AccountPageFrame
-        title="Billing"
+        title="Billing & credits"
         description={workspace.name}
         back={back}
       >
@@ -98,7 +99,7 @@ export default async function Page({
   ]).catch(() => null);
   if (!details) {
     return (
-      <AccountPageFrame title="Billing" back={back}>
+      <AccountPageFrame title="Billing & credits" back={back}>
         <AccountSection
           title="Billing details unavailable"
           icon={CreditCard}
@@ -142,7 +143,7 @@ export default async function Page({
   const price = (amountCents: number) => amount.format(amountCents / 100);
   return (
     <AccountPageFrame
-      title="Billing"
+      title="Billing & credits"
       description={auth.personal ? "Personal subscription" : workspace.name}
       back={back}
     >
@@ -193,10 +194,8 @@ export default async function Page({
             </dd>
           </div>
         </dl>
-        <Link prefetch={false} href={`/app/${org}/usage`}>
-          View credit activity
-        </Link>
       </AccountSection>
+      <UsageSummary usage={overview} organizationId={org} embedded />
       {recovery && (
         <ErrorState
           title={recovery.title}

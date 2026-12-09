@@ -161,7 +161,7 @@ it("blocks private access during restoration and reapplies a latest source marke
       });
     return { own: await make(org), foreign: await make(other) };
   });
-  await a.mutation(api.product.deleteSource, { id: ids.own });
+  await t.mutation(internal.product.adminDeleteSource, { id: ids.own });
   const page = await t.query(internal.recovery.markerPage, {
     section: "tombstones",
     cursor: null,

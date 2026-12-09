@@ -1,4 +1,5 @@
 import { workCloudModelChoices } from "../packages/onboarding/work-cloud-models";
+import { usageOverview } from "../packages/billing/usage-overview";
 import {
   preparedServiceAvailable,
   preparedServiceConfiguration,
@@ -75,8 +76,24 @@ export const setup = query({
         (!organization.privateOwnerId &&
           preparedServiceConfiguration(actor.subject, true)
             ?.legacyOwnerFundingOrganizationId === a.organizationId));
+    const [creditPools, creditWallet] = await Promise.all([
+      ctx.db
+        .query("creditPools")
+        .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
+        .collect(),
+      ctx.db
+        .query("wallets")
+        .withIndex("by_org", (q) => q.eq("organizationId", a.organizationId))
+        .unique(),
+    ]);
+    const creditSummary = usageOverview({
+      pools: creditPools,
+      wallet: creditWallet,
+      entries: [],
+    });
     return {
       checkedAt: Date.now(),
+      availableCredits: creditSummary ? creditSummary.available : null,
       processingRoute:
         context?.actor === actor._id ? context.processingRoute : undefined,
       preparedAnalysisEnabled,

@@ -55,7 +55,7 @@ describe("cloud public-link boundaries", () => {
     const { t, a, org, capture } = await setup();
     const id = await capture(a, org, "delete-late");
     await a.mutation(api.product.processSource, { id, maxCredits: 10 });
-    await a.mutation(api.product.deleteSource, { id });
+    await t.mutation(internal.product.adminDeleteSource, { id });
     await t.mutation(internal.product.commitAnalysis, {
       id,
       generation: 1,

@@ -245,71 +245,185 @@ export function AnalysisHistory({
               Cancel waiting request
             </button>
           )}
-          {history.page.map((version) => (
-            <article key={version.id}>
-              <h3>
-                Version {version.number}
-                {version.origin === "service" ? " · Shared" : " · Personal"}
-                {version.id === history.selectedVersionId ? " · Selected" : ""}
-              </h3>
-              <p>
-                {version.state === "ready"
-                  ? version.summary
-                  : "Evidence no longer available."}
-              </p>
-              <p className="fine">
-                Requested {version.requestedModel ?? "model not recorded"} ·{" "}
-                {version.requestedEffort ?? "effort not recorded"}. Model
-                reports are not provider verification.
-              </p>
-              <button
-                className="secondary"
-                disabled={busy || version.state !== "ready"}
-                onClick={async () => {
-                  setBusy(true);
-                  setComparison(undefined);
-                  const started = epoch.current;
-                  try {
-                    const result = await read("analysisVersion", {
-                      sourceId,
-                      versionId: version.id,
-                    });
-                    if (started === epoch.current) setView(result);
-                  } catch {
-                    clearAccess();
-                    setError(
-                      "This version is unavailable with your current access or retention.",
-                    );
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                Review version {version.number}
-              </button>
-              <button
-                className="secondary"
-                disabled={
-                  disabled ||
-                  busy ||
-                  version.state !== "ready" ||
-                  version.id === history.selectedVersionId
-                }
-                onClick={() =>
-                  act("analysisSelect", {
-                    sourceId,
-                    versionId: version.id,
-                    expectedSelectionRevision: history.selectionRevision,
-                  })
-                }
-              >
-                Use version {version.number}
-              </button>
-            </article>
-          ))}
+          {history.page.map((version) => {
+            const isSelected = version.id === history.selectedVersionId;
+            const modelLabel =
+              version.reportedModel ??
+              version.requestedModel ??
+              "Model not recorded";
+            const effortLabel = version.requestedEffort ?? "default";
+            return (
+              <article key={version.id}>
+                <h3>
+                  Version {version.number}
+                  {isSelected ? " · Selected" : ""}
+                </h3>
+                <p className="fine">
+                  <strong>{modelLabel}</strong> · Effort: {effortLabel} ·{" "}
+                  {version.insightCount}{" "}
+                  {version.insightCount === 1 ? "insight" : "insights"}
+                  {version.origin === "service" ? " · Shared" : ""}
+                </p>
+                <p>
+                  {version.state === "ready"
+                    ? version.summary
+                    : "Evidence no longer available."}
+                </p>
+                <div className="account-actions">
+                  <button
+                    className="secondary"
+                    disabled={busy || version.state !== "ready"}
+                    onClick={async () => {
+                      setBusy(true);
+                      setComparison(undefined);
+                      const started = epoch.current;
+                      try {
+                        const result = await read("analysisVersion", {
+                          sourceId,
+                          versionId: version.id,
+                        });
+                        if (started === epoch.current) setView(result);
+                      } catch {
+                        clearAccess();
+                        setError(
+                          "This version is unavailable with your current access.",
+                        );
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Review version {version.number}
+                  </button>
+                  {history.selectedVersionId &&
+                    !isSelected &&
+                    version.state === "ready" && (
+                      <button
+                        className="secondary"
+                        disabled={busy}
+                        onClick={async () => {
+                          setBusy(true);
+                          const started = epoch.current;
+                          try {
+                            const result = await read("analysisCompare", {
+                              sourceId,
+                              beforeId: history.selectedVersionId,
+                              afterId: version.id,
+                            });
+                            if (started === epoch.current)
+                              setComparison({
+                                ...result,
+                                beforeId: history.selectedVersionId!,
+                                afterId: version.id,
+                                revision: history.selectionRevision,
+                              });
+                          } catch {
+                            clearAccess();
+                            setError(
+                              "These retained versions cannot be compared.",
+                            );
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        Compare with selected
+                      </button>
+                    )}
+                  <button
+                    className="secondary"
+                    disabled={
+                      disabled ||
+                      busy ||
+                      version.state !== "ready" ||
+                      isSelected
+                    }
+                    onClick={() =>
+                      act("analysisSelect", {
+                        sourceId,
+                        versionId: version.id,
+                        expectedSelectionRevision: history.selectionRevision,
+                      })
+                    }
+                  >
+                    Use version {version.number}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+          {comparison &&
+            comparison.beforeId === history.selectedVersionId &&
+            comparison.revision === history.selectionRevision &&
+            (() => {
+              const before = history.page.find(
+                (v) => v.id === comparison.beforeId,
+              );
+              const after = history.page.find(
+                (v) => v.id === comparison.afterId,
+              );
+              return (
+                <section
+                  className="panel"
+                  aria-label="Version comparison"
+                >
+                  <h3>
+                    Comparing Version {before?.number ?? "?"} (Selected) vs
+                    Version {after?.number ?? "?"}
+                  </h3>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "repeat(auto-fit, minmax(220px, 1fr))",
+                      gap: "1rem",
+                    }}
+                  >
+                    <div>
+                      <h4>
+                        Version {before?.number ?? "?"} · Selected
+                      </h4>
+                      <p className="fine">
+                        {before?.reportedModel ??
+                          before?.requestedModel ??
+                          "Model not recorded"}{" "}
+                        · {before?.requestedEffort ?? "default"} ·{" "}
+                        {before?.insightCount ?? 0} insights
+                      </p>
+                      <p>{before?.summary ?? "Summary unavailable."}</p>
+                    </div>
+                    <div>
+                      <h4>Version {after?.number ?? "?"}</h4>
+                      <p className="fine">
+                        {after?.reportedModel ??
+                          after?.requestedModel ??
+                          "Model not recorded"}{" "}
+                        · {after?.requestedEffort ?? "default"} ·{" "}
+                        {after?.insightCount ?? 0} insights
+                      </p>
+                      <p>{after?.summary ?? "Summary unavailable."}</p>
+                    </div>
+                  </div>
+                  <p className="fine">
+                    Summary{" "}
+                    {comparison.summaryChanged ? "changed" : "unchanged"}.{" "}
+                    {comparison.added.length} added,{" "}
+                    {comparison.removed.length} removed and{" "}
+                    {comparison.changed.length} changed insight identifiers.
+                    These differences do not establish which analysis is better.
+                  </p>
+                </section>
+              );
+            })()}
           {view && (
             <section aria-label={`Review version ${view.version.number}`}>
               <h3>Review version {view.version.number}</h3>
+              <p className="fine">
+                {view.version.reportedModel ??
+                  view.version.requestedModel ??
+                  "Model not recorded"}{" "}
+                · Effort: {view.version.requestedEffort ?? "default"}
+              </p>
               <p>{view.output.summary}</p>
               {view.output.insights.map((insight) => (
                 <article key={insight.id}>
@@ -359,51 +473,6 @@ export function AnalysisHistory({
                     ),
                 )}
               </details>
-              {history.selectedVersionId &&
-                history.selectedVersionId !== view.version.id && (
-                  <button
-                    className="secondary"
-                    disabled={busy}
-                    onClick={async () => {
-                      setBusy(true);
-                      const started = epoch.current;
-                      try {
-                        const result = await read("analysisCompare", {
-                          sourceId,
-                          beforeId: history.selectedVersionId,
-                          afterId: view.version.id,
-                        });
-                        if (started === epoch.current)
-                          setComparison({
-                            ...result,
-                            beforeId: history.selectedVersionId!,
-                            afterId: view.version.id,
-                            revision: history.selectionRevision,
-                          });
-                      } catch {
-                        clearAccess();
-                        setError("These retained versions cannot be compared.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    Compare with selected version
-                  </button>
-                )}
-              {comparison &&
-                comparison.beforeId === history.selectedVersionId &&
-                comparison.afterId === view.version.id &&
-                comparison.revision === history.selectionRevision && (
-                  <p>
-                    Summary{" "}
-                    {comparison.summaryChanged ? "changed" : "unchanged"}.{" "}
-                    {comparison.added.length} added, {comparison.removed.length}{" "}
-                    removed and {comparison.changed.length} changed insight
-                    identifiers. These differences do not establish which
-                    analysis is better.
-                  </p>
-                )}
               {frame && (
                 <EvidenceViewer
                   key={frame}
@@ -437,75 +506,75 @@ export function AnalysisHistory({
               Newest versions
             </button>
           )}
-          <form
-            onSubmit={async (event) => {
-              event.preventDefault();
-              operation.current ??= {
-                key: crypto.randomUUID(),
-                model,
-                effort,
-                revision: history.selectionRevision,
-              };
-              const pending = operation.current;
-              const result = await act("analysisReanalyze", {
-                sourceId,
-                expectedSelectionRevision: pending.revision,
-                key: pending.key,
-                configuration: {
-                  model: pending.model,
-                  effort: pending.effort,
-                  useOwnPlan: true,
-                  maxApiUsd: 0,
-                },
-              });
-              if (result) {
-                setReceipt(result as { attemptId: string });
-                operation.current = null;
-              }
-            }}
-          >
-            <h3>Analyze again using your Cloud Work</h3>
-            <p>
-              Reuse the saved transcript and screenshots. This uses your own
-              ChatGPT subscription and 0 app credits. It does not download or
-              transcribe the source again.
-            </p>
-            <label>
-              Model in your Cloud task
-              <input
-                value={model}
-                maxLength={100}
-                pattern="[A-Za-z0-9_.:-]+"
-                required
-                onChange={(event) => setModel(event.target.value)}
-              />
-            </label>
-            <label>
-              Reasoning effort
-              <select
-                value={effort}
-                onChange={(event) => setEffort(event.target.value)}
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="xhigh">Extra high</option>
-              </select>
-            </label>
-            <p className="fine">
-              Choose settings supported by your Cloud task. A stronger model can
-              still produce a worse result. The current selection stays in place
-              until you choose another version.
-            </p>
-            <button
-              className="primary"
-              disabled={
-                reanalysisDisabled || disabled || busy || !!history.pending
-              }
+          <details className="account-disclosure">
+            <summary>Analyze again with ChatGPT Work Cloud</summary>
+            <form
+              onSubmit={async (event) => {
+                event.preventDefault();
+                operation.current ??= {
+                  key: crypto.randomUUID(),
+                  model,
+                  effort,
+                  revision: history.selectionRevision,
+                };
+                const pending = operation.current;
+                const result = await act("analysisReanalyze", {
+                  sourceId,
+                  expectedSelectionRevision: pending.revision,
+                  key: pending.key,
+                  configuration: {
+                    model: pending.model,
+                    effort: pending.effort,
+                    useOwnPlan: true,
+                    maxApiUsd: 0,
+                  },
+                });
+                if (result) {
+                  setReceipt(result as { attemptId: string });
+                  operation.current = null;
+                }
+              }}
             >
-              Analyze again
-            </button>
-          </form>
+              <p>
+                Reuse the saved transcript and screenshots using your own
+                ChatGPT subscription (0 VibeScroll credits).
+              </p>
+              <label>
+                Model in your Cloud task
+                <input
+                  value={model}
+                  maxLength={100}
+                  pattern="[A-Za-z0-9_.:-]+"
+                  required
+                  onChange={(event) => setModel(event.target.value)}
+                />
+              </label>
+              <label>
+                Reasoning effort
+                <select
+                  value={effort}
+                  onChange={(event) => setEffort(event.target.value)}
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="xhigh">Extra high</option>
+                </select>
+              </label>
+              <p className="fine">
+                Choose settings supported by your Cloud task. The current
+                selection stays in place until you choose another version.
+              </p>
+              <button
+                className="primary"
+                disabled={
+                  reanalysisDisabled || disabled || busy || !!history.pending
+                }
+              >
+                Analyze again
+              </button>
+            </form>
+          </details>
           {receipt && (
             <output>
               Request saved. Your Cloud monitor needs the current setup

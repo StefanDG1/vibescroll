@@ -69,8 +69,8 @@ export function PostSourceEvidence({
       <details id="source-transcript" tabIndex={-1}>
         <summary>
           {detail.kind === "text"
-            ? "Original supplied text and corrections"
-            : "Original transcript and corrections"}
+            ? "Original post text"
+            : "Original transcript"}
         </summary>
         {cloudSpeechSegments ? (
           cloudSpeechSegments.length ? (

@@ -3,7 +3,7 @@ import {
   assistantDynamicClientsEnabled,
   assistantIssuer,
   assistantResource,
-  assistantScopes,
+  dynamicOidcScopes,
 } from "../../../../../../packages/policy/assistant";
 
 const corsHeaders = {
@@ -25,7 +25,7 @@ export function GET() {
       { status: 503, headers: corsHeaders },
     );
   const scopes = assistantDynamicClientsEnabled()
-    ? [...assistantScopes]
+    ? [...dynamicOidcScopes]
     : [...new Set(assistantClients().flatMap((c) => c.scopes))];
   return Response.json(
     {

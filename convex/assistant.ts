@@ -1173,7 +1173,7 @@ export const throttle = internalMutation({
     return {
       subject: p.actor.subject,
       clientId: p.client.id,
-      consentId: p.identity.sid,
+      consentId: typeof p.identity.sid === "string" ? p.identity.sid : null,
       issuer: p.identity.issuer,
     };
   },

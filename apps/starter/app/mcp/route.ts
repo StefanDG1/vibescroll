@@ -5,8 +5,10 @@ import {
 } from "../../../../packages/mcp/measurement";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
+  assistantDynamicClientsEnabled,
   assistantIssuer,
   assistantResource,
+  effectiveAssistantScopes,
   resolveAssistantClient,
 } from "../../../../packages/policy/assistant";
 import {
@@ -31,11 +33,14 @@ const metadata =
   "https://scroll.companynerve.com/.well-known/oauth-protected-resource/mcp";
 const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 function challenge() {
+  const wwwAuthenticate = assistantDynamicClientsEnabled()
+    ? `Bearer resource_metadata="${metadata}"`
+    : `Bearer resource_metadata="${metadata}", scope="knowledge:read"`;
   return Response.json(safeAssistantFailure("AUTH_REQUIRED", { status: 401 }), {
     status: 401,
     headers: {
       "Cache-Control": "no-store",
-      "WWW-Authenticate": `Bearer resource_metadata="${metadata}", scope="knowledge:read"`,
+      "WWW-Authenticate": wwwAuthenticate,
     },
   });
 }
@@ -210,7 +215,7 @@ export async function POST(request: Request) {
       authInfo: {
         token,
         clientId: client.id,
-        scopes: payload.scope.split(" ").filter(Boolean),
+        scopes: effectiveAssistantScopes(client, payload.scope),
         expiresAt: payload.exp,
         resource: new URL(assistantResource),
         resourceMetadataUrl: metadata,

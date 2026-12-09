@@ -2,6 +2,7 @@ import type { QueryCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import {
   assistantGrantActive,
+  effectiveAssistantScopes,
   isAssistantIdentity,
   resolveAssistantClient,
   type AssistantScope,
@@ -41,7 +42,7 @@ export async function assistantPrincipal(
     "FORBIDDEN",
     "Use an approved user OAuth connection.",
   );
-  const scopes = identity.scope.split(" ").filter(Boolean);
+  const scopes = effectiveAssistantScopes(client, identity.scope);
   ensure(
     !required ||
       (scopes.includes(required) && client.scopes.includes(required)),

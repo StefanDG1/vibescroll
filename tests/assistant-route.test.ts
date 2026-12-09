@@ -386,4 +386,32 @@ it("accepts verified WorkOS DCR and CIMD OAuth clients when MCP_ALLOW_DCR is ena
     false,
   );
   expect(listed).not.toContain("open_vibescroll");
+
+  // WorkOS Connect DCR/CIMD tokens carry OIDC scopes only (openid profile email offline_access).
+  const antigravityToken = await new SignJWT({
+    iss: dcrIssuer,
+    aud: resource,
+    sub: subject,
+    client_id: "https://antigravity.google/oauth/client-metadata.json",
+    scope: "openid profile email offline_access",
+    iat: now,
+    exp: now + 600,
+  })
+    .setProtectedHeader({ alg: "RS256", kid: "synthetic-dcr-key" })
+    .sign(keys.privateKey);
+  expect((await POST(makeRequest(antigravityToken))).status).toBe(200);
+  expect(backend).toHaveBeenCalledTimes(3);
+
+  // Unauthenticated 401 challenge omits custom scopes when MCP_ALLOW_DCR is enabled.
+  const challengeRes = await POST(
+    new Request(resource, {
+      method: "POST",
+      headers: { host: "scroll.companynerve.com", "content-type": "application/json" },
+      body: "{}",
+    }),
+  );
+  expect(challengeRes.status).toBe(401);
+  expect(challengeRes.headers.get("www-authenticate")).toBe(
+    'Bearer resource_metadata="https://scroll.companynerve.com/.well-known/oauth-protected-resource/mcp"',
+  );
 });

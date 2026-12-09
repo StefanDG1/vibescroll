@@ -10,6 +10,21 @@ export const assistantScopes = [
   "suggestions:draft",
   "events:subscribe",
 ] as const;
+export const dynamicAssistantScopes = [
+  "knowledge:read",
+  "context:read",
+  "links:save",
+  "jobs:read",
+  "analysis:request",
+  "feedback:write",
+  "suggestions:draft",
+] as const;
+export const dynamicOidcScopes = [
+  "openid",
+  "profile",
+  "email",
+  "offline_access",
+] as const;
 export type AssistantScope = (typeof assistantScopes)[number];
 export type AssistantClient = {
   id: string;
@@ -71,6 +86,7 @@ export function dynamicAssistantClientName(clientId: string) {
   if (clientId.startsWith("https://")) {
     try {
       const host = new URL(clientId).hostname.toLowerCase();
+      if (host.includes("antigravity")) return "Antigravity";
       if (host.includes("gemini") || host.endsWith(".google.com") || host === "google.com")
         return "Gemini";
       if (host.includes("claude") || host.includes("anthropic"))
@@ -83,6 +99,20 @@ export function dynamicAssistantClientName(clientId: string) {
     }
   }
   return "Connected assistant";
+}
+export function effectiveAssistantScopes(
+  client: AssistantClient,
+  rawScope: string,
+): string[] {
+  const scopes = rawScope.split(" ").filter(Boolean);
+  if (!client.dynamic) return scopes;
+  // WorkOS Connect DCR/CIMD clients only issue standard OIDC scopes (openid, profile,
+  // email, offline_access) rather than custom environment permissions. For verified
+  // RS256 dynamic clients whose aud matches assistantResource, map OIDC-authorized
+  // tokens to the safe dynamic assistant scope set (excluding Work Cloud worker scopes).
+  if (scopes.some((s) => isAssistantScope(s))) return scopes;
+  if (scopes.includes("openid")) return [...dynamicAssistantScopes];
+  return scopes;
 }
 export function assistantClients(): AssistantClient[] {
   try {
@@ -129,7 +159,7 @@ export function resolveAssistantClient(clientId: unknown): AssistantClient | nul
     return {
       id: clientId,
       name: dynamicAssistantClientName(clientId),
-      scopes: [...assistantScopes],
+      scopes: [...dynamicAssistantScopes],
       dynamic: true,
     };
   }

@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link2 } from "lucide-react";
+import { Link2, Settings2 } from "lucide-react";
 import { Button } from "@companynerve/ui";
 import { ErrorState } from "./assistant-elements/error-state";
 import {
@@ -30,6 +30,7 @@ import {
   seenPostsOnDevice,
 } from "@/lib/feed-continuity";
 import { FeedPostCard } from "./home-feed-post";
+import { HomePostAdvancedSettings } from "./home-post-advanced-settings";
 import styles from "./home-feed.module.css";
 
 type Props = {
@@ -68,6 +69,7 @@ export function HomeFeed({
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [settingsPostId, setSettingsPostId] = useState<string | null>(null);
   const [details, setDetails] = useState<Record<string, FeedDetail>>(
     demo ? feedDemoDetails : {},
   );
@@ -714,8 +716,48 @@ export function HomeFeed({
             });
             setRevision((value) => value + 1);
           }}
+          settingsAction={
+            <button
+              className="post-advanced-trigger"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="post-settings"
+              aria-expanded={settingsPostId === post.id}
+              title="Advanced settings"
+              onClick={() => setSettingsPostId(post.id)}
+            >
+              <Settings2 size={17} aria-hidden="true" />
+              <span>Advanced settings</span>
+            </button>
+          }
         />
       ))}
+      {settingsPostId && (
+        <HomePostAdvancedSettings
+          key={settingsPostId}
+          sourceId={settingsPostId}
+          organizationId={organizationId}
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setSettingsPostId(null);
+          }}
+          demo={demo}
+          readOnly={readOnly}
+          call={call}
+          demoDetail={demo ? details[settingsPostId] : undefined}
+          onRefresh={() => {
+            requests.current.get(settingsPostId)?.abort();
+            requests.current.delete(settingsPostId);
+            staleDetails.current.add(settingsPostId);
+            setDetailErrors((current) => {
+              const copy = { ...current };
+              delete copy[settingsPostId];
+              return copy;
+            });
+            setRevision((value) => value + 1);
+          }}
+        />
+      )}
       {loaded && !error && readyPosts.length === 0 && (
         <div className={styles.empty}>
           <Link2 size={28} aria-hidden="true" />

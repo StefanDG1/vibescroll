@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ProposalArtifact } from "./components/assistant-elements/proposal-artifact";
 import { PostEngagement } from "./components/post-engagement";
 import { FeedPostCardCore } from "./components/home-feed-post-core";
+import { HomeFeed } from "./components/home-feed";
 import { ProposalArtifactCore } from "./components/assistant-elements/proposal-artifact-core";
 import { ProjectMark } from "./components/project-mark";
 import { PostLinkText, PostTextCard } from "./components/post-text-card";
@@ -328,4 +329,19 @@ it("keeps failed or in-progress sources out of the analyzed feed", async () => {
     { params: Promise.resolve({ id: "source" }) },
   );
   expect(response.status).toBe(404);
+});
+
+it("renders the Advanced settings trigger on Home feed posts", () => {
+  const html = renderToStaticMarkup(
+    createElement(HomeFeed, {
+      organizationId: "demo",
+      demo: true,
+      readOnly: true,
+      call: async () => ({}),
+      onSave: () => {},
+      onPosts: () => {},
+    }),
+  );
+  expect(html).toContain('class="post-advanced-trigger"');
+  expect(html).toContain("Advanced settings");
 });

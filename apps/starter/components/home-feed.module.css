@@ -1685,7 +1685,7 @@
   margin: 0 auto;
   padding: 0 0 12px;
 }
-.feed[data-full-post] .creator :global(.post-advanced-trigger) {
+.feed .creator :global(.post-advanced-trigger) {
   display: inline-flex;
   width: auto;
   min-width: 44px;
@@ -1699,7 +1699,7 @@
     min-height: min(420px, 100dvh);
     padding: 0;
   }
-  .feed[data-full-post] .creator :global(.post-advanced-trigger) span {
+  .feed .creator :global(.post-advanced-trigger) span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1707,5 +1707,5 @@
     overflow: hidden;
     white-space: nowrap;
   }
-  .feed[data-full-post] .creator :global(.post-advanced-trigger) { min-width: 44px; }
+  .feed .creator :global(.post-advanced-trigger) { min-width: 44px; }
 }

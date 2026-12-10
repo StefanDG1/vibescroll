@@ -2009,7 +2009,16 @@ export function Console({
                     {awaitingFirstLibraryPage && !filtered.length ? (
                       <LibrarySkeleton kind="posts" rows={5} />
                     ) : filtered.length ? (
-                      filtered.map((post) => {
+                      (() => {
+                        const proposalsBySource = new Map<string, number>();
+                        for (const proposal of data.proposals) {
+                          if (!proposal.sourceId || proposal.review === "rejected") continue;
+                          proposalsBySource.set(
+                            proposal.sourceId,
+                            (proposalsBySource.get(proposal.sourceId) ?? 0) + 1,
+                          );
+                        }
+                        return filtered.map((post) => {
                         const creator = post.linkPreview?.authorName ?? post.authorName;
                         const creatorKey = post.creator?.generation === post.generation ? post.creator?.key : undefined;
                         const title = post.displayTitle ?? postDisplayTitle(post);
@@ -2022,6 +2031,7 @@ export function Console({
                           post.state === "needs_upload" ? "Source unavailable" :
                           ["saved", "uploaded"].includes(post.state) ? "Saved for later" : null;
                         const previewCandidates = post.state === "needs_upload" ? [] : postThumbnailCandidates(post);
+                        const proposalCount = proposalsBySource.get(id(post)) ?? 0;
                         return (
                           <article key={id(post)} className="library-post-row" data-post-id={id(post)}>
                             <div className="library-post-media" aria-hidden="true">
@@ -2064,6 +2074,11 @@ export function Console({
                               {summary && (search || !repeatsTitle) && <p className="library-post-summary">{matchedExcerpt(summary, search)}</p>}
                               <div className="library-post-meta">
                                 {topic && <span className="library-post-topic">{topic}</span>}
+                                {proposalCount > 0 && (
+                                  <span className="library-post-proposals">
+                                    {proposalCount} {proposalCount === 1 ? "proposal" : "proposals"}
+                                  </span>
+                                )}
                                 {post.createdAt && (
                                   <time dateTime={new Date(post.createdAt).toISOString()}>
                                     Added {calendarDate.format(post.createdAt)}
@@ -2079,7 +2094,8 @@ export function Console({
                             )}
                           </article>
                         );
-                      })
+                        });
+                      })()
                     ) : !libraryError && (
                       <div className="empty">
                         <h2>

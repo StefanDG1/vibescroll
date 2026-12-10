@@ -292,6 +292,8 @@
   background: transparent;
 }
 .library-post-row .source-thumb {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
@@ -301,7 +303,27 @@
   outline: 1px solid var(--carbon-line);
   outline-offset: -1px;
 }
-.library-post-row .source-preview { object-fit: contain; }
+.library-post-row .source-thumb-ambient .source-ambient {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.15) brightness(0.5);
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.library-post-row .source-thumb-ambient .source-ambient.ready {
+  opacity: 1;
+}
+.library-post-row .source-preview {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  object-fit: contain;
+}
 .library-post-row .source-thumb .library-post-no-preview {
   padding-inline: 5px;
   color: var(--subtle);

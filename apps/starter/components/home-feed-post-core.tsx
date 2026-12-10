@@ -122,6 +122,7 @@ export function FeedPostCardCore({
     kind: string;
     demo?: boolean;
     priority?: boolean;
+    ambient?: boolean;
     resolve?: (id: string) => string;
     fallback?: ReactNode;
   }) => ReactNode;
@@ -171,6 +172,7 @@ export function FeedPostCardCore({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [demoLiked, setDemoLiked] = useState(true);
   const [demoLikeAnimation, setDemoLikeAnimation] = useState(0);
+  const [activeSlide, setActiveSlide] = useState(0);
   const applyRef = useRef<ApplyToPost>(null);
   const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   const interfaceMotion = useInterfaceMotion();
@@ -421,19 +423,44 @@ export function FeedPostCardCore({
   const displayPoster = mode === "browse" && candidates.length === 0 && slides.length > 0
     ? [slides[0].id]
     : candidates;
+  const activeSlideHasMedia =
+    activeSlide === 0
+      ? demo || displayPoster.length > 0
+      : activeSlide <= insights.length
+        ? Boolean(insights[activeSlide - 1]?.frame)
+        : false;
   const caption = detail?.caption?.trim();
   const summary = detail?.summary?.trim();
-  const firstSlideSummary = mode === "browse" && (demo || displayPoster.length > 0)
+  const hasPoster = demo || displayPoster.length > 0;
+  const firstSlideSummary = mode === "browse" && hasPoster
     ? summary
     : undefined;
   const fallbackText = (
     <PostTextCard text={caption || (firstSlideSummary ? undefined : summary) || title} embedded />
   );
+  const postHeading = fullReader ? (
+    <h1 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h1>
+  ) : (
+    <h2 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h2>
+  );
+  const postTopicsBlock = topics.length ? (
+    <ul className={styles.tags} aria-label="Categories">
+      {topics.slice(0, fullReader ? 6 : 4).map((topic) => (
+        <li key={topic}>
+          {mode === "browse" ? (
+            <a href={`${demo ? "/demo?view=posts&" : `${base}/posts?`}category=${encodeURIComponent(topic)}`}>
+              {postTopicName(topic)}
+            </a>
+          ) : postTopicName(topic)}
+        </li>
+      ))}
+    </ul>
+  ) : null;
   const poster = (
     <div
-      className={firstSlideSummary ? `${styles.poster} ${styles.posterWithSummary}` : styles.poster}
+      className={mode === "browse" && hasPoster ? `${styles.poster} ${styles.posterWithSummary}` : styles.poster}
       data-post-media
-      data-has-poster={demo || displayPoster.length > 0}
+      data-has-poster={hasPoster}
       data-media-kind={post.kind}
     >
       {demo ? (
@@ -455,6 +482,7 @@ export function FeedPostCardCore({
           candidates={displayPoster}
           kind={post.kind}
           priority={Boolean(preview || (mode && current))}
+          ambient={mode === "browse"}
           resolve={thumbnailResolver}
           fallback={mode === "browse" ? fallbackText : undefined}
         />
@@ -482,6 +510,7 @@ export function FeedPostCardCore({
     <section
       className={styles.source}
       data-feed-column="source"
+      data-active-slide-media={mode === "browse" ? activeSlideHasMedia : undefined}
       aria-labelledby={`feed-title-${post.id}`}
       onPointerDown={pointerDown}
       onPointerUp={pointerUp}
@@ -523,6 +552,7 @@ export function FeedPostCardCore({
       {mode === "browse" ? (
         <HomePostSlides
           requestedInsightId={requestedInsightId}
+          onSlideChange={(index) => setActiveSlide(index)}
           resources={detail?.resources?.map((resource) => {
             const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
             const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
@@ -557,6 +587,7 @@ export function FeedPostCardCore({
                         render={renderThumbnail}
                         candidates={[item.frame.id]}
                         kind="upload"
+                        ambient
                         resolve={preview?.resolveEvidenceFrame}
                       />
                     )}
@@ -575,15 +606,21 @@ export function FeedPostCardCore({
             ),
           }))}
         >
-          {firstSlideSummary ? (
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll the complete post summary.
-            <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
-              {poster}
-              <div className={styles.slideCopy}>
-                <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
+          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll the complete post summary. */}
+          <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
+            {hasPoster ? poster : null}
+            <div className={`${styles.slideCopy} ${styles.postSlideCopy}`} data-post-slide-copy>
+              <div className={styles.postSlideHeader}>
+                {postHeading}
+                {postTopicsBlock}
               </div>
-            </section>
-          ) : poster}
+              {firstSlideSummary ? (
+                <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
+              ) : !hasPoster ? (
+                fallbackText
+              ) : null}
+            </div>
+          </section>
         </HomePostSlides>
       ) : poster}
       {mode === "browse" && (preview || engagement || quickApply) && (
@@ -592,24 +629,13 @@ export function FeedPostCardCore({
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard. */}
       <div className={styles.sourceCopy} tabIndex={mode === "browse" ? 0 : undefined} data-scroll-within-post={mode === "browse" || undefined}>
         <div className={styles.sourceCopyInner}>
-        {fullReader ? <h1 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h1> :
-          <h2 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h2>}
-        {topics.length ? (
-          <ul className={styles.tags} aria-label="Categories">
-            {topics.slice(0, fullReader ? 6 : 4).map((topic) => (
-              <li key={topic}>
-                {mode === "browse" ? (
-                  <a href={`${demo ? "/demo?view=posts&" : `${base}/posts?`}category=${encodeURIComponent(topic)}`}>
-                    {postTopicName(topic)}
-                  </a>
-                ) : postTopicName(topic)}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className={styles.tagSpace} />
+        {mode !== "browse" && (
+          <>
+            {postHeading}
+            {postTopicsBlock ?? <div className={styles.tagSpace} />}
+          </>
         )}
-        {summary && !firstSlideSummary && (mode !== "browse" || (caption && caption !== summary)) && (
+        {summary && !firstSlideSummary && (mode !== "browse" || (hasPoster && caption && caption !== summary)) && (
           <p className={styles.summary} data-post-summary><PostLinkText text={summary} /></p>
         )}
         {observedState}
@@ -962,9 +988,6 @@ export function FeedPostCardCore({
                 ))}
               </>
             )}
-            {!fullReader && <div className={styles.postActions}>
-              <a href={sourceHref}>Open full post</a>
-            </div>}
           </>
         ) : (
           <>
@@ -1186,6 +1209,7 @@ type ThumbnailProps = {
   kind: string;
   demo?: boolean;
   priority?: boolean;
+  ambient?: boolean;
   resolve?: (id: string) => string;
   fallback?: ReactNode;
 };

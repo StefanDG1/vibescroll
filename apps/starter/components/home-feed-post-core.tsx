@@ -122,6 +122,7 @@ export function FeedPostCardCore({
     kind: string;
     demo?: boolean;
     priority?: boolean;
+    ambient?: boolean;
     resolve?: (id: string) => string;
     fallback?: ReactNode;
   }) => ReactNode;
@@ -171,6 +172,7 @@ export function FeedPostCardCore({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [demoLiked, setDemoLiked] = useState(true);
   const [demoLikeAnimation, setDemoLikeAnimation] = useState(0);
+  const [activeSlide, setActiveSlide] = useState(0);
   const applyRef = useRef<ApplyToPost>(null);
   const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   const interfaceMotion = useInterfaceMotion();
@@ -421,6 +423,12 @@ export function FeedPostCardCore({
   const displayPoster = mode === "browse" && candidates.length === 0 && slides.length > 0
     ? [slides[0].id]
     : candidates;
+  const activeSlideHasMedia =
+    activeSlide === 0
+      ? demo || displayPoster.length > 0
+      : activeSlide <= insights.length
+        ? Boolean(insights[activeSlide - 1]?.frame)
+        : false;
   const caption = detail?.caption?.trim();
   const summary = detail?.summary?.trim();
   const firstSlideSummary = mode === "browse" && (demo || displayPoster.length > 0)
@@ -455,6 +463,7 @@ export function FeedPostCardCore({
           candidates={displayPoster}
           kind={post.kind}
           priority={Boolean(preview || (mode && current))}
+          ambient={mode === "browse"}
           resolve={thumbnailResolver}
           fallback={mode === "browse" ? fallbackText : undefined}
         />
@@ -482,6 +491,7 @@ export function FeedPostCardCore({
     <section
       className={styles.source}
       data-feed-column="source"
+      data-active-slide-media={mode === "browse" ? activeSlideHasMedia : undefined}
       aria-labelledby={`feed-title-${post.id}`}
       onPointerDown={pointerDown}
       onPointerUp={pointerUp}
@@ -523,6 +533,7 @@ export function FeedPostCardCore({
       {mode === "browse" ? (
         <HomePostSlides
           requestedInsightId={requestedInsightId}
+          onSlideChange={(index) => setActiveSlide(index)}
           resources={detail?.resources?.map((resource) => {
             const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
             const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
@@ -557,6 +568,7 @@ export function FeedPostCardCore({
                         render={renderThumbnail}
                         candidates={[item.frame.id]}
                         kind="upload"
+                        ambient
                         resolve={preview?.resolveEvidenceFrame}
                       />
                     )}
@@ -1186,6 +1198,7 @@ type ThumbnailProps = {
   kind: string;
   demo?: boolean;
   priority?: boolean;
+  ambient?: boolean;
   resolve?: (id: string) => string;
   fallback?: ReactNode;
 };

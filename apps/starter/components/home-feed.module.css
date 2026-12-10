@@ -122,6 +122,7 @@
 }
 .play {
   position: absolute;
+  z-index: 2;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -135,6 +136,7 @@
 }
 .duration {
   position: absolute;
+  z-index: 2;
   bottom: 10px;
   right: 10px;
   color: #fff;
@@ -975,13 +977,33 @@
   height: clamp(235px, 54svh, 510px);
   width: 100%;
   border-radius: 9px;
-  background: #181918;
+  background: color-mix(in srgb, var(--carbon-hover) 50%, var(--canvas));
 }
 .post[data-feed-layout] .poster :global(.source-thumb) {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+}
+.post[data-feed-layout] .poster :global(.source-ambient),
+.slideFrame :global(.source-ambient) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.18);
+  filter: blur(26px) saturate(1.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+.post[data-feed-layout] .poster :global(.source-ambient.ready),
+.slideFrame :global(.source-ambient.ready) {
+  opacity: 0.38;
 }
 .post[data-feed-layout] .poster :global(.source-preview) {
+  position: relative;
+  z-index: 1;
   object-fit: contain;
 }
 .post[data-feed-layout] .insights,
@@ -1519,9 +1541,11 @@
   .feed > .post[data-feed-layout="browse"] .sourceCopy {
     display: flex;
     flex-direction: column;
+    padding-top: 6px;
   }
   .sourceCopyInner {
-    margin-block: auto;
+    margin-block: 0;
+    padding-block: 2px 12px;
   }
   .feed > .post[data-feed-layout="browse"] .summary {
     font-size: 0.96rem;
@@ -1583,7 +1607,7 @@
   outline-offset: -2px;
 }
 .feed > .post[data-feed-layout="browse"] .posterWithSummary {
-  flex: 0 0 58%;
+  flex: 0 0 54%;
   height: auto;
   min-height: 7rem;
 }
@@ -1595,7 +1619,8 @@
   min-height: 100px;
   border: 0;
   padding: 0;
-  background: var(--soft);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--carbon-hover) 50%, var(--canvas));
 }
 .slideFrame :global(.source-thumb),
 .slideFrame :global(.source-preview) {
@@ -1607,8 +1632,12 @@
   border: 0;
   object-fit: contain;
 }
+.slideFrame :global(.source-preview) {
+  z-index: 1;
+}
 .slideFrame > span:last-child {
   position: absolute;
+  z-index: 2;
   inset-inline-end: 8px;
   inset-block-end: 8px;
   display: inline-flex;
@@ -1622,17 +1651,18 @@
 }
 .slideCopy {
   margin-block: auto;
-  padding: clamp(14px, 2vw, 26px);
+  padding: clamp(12px, 1.8vw, 22px);
   overflow-wrap: anywhere;
 }
 .slideCopy h3 {
-  margin: 0 0 8px;
-  font-size: clamp(1.05rem, 1.7vw, 1.4rem);
-  line-height: 1.2;
+  margin: 0 0 6px;
+  font-size: clamp(1rem, 1.55vw, 1.32rem);
+  line-height: 1.25;
 }
 .slideCopy p {
   margin: 0;
   color: var(--subtle);
+  font-size: 0.9rem;
   line-height: 1.5;
 }
 .applyHost {
@@ -1662,7 +1692,21 @@
     gap: 2px;
     grid-template-areas: "creator" "gallery" "actions" "copy";
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(90px, 1.55fr) auto minmax(65px, 1fr);
+    grid-template-rows: auto minmax(90px, 1.45fr) auto minmax(80px, 1.05fr);
+    transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-active-slide-media="false"] {
+    grid-template-rows: auto minmax(136px, 0.85fr) auto minmax(120px, 1.55fr);
+  }
+  .feed > .post[data-feed-layout="browse"] .posterWithSummary {
+    flex: 0 0 50%;
+  }
+  .slideCopy {
+    padding: 10px 14px;
+  }
+  .slideCopy p {
+    font-size: 0.875rem;
+    line-height: 1.45;
   }
   .feedPlaceholder {
     height: 100%;
@@ -1676,6 +1720,18 @@
     border-radius: 0;
     border-inline: 0;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed > .post[data-feed-layout="browse"] .source,
+  .post[data-feed-layout] .poster :global(.source-ambient),
+  .slideFrame :global(.source-ambient) {
+    transition: none;
+  }
+}
+:global(html[data-motion="off"]) .feed > .post[data-feed-layout="browse"] .source,
+:global(html[data-motion="off"]) .post[data-feed-layout] .poster :global(.source-ambient),
+:global(html[data-motion="off"]) .slideFrame :global(.source-ambient) {
+  transition: none;
 }
 
 .feed[data-full-post] > .post[data-feed-layout="browse"] {

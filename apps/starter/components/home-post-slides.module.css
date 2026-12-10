@@ -5,7 +5,7 @@
   min-height: 0;
 }
 .track {
-  --card-peek: 22px;
+  --card-peek: 18px;
   --card-gap: 8px;
   display: flex;
   min-height: 0;
@@ -13,6 +13,12 @@
   overscroll-behavior-inline: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
+}
+@media (min-width: 721px) {
+  .track {
+    --card-peek: 0px;
+    --card-gap: 10px;
+  }
 }
 .track[data-multiple="true"] {
   column-gap: var(--card-gap);
@@ -72,16 +78,21 @@
   display: block;
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--subtle);
   opacity: 0.45;
+  transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, opacity 160ms ease;
 }
 .dots span[data-current="true"] {
-  width: 7px;
-  height: 7px;
+  width: 16px;
+  height: 5px;
   background: var(--teal);
   opacity: 1;
 }
+@media (prefers-reduced-motion: reduce) {
+  .dots span { transition: none; }
+}
+:global(html[data-motion="off"]) .dots span { transition: none; }
 .position {
   font-size: 0.75rem;
   color: var(--subtle);

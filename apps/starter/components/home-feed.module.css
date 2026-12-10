@@ -1497,13 +1497,22 @@
 .feed > .post[data-feed-layout="browse"] .source {
   height: 100%;
   display: grid;
-  gap: 10px 24px;
+  gap: 12px 26px;
   grid-template-areas:
-    "creator copy"
+    "creator creator"
     "gallery copy"
     "actions copy";
-  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
+  transition: grid-template-columns 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (min-width: 721px) {
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] {
+    grid-template-columns: minmax(0, 0.58fr) minmax(0, 1fr);
+  }
+}
+.miniPostStripWrap {
+  display: none;
 }
 .feedPlaceholder {
   box-sizing: border-box;
@@ -1519,6 +1528,8 @@
 .feed > .post[data-feed-layout="browse"] .creator {
   grid-area: creator;
   text-shadow: none;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
 }
 .source > [data-post-carousel] { grid-area: gallery; }
 .feed > .post[data-feed-layout="browse"] .poster {
@@ -1545,7 +1556,22 @@
   }
   .sourceCopyInner {
     margin-block: 0;
-    padding-block: 2px 12px;
+    padding-block: 0 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .sourceCopy {
+    overflow: hidden;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .plans,
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .planList,
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] [data-project-section] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
   }
   .feed > .post[data-feed-layout="browse"] .summary {
     font-size: 0.96rem;
@@ -1712,15 +1738,135 @@
   }
   .feedPlaceholder,
   .feed > .post[data-feed-layout="browse"] .source {
-    padding: 10px 12px;
-    gap: 2px;
-    grid-template-areas: "creator" "gallery" "actions" "copy";
+    padding: 8px 12px 10px;
+    gap: 4px;
+    grid-template-areas: "creator" "strip" "gallery" "actions" "copy";
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(90px, 1.45fr) auto minmax(80px, 1.05fr);
-    transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    grid-template-rows: auto 0px minmax(90px, 1.38fr) auto minmax(90px, 1.08fr);
+    transition: grid-template-rows 260ms cubic-bezier(0.23, 1, 0.32, 1);
   }
-  .feed > .post[data-feed-layout="browse"] .source[data-active-slide-media="false"] {
-    grid-template-rows: auto minmax(136px, 0.85fr) auto minmax(120px, 1.55fr);
+  .feed > .post[data-feed-layout="browse"] .creator {
+    padding-bottom: 4px;
+    border-bottom: 0;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-active-slide-media="false"]:not([data-projects-expanded="true"]) {
+    grid-template-rows: auto 0px minmax(128px, 0.85fr) auto minmax(120px, 1.55fr);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-projects-expanded="true"] {
+    grid-template-rows: auto 56px 0px 0px minmax(0, 1fr);
+    gap: 2px;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-projects-expanded="true"] > [data-post-carousel],
+  .feed > .post[data-feed-layout="browse"] .source[data-projects-expanded="true"] .browseReactions {
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .feed > .post[data-feed-layout="browse"] .source > [data-post-carousel],
+  .feed > .post[data-feed-layout="browse"] .source .browseReactions {
+    transition: opacity 180ms ease;
+  }
+  .miniPostStripWrap {
+    grid-area: strip;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition:
+      opacity 180ms ease,
+      transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .miniPostStripWrap[data-visible="true"] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .miniPostStrip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 48px;
+    padding: 5px 10px 5px 6px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--canvas);
+    color: var(--ink);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .miniPostStrip:active {
+    background: var(--carbon-hover);
+  }
+  .miniThumb {
+    position: relative;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--soft);
+    display: grid;
+    place-items: center;
+    color: var(--subtle);
+  }
+  .miniThumb :global(.source-thumb),
+  .miniThumb :global(.source-preview) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: 0;
+    border-radius: 0;
+  }
+  .miniCopy {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: grid;
+    gap: 1px;
+  }
+  .miniCopy strong {
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .miniCopy small {
+    font-size: 0.72rem;
+    color: var(--subtle);
+  }
+  .miniChevron {
+    flex: none;
+    color: var(--subtle);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .sourceCopy {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .feed > .post[data-feed-layout="browse"] .sourceCopy,
+  .feed > .post[data-feed-layout="browse"] .insightSlide {
+    scrollbar-width: none;
+  }
+  .feed > .post[data-feed-layout="browse"] .sourceCopy::-webkit-scrollbar,
+  .feed > .post[data-feed-layout="browse"] .insightSlide::-webkit-scrollbar {
+    display: none;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .sourceCopyInner,
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .plans,
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .planList,
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] [data-project-section] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
   }
   .feed > .post[data-feed-layout="browse"] .posterWithSummary {
     flex: 0 0 46%;
@@ -1758,12 +1904,14 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .feed > .post[data-feed-layout="browse"] .source,
+  .miniPostStripWrap,
   .post[data-feed-layout] .poster :global(.source-ambient),
   .slideFrame :global(.source-ambient) {
     transition: none;
   }
 }
 :global(html[data-motion="off"]) .feed > .post[data-feed-layout="browse"] .source,
+:global(html[data-motion="off"]) .miniPostStripWrap,
 :global(html[data-motion="off"]) .post[data-feed-layout] .poster :global(.source-ambient),
 :global(html[data-motion="off"]) .slideFrame :global(.source-ambient) {
   transition: none;

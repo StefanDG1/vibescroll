@@ -173,7 +173,14 @@ export function FeedPostCardCore({
   const [demoLiked, setDemoLiked] = useState(true);
   const [demoLikeAnimation, setDemoLikeAnimation] = useState(0);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [projectsExpanded, setProjectsExpanded] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const applyRef = useRef<ApplyToPost>(null);
+  const sourceCopyRef = useRef<HTMLDivElement>(null);
+  const gestureStart = useRef<{ y: number; scrollTop: number } | null>(null);
+  const stripGestureStart = useRef<number | null>(null);
+  const expandGuarded = useRef(false);
+  const expandGuardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   const interfaceMotion = useInterfaceMotion();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -395,6 +402,28 @@ export function FeedPostCardCore({
   ) : (
     <div className={styles.nextEnd}>{endLabel}</div>
   );
+  useEffect(() => {
+    return () => {
+      if (expandGuardTimer.current) clearTimeout(expandGuardTimer.current);
+    };
+  }, []);
+
+  function restorePostMedia() {
+    expandGuarded.current = true;
+    if (expandGuardTimer.current) clearTimeout(expandGuardTimer.current);
+    expandGuardTimer.current = setTimeout(() => {
+      expandGuarded.current = false;
+    }, 360);
+    setProjectsExpanded(false);
+    if (workspaceOpen) {
+      applyRef.current?.closeWorkspace?.();
+    }
+    sourceCopyRef.current?.scrollTo({
+      top: 0,
+      behavior: interfaceMotion ? "smooth" : "instant",
+    });
+  }
+
   const projectComposer =
     mode && detail?.projects.length && insight && analysisVersionId ? (
       <ProjectProposalComposer
@@ -412,6 +441,18 @@ export function FeedPostCardCore({
         localPreview={localPreview}
         showRepositoryIcons={!!renderProjectMark && !demo && !localPreview}
         quickActionHost={quickApplyHost}
+        hideQuickApply={mode === "browse"}
+        inlineWorkspace={mode === "browse"}
+        onFocusProjects={mode === "browse" ? () => setProjectsExpanded(true) : undefined}
+        onExpandOtherProjects={mode === "browse" ? () => setProjectsExpanded(true) : undefined}
+        onWorkspaceOpenChange={
+          mode === "browse"
+            ? (nextOpen) => {
+                setWorkspaceOpen(nextOpen);
+                if (nextOpen) setProjectsExpanded(true);
+              }
+            : undefined
+        }
         applyRef={mode === "browse" ? applyRef : undefined}
         suggestions={detail.suggestions.items}
         disabled={readOnly || demo || !canApply}
@@ -506,11 +547,14 @@ export function FeedPostCardCore({
       )}
     </div>
   );
+  const totalSlides = 1 + insights.length + (detail?.resources?.length ?? 0);
   const sourceSection = () => (
     <section
       className={styles.source}
       data-feed-column="source"
       data-active-slide-media={mode === "browse" ? activeSlideHasMedia : undefined}
+      data-projects-expanded={mode === "browse" && projectsExpanded ? "true" : undefined}
+      data-workspace-open={mode === "browse" && workspaceOpen ? "true" : undefined}
       aria-labelledby={`feed-title-${post.id}`}
       onPointerDown={pointerDown}
       onPointerUp={pointerUp}
@@ -549,6 +593,51 @@ export function FeedPostCardCore({
           </button>
         )}
       </div>
+      {mode === "browse" && (
+        <div
+          className={styles.miniPostStripWrap}
+          data-mini-post-strip
+          data-visible={projectsExpanded || undefined}
+          inert={!projectsExpanded}
+        >
+          <button
+            type="button"
+            className={styles.miniPostStrip}
+            aria-label={`Show full post: ${title}`}
+            onClick={restorePostMedia}
+            onTouchStart={(event) => {
+              stripGestureStart.current = event.touches[0]?.clientY ?? null;
+            }}
+            onTouchEnd={(event) => {
+              const startY = stripGestureStart.current;
+              stripGestureStart.current = null;
+              const endY = event.changedTouches[0]?.clientY;
+              if (startY !== null && endY !== undefined && endY - startY > 22) {
+                restorePostMedia();
+              }
+            }}
+          >
+            <span className={styles.miniThumb} aria-hidden="true">
+              {hasPoster ? (
+                <Thumbnail
+                  render={renderThumbnail}
+                  candidates={displayPoster}
+                  kind={post.kind}
+                  demo={demo}
+                  resolve={thumbnailResolver}
+                />
+              ) : (
+                <FileText size={16} />
+              )}
+            </span>
+            <span className={styles.miniCopy}>
+              <strong>{title}</strong>
+              <small>Slide {activeSlide + 1} of {totalSlides}</small>
+            </span>
+            <ChevronDown size={16} className={styles.miniChevron} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       {mode === "browse" ? (
         <HomePostSlides
           requestedInsightId={requestedInsightId}
@@ -626,8 +715,85 @@ export function FeedPostCardCore({
       {mode === "browse" && (preview || engagement || quickApply) && (
         <div className={styles.browseReactions}>{reactions}</div>
       )}
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard. */}
-      <div className={styles.sourceCopy} tabIndex={mode === "browse" ? 0 : undefined} data-scroll-within-post={mode === "browse" || undefined}>
+      <div
+        ref={sourceCopyRef}
+        className={styles.sourceCopy}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard.
+        tabIndex={mode === "browse" ? 0 : undefined}
+        data-scroll-within-post={mode === "browse" || undefined}
+        onScroll={
+          mode === "browse"
+            ? (event) => {
+                if (!projectsExpanded && !expandGuarded.current && event.currentTarget.scrollTop > 12) {
+                  setProjectsExpanded(true);
+                }
+              }
+            : undefined
+        }
+        onTouchStart={
+          mode === "browse"
+            ? (event) => {
+                const y = event.touches[0]?.clientY;
+                if (y !== undefined) {
+                  gestureStart.current = { y, scrollTop: event.currentTarget.scrollTop };
+                }
+              }
+            : undefined
+        }
+        onTouchMove={
+          mode === "browse"
+            ? (event) => {
+                const start = gestureStart.current;
+                const y = event.touches[0]?.clientY;
+                if (!start || y === undefined) return;
+                if (!projectsExpanded && !expandGuarded.current && start.y - y > 24) {
+                  setProjectsExpanded(true);
+                  gestureStart.current = null;
+                } else if (
+                  projectsExpanded &&
+                  !workspaceOpen &&
+                  start.scrollTop <= 2 &&
+                  event.currentTarget.scrollTop <= 2 &&
+                  y - start.y > 38
+                ) {
+                  restorePostMedia();
+                  gestureStart.current = null;
+                }
+              }
+            : undefined
+        }
+        onTouchEnd={
+          mode === "browse"
+            ? () => {
+                gestureStart.current = null;
+              }
+            : undefined
+        }
+        onTouchCancel={
+          mode === "browse"
+            ? () => {
+                gestureStart.current = null;
+              }
+            : undefined
+        }
+        onWheel={
+          mode === "browse"
+            ? (event) => {
+                if (typeof window === "undefined" || window.innerWidth > 720) return;
+                if (!projectsExpanded && !expandGuarded.current && event.deltaY > 14) {
+                  setProjectsExpanded(true);
+                } else if (
+                  projectsExpanded &&
+                  !workspaceOpen &&
+                  event.currentTarget.scrollTop <= 0 &&
+                  event.deltaY < -18
+                ) {
+                  restorePostMedia();
+                }
+              }
+            : undefined
+        }
+      >
         <div className={styles.sourceCopyInner}>
         {mode !== "browse" && (
           <>

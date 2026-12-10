@@ -8,6 +8,7 @@ import { HomeFeed } from "./components/home-feed";
 import { ProposalArtifactCore } from "./components/assistant-elements/proposal-artifact-core";
 import { ProjectMark } from "./components/project-mark";
 import { PostLinkText, PostTextCard } from "./components/post-text-card";
+import { WorkProjects } from "./components/work-screens";
 import { feedDemoDetails } from "./lib/home-feed-demo";
 
 const backendMock = vi.hoisted(() => ({ query: vi.fn(), backend: vi.fn() }));
@@ -344,4 +345,34 @@ it("renders the Advanced settings trigger on Home feed posts", () => {
   );
   expect(html).toContain('class="post-advanced-trigger"');
   expect(html).toContain("Advanced settings");
+});
+
+it("replaces Context reviewed pills with proposal counts and review actions on healthy Work projects", () => {
+  const html = renderToStaticMarkup(
+    createElement(WorkProjects, {
+      organizationId: "org",
+      repositories: [
+        { _id: "repo-1", fullName: "owner/vibescroll-acceptance-20261007", enabled: true, confirmed: true, status: "connected" },
+        { _id: "repo-2", fullName: "owner/needs-setup", enabled: true, confirmed: false, status: "connected" },
+        { _id: "repo-3", fullName: "owner/idle-repo", enabled: true, confirmed: true, status: "connected" },
+      ],
+      proposals: [
+        {
+          _id: "prop-1",
+          repositoryId: "repo-1",
+          title: "Ready plan",
+          disposition: "relevant",
+          review: "unreviewed",
+          detail: { proposedChange: "Tighten footer", acceptanceCriteria: ["Passes check"] },
+        },
+      ],
+      onManage: () => {},
+    }),
+  );
+  expect(html).not.toContain("Context reviewed");
+  expect(html).toContain("Review context");
+  expect(html).toContain("No proposals");
+  expect(html).toContain("1 proposal");
+  expect(html).toContain("1 to review");
+  expect(html).toContain("work-project-review-chip");
 });

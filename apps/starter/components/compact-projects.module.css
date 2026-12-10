@@ -294,10 +294,18 @@ dialog:global(.post-settings-drawer[data-drawer-variant="proposal-workspace"]) {
   inset: 0;
   margin: auto;
   width: min(700px, calc(100% - 32px));
-  height: min(820px, calc(var(--proposal-viewport-height, 100dvh) - 48px));
+  height: auto;
+  min-height: min(400px, calc(var(--proposal-viewport-height, 100dvh) - 48px));
+  max-height: min(820px, calc(var(--proposal-viewport-height, 100dvh) - 48px));
   border: 1px solid var(--line);
   border-radius: 20px;
-  box-shadow: none;
+  box-shadow: 0 20px 56px rgb(0 0 0 / 28%);
+}
+@media (min-width: 721px) {
+  dialog:global(.post-settings-drawer[data-drawer-variant="proposal-workspace"]) {
+    inset-inline: 80px 0;
+    width: min(700px, calc(100% - 112px));
+  }
 }
 :global(.post-settings-drawer[data-drawer-variant="proposal-workspace"] .post-settings-content > header) {
   gap: 10px;

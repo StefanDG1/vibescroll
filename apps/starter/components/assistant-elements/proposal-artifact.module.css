@@ -760,7 +760,11 @@
   .handoffLinks [data-desktop-copy] { display: none; }
   .chatControls .chatAction[data-mobile-handoff] { display: inline-flex; }
 }
-.chatControls .chatAction:hover:not(:disabled) { background: #253f80; color: #fff; text-decoration: none; }
+.chatControls .chatAction:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 86%, var(--primary-foreground));
+  color: var(--primary-foreground);
+  text-decoration: none;
+}
 .chatControls .chatAction:disabled { background: var(--carbon-hover); color: var(--subtle); cursor: default; }
 .chatControls .chatAction:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .chatSpinner { animation: proposal-chat-spin 800ms linear infinite; }

@@ -362,6 +362,8 @@ export function WorkProjects({
   onOpenProposal?: (id: string) => void;
   onManage: () => void;
 }) {
+  const [openProjects, setOpenProjects] = useState<Record<string, boolean>>({});
+  const listBaseId = useId();
   const projects = repositories.filter((repo) => repo.enabled);
   const createLink = canCreate ? (
     <Button asChild>
@@ -442,42 +444,72 @@ export function WorkProjects({
                     : "Check connection"
                 }
               />
-              {pending.length > 0 && (
-                <ProposalRoute
-                  organizationId={organizationId}
-                  proposal={pending[0]}
-                  onOpen={onOpenProposal}
-                  className="work-inline-action work-project-review"
-                >
-                  {pending.length === 1 ? "1 to review" : `Review next · ${pending.length} waiting`}
-                </ProposalRoute>
-              )}
-              {linked.length > 0 && (
-                <details className="work-project-proposals">
-                  <summary>
-                    <FileText size={16} aria-hidden="true" />
-                    <span>
-                      {linked.length}{" "}
-                      {linked.length === 1 ? "proposal" : "proposals"}
-                    </span>
-                    <ChevronDown size={16} aria-hidden="true" />
-                  </summary>
-                  <ul>
-                    {linked.map((proposal) => (
-                      <li key={workId(proposal)}>
+              {(linked.length > 0 || pending.length > 0) && (() => {
+                const isOpen = !!openProjects[repoId];
+                const panelId = `${listBaseId}-${repoId}`;
+                return (
+                  <div className="work-project-footer">
+                    <div className="work-project-footer-bar">
+                      {linked.length > 0 && (
+                        <button
+                          type="button"
+                          className="work-project-proposals-toggle"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() =>
+                            setOpenProjects((current) => ({
+                              ...current,
+                              [repoId]: !current[repoId],
+                            }))
+                          }
+                        >
+                          <FileText size={16} aria-hidden="true" />
+                          <span>
+                            {linked.length}{" "}
+                            {linked.length === 1 ? "proposal" : "proposals"}
+                          </span>
+                          <ChevronDown size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                      {pending.length > 0 && (
                         <ProposalRoute
                           organizationId={organizationId}
-                          proposal={proposal}
+                          proposal={pending[0]}
                           onOpen={onOpenProposal}
-                          className="work-project-proposal"
+                          className="work-project-review-chip"
                         >
-                          {proposal.title ?? "Untitled proposal"}
+                          {pending.length === 1
+                            ? "1 to review"
+                            : `Review next · ${pending.length} waiting`}
                         </ProposalRoute>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
+                      )}
+                    </div>
+                    {linked.length > 0 && (
+                      <div
+                        id={panelId}
+                        className="work-project-proposals-panel"
+                        data-open={isOpen || undefined}
+                        inert={!isOpen}
+                      >
+                        <ul>
+                          {linked.map((proposal) => (
+                            <li key={workId(proposal)}>
+                              <ProposalRoute
+                                organizationId={organizationId}
+                                proposal={proposal}
+                                onOpen={onOpenProposal}
+                                className="work-project-proposal"
+                              >
+                                {proposal.title ?? "Untitled proposal"}
+                              </ProposalRoute>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </article>
           );
         })}

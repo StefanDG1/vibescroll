@@ -406,6 +406,8 @@ it("marks active slide media state and enables ambient backdrop framing on brows
   );
   expect(html).toContain('data-active-slide-media="true"');
   expect(html).toContain("data-post-slide-copy");
+  expect(html).toContain("data-mini-post-strip");
   expect(html).not.toContain("Open full post");
+  expect(html).not.toContain("data-quick-apply");
   expect(ambientCalls.some(Boolean)).toBe(true);
 });

@@ -56,7 +56,7 @@ it("freezes a secret-free handoff with authenticated callback instructions and n
     `<!-- vibescroll-handoff:${f.handoff.id} -->`,
   );
   expect(f.handoff.body).toContain("report_project_outcome");
-  expect(f.handoff.body).toContain("When opening a PR for this issue");
+  expect(f.handoff.body).toContain("When opening a PR for this plan");
   expect(f.handoff.body).toContain("does not authorize coding");
   expect(f.handoff.body).not.toContain("PRIVATE REPOSITORY CODE MUST STAY OUT");
   expect(f.handoff.body).not.toContain("/api/evidence/");
@@ -565,15 +565,25 @@ it("requires a confirmed issue reference, exact installed repo and public locato
     const { githubIssue: _issue, ...handoff } = p.detail.handoff;
     await ctx.db.patch(p._id, { detail: { ...p.detail, handoff } });
   });
-  expect(await f.observePr()).toBe(false);
+  // Direct Plan -> PR handoff without a GitHub issue still rejects missing/spoofed markers
+  // and binds cleanly when the signed PR body carries the exact proposal locator and handoff marker.
   expect(
-    await f.t.run((ctx) =>
-      ctx.db
-        .query("webhookReceipts")
-        .withIndex("by_key", (q) => q.eq("provider", "github-proposal-pr"))
-        .take(1),
-    ),
-  ).toEqual([]);
+    await f.observePr({
+      ...f.pr,
+      body: "No locator or handoff marker",
+    }),
+  ).toBe(false);
+  expect(
+    await f.observePr({
+      ...f.pr,
+      body: f.handoff.body,
+    }),
+  ).toBe(true);
+  expect((await f.stored()).detail.handoff.githubPullRequests[0]).toMatchObject({
+    provenance: "signed_github_webhook",
+    issueNumber: null,
+    number: 43,
+  });
 });
 
 it("preserves unknown correlation receipts and rejects PR identity rebinds", async () => {

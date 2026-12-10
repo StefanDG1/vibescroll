@@ -607,16 +607,16 @@ export const observePullRequest = internalMutation({
     )
       return false;
     const issueNumber =
-      handoff.publication?.number ?? handoff.githubIssue?.number;
+      handoff.publication?.number ?? handoff.githubIssue?.number ?? null;
     if (
       !old &&
       (!locator ||
         locator.profileId !== proposal.organizationId ||
         locator.handoffId !== handoff.id ||
-        !issueNumber ||
-        !proposalClosingIssueReferences(a.body, a.repository).includes(
-          issueNumber,
-        ))
+        (issueNumber !== null &&
+          !proposalClosingIssueReferences(a.body, a.repository).includes(
+            issueNumber,
+          )))
     )
       return false;
     if (!old && (handoff.githubPullRequests?.length ?? 0) >= 4) return false;
@@ -636,7 +636,7 @@ export const observePullRequest = internalMutation({
       pullRequestId: a.pullRequestId,
       number: a.number,
       url: a.url,
-      issueNumber: old?.issueNumber ?? issueNumber,
+      issueNumber: old?.issueNumber ?? issueNumber ?? null,
       headSha: a.headSha,
       mergeCommitSha: conflicting ? null : a.mergeCommitSha,
       state: conflicting ? "unknown" : a.state,

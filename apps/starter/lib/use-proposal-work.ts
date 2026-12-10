@@ -76,6 +76,7 @@ export function useProposalWork(
               "proposalComment",
               "proposalReply",
               "proposalPlanStart",
+              "proposalHandoffPrepare",
               "proposalIssueApprove",
             ].includes(retained.operation) &&
             retained.args?.proposalId === proposalId &&
@@ -504,6 +505,17 @@ export function useProposalWork(
         if (call) setQuote(await call("proposalPlanQuote", { proposalId }));
       }),
     generate: () => generate(),
+    prepareHandoff: () =>
+      run(async () => {
+        if (!snapshot) return;
+        await mutate("proposalHandoffPrepare", {
+          proposalId,
+          expectedVersion: snapshot.version,
+          contextHash: snapshot.contextHash,
+          key: crypto.randomUUID(),
+        });
+        await refresh();
+      }, "issue"),
     previewIssue: () =>
       run(async () => {
         if (call)

@@ -30,6 +30,32 @@ async function fixture() {
   };
   return { ...f, proposalId: saved.proposalId, approval: input };
 }
+it("freezes a direct Plan-to-PR handoff immediately without queuing a GitHub issue", async () => {
+  const f = await fixture();
+  const direct = await f.owner.mutation(api.proposalIssues.prepareHandoff, {
+    proposalId: f.proposalId,
+    expectedVersion: f.approval.expectedVersion,
+    contextHash: f.approval.contextHash,
+    key: "direct-pr-handoff-1",
+  });
+  expect(direct.replayed).toBe(false);
+  expect(direct.handoff.id).toMatch(/^work_/);
+  expect(
+    await f.t.run((ctx) => ctx.db.query("proposalOperations").collect()),
+  ).toEqual([]);
+  const p = await f.t.run((ctx) => ctx.db.get(f.proposalId));
+  expect(p?.review).toBe("accepted");
+  expect(p?.detail.handoff.id).toBe(direct.handoff.id);
+  const replay = await f.owner.mutation(api.proposalIssues.prepareHandoff, {
+    proposalId: f.proposalId,
+    expectedVersion: f.approval.expectedVersion,
+    contextHash: f.approval.contextHash,
+    key: "direct-pr-handoff-2",
+  });
+  expect(replay.replayed).toBe(true);
+  expect(replay.handoff.id).toBe(direct.handoff.id);
+});
+
 it("atomically approves one exact version and freezes one issue under concurrent duplicate clicks", async () => {
   const f = await fixture();
   const [a, b] = await Promise.all([

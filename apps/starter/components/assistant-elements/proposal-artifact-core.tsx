@@ -132,12 +132,17 @@ export function ProposalArtifactCore({
     if (canPreview) preview();
   }, [canPreview, previewVersion]);
   const ready = proposalReady(proposal);
+  const trackedIssue = issue ? githubWorkUrl(issue.url, "issues") : null;
+  const handoffReady = Boolean(
+    trackedIssue || (live?.handoff && !live?.issueOperation),
+  );
   const stage = proposalStage({
     review: proposal.review,
     ready,
     operationState: live?.operation?.state,
     issueState: live?.issueOperation?.state,
     issueConfirmed: !!issue,
+    handoffReady,
   });
   const currentQuote =
     !!live && work.quote?.version === live.version &&
@@ -187,10 +192,15 @@ export function ProposalArtifactCore({
   const activeGeneration = live?.operation?.state === "queued" || live?.operation?.state === "running";
   const drafting = popup && (work.starting || activeGeneration);
   const activePublication = live?.issueOperation?.state === "queued" || live?.issueOperation?.state === "running";
-  const trackedIssue = issue ? githubWorkUrl(issue.url, "issues") : null;
   const trackedPullRequest = pullRequest ? githubWorkUrl(pullRequest.url, "pull") : null;
   const codex = proposalCodexHandoff({
-    id: proposal.id, version: proposal.version, repo: live?.handoff?.repository ?? proposal.projectName, href, sourceHref, issueUrl: trackedIssue,
+    id: proposal.id,
+    version: proposal.version,
+    repo: live?.handoff?.repository ?? proposal.projectName,
+    href,
+    sourceHref,
+    issueUrl: trackedIssue,
+    handoffId: live?.handoff?.id ?? null,
   });
 
   const issueScope = currentIssuePreview && `${currentIssuePreview.visibility === "public" ? "Public" : "Private"} GitHub issue · ${currentIssuePreview.repository}`;
@@ -210,18 +220,18 @@ export function ProposalArtifactCore({
     if (live?.operation?.state === "unknown") return { label: "Check proposal status", run: work.refresh };
     if (live?.issueOperation?.errorCode === "BASE_CHANGED" || work.recovery?.action === "review_project")
       return { label: "Review project", href: projectHref };
-    if (activePublication) return { label: "Create tracking issue", disabled: true };
+    if (activePublication) return { label: "Preparing PR", disabled: true };
     if (issuePending || live?.issueOperation?.state === "failed") {
       return { label: "Check GitHub status", run: work.retryIssue };
     }
     if (trackedPullRequest) return { label: "Open pull request", href: trackedPullRequest };
-    if (trackedIssue) return {
+    if (handoffReady) return {
       label: "Open in Codex",
       href: codex.href,
       copyHandoff: () => void copyBrief(),
     };
     if (currentIssuePreview) return { label: "Create tracking issue", run: work.approve, disabled: !writable };
-    if (ready && !changing) return { label: "Implement proposal", shortLabel: "Implement", run: work.previewIssue, disabled: !writable };
+    if (ready && !changing) return { label: "Start PR", shortLabel: "Start PR", run: work.prepareHandoff, disabled: !writable };
     if (needsContext && !changing) return { label: "Update proposal", shortLabel: "Update", run: work.refresh, disabled: true };
     return {
       label: changing ? "Update proposal" : "Retry proposal",
@@ -377,6 +387,15 @@ export function ProposalArtifactCore({
       </header>
       <div id={contentId} hidden={!open} className={styles.body}>
         <div className={styles.readArea}>
+          {popup && (
+            <ol className={styles.progressTrail} data-proposal-progress aria-label="Proposal progress">
+              <li data-state={ready || handoffReady || trackedPullRequest ? "done" : "current"}>Draft</li>
+              <li data-state={handoffReady || trackedPullRequest ? "done" : ready ? "current" : "pending"}>Plan</li>
+              <li data-state={pullRequest?.state === "merged" ? "done" : handoffReady || trackedPullRequest ? "current" : "pending"}>
+                {pullRequest?.state === "merged" ? "PR merged" : trackedPullRequest ? "PR open" : "PR"}
+              </li>
+            </ol>
+          )}
           {reader && !popup ? <h2>{proposal.title}</h2>
             : !feed && <h3 className={popup ? styles.popupTitle : undefined}>{proposal.title}</h3>}
           {drafting ? (
@@ -769,14 +788,14 @@ export function ProposalArtifactCore({
                   : needsContext && !changing ? "Add the missing details to continue." : undefined}
                 placeholder={needsContext ? "Add missing context…" : "Suggest a change…"}
               />
-              {trackedIssue && <div className={styles.handoffLinks}>
-                <a href={trackedIssue} target="_blank" rel="noreferrer">Tracking issue</a>
-                <button type="button" data-desktop-copy={!trackedPullRequest || undefined} onClick={() => void copyBrief()}>Copy handoff</button>
+              {handoffReady && <div className={styles.handoffLinks}>
+                {trackedIssue && <a href={trackedIssue} target="_blank" rel="noreferrer">Tracking issue</a>}
+                <button type="button" data-desktop-copy={!trackedPullRequest || undefined} onClick={() => void copyBrief()}>Copy prompt</button>
               </div>}
-              {!trackedIssue && writable && !ready && !work.uncertain && (
+              {!handoffReady && writable && !ready && !work.uncertain && (
                 <div className={styles.handoffLinks}>
                   <a href={codex.href}>Open in Codex</a>
-                  <button type="button" onClick={() => void copyBrief()}>Copy handoff</button>
+                  <button type="button" onClick={() => void copyBrief()}>Copy prompt</button>
                 </div>
               )}
             </div>}
@@ -798,19 +817,30 @@ export function ProposalArtifactCore({
               <a href={href}>Open full proposal</a>
             )}
           </div>
-        ) : issue ? (
+        ) : handoffReady ? (
           <div className={styles.issueActions}>
-            {trackedIssue && transport === "web" && (
+            {trackedPullRequest ? (
+              <a
+                className={styles.approve}
+                href={trackedPullRequest}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open pull request
+              </a>
+            ) : transport === "web" ? (
               <a className={styles.approve} href={codex.href}>Open in Codex</a>
+            ) : null}
+            {issue && (
+              <a
+                className={styles.secondary}
+                href={issue.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open issue
+              </a>
             )}
-            <a
-              className={styles.approve}
-              href={issue.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open issue
-            </a>
             <button
               className={styles.secondary}
               type="button"
@@ -884,8 +914,8 @@ export function ProposalArtifactCore({
                 <button className={styles.approve} type="button"
                   disabled={work.busy || work.uncertain || !!generating}
                   aria-busy={work.busy}
-                  onClick={() => void work.previewIssue()}>
-                  Review issue details
+                  onClick={() => void work.prepareHandoff()}>
+                  Start PR
                 </button>
               </div>
             ) : <div className={webReader ? styles.stageActions : undefined}>

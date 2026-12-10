@@ -41,9 +41,9 @@ const shortStageLabel: Record<string, string> = {
   generating: "Drafting",
   attention: "Needs attention",
   review: "Ready",
-  approved: "Approved",
-  publishing: "Publishing",
-  published: "Issue live",
+  approved: "Ready for PR",
+  publishing: "Preparing PR",
+  published: "Ready for PR",
   deferred: "Deferred",
   rejected: "Rejected",
 };

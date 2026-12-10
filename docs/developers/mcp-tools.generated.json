@@ -1976,9 +1976,14 @@
                           "format": "uri"
                         },
                         "issueNumber": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 9007199254740991
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            { "type": "null" }
+                          ]
                         },
                         "headSha": {
                           "type": "string",
@@ -2081,7 +2086,6 @@
                         "pullRequestId",
                         "number",
                         "url",
-                        "issueNumber",
                         "headSha",
                         "mergeCommitSha",
                         "state",
@@ -2718,9 +2722,14 @@
                                     "format": "uri"
                                   },
                                   "issueNumber": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
                                   },
                                   "headSha": {
                                     "type": "string",
@@ -2831,7 +2840,6 @@
                                   "pullRequestId",
                                   "number",
                                   "url",
-                                  "issueNumber",
                                   "headSha",
                                   "mergeCommitSha",
                                   "state",
@@ -4028,9 +4036,14 @@
                           "format": "uri"
                         },
                         "issueNumber": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 9007199254740991
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            { "type": "null" }
+                          ]
                         },
                         "headSha": {
                           "type": "string",
@@ -4133,7 +4146,6 @@
                         "pullRequestId",
                         "number",
                         "url",
-                        "issueNumber",
                         "headSha",
                         "mergeCommitSha",
                         "state",

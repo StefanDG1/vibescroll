@@ -4,6 +4,7 @@ type ProposalStageInput = {
   operationState?: string;
   issueState?: string;
   issueConfirmed?: boolean;
+  handoffReady?: boolean;
 };
 
 export const proposalStages = {
@@ -11,9 +12,9 @@ export const proposalStages = {
   generating: { label: "Generating", action: "Check status" },
   attention: { label: "Needs attention", action: "Check status" },
   review: { label: "Ready for review", action: "Review plan" },
-  approved: { label: "Approved", action: "Open proposal" },
-  publishing: { label: "Publishing issue", action: "Check status" },
-  published: { label: "Issue published", action: "Open proposal" },
+  approved: { label: "Ready for PR", action: "Open proposal" },
+  publishing: { label: "Preparing PR", action: "Check status" },
+  published: { label: "Ready for PR", action: "Open proposal" },
   deferred: { label: "Deferred", action: "Open proposal" },
   rejected: { label: "Rejected", action: "Open proposal" },
 } as const;
@@ -39,7 +40,7 @@ export function listProposalStage(proposal: {
   review?: string;
   workStatus?: { operationState?: string; issueState?: string };
   detail?: PlanContent & {
-    handoff?: { publication?: unknown; githubIssue?: unknown };
+    handoff?: { id?: string; publication?: unknown; githubIssue?: unknown };
   };
 }): ProposalStage {
   return proposalStage({
@@ -52,6 +53,7 @@ export function listProposalStage(proposal: {
       proposal.detail?.handoff?.publication ??
       proposal.detail?.handoff?.githubIssue
     ),
+    handoffReady: !!proposal.detail?.handoff,
     operationState: proposal.workStatus?.operationState,
     issueState: proposal.workStatus?.issueState,
   });
@@ -63,10 +65,12 @@ export function proposalStage({
   operationState,
   issueState,
   issueConfirmed,
+  handoffReady,
 }: ProposalStageInput): ProposalStage {
   if (issueConfirmed) return "published";
   if (issueState === "failed" || issueState === "unknown") return "attention";
   if (issueState === "queued" || issueState === "running") return "publishing";
+  if (handoffReady) return "approved";
   if (review === "accepted") return "approved";
   if (review === "deferred") return "deferred";
   if (review === "rejected") return "rejected";

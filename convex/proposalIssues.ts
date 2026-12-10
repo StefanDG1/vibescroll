@@ -46,6 +46,67 @@ export const previewContext = internalQuery({
   },
 });
 
+export const prepareHandoff = mutation({
+  args: {
+    ...target,
+    expectedVersion: v.number(),
+    contextHash: v.string(),
+    key: v.string(),
+  },
+  returns: v.any(),
+  handler: async (ctx, args) => {
+    proposalOperationKey.parse(args.key);
+    const p = await proposalPrincipal(ctx, args.proposalId, true);
+    if (p.detail.handoff) {
+      return {
+        handoff: p.detail.handoff,
+        replayed: true,
+      };
+    }
+    ensure(
+      currentProposal(p) &&
+        p.proposal.version === args.expectedVersion &&
+        p.context.contextHash === args.contextHash,
+      "APPROVAL_STALE",
+      "Approve the exact current plan and target repository.",
+    );
+    ensure(
+      p.detail.disposition === "relevant" &&
+        !!p.detail.proposedChange &&
+        p.detail.acceptanceCriteria.length > 0,
+      "APPROVAL_STALE",
+      "This plan needs a concrete change and acceptance criteria before starting a PR.",
+    );
+    const pending =
+      p.detail.work?.pendingOperationId &&
+      (await ctx.db.get(
+        p.detail.work.pendingOperationId as Id<"proposalOperations">,
+      ));
+    ensure(
+      !pending || ["complete", "failed", "stale"].includes(pending.state),
+      "SOURCE_BUSY",
+      "Finish or reconcile the pending plan before starting a PR.",
+    );
+    if (p.proposal.review !== "accepted") {
+      await ctx.db.patch(p.proposal._id, {
+        review: "accepted",
+        updatedAt: Date.now(),
+      });
+    }
+    const frozen = await prepareIssueCore(ctx, {
+      proposalId: args.proposalId,
+      expectedVersion: args.expectedVersion,
+      expectedReview: "accepted",
+      contextHash: args.contextHash,
+      key: args.key,
+    });
+    return {
+      handoff: frozen.handoff,
+      replayed: frozen.replayed,
+    };
+  },
+});
+
 export const approve = mutation({
   args: {
     ...target,

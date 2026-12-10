@@ -14,6 +14,7 @@ const operations = {
   proposalComment: ["mutation", api.proposalLoop.comment],
   proposalPlanQuote: ["query", api.proposalLoop.quote],
   proposalPlanStart: ["mutation", api.proposalLoop.start],
+  proposalHandoffPrepare: ["mutation", api.proposalIssues.prepareHandoff],
   proposalIssuePreview: ["action", api.proposalIssueActions.preview],
   proposalIssueApprove: ["mutation", api.proposalIssues.approve],
   proposalIssueRetry: ["mutation", api.proposalIssues.retry],

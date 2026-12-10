@@ -19,9 +19,10 @@ const proposalFixture = vi.hoisted(() => ({ work: {} as Record<string, unknown> 
 vi.mock("./lib/use-proposal-work", () => ({ useProposalWork: () => proposalFixture.work }));
 
 it.each([
-  { name: "ready", draft: "", action: "Implement proposal" },
+  { name: "ready", draft: "", action: "Start PR" },
   { name: "revision", draft: "Change the integration scope", action: "Update proposal" },
   { name: "issue preview", draft: "", action: "Create tracking issue" },
+  { name: "direct handoff", draft: "", action: "Open in Codex" },
   { name: "tracked", draft: "", action: "Open in Codex" },
   { name: "starting", draft: "", action: "Working on your proposal" },
   { name: "generating", draft: "", action: "Working on your proposal" },
@@ -33,7 +34,12 @@ it.each([
       version: 2, current: true, discussionRevision: 1, contextHash: "context", generatedVersion: 2,
       body: { disposition: "relevant", proposedChange: "Use the existing editor.", acceptanceCriteria: ["Keyboard navigation works"] },
       operation: name === "generating" ? { state: "running" } : undefined,
-      handoff: name === "tracked" ? { publication: issue } : undefined,
+      handoff:
+        name === "tracked"
+          ? { id: "work_tracked01", publication: issue }
+          : name === "direct handoff"
+            ? { id: "work_direct01", repository: "example/project" }
+            : undefined,
     },
     draft, messages: [], updateDraft: vi.fn(), quote: { version: 2, discussionRevision: 1, maximumCredits: 3 },
     starting: name === "starting",
@@ -44,8 +50,20 @@ it.each([
     href: "/app/org/proposals/proposal", presentation: "reader", popup: true, enabled: true,
   }));
   expect(html).toContain(action);
+  expect(html).toContain("data-proposal-progress");
   expect(html).not.toContain("Checking availability");
   if (name === "issue preview") expect(html).toContain("Private GitHub issue");
+  if (name === "direct handoff") {
+    const encoded = html.match(/href="(codex:\/\/[^"]+)"/)?.[1];
+    expect(encoded).toBeDefined();
+    const launch = new URL(encoded!.replaceAll("&amp;", "&"));
+    expect(launch.searchParams.get("originUrl")).toBe("https://github.com/example/project.git");
+    const prompt = launch.searchParams.get("prompt");
+    expect(prompt).toContain("<!-- vibescroll-handoff:work_direct01 -->");
+    expect(prompt).toContain("https://scroll.companynerve.com/app/org/proposals/proposal");
+    expect(prompt).toContain("report_project_outcome");
+    expect(html).not.toContain("Tracking issue");
+  }
   if (name === "tracked") {
     const encoded = html.match(/href="(codex:\/\/[^"]+)"/)?.[1];
     expect(encoded).toBeDefined();

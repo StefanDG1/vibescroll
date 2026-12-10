@@ -225,6 +225,55 @@ it("opens the proposal workspace after one project selection", async () => {
   expect(closed.find((node) => node.props["data-project-shortlist"] === true)?.props.hidden).toBeUndefined();
 });
 
+it("renders explicit action chips, proposal stage pills, vertical other projects, and inline workspace when requested", () => {
+  const projects = [
+    { id: "alpha", name: "Alpha" },
+    { id: "beta", name: "Beta" },
+    { id: "gamma", name: "Gamma" },
+  ];
+  const proposal = {
+    id: "ready-plan",
+    projectId: "alpha",
+    projectName: "Alpha",
+    title: "Tighten card affordances",
+    version: 1,
+    review: "unreviewed",
+    disposition: "relevant",
+    proposedChange: "Elevate cards",
+    acceptanceCriteria: ["Hover and focus are visible"],
+  };
+  const onFocusProjects = vi.fn();
+  const onWorkspaceOpenChange = vi.fn();
+  const applyRef = { current: null as { open: () => void; openPrimary?: () => void } | null };
+  const view = () => ProjectProposalComposer({
+    organizationId: "org",
+    sourceId: "source",
+    analysisVersionId: "v1",
+    insight: { id: "i", title: "Title", claim: "Claim" },
+    projects,
+    compactProjects: projects,
+    existingProposals: [proposal],
+    suggestions: [{ ...projects[1], topics: ["coding"] }],
+    disabled: false,
+    call: vi.fn(),
+    aiFirst: true,
+    inlineWorkspace: true,
+    applyRef,
+    onFocusProjects,
+    onWorkspaceOpenChange,
+  });
+  const initial = render(view);
+  expect(initial.some((node) => Array.isArray(node.props.children) && node.props.children.includes("Ready"))).toBe(true);
+  expect(initial.some((node) => Array.isArray(node.props.children) && node.props.children.includes("Review"))).toBe(true);
+  expect(initial.some((node) => node.props["data-other-projects-popover"] === true)).toBe(true);
+  applyRef.current!.open();
+  expect(onFocusProjects).toHaveBeenCalledTimes(1);
+  applyRef.current!.openPrimary?.();
+  expect(onWorkspaceOpenChange).toHaveBeenCalledWith(true);
+  const opened = render(view);
+  expect(opened.some((node) => node.props["data-inline-proposal-workspace"] === true)).toBe(true);
+});
+
 it.each([false, true])(
   "does not let an older HTTP Trends read overwrite a live update or denial: denial=%s",
   async (denied) => {

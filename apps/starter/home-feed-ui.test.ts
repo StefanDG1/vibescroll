@@ -376,3 +376,36 @@ it("replaces Context reviewed pills with proposal counts and review actions on h
   expect(html).toContain("1 to review");
   expect(html).toContain("work-project-review-chip");
 });
+
+it("marks active slide media state and enables ambient backdrop framing on browse thumbnails", () => {
+  const detail = {
+    ...feedDemoDetails["feed-demo-0"],
+    thumbnailAssetIds: ["asset-1"],
+  };
+  const ambientCalls: boolean[] = [];
+  const html = renderToStaticMarkup(
+    createElement(FeedPostCardCore, {
+      post: { id: detail.id, title: detail.title, authorName: null, kind: "instagram", thumbnailAssetIds: ["asset-1"] },
+      detail,
+      active: true,
+      current: true,
+      mode: "browse",
+      demo: false,
+      readOnly: true,
+      organizationId: "workspace",
+      call: async () => ({}),
+      base: "/app/workspace",
+      onReaction: () => {},
+      onVisible: () => {},
+      onRetry: () => {},
+      renderThumbnail: (props) => {
+        ambientCalls.push(Boolean(props.ambient));
+        return createElement("span", { className: "source-thumb" });
+      },
+    }),
+  );
+  expect(html).toContain('data-active-slide-media="true"');
+  expect(html).toContain("data-post-slide-copy");
+  expect(html).not.toContain("Open full post");
+  expect(ambientCalls.some(Boolean)).toBe(true);
+});

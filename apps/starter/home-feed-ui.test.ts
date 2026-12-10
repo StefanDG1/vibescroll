@@ -403,3 +403,30 @@ it("marks active slide media state and enables ambient backdrop framing on brows
   expect(html).toContain('data-active-slide-media="true"');
   expect(ambientCalls.some(Boolean)).toBe(true);
 });
+
+it("renders Direction B Segmented Mode Switcher, bottom teaser, and 3-way desktop split control", () => {
+  const detail = feedDemoDetails["feed-demo-0"];
+  const html = renderToStaticMarkup(
+    createElement(FeedPostCardCore, {
+      post: { id: detail.id, title: detail.title, authorName: detail.authorName, kind: "instagram", thumbnailAssetIds: [] },
+      detail,
+      active: true,
+      current: true,
+      mode: "browse",
+      demo: false,
+      readOnly: false,
+      organizationId: "workspace",
+      call: async () => ({}),
+      base: "/app/workspace",
+      onReaction: () => {},
+      onVisible: () => {},
+      onRetry: () => {},
+    }),
+  );
+  expect(html).toContain('data-post-redesign="direction-b"');
+  expect(html).toContain("data-mobile-mode-switcher");
+  expect(html).toContain("data-desktop-split-tabs");
+  expect(html).toContain("data-projects-teaser");
+  expect(html).toContain("data-mini-post-strip");
+  expect(html).not.toContain("data-quick-apply");
+});

@@ -1499,11 +1499,24 @@
   display: grid;
   gap: 10px 24px;
   grid-template-areas:
-    "creator copy"
+    "creator creator"
     "gallery copy"
     "actions copy";
   grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
+  transition: grid-template-columns 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 721px) {
+  .feed > .post[data-feed-layout="browse"] .creator {
+    padding-bottom: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-desktop-split="read"] {
+    grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-desktop-split="proposals"] {
+    grid-template-columns: minmax(0, 0.56fr) minmax(0, 1fr);
+  }
 }
 .feedPlaceholder {
   box-sizing: border-box;
@@ -1520,7 +1533,92 @@
   grid-area: creator;
   text-shadow: none;
 }
-.source > [data-post-carousel] { grid-area: gallery; }
+.source > [data-post-carousel],
+.galleryStage {
+  grid-area: gallery;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+.galleryFull {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  transition:
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.miniContextStrip,
+.mobileModeSwitcher,
+.mobileTeaserBar {
+  display: none;
+}
+.desktopSplitTabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--canvas);
+  min-inline-size: 0;
+  flex-shrink: 0;
+}
+.desktopSplitIndicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 6px;
+  background: var(--carbon-selected);
+  border: 1px solid color-mix(in srgb, var(--carbon-link) 35%, transparent);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.desktopSplitIndicator[data-split="split"] {
+  transform: translateX(100%);
+}
+.desktopSplitIndicator[data-split="proposals"] {
+  transform: translateX(200%);
+}
+.feed .creator .desktopSplitTabs button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--subtle);
+  font-size: 0.78rem;
+  font-weight: 580;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+.feed .creator .desktopSplitTabs button[aria-pressed="true"] {
+  color: var(--carbon-link);
+}
+.feed .creator .desktopSplitTabs button:focus-visible,
+.mobileModeSwitcher button:focus-visible,
+.mobileTeaserBar:focus-visible,
+.miniContextStrip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.feed .creator:has(.desktopSplitTabs) :global(.post-advanced-trigger) {
+  margin-inline-start: 4px;
+}
 .feed > .post[data-feed-layout="browse"] .poster {
   height: 100%;
   border-radius: 0;
@@ -1546,6 +1644,32 @@
   .sourceCopyInner {
     margin-block: 0;
     padding-block: 2px 12px;
+  }
+  .sourceCopyInner:has([data-inline-proposal-workspace]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding-block: 0;
+  }
+  .feed > .post[data-feed-layout="browse"] .sourceCopyInner:has([data-inline-proposal-workspace]) > :not(.plans) {
+    display: none;
+  }
+  .feed > .post[data-feed-layout="browse"] .plans:has([data-inline-proposal-workspace]),
+  .feed > .post[data-feed-layout="browse"] .planList:has([data-inline-proposal-workspace]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .feed > .post[data-feed-layout="browse"] .planList:has([data-inline-proposal-workspace]) > :global(.insight-project-suggestions) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .feed > .post[data-feed-layout="browse"] .planList:has([data-inline-proposal-workspace]) > .postActions {
+    display: none;
   }
   .feed > .post[data-feed-layout="browse"] .summary {
     font-size: 0.96rem;
@@ -1688,25 +1812,258 @@
   }
   .feedPlaceholder,
   .feed > .post[data-feed-layout="browse"] .source {
-    padding: 10px 12px;
-    gap: 2px;
+    padding: 8px 12px 10px;
+    gap: 6px;
     grid-template-areas: "creator" "gallery" "actions" "copy";
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(90px, 1.45fr) auto minmax(80px, 1.05fr);
-    transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    grid-template-rows: auto minmax(90px, 1.4fr) auto minmax(80px, 1.05fr);
+    transition: grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .feed > .post[data-feed-layout="browse"] .source[data-active-slide-media="false"] {
-    grid-template-rows: auto minmax(136px, 0.85fr) auto minmax(120px, 1.55fr);
+  .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode] {
+    grid-template-areas: "creator" "tabs" "gallery" "actions" "copy";
+    grid-template-rows: auto auto minmax(0, 1fr) auto 0px;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode="projects"] {
+    grid-template-rows: auto auto 58px 0px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .desktopSplitTabs {
+    display: none;
+  }
+  .mobileModeSwitcher {
+    grid-area: tabs;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--canvas);
+    min-inline-size: 0;
+  }
+  .mobileModeIndicator {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 8px;
+    background: var(--carbon-selected);
+    border: 1px solid color-mix(in srgb, var(--carbon-link) 36%, transparent);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .mobileModeIndicator[data-mode="projects"] {
+    transform: translateX(100%);
+  }
+  .mobileModeSwitcher button {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--subtle);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+  .mobileModeSwitcher button[aria-pressed="true"] {
+    color: var(--carbon-link);
+  }
+  .modeBadge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 19px;
+    height: 19px;
+    padding-inline: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--carbon-link) 18%, var(--panel));
+    color: var(--carbon-link);
+    font-size: 0.72rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode="projects"] .galleryFull {
+    opacity: 0;
+    transform: scale(0.96);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .miniContextStrip {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--carbon-hover) 56%, var(--panel));
+    color: var(--ink);
+    text-align: start;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    pointer-events: none;
+    transition:
+      opacity 220ms ease,
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode="projects"] .miniContextStrip {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .miniThumb {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--canvas);
+    display: grid;
+    place-items: center;
+  }
+  .miniThumb :global(.source-thumb) {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+  .miniThumb :global(.source-preview) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .miniCopy {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 1px;
+  }
+  .miniCopy strong {
+    font-size: 0.84rem;
+    font-weight: 620;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .miniCopy small {
+    font-size: 0.74rem;
+    color: var(--subtle);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .miniExpandIcon {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .feed > .post[data-feed-layout="browse"] .browseReactions {
+    display: grid;
+    gap: 6px;
+    margin-block-end: 0;
+    overflow: hidden;
+    transition: opacity 200ms ease;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode="projects"] .browseReactions {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .mobileTeaserBar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--carbon-link) 36%, var(--line));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--carbon-selected) 58%, var(--panel));
+    color: var(--ink);
+    text-align: start;
+    cursor: pointer;
+    transition: transform 120ms ease-out, background-color 160ms ease;
+  }
+  .mobileTeaserBar:active {
+    transform: scale(0.985);
+  }
+  .teaserMark {
+    flex: none;
+    display: inline-flex;
+  }
+  .teaserCopy {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 1px;
+  }
+  .teaserCopy strong {
+    font-size: 0.84rem;
+    font-weight: 620;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .teaserCopy small {
+    font-size: 0.76rem;
+    color: var(--subtle);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .teaserOpen {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--carbon-link);
+    font-size: 0.8rem;
+    font-weight: 630;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode="post"] .sourceCopy {
+    opacity: 0;
+    padding: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode="projects"] .sourceCopy {
+    opacity: 1;
+    padding: 4px 2px 10px;
+    animation: projects-panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes projects-panel-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   .feed > .post[data-feed-layout="browse"] .posterWithSummary {
-    flex: 0 0 50%;
+    flex: 0 0 54%;
   }
   .slideCopy {
-    padding: 10px 14px;
+    padding: 12px 14px;
   }
   .slideCopy p {
-    font-size: 0.875rem;
-    line-height: 1.45;
+    font-size: 0.89rem;
+    line-height: 1.5;
   }
   .feedPlaceholder {
     height: 100%;
@@ -1723,15 +2080,29 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .feed > .post[data-feed-layout="browse"] .source,
+  .galleryFull,
+  .miniContextStrip,
+  .desktopSplitIndicator,
+  .mobileModeIndicator,
+  .mobileTeaserBar,
+  .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode="projects"] .sourceCopy,
   .post[data-feed-layout] .poster :global(.source-ambient),
   .slideFrame :global(.source-ambient) {
     transition: none;
+    animation: none;
   }
 }
 :global(html[data-motion="off"]) .feed > .post[data-feed-layout="browse"] .source,
+:global(html[data-motion="off"]) .galleryFull,
+:global(html[data-motion="off"]) .miniContextStrip,
+:global(html[data-motion="off"]) .desktopSplitIndicator,
+:global(html[data-motion="off"]) .mobileModeIndicator,
+:global(html[data-motion="off"]) .mobileTeaserBar,
+:global(html[data-motion="off"]) .feed > .post[data-feed-layout="browse"] .source[data-mobile-mode="projects"] .sourceCopy,
 :global(html[data-motion="off"]) .post[data-feed-layout] .poster :global(.source-ambient),
 :global(html[data-motion="off"]) .slideFrame :global(.source-ambient) {
   transition: none;
+  animation: none;
 }
 
 .feed[data-full-post] > .post[data-feed-layout="browse"] {

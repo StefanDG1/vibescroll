@@ -15,6 +15,7 @@ import {
   MessageSquareText,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   FolderGit2,
   MoreHorizontal,
   MoreVertical,
@@ -173,8 +174,10 @@ export function FeedPostCardCore({
   const [demoLiked, setDemoLiked] = useState(true);
   const [demoLikeAnimation, setDemoLikeAnimation] = useState(0);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [mobileMode, setMobileMode] = useState<"post" | "projects">("post");
+  const [desktopSplit, setDesktopSplit] = useState<"read" | "split" | "proposals">("split");
+  const [desktopViewport, setDesktopViewport] = useState(false);
   const applyRef = useRef<ApplyToPost>(null);
-  const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
   const interfaceMotion = useInterfaceMotion();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const lastTap = useRef(0);
@@ -297,6 +300,14 @@ export function FeedPostCardCore({
     } else lastTap.current = event.timeStamp;
   }
   useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(min-width: 721px)");
+    const sync = () => setDesktopViewport(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
     if (!article.current || typeof IntersectionObserver === "undefined") return;
     if (mode === "snap") return;
     const observer = new IntersectionObserver(
@@ -337,6 +348,21 @@ export function FeedPostCardCore({
   const quickApply =
     mode === "browse" && !demo && !preview && !readOnly && canApply &&
     projectPanel === undefined && Boolean(detail?.projects.length && insight && analysisVersionId);
+  const totalProjectItems = proposals.length + recommendations.length;
+  const slideTotal = 1 + insights.length + (detail?.resources?.length ?? 0);
+  const teaserLabel =
+    proposals.length > 0 && recommendations.length > 0
+      ? `${proposals.length} ${proposals.length === 1 ? "proposal" : "proposals"} · ${recommendations.length} ${recommendations.length === 1 ? "match" : "matches"}`
+      : proposals.length > 0
+        ? `${proposals.length} ${proposals.length === 1 ? "proposal" : "proposals"} ready`
+        : recommendations.length > 0
+          ? `${recommendations.length} matched ${recommendations.length === 1 ? "project" : "projects"}`
+          : "Apply to a project";
+  const teaserProject = proposals[0]
+    ? { id: proposals[0].projectId, name: proposals[0].projectName }
+    : recommendations[0]
+      ? { id: recommendations[0].id, name: recommendations[0].name }
+      : detail?.projects[0];
   const reactions = preview ? (
     <button
       type="button"
@@ -368,9 +394,6 @@ export function FeedPostCardCore({
       }
       notice={likeError}
       onSettings={mode ? undefined : () => setSettingsOpen(true)}
-      action={quickApply && (
-        <span className={styles.applyHost} ref={setQuickApplyHost} />
-      )}
     />
   );
   const next = nextPost ? (
@@ -411,8 +434,17 @@ export function FeedPostCardCore({
         aiFirst={mode === "browse" && !demo}
         localPreview={localPreview}
         showRepositoryIcons={!!renderProjectMark && !demo && !localPreview}
-        quickActionHost={quickApplyHost}
+        hideQuickApply={mode === "browse"}
+        inlineWorkspace={mode === "browse" && desktopViewport}
         applyRef={mode === "browse" ? applyRef : undefined}
+        onFocusProjects={() => {
+          setMobileMode("projects");
+          setDesktopSplit("proposals");
+        }}
+        onExpandOtherProjects={() => setMobileMode("projects")}
+        onWorkspaceOpenChange={(workspaceOpen) => {
+          if (workspaceOpen) setDesktopSplit("proposals");
+        }}
         suggestions={detail.suggestions.items}
         disabled={readOnly || demo || !canApply}
         call={call}
@@ -491,6 +523,9 @@ export function FeedPostCardCore({
     <section
       className={styles.source}
       data-feed-column="source"
+      data-post-redesign="direction-b"
+      data-mobile-mode={mode === "browse" && quickApply ? mobileMode : undefined}
+      data-desktop-split={mode === "browse" && quickApply ? desktopSplit : undefined}
       data-active-slide-media={mode === "browse" ? activeSlideHasMedia : undefined}
       aria-labelledby={`feed-title-${post.id}`}
       onPointerDown={pointerDown}
@@ -518,6 +553,22 @@ export function FeedPostCardCore({
         {detail?.url ? (
           <PostOriginals urls={detail.originalLinks ?? [detail.url]} />
         ) : null}
+        {quickApply && (
+          <fieldset className={styles.desktopSplitTabs} data-desktop-split-tabs>
+            <legend className="sr-only">Post column layout</legend>
+            <span className={styles.desktopSplitIndicator} data-split={desktopSplit} aria-hidden="true" />
+            {(["read", "split", "proposals"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={desktopSplit === option}
+                onClick={() => setDesktopSplit(option)}
+              >
+                {option === "read" ? "Read" : option === "split" ? "Split" : "Proposals"}
+              </button>
+            ))}
+          </fieldset>
+        )}
         {settingsAction}
         {!mode && !demo && !preview && showTour && <FeedTour />}
         {!mode && (
@@ -530,76 +581,160 @@ export function FeedPostCardCore({
           </button>
         )}
       </div>
+      {quickApply && (
+        <fieldset className={styles.mobileModeSwitcher} data-mobile-mode-switcher>
+          <legend className="sr-only">Post view</legend>
+          <span className={styles.mobileModeIndicator} data-mode={mobileMode} aria-hidden="true" />
+          <button
+            type="button"
+            aria-pressed={mobileMode === "post"}
+            onClick={() => setMobileMode("post")}
+          >
+            {slideTotal > 1 ? `Post & Insights (${slideTotal})` : "Post"}
+          </button>
+          <button
+            type="button"
+            aria-pressed={mobileMode === "projects"}
+            onClick={() => setMobileMode("projects")}
+          >
+            <span>Projects & proposals</span>
+            {totalProjectItems > 0 && (
+              <span className={styles.modeBadge}>{totalProjectItems}</span>
+            )}
+          </button>
+        </fieldset>
+      )}
       {mode === "browse" ? (
-        <HomePostSlides
-          requestedInsightId={requestedInsightId}
-          onSlideChange={(index) => setActiveSlide(index)}
-          resources={detail?.resources?.map((resource) => {
-            const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
-            const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
-            return {
-              id: `resource:${resource.id}`,
-              label: resource.name,
-              card: <PostResourceCard resource={resource} note={note} slide />,
-            };
-          })}
-          insights={insights.map((item) => ({
-            id: item.id,
-            card: (
-              <div className={styles.insightSlide} data-insight-id={item.id} data-scroll-within-post>
-                {item.frame && (
-                  <button
-                    className={styles.slideFrame}
-                    type="button"
-                    aria-label="View source frame"
-                    onClick={() => item.frame && onViewFrame?.(item.frame)}
-                  >
-                    {demo ? (
-                      <ImageView
-                        render={renderImage}
-                        src={`/product/${item.frame.id}.webp`}
-                        alt=""
-                        fill
-                        sizes="(max-width:720px) 100vw, 620px"
-                        className={styles.demoInsightFrame}
-                      />
-                    ) : (
-                      <Thumbnail
-                        render={renderThumbnail}
-                        candidates={[item.frame.id]}
-                        kind="upload"
-                        ambient
-                        resolve={preview?.resolveEvidenceFrame}
-                      />
+        <div className={styles.galleryStage} data-gallery-stage>
+          <div className={styles.galleryFull} inert={mobileMode === "projects" && !desktopViewport}>
+            <HomePostSlides
+              requestedInsightId={requestedInsightId}
+              onSlideChange={(index) => setActiveSlide(index)}
+              resources={detail?.resources?.map((resource) => {
+                const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
+                const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
+                return {
+                  id: `resource:${resource.id}`,
+                  label: resource.name,
+                  card: <PostResourceCard resource={resource} note={note} slide />,
+                };
+              })}
+              insights={insights.map((item) => ({
+                id: item.id,
+                card: (
+                  <div className={styles.insightSlide} data-insight-id={item.id} data-scroll-within-post>
+                    {item.frame && (
+                      <button
+                        className={styles.slideFrame}
+                        type="button"
+                        aria-label="View source frame"
+                        onClick={() => item.frame && onViewFrame?.(item.frame)}
+                      >
+                        {demo ? (
+                          <ImageView
+                            render={renderImage}
+                            src={`/product/${item.frame.id}.webp`}
+                            alt=""
+                            fill
+                            sizes="(max-width:720px) 100vw, 620px"
+                            className={styles.demoInsightFrame}
+                          />
+                        ) : (
+                          <Thumbnail
+                            render={renderThumbnail}
+                            candidates={[item.frame.id]}
+                            kind="upload"
+                            ambient
+                            resolve={preview?.resolveEvidenceFrame}
+                          />
+                        )}
+                        <span><ImageIcon size={15} aria-hidden="true" /> Source frame</span>
+                      </button>
                     )}
-                    <span><ImageIcon size={15} aria-hidden="true" /> Source frame</span>
-                  </button>
-                )}
-                <div className={styles.slideCopy}>
-                  <h3><PostLinkText text={item.title ?? item.claim} /></h3>
-                  {item.title && item.title !== item.claim && <p><PostLinkText text={item.claim} /></p>}
-                  {!item.frame && item.hasTranscript && (
-                    <a href={`${sourceHref}#source-transcript`}>View transcript</a>
-                  )}
-                  <PostInsightResources resources={detail?.resources} insightId={item.id} />
-                </div>
-              </div>
-            ),
-          }))}
-        >
-          {firstSlideSummary ? (
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll the complete post summary.
-            <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
-              {poster}
-              <div className={styles.slideCopy}>
-                <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
-              </div>
-            </section>
-          ) : poster}
-        </HomePostSlides>
+                    <div className={styles.slideCopy}>
+                      <h3><PostLinkText text={item.title ?? item.claim} /></h3>
+                      {item.title && item.title !== item.claim && <p><PostLinkText text={item.claim} /></p>}
+                      {!item.frame && item.hasTranscript && (
+                        <a href={`${sourceHref}#source-transcript`}>View transcript</a>
+                      )}
+                      <PostInsightResources resources={detail?.resources} insightId={item.id} />
+                    </div>
+                  </div>
+                ),
+              }))}
+            >
+              {firstSlideSummary ? (
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll the complete post summary.
+                <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
+                  {poster}
+                  <div className={styles.slideCopy}>
+                    <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
+                  </div>
+                </section>
+              ) : poster}
+            </HomePostSlides>
+          </div>
+          <button
+            type="button"
+            className={styles.miniContextStrip}
+            data-mini-post-strip
+            aria-label="Back to post and insights"
+            tabIndex={mobileMode === "projects" && !desktopViewport ? 0 : -1}
+            aria-hidden={mobileMode !== "projects" || desktopViewport}
+            onClick={() => setMobileMode("post")}
+          >
+            <span className={styles.miniThumb} aria-hidden="true">
+              <Thumbnail
+                render={renderThumbnail}
+                candidates={displayPoster}
+                kind={post.kind}
+                demo={demo}
+                resolve={thumbnailResolver}
+              />
+            </span>
+            <span className={styles.miniCopy}>
+              <strong>{title}</strong>
+              <small>
+                {slideTotal > 1
+                  ? `Slide ${activeSlide + 1} of ${slideTotal} · Tap to read post`
+                  : "Tap to read post"}
+              </small>
+            </span>
+            <span className={styles.miniExpandIcon} aria-hidden="true">
+              <ChevronDown size={17} />
+            </span>
+          </button>
+        </div>
       ) : poster}
       {mode === "browse" && (preview || engagement || quickApply) && (
-        <div className={styles.browseReactions}>{reactions}</div>
+        <div className={styles.browseReactions}>
+          {reactions}
+          {quickApply && (
+            <button
+              type="button"
+              className={styles.mobileTeaserBar}
+              data-projects-teaser
+              onClick={() => setMobileMode("projects")}
+            >
+              {teaserProject && (
+                <span className={styles.teaserMark} aria-hidden="true">
+                  {renderProjectMark?.({
+                    name: teaserProject.name,
+                    repositoryId: !demo && !localPreview ? teaserProject.id : undefined,
+                  }) ?? <FolderGit2 size={15} />}
+                </span>
+              )}
+              <span className={styles.teaserCopy}>
+                <strong>{title}</strong>
+                <small>{teaserLabel}</small>
+              </span>
+              <span className={styles.teaserOpen} aria-hidden="true">
+                Open
+                <ChevronUp size={15} />
+              </span>
+            </button>
+          )}
+        </div>
       )}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard. */}
       <div className={styles.sourceCopy} tabIndex={mode === "browse" ? 0 : undefined} data-scroll-within-post={mode === "browse" || undefined}>

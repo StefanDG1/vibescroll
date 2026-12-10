@@ -15,7 +15,10 @@ import {
   MessageSquareText,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   FolderGit2,
+  Maximize2,
+  Minimize2,
   MoreHorizontal,
   MoreVertical,
   Play,
@@ -173,8 +176,10 @@ export function FeedPostCardCore({
   const [demoLiked, setDemoLiked] = useState(true);
   const [demoLikeAnimation, setDemoLikeAnimation] = useState(0);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [projectsFocused, setProjectsFocused] = useState(false);
+  const [desktopViewport, setDesktopViewport] = useState(false);
   const applyRef = useRef<ApplyToPost>(null);
-  const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
+  const handleDragStart = useRef<number | null>(null);
   const interfaceMotion = useInterfaceMotion();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const lastTap = useRef(0);
@@ -297,6 +302,14 @@ export function FeedPostCardCore({
     } else lastTap.current = event.timeStamp;
   }
   useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(min-width: 721px)");
+    const sync = () => setDesktopViewport(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
     if (!article.current || typeof IntersectionObserver === "undefined") return;
     if (mode === "snap") return;
     const observer = new IntersectionObserver(
@@ -337,6 +350,8 @@ export function FeedPostCardCore({
   const quickApply =
     mode === "browse" && !demo && !preview && !readOnly && canApply &&
     projectPanel === undefined && Boolean(detail?.projects.length && insight && analysisVersionId);
+  const totalProjectItems = proposals.length + recommendations.length;
+  const slideTotal = 1 + insights.length + (detail?.resources?.length ?? 0);
   const reactions = preview ? (
     <button
       type="button"
@@ -369,7 +384,23 @@ export function FeedPostCardCore({
       notice={likeError}
       onSettings={mode ? undefined : () => setSettingsOpen(true)}
       action={quickApply && (
-        <span className={styles.applyHost} ref={setQuickApplyHost} />
+        <button
+          type="button"
+          className={styles.mobileFocusToggle}
+          data-focus-projects-toggle
+          aria-pressed={projectsFocused}
+          onClick={() => setProjectsFocused((currentFocus) => !currentFocus)}
+        >
+          <span>{projectsFocused ? "Show post" : "Focus projects"}</span>
+          {!projectsFocused && totalProjectItems > 0 && (
+            <span className={styles.focusCount}>{totalProjectItems}</span>
+          )}
+          {projectsFocused ? (
+            <ChevronDown size={15} aria-hidden="true" />
+          ) : (
+            <ChevronUp size={15} aria-hidden="true" />
+          )}
+        </button>
       )}
     />
   );
@@ -411,8 +442,14 @@ export function FeedPostCardCore({
         aiFirst={mode === "browse" && !demo}
         localPreview={localPreview}
         showRepositoryIcons={!!renderProjectMark && !demo && !localPreview}
-        quickActionHost={quickApplyHost}
+        hideQuickApply={mode === "browse"}
+        inlineWorkspace={mode === "browse" && desktopViewport}
         applyRef={mode === "browse" ? applyRef : undefined}
+        onFocusProjects={() => setProjectsFocused(true)}
+        onExpandOtherProjects={() => setProjectsFocused(true)}
+        onWorkspaceOpenChange={(workspaceOpen) => {
+          if (workspaceOpen) setProjectsFocused(true);
+        }}
         suggestions={detail.suggestions.items}
         disabled={readOnly || demo || !canApply}
         call={call}
@@ -491,6 +528,8 @@ export function FeedPostCardCore({
     <section
       className={styles.source}
       data-feed-column="source"
+      data-post-redesign="direction-a"
+      data-projects-focused={mode === "browse" ? projectsFocused : undefined}
       data-active-slide-media={mode === "browse" ? activeSlideHasMedia : undefined}
       aria-labelledby={`feed-title-${post.id}`}
       onPointerDown={pointerDown}
@@ -518,6 +557,22 @@ export function FeedPostCardCore({
         {detail?.url ? (
           <PostOriginals urls={detail.originalLinks ?? [detail.url]} />
         ) : null}
+        {quickApply && (
+          <button
+            type="button"
+            className={styles.desktopFocusToggle}
+            data-desktop-focus-toggle
+            aria-pressed={projectsFocused}
+            onClick={() => setProjectsFocused((currentFocus) => !currentFocus)}
+          >
+            {projectsFocused ? (
+              <Minimize2 size={15} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={15} aria-hidden="true" />
+            )}
+            <span>{projectsFocused ? "Restore split" : "Focus projects"}</span>
+          </button>
+        )}
         {settingsAction}
         {!mode && !demo && !preview && showTour && <FeedTour />}
         {!mode && (
@@ -531,78 +586,146 @@ export function FeedPostCardCore({
         )}
       </div>
       {mode === "browse" ? (
-        <HomePostSlides
-          requestedInsightId={requestedInsightId}
-          onSlideChange={(index) => setActiveSlide(index)}
-          resources={detail?.resources?.map((resource) => {
-            const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
-            const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
-            return {
-              id: `resource:${resource.id}`,
-              label: resource.name,
-              card: <PostResourceCard resource={resource} note={note} slide />,
-            };
-          })}
-          insights={insights.map((item) => ({
-            id: item.id,
-            card: (
-              <div className={styles.insightSlide} data-insight-id={item.id} data-scroll-within-post>
-                {item.frame && (
-                  <button
-                    className={styles.slideFrame}
-                    type="button"
-                    aria-label="View source frame"
-                    onClick={() => item.frame && onViewFrame?.(item.frame)}
-                  >
-                    {demo ? (
-                      <ImageView
-                        render={renderImage}
-                        src={`/product/${item.frame.id}.webp`}
-                        alt=""
-                        fill
-                        sizes="(max-width:720px) 100vw, 620px"
-                        className={styles.demoInsightFrame}
-                      />
-                    ) : (
-                      <Thumbnail
-                        render={renderThumbnail}
-                        candidates={[item.frame.id]}
-                        kind="upload"
-                        ambient
-                        resolve={preview?.resolveEvidenceFrame}
-                      />
+        <div className={styles.galleryStage} data-gallery-stage>
+          <div className={styles.galleryFull} inert={projectsFocused && !desktopViewport}>
+            <HomePostSlides
+              requestedInsightId={requestedInsightId}
+              onSlideChange={(index) => setActiveSlide(index)}
+              resources={detail?.resources?.map((resource) => {
+                const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
+                const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
+                return {
+                  id: `resource:${resource.id}`,
+                  label: resource.name,
+                  card: <PostResourceCard resource={resource} note={note} slide />,
+                };
+              })}
+              insights={insights.map((item) => ({
+                id: item.id,
+                card: (
+                  <div className={styles.insightSlide} data-insight-id={item.id} data-scroll-within-post>
+                    {item.frame && (
+                      <button
+                        className={styles.slideFrame}
+                        type="button"
+                        aria-label="View source frame"
+                        onClick={() => item.frame && onViewFrame?.(item.frame)}
+                      >
+                        {demo ? (
+                          <ImageView
+                            render={renderImage}
+                            src={`/product/${item.frame.id}.webp`}
+                            alt=""
+                            fill
+                            sizes="(max-width:720px) 100vw, 620px"
+                            className={styles.demoInsightFrame}
+                          />
+                        ) : (
+                          <Thumbnail
+                            render={renderThumbnail}
+                            candidates={[item.frame.id]}
+                            kind="upload"
+                            ambient
+                            resolve={preview?.resolveEvidenceFrame}
+                          />
+                        )}
+                        <span><ImageIcon size={15} aria-hidden="true" /> Source frame</span>
+                      </button>
                     )}
-                    <span><ImageIcon size={15} aria-hidden="true" /> Source frame</span>
-                  </button>
-                )}
-                <div className={styles.slideCopy}>
-                  <h3><PostLinkText text={item.title ?? item.claim} /></h3>
-                  {item.title && item.title !== item.claim && <p><PostLinkText text={item.claim} /></p>}
-                  {!item.frame && item.hasTranscript && (
-                    <a href={`${sourceHref}#source-transcript`}>View transcript</a>
-                  )}
-                  <PostInsightResources resources={detail?.resources} insightId={item.id} />
-                </div>
-              </div>
-            ),
-          }))}
-        >
-          {firstSlideSummary ? (
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll the complete post summary.
-            <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
-              {poster}
-              <div className={styles.slideCopy}>
-                <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
-              </div>
-            </section>
-          ) : poster}
-        </HomePostSlides>
+                    <div className={styles.slideCopy}>
+                      <h3><PostLinkText text={item.title ?? item.claim} /></h3>
+                      {item.title && item.title !== item.claim && <p><PostLinkText text={item.claim} /></p>}
+                      {!item.frame && item.hasTranscript && (
+                        <a href={`${sourceHref}#source-transcript`}>View transcript</a>
+                      )}
+                      <PostInsightResources resources={detail?.resources} insightId={item.id} />
+                    </div>
+                  </div>
+                ),
+              }))}
+            >
+              {firstSlideSummary ? (
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Let keyboard readers scroll the complete post summary.
+                <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
+                  {poster}
+                  <div className={styles.slideCopy}>
+                    <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
+                  </div>
+                </section>
+              ) : poster}
+            </HomePostSlides>
+          </div>
+          <button
+            type="button"
+            className={styles.miniContextStrip}
+            data-mini-post-strip
+            aria-label="Expand post and insights"
+            tabIndex={projectsFocused && !desktopViewport ? 0 : -1}
+            aria-hidden={!projectsFocused || desktopViewport}
+            onClick={() => setProjectsFocused(false)}
+          >
+            <span className={styles.miniThumb} aria-hidden="true">
+              <Thumbnail
+                render={renderThumbnail}
+                candidates={displayPoster}
+                kind={post.kind}
+                demo={demo}
+                resolve={thumbnailResolver}
+              />
+            </span>
+            <span className={styles.miniCopy}>
+              <strong>{title}</strong>
+              <small>
+                {slideTotal > 1
+                  ? `Slide ${activeSlide + 1} of ${slideTotal} · Tap to expand post`
+                  : "Tap to expand post"}
+              </small>
+            </span>
+            <span className={styles.miniExpandIcon} aria-hidden="true">
+              <ChevronDown size={17} />
+            </span>
+          </button>
+        </div>
       ) : poster}
       {mode === "browse" && (preview || engagement || quickApply) && (
         <div className={styles.browseReactions}>{reactions}</div>
       )}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard. */}
       <div className={styles.sourceCopy} tabIndex={mode === "browse" ? 0 : undefined} data-scroll-within-post={mode === "browse" || undefined}>
+        {quickApply && (
+          <button
+            type="button"
+            className={styles.mobileSheetHandle}
+            data-sheet-handle
+            aria-expanded={projectsFocused}
+            aria-label={projectsFocused ? "Collapse projects panel" : "Expand projects panel"}
+            onClick={() => setProjectsFocused((currentFocus) => !currentFocus)}
+            onPointerDown={(event) => {
+              if (event.pointerType === "mouse") return;
+              handleDragStart.current = event.clientY;
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerUp={(event) => {
+              if (handleDragStart.current === null) return;
+              const delta = event.clientY - handleDragStart.current;
+              handleDragStart.current = null;
+              if (delta < -18) setProjectsFocused(true);
+              else if (delta > 18) setProjectsFocused(false);
+            }}
+            onPointerCancel={() => {
+              handleDragStart.current = null;
+            }}
+          >
+            <span className={styles.sheetPill} aria-hidden="true" />
+            <span className={styles.sheetHandleMeta}>
+              <span>Proposals &amp; projects</span>
+              <span className={styles.sheetHandleCue}>
+                {projectsFocused ? "Collapse" : "Expand"}
+                {projectsFocused ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+              </span>
+            </span>
+          </button>
+        )}
         <div className={styles.sourceCopyInner}>
         {fullReader ? <h1 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h1> :
           <h2 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h2>}

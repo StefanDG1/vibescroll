@@ -1499,11 +1499,21 @@
   display: grid;
   gap: 10px 24px;
   grid-template-areas:
-    "creator copy"
+    "creator creator"
     "gallery copy"
     "actions copy";
   grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
+  transition: grid-template-columns 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 721px) {
+  .feed > .post[data-feed-layout="browse"] .creator {
+    padding-bottom: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-projects-focused="true"] {
+    grid-template-columns: minmax(0, 0.56fr) minmax(0, 1fr);
+  }
 }
 .feedPlaceholder {
   box-sizing: border-box;
@@ -1520,7 +1530,70 @@
   grid-area: creator;
   text-shadow: none;
 }
-.source > [data-post-carousel] { grid-area: gallery; }
+.source > [data-post-carousel],
+.galleryStage {
+  grid-area: gallery;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+.galleryFull {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  transition:
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.miniContextStrip {
+  display: none;
+}
+.feed .creator .desktopFocusToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  padding: 0 11px;
+  margin-inline-start: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--carbon-hover) 50%, var(--panel));
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 580;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.feed .creator .desktopFocusToggle[aria-pressed="true"] {
+  background: var(--carbon-selected);
+  border-color: color-mix(in srgb, var(--carbon-link) 42%, var(--line));
+  color: var(--carbon-link);
+}
+@media (hover: hover) {
+  .feed .creator .desktopFocusToggle:hover {
+    background: var(--carbon-hover);
+    border-color: color-mix(in srgb, var(--carbon-action) 42%, var(--line));
+  }
+}
+.desktopFocusToggle:focus-visible,
+.mobileFocusToggle:focus-visible,
+.miniContextStrip:focus-visible,
+.mobileSheetHandle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.feed .creator:has(.desktopFocusToggle) :global(.post-advanced-trigger) {
+  margin-inline-start: 4px;
+}
+.mobileFocusToggle,
+.mobileSheetHandle {
+  display: none;
+}
 .feed > .post[data-feed-layout="browse"] .poster {
   height: 100%;
   border-radius: 0;
@@ -1546,6 +1619,32 @@
   .sourceCopyInner {
     margin-block: 0;
     padding-block: 2px 12px;
+  }
+  .sourceCopyInner:has([data-inline-proposal-workspace]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding-block: 0;
+  }
+  .feed > .post[data-feed-layout="browse"] .sourceCopyInner:has([data-inline-proposal-workspace]) > :not(.plans) {
+    display: none;
+  }
+  .feed > .post[data-feed-layout="browse"] .plans:has([data-inline-proposal-workspace]),
+  .feed > .post[data-feed-layout="browse"] .planList:has([data-inline-proposal-workspace]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .feed > .post[data-feed-layout="browse"] .planList:has([data-inline-proposal-workspace]) > :global(.insight-project-suggestions) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .feed > .post[data-feed-layout="browse"] .planList:has([data-inline-proposal-workspace]) > .postActions {
+    display: none;
   }
   .feed > .post[data-feed-layout="browse"] .summary {
     font-size: 0.96rem;
@@ -1688,15 +1787,193 @@
   }
   .feedPlaceholder,
   .feed > .post[data-feed-layout="browse"] .source {
-    padding: 10px 12px;
-    gap: 2px;
+    padding: 8px 12px 0;
+    gap: 4px;
     grid-template-areas: "creator" "gallery" "actions" "copy";
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(90px, 1.45fr) auto minmax(80px, 1.05fr);
-    transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    grid-template-rows: auto minmax(90px, 1.25fr) auto minmax(115px, 1.15fr);
+    transition: grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .feed > .post[data-feed-layout="browse"] .source[data-active-slide-media="false"] {
-    grid-template-rows: auto minmax(136px, 0.85fr) auto minmax(120px, 1.55fr);
+    grid-template-rows: auto minmax(132px, 0.78fr) auto minmax(140px, 1.55fr);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-projects-focused="true"] {
+    grid-template-rows: auto 60px auto minmax(0, 1fr);
+  }
+  .feed .creator .desktopFocusToggle {
+    display: none;
+  }
+  .mobileFocusToggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-inline-start: auto;
+    min-height: 36px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--carbon-hover) 55%, var(--panel));
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 590;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease-out;
+  }
+  .mobileFocusToggle:active {
+    transform: scale(0.97);
+  }
+  .mobileFocusToggle[aria-pressed="true"] {
+    background: var(--carbon-selected);
+    border-color: color-mix(in srgb, var(--carbon-link) 42%, var(--line));
+    color: var(--carbon-link);
+  }
+  .focusCount {
+    display: inline-grid;
+    place-items: center;
+    min-width: 19px;
+    height: 19px;
+    padding-inline: 5px;
+    border-radius: 999px;
+    background: var(--carbon-selected);
+    color: var(--carbon-link);
+    font-size: 0.72rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-projects-focused="true"] .galleryFull {
+    opacity: 0;
+    transform: scale(0.96);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .miniContextStrip {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--carbon-hover) 56%, var(--panel));
+    color: var(--ink);
+    text-align: start;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    pointer-events: none;
+    transition:
+      opacity 220ms ease,
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 160ms ease;
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-projects-focused="true"] .miniContextStrip {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .miniThumb {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--canvas);
+    display: grid;
+    place-items: center;
+  }
+  .miniThumb :global(.source-thumb) {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+  .miniThumb :global(.source-preview) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .miniCopy {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 2px;
+  }
+  .miniCopy strong {
+    font-size: 0.84rem;
+    font-weight: 620;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .miniCopy small {
+    font-size: 0.74rem;
+    color: var(--subtle);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .miniExpandIcon {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .feed > .post[data-feed-layout="browse"] .sourceCopy {
+    margin-inline: -12px;
+    padding: 0 12px 14px;
+    border-top: 1px solid var(--line);
+    border-radius: 16px 16px 0 0;
+    background: color-mix(in srgb, var(--carbon-hover) 22%, var(--panel));
+  }
+  .mobileSheetHandle {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: calc(100% + 24px);
+    margin: 0 -12px 6px;
+    padding: 7px 14px 6px;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+    background: color-mix(in srgb, var(--carbon-hover) 26%, var(--panel));
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: none;
+  }
+  .sheetPill {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--subtle) 45%, transparent);
+  }
+  .sheetHandleMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--subtle);
+  }
+  .sheetHandleCue {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--carbon-link);
+    font-weight: 620;
   }
   .feed > .post[data-feed-layout="browse"] .posterWithSummary {
     flex: 0 0 50%;
@@ -1723,12 +2000,20 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .feed > .post[data-feed-layout="browse"] .source,
+  .galleryFull,
+  .miniContextStrip,
+  .desktopFocusToggle,
+  .mobileFocusToggle,
   .post[data-feed-layout] .poster :global(.source-ambient),
   .slideFrame :global(.source-ambient) {
     transition: none;
   }
 }
 :global(html[data-motion="off"]) .feed > .post[data-feed-layout="browse"] .source,
+:global(html[data-motion="off"]) .galleryFull,
+:global(html[data-motion="off"]) .miniContextStrip,
+:global(html[data-motion="off"]) .desktopFocusToggle,
+:global(html[data-motion="off"]) .mobileFocusToggle,
 :global(html[data-motion="off"]) .post[data-feed-layout] .poster :global(.source-ambient),
 :global(html[data-motion="off"]) .slideFrame :global(.source-ambient) {
   transition: none;

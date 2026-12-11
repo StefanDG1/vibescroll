@@ -432,8 +432,26 @@ export const libraryContext = query({
       if (
         !p.references ||
         (await referencesCurrent(ctx, organizationId, p.references))
-      )
-        current.push({ _id: p._id, review: p.review });
+      ) {
+        const prs = Array.isArray(p.detail?.handoff?.githubPullRequests)
+          ? p.detail.handoff.githubPullRequests
+          : [];
+        current.push({
+          _id: p._id,
+          sourceId: p.sourceId,
+          review: p.review,
+          disposition: p.disposition,
+          ready: Boolean(
+            p.detail?.handoff ||
+              p.review === "accepted" ||
+              (p.disposition === "relevant" &&
+                p.detail?.proposedChange &&
+                p.detail?.acceptanceCriteria?.length),
+          ),
+          prsOpen: prs.filter((pr: any) => pr?.state === "open").length,
+          prsMerged: prs.filter((pr: any) => pr?.state === "merged").length,
+        });
+      }
     return {
       workspaceName: organization.name,
       privateLibrary: Boolean(organization.privateOwnerId),

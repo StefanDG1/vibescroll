@@ -48,7 +48,7 @@ export const read = query({
           if (seen.has(key)) continue;
           seen.add(key);
           const counts = await readPostEngagement(ctx, source, actor._id);
-          const [likes, saves, categories] = await Promise.all([
+          const [likes, saves, categories, sourceProposals] = await Promise.all([
             ctx.db
               .query("postEngagement")
               .withIndex("by_key_like_time", (q) =>
@@ -74,12 +74,64 @@ export const read = query({
               .query("sourceCategories")
               .withIndex("by_source", (q) => q.eq("sourceId", source._id))
               .take(40),
+            ctx.db
+              .query("proposals")
+              .withIndex("by_source", (q) => q.eq("sourceId", source._id))
+              .take(51),
           ]);
           const windowLikes = Math.min(likes.length, 100);
           const windowSaves = Math.min(
             saves.filter((row) => row.saved).length,
             100,
           );
+          const activeProposals = sourceProposals
+            .slice(0, 50)
+            .filter(
+              (proposal) =>
+                proposal.organizationId === organizationId &&
+                proposal.review !== "rejected",
+            );
+          let proposalsCount = 0;
+          let windowProposals = 0;
+          let readyPlans = 0;
+          let prsOpen = 0;
+          let prsMerged = 0;
+          let windowPrs = 0;
+          for (const proposal of activeProposals) {
+            proposalsCount += 1;
+            const touchedAt = proposal.updatedAt ?? proposal.createdAt ?? 0;
+            if (touchedAt >= windowStart && touchedAt < windowEnd) {
+              windowProposals += 1;
+            }
+            const detail = proposal.detail as Record<string, any> | undefined;
+            if (
+              detail?.handoff ||
+              proposal.review === "accepted" ||
+              (proposal.disposition === "relevant" &&
+                detail?.proposedChange &&
+                Array.isArray(detail?.acceptanceCriteria) &&
+                detail.acceptanceCriteria.length > 0)
+            ) {
+              readyPlans += 1;
+            }
+            const prs = Array.isArray(detail?.handoff?.githubPullRequests)
+              ? detail.handoff.githubPullRequests
+              : [];
+            for (const pr of prs) {
+              if (pr?.state === "open") prsOpen += 1;
+              else if (pr?.state === "merged") prsMerged += 1;
+              const prAt =
+                typeof pr?.observedAt === "number" ? pr.observedAt : touchedAt;
+              if (
+                (pr?.state === "open" || pr?.state === "merged") &&
+                prAt >= windowStart &&
+                prAt < windowEnd
+              ) {
+                windowPrs += 1;
+              }
+            }
+          }
+          const buildActivity = proposalsCount + prsOpen * 2 + prsMerged * 3;
           let platform = "unknown platform";
           try {
             platform = new URL(source.url ?? source.canonical).hostname.replace(
@@ -102,7 +154,14 @@ export const read = query({
             saves: counts.shares,
             windowLikes,
             windowSaves,
-            limited: likes.length > 100 || saves.length > 100,
+            proposals: proposalsCount,
+            windowProposals,
+            readyPlans,
+            prsOpen,
+            prsMerged,
+            windowPrs,
+            buildActivity,
+            limited: likes.length > 100 || saves.length > 100 || sourceProposals.length > 50,
             activity: windowLikes + windowSaves,
           });
         } catch (error) {
@@ -112,17 +171,40 @@ export const read = query({
       }
     posts.sort(
       (a, b) =>
+        b.prsMerged - a.prsMerged ||
+        b.prsOpen - a.prsOpen ||
+        b.proposals - a.proposals ||
         b.activity - a.activity ||
-        b.likes - a.likes ||
+        b.saves - a.saves ||
         a.id.localeCompare(b.id),
     );
     const creators = new Map<
       string,
-      { name: string; posts: number; activity: number; limited: boolean }
+      {
+        name: string;
+        posts: number;
+        activity: number;
+        proposals: number;
+        prsOpen: number;
+        prsMerged: number;
+        buildActivity: number;
+        saves: number;
+        limited: boolean;
+      }
     >();
     const categories = new Map<
       string,
-      { name: string; posts: number; activity: number; limited: boolean }
+      {
+        name: string;
+        posts: number;
+        activity: number;
+        proposals: number;
+        prsOpen: number;
+        prsMerged: number;
+        buildActivity: number;
+        saves: number;
+        limited: boolean;
+      }
     >();
     for (const post of posts) {
       for (const [map, keys] of [
@@ -134,12 +216,22 @@ export const read = query({
             name,
             posts: 0,
             activity: 0,
+            proposals: 0,
+            prsOpen: 0,
+            prsMerged: 0,
+            buildActivity: 0,
+            saves: 0,
             limited: false,
           };
           map.set(name, {
             name,
             posts: old.posts + 1,
             activity: old.activity + post.activity,
+            proposals: old.proposals + post.proposals,
+            prsOpen: old.prsOpen + post.prsOpen,
+            prsMerged: old.prsMerged + post.prsMerged,
+            buildActivity: old.buildActivity + post.buildActivity,
+            saves: old.saves + post.saves,
             limited: old.limited || post.limited,
           });
         }
@@ -148,6 +240,7 @@ export const read = query({
       [...map.values()]
         .sort(
           (a, b) =>
+            b.buildActivity - a.buildActivity ||
             b.activity - a.activity ||
             b.posts - a.posts ||
             a.name.localeCompare(b.name),
@@ -169,13 +262,19 @@ export const read = query({
       totals: {
         windowLikes: posts.reduce((n, p) => n + p.windowLikes, 0),
         windowSaves: posts.reduce((n, p) => n + p.windowSaves, 0),
+        proposals: posts.reduce((n, p) => n + p.proposals, 0),
+        windowProposals: posts.reduce((n, p) => n + p.windowProposals, 0),
+        readyPlans: posts.reduce((n, p) => n + p.readyPlans, 0),
+        prsOpen: posts.reduce((n, p) => n + p.prsOpen, 0),
+        prsMerged: posts.reduce((n, p) => n + p.prsMerged, 0),
+        windowPrs: posts.reduce((n, p) => n + p.windowPrs, 0),
         limited: posts.some((p) => p.limited),
       },
       posts,
       creators: sorted(creators),
       categories: sorted(categories),
       interpretation:
-        "Current Likes changed in the window and first recorded distinct-person Saves. Category/creator groups overlap. These are sampled VibeScroll counts, not source-platform popularity or measured outcomes.",
+        "Workspace proposals and tracked pull requests on sampled posts alongside distinct-person requests saved to VibeScroll. Category/creator groups overlap. These are sampled VibeScroll counts, not source-platform popularity.",
       creditsSpent: 0,
       analysisStarted: false,
     };

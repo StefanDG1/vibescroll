@@ -1,12 +1,46 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ArrowUpRight, Heart, Users, Video } from "lucide-react";
+import {
+  ArrowUpRight,
+  FileCheck2,
+  GitMerge,
+  GitPullRequest,
+  Users,
+} from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../convex/_generated/api";
 import { ErrorState } from "./assistant-elements/error-state";
 import { useTrendsLive } from "@/lib/use-source-live";
 import styles from "./trends-dashboard.module.css";
+
 type Trends = FunctionReturnType<typeof api.postTrends.read>;
+
+type TrendGroupItem = {
+  name: string;
+  posts: number;
+  activity: number;
+  proposals?: number;
+  prsOpen?: number;
+  prsMerged?: number;
+  buildActivity?: number;
+  saves?: number;
+  limited: boolean;
+};
+
+type TrendPostItem = {
+  id: string;
+  title: string;
+  creator: string | null;
+  saves: number;
+  windowSaves: number;
+  proposals?: number;
+  windowProposals?: number;
+  readyPlans?: number;
+  prsOpen?: number;
+  prsMerged?: number;
+  buildActivity?: number;
+  limited: boolean;
+};
 
 export function TrendsDashboard({
   organizationId,
@@ -54,7 +88,17 @@ export function TrendsDashboard({
           moreAvailable: false,
           maximumWindowRowsPerPostAndSignal: 100,
         },
-        totals: { windowLikes: 0, windowSaves: 0, limited: false },
+        totals: {
+          windowLikes: 0,
+          windowSaves: 0,
+          proposals: 0,
+          windowProposals: 0,
+          readyPlans: 0,
+          prsOpen: 0,
+          prsMerged: 0,
+          windowPrs: 0,
+          limited: false,
+        },
         posts: [],
         creators: [],
         categories: [],
@@ -106,39 +150,89 @@ export function TrendsDashboard({
     );
   const count = (n: number, limited = false) =>
     `${n.toLocaleString()}${limited ? "+" : ""}`;
-  function groups(title: string, items: Trends["creators"]) {
-    const max = Math.max(1, ...items.map((item) => item.activity));
+
+  const totalProposals = data?.totals?.proposals ?? 0;
+  const windowProposals = data?.totals?.windowProposals ?? 0;
+  const totalPrsOpen = data?.totals?.prsOpen ?? 0;
+  const totalPrsMerged = data?.totals?.prsMerged ?? 0;
+  const windowSaves = data?.totals?.windowSaves ?? 0;
+  const postsList: TrendPostItem[] = (data?.posts ?? []) as TrendPostItem[];
+  const creatorItems: TrendGroupItem[] = (data?.creators ?? []) as TrendGroupItem[];
+  const categoryItems: TrendGroupItem[] = (data?.categories ?? []) as TrendGroupItem[];
+
+  function groupScore(item: TrendGroupItem) {
+    return item.buildActivity && item.buildActivity > 0
+      ? item.buildActivity
+      : item.saves && item.saves > 0
+        ? item.saves
+        : item.posts;
+  }
+
+  function groupPrimaryStat(item: TrendGroupItem) {
+    const prs = (item.prsOpen ?? 0) + (item.prsMerged ?? 0);
+    if (prs > 0) return `${prs} ${prs === 1 ? "PR" : "PRs"}`;
+    if ((item.proposals ?? 0) > 0) {
+      const n = item.proposals ?? 0;
+      return `${n} ${n === 1 ? "proposal" : "proposals"}`;
+    }
+    return `${item.posts} ${item.posts === 1 ? "post" : "posts"}`;
+  }
+
+  function groupDetail(item: TrendGroupItem) {
+    const parts = [
+      `${item.posts} sampled ${item.posts === 1 ? "post" : "posts"}`,
+    ];
+    if ((item.proposals ?? 0) > 0) {
+      const n = item.proposals ?? 0;
+      parts.push(`${n} ${n === 1 ? "proposal" : "proposals"}`);
+    }
+    if ((item.prsMerged ?? 0) > 0) {
+      parts.push(`${item.prsMerged} shipped`);
+    } else if ((item.prsOpen ?? 0) > 0) {
+      parts.push(`${item.prsOpen} PR open`);
+    }
+    if ((item.saves ?? 0) > 1) {
+      parts.push(`${count(item.saves ?? 0, item.limited)} requests`);
+    }
+    return parts.join(" · ");
+  }
+
+  function groups(title: string, items: TrendGroupItem[]) {
+    const max = Math.max(1, ...items.map(groupScore));
     return (
       <section className={styles.group}>
         <h2>{title}</h2>
         {!items.length ? (
           <p className={styles.muted}>More activity needed</p>
         ) : (
-          items.map((item) => (
-            <div className={styles.groupRow} key={item.name}>
-              <div>
-                <span>{item.name.replaceAll("_", " ")}</span>
-                <strong>{count(item.activity, item.limited)}</strong>
+          items.map((item) => {
+            const score = groupScore(item);
+            return (
+              <div className={styles.groupRow} key={item.name}>
+                <div>
+                  <span>{item.name.replaceAll("_", " ")}</span>
+                  <strong>{groupPrimaryStat(item)}</strong>
+                </div>
+                <div className={styles.bar} aria-hidden="true">
+                  <span style={{ width: `${(100 * score) / max}%` }} />
+                </div>
+                <small>{groupDetail(item)}</small>
               </div>
-              <div className={styles.bar} aria-hidden="true">
-                <span style={{ width: `${(100 * item.activity) / max}%` }} />
-              </div>
-              <small>
-                {item.posts} sampled {item.posts === 1 ? "post" : "posts"}
-              </small>
-            </div>
-          ))
+            );
+          })
         )}
       </section>
     );
   }
+
   return (
-    <section className={styles.dashboard} aria-label="Activity on sampled posts">
+    <section className={styles.dashboard} aria-label="Build activity on sampled posts">
       <div className={styles.heading}>
         <div>
-          <h2>Activity on sampled posts</h2>
+          <h2>Build activity</h2>
           {data && !demo && data.windowEnd > data.windowStart && (
             <p className={styles.window}>
+              {data.sample.posts} recent {data.sample.posts === 1 ? "post" : "posts"} ·{" "}
               {new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" })
                 .formatRange(new Date(data.windowStart), new Date(data.windowEnd - 1))} UTC
             </p>
@@ -165,92 +259,113 @@ export function TrendsDashboard({
       ) : (
         <>
           <div className={styles.metrics}>
-            <div>
-              <Video size={18} aria-hidden="true" />
-              <strong>{data.sample.posts}</strong>
-              <span>Sampled posts</span>
+            <div className={styles.metricCard}>
+              <FileCheck2 size={18} aria-hidden="true" />
+              <strong>{count(totalProposals, data.totals.limited)}</strong>
+              <span>
+                Proposals{windowProposals > 0 ? ` · ${windowProposals} in window` : ""}
+              </span>
             </div>
-            <div>
-              <Heart size={18} aria-hidden="true" />
-              <strong>
-                {count(data.totals.windowLikes, data.totals.limited)}
-              </strong>
-              <span>Current likes in window</span>
+            <div className={styles.metricCard}>
+              <GitPullRequest size={18} aria-hidden="true" />
+              <strong>{count(totalPrsOpen)}</strong>
+              <span>PRs open</span>
             </div>
-            <div>
+            <div className={styles.metricCard} data-accent={totalPrsMerged > 0 ? "positive" : undefined}>
+              <GitMerge size={18} aria-hidden="true" />
+              <strong>{count(totalPrsMerged)}</strong>
+              <span>PRs shipped</span>
+            </div>
+            <div className={styles.metricCard}>
               <Users size={18} aria-hidden="true" />
-              <strong>
-                {count(data.totals.windowSaves, data.totals.limited)}
-              </strong>
-              <span>First requests in window</span>
+              <strong>{count(windowSaves, data.totals.limited)}</strong>
+              <span>Requests in window</span>
             </div>
           </div>
-          {data.totals.windowLikes + data.totals.windowSaves === 0 && (
+          {totalProposals + totalPrsOpen + totalPrsMerged === 0 && (
             <p className={styles.empty}>
-              No likes or first requests were recorded in this window.
+              No proposals or PRs yet on these sampled posts. Open a post to start a plan.
             </p>
           )}
-          <div className={styles.groups}>
-            {groups("Creators", data.creators)}
-            {groups("Topics", data.categories)}
-          </div>
-          {!!data.posts.length && <details className={styles.posts}>
-            <summary>Posts in this sample</summary>
-            {data.posts.length ? (
-              data.posts.map((post) => (
-                <a
-                  key={post.id}
-                  href={`/app/${organizationId}/posts/${post.id}`}
-                >
-                  <div>
-                    <strong>{post.title}</strong>
-                    {post.creator && <small>{post.creator}</small>}
-                  </div>
-                  <span>
-                    <Heart size={14} aria-hidden="true" />
-                    {count(post.windowLikes, post.limited)}
-                    <span
-                      aria-label={`${count(post.windowSaves, post.limited)} people first requested this post in the window`}
+          {!!postsList.length && (
+            <section className={styles.posts} aria-label="Posts by build activity">
+              <h2>Posts by build activity</h2>
+              <div className={styles.postList}>
+                {postsList.map((post) => {
+                  const proposals = post.proposals ?? 0;
+                  const readyPlans = post.readyPlans ?? 0;
+                  const prsOpen = post.prsOpen ?? 0;
+                  const prsMerged = post.prsMerged ?? 0;
+                  return (
+                    <a
+                      key={post.id}
+                      href={`/app/${organizationId}/posts/${post.id}`}
                     >
-                      <Users size={14} aria-hidden="true" />
-                      {count(post.windowSaves, post.limited)}
-                    </span>
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                  </span>
-                </a>
-              ))
-            ) : (
-              <p className={styles.muted}>
-                Save and analyze a post to start your sample.
-              </p>
-            )}
-          </details>}
+                      <div className={styles.postCopy}>
+                        <strong>{post.title}</strong>
+                        {post.creator && <small>{post.creator}</small>}
+                      </div>
+                      <span className={styles.postSignals}>
+                        {prsMerged > 0 && (
+                          <span className={styles.signalMerged}>
+                            <GitMerge size={13} aria-hidden="true" />
+                            {prsMerged} shipped
+                          </span>
+                        )}
+                        {prsOpen > 0 && (
+                          <span className={styles.signalOpen}>
+                            <GitPullRequest size={13} aria-hidden="true" />
+                            {prsOpen} PR open
+                          </span>
+                        )}
+                        {proposals > 0 ? (
+                          <span className={styles.signalProposal}>
+                            {proposals} {proposals === 1 ? "proposal" : "proposals"}
+                            {readyPlans > 0 && prsOpen === 0 && prsMerged === 0
+                              ? ` · ${readyPlans} ready`
+                              : ""}
+                          </span>
+                        ) : (
+                          <span className={styles.signalIdle}>No proposals yet</span>
+                        )}
+                        {post.saves > 1 && (
+                          <span
+                            className={styles.signalDemand}
+                            aria-label={`Saved by ${count(post.saves, post.limited)} people`}
+                          >
+                            <Users size={13} aria-hidden="true" />
+                            {count(post.saves, post.limited)}
+                          </span>
+                        )}
+                        <ArrowUpRight size={16} className={styles.rowArrow} aria-hidden="true" />
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+          <div className={styles.groups}>
+            {groups("Creators", creatorItems)}
+            {groups("Topics", categoryItems)}
+          </div>
           <details className={styles.method}>
             <summary>About these numbers</summary>
             <p>{data.interpretation}</p>
             <p>
-              Requests count people who sent a link to VibeScroll, including
-              cached results. Each person counts once per post. The window uses
-              their first recorded request, not repeat attempts or outbound
-              shares.
+              Proposals and PRs reflect active (non-rejected) plans and linked GitHub
+              pull requests in this workspace for the sampled posts. Requests count
+              distinct people who submitted the same link to VibeScroll (including
+              cached results); each person counts once per post.
             </p>
             <p>
-              Up to {data.sample.maximumPosts} recent requested posts;{" "}
-              {data.sample.posts} readable now
+              Up to {data.sample.maximumPosts} recent posts; {data.sample.posts}{" "}
+              readable now
               {data.sample.moreAvailable
                 ? ", more posts are outside this sample"
                 : ""}
-              . Each post/signal window is capped at100; + means a lower bound.
-              Totals are from this sample, not your whole library. Historical
-              activity is not backfilled. Creator labels are reported names, not
-              verified identities.
-            </p>
-            <p>
-              {demo
-                ? "Empty-state preview"
-                : `Calendar window through ${new Date(data.windowEnd - 1).toLocaleDateString(undefined, { timeZone: "UTC" })} UTC`}
-              , including today. Likes are current preferences, not an immutable
-              event count. No model or credits are used for this view.
+              . Totals are from this sample, not your whole library. No model or
+              credits are used for this view.
             </p>
           </details>
         </>

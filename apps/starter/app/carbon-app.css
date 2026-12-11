@@ -392,15 +392,28 @@
   font-size: var(--carbon-type-fine);
 }
 .library-post-topic { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
-.library-post-proposals {
+.library-post-proposals,
+.library-post-pr-open,
+.library-post-pr-merged {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 1px 7px;
   border-radius: 999px;
+  font-weight: 560;
+}
+.library-post-proposals {
+  background: var(--soft);
+  color: var(--subtle);
+  border: 1px solid var(--line);
+}
+.library-post-pr-open {
   background: var(--carbon-selected);
   color: var(--carbon-link);
-  font-weight: 560;
+}
+.library-post-pr-merged {
+  background: color-mix(in srgb, var(--carbon-positive) 16%, transparent);
+  color: var(--carbon-positive);
 }
 .library-post-state[data-state="failed"],
 .library-post-state[data-state="needs_upload"] { color: var(--carbon-error); }

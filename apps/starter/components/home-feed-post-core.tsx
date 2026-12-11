@@ -14,8 +14,10 @@ import {
   BookmarkPlus,
   MessageSquareText,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   FolderGit2,
+  Globe,
   MoreHorizontal,
   MoreVertical,
   Play,
@@ -34,7 +36,7 @@ import {
 import { useInterfaceMotion } from "./motion-preference";
 import { InsightCardControl } from "./insight-card-control";
 import { PostInsightStrip } from "./post-insight-strip";
-import { HomePostSlides } from "./home-post-slides";
+import { HomePostSlides, type PostSlidesControl } from "./home-post-slides";
 import { PostLinkText, PostTextCard } from "./post-text-card";
 import { PostInsightResources, PostResourceCard } from "./post-resource-card";
 import { PostEngagement } from "./post-engagement";
@@ -176,8 +178,21 @@ export function FeedPostCardCore({
   const [projectsExpanded, setProjectsExpanded] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const applyRef = useRef<ApplyToPost>(null);
+  const sourceRef = useRef<HTMLElement>(null);
   const sourceCopyRef = useRef<HTMLDivElement>(null);
-  const gestureStart = useRef<{ y: number; scrollTop: number } | null>(null);
+  const slideControlRef = useRef<PostSlidesControl>(null);
+  const collapseProgressRef = useRef(0);
+  const morphRafRef = useRef<number | null>(null);
+  const wheelSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchGesture = useRef<{
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocity: number;
+    startProgress: number;
+    startScrollTop: number;
+    mode: "idle" | "scrub" | "scroll";
+  } | null>(null);
   const stripGestureStart = useRef<number | null>(null);
   const expandGuarded = useRef(false);
   const expandGuardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -405,8 +420,43 @@ export function FeedPostCardCore({
   useEffect(() => {
     return () => {
       if (expandGuardTimer.current) clearTimeout(expandGuardTimer.current);
+      if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
+      if (morphRafRef.current !== null) cancelAnimationFrame(morphRafRef.current);
     };
   }, []);
+
+  const applyMorphVar = useEffectEvent((progress: number, scrubbing: boolean) => {
+    const clamped = Math.min(1, Math.max(0, progress));
+    collapseProgressRef.current = clamped;
+    const el = sourceRef.current;
+    if (!el) return;
+    if (scrubbing) el.setAttribute("data-morph-scrubbing", "true");
+    else el.removeAttribute("data-morph-scrubbing");
+    if (morphRafRef.current !== null) cancelAnimationFrame(morphRafRef.current);
+    morphRafRef.current = requestAnimationFrame(() => {
+      morphRafRef.current = null;
+      sourceRef.current?.style.setProperty("--collapse", clamped.toFixed(4));
+    });
+  });
+
+  const settleMorph = useEffectEvent((expanded: boolean) => {
+    if (wheelSettleTimer.current) {
+      clearTimeout(wheelSettleTimer.current);
+      wheelSettleTimer.current = null;
+    }
+    const target = expanded ? 1 : 0;
+    collapseProgressRef.current = target;
+    const el = sourceRef.current;
+    if (el) {
+      el.removeAttribute("data-morph-scrubbing");
+      el.style.setProperty("--collapse", String(target));
+    }
+    setProjectsExpanded(expanded);
+  });
+
+  function expandProjectsSmooth() {
+    settleMorph(true);
+  }
 
   function restorePostMedia() {
     expandGuarded.current = true;
@@ -414,7 +464,7 @@ export function FeedPostCardCore({
     expandGuardTimer.current = setTimeout(() => {
       expandGuarded.current = false;
     }, 360);
-    setProjectsExpanded(false);
+    settleMorph(false);
     if (workspaceOpen) {
       applyRef.current?.closeWorkspace?.();
     }
@@ -423,6 +473,128 @@ export function FeedPostCardCore({
       behavior: interfaceMotion ? "smooth" : "instant",
     });
   }
+
+  const isWorkspaceOpen = useEffectEvent(() => workspaceOpen);
+
+  useEffect(() => {
+    if (mode !== "browse") return;
+    const copyEl = sourceCopyRef.current;
+    if (!copyEl) return;
+    const SCRUB_TRAVEL = 156;
+
+    const onWheel = (event: WheelEvent) => {
+      if (typeof window === "undefined" || window.innerWidth > 720) return;
+      if (Math.abs(event.deltaY) < 1) return;
+      const p = collapseProgressRef.current;
+      const dy = event.deltaY;
+
+      // Scrubbing downward 0 -> 1 collapses the insight card smoothly into the docked pill.
+      if (dy > 0 && p < 1 && !expandGuarded.current) {
+        event.preventDefault();
+        event.stopPropagation();
+        const next = Math.min(1, p + dy / SCRUB_TRAVEL);
+        applyMorphVar(next, true);
+        if (next >= 0.995) {
+          settleMorph(true);
+        } else {
+          if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
+          wheelSettleTimer.current = setTimeout(() => {
+            settleMorph(collapseProgressRef.current >= 0.32);
+          }, 180);
+        }
+        return;
+      }
+
+      // Scrubbing upward 1 -> 0 when scrolled to top of Proposals smoothly unfolds the carousel.
+      if (dy < 0 && p > 0 && !isWorkspaceOpen() && copyEl.scrollTop <= 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        const next = Math.max(0, p + dy / SCRUB_TRAVEL);
+        applyMorphVar(next, true);
+        if (next <= 0.005) {
+          settleMorph(false);
+        } else {
+          if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
+          wheelSettleTimer.current = setTimeout(() => {
+            settleMorph(collapseProgressRef.current >= 0.65);
+          }, 180);
+        }
+      }
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (typeof window === "undefined" || window.innerWidth > 720) return;
+      const y = event.touches[0]?.clientY;
+      if (y === undefined) return;
+      touchGesture.current = {
+        startY: y,
+        lastY: y,
+        lastTime: performance.now(),
+        velocity: 0,
+        startProgress: collapseProgressRef.current,
+        startScrollTop: copyEl.scrollTop,
+        mode: "idle",
+      };
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      const g = touchGesture.current;
+      const y = event.touches[0]?.clientY;
+      if (!g || y === undefined) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - g.lastTime);
+      g.velocity = (g.lastY - y) / dt; // positive = finger moving up (collapsing)
+      g.lastY = y;
+      g.lastTime = now;
+      const deltaUp = g.startY - y;
+
+      if (g.mode === "idle") {
+        if (Math.abs(deltaUp) < 6) return;
+        const canCollapse = deltaUp > 0 && g.startProgress < 1 && !expandGuarded.current;
+        const canExpand =
+          deltaUp < 0 &&
+          g.startProgress > 0 &&
+          !isWorkspaceOpen() &&
+          g.startScrollTop <= 2 &&
+          copyEl.scrollTop <= 2;
+        if (canCollapse || canExpand) {
+          g.mode = "scrub";
+        } else {
+          g.mode = "scroll";
+          return;
+        }
+      }
+
+      if (g.mode === "scrub") {
+        event.preventDefault();
+        const next = Math.min(1, Math.max(0, g.startProgress + deltaUp / SCRUB_TRAVEL));
+        applyMorphVar(next, true);
+      }
+    };
+
+    const onTouchEnd = () => {
+      const g = touchGesture.current;
+      touchGesture.current = null;
+      if (!g || g.mode !== "scrub") return;
+      const p = collapseProgressRef.current;
+      const projected = p + g.velocity * 140;
+      const threshold = g.startProgress < 0.5 ? 0.32 : 0.68;
+      settleMorph(projected >= threshold);
+    };
+
+    copyEl.addEventListener("wheel", onWheel, { passive: false });
+    copyEl.addEventListener("touchstart", onTouchStart, { passive: true });
+    copyEl.addEventListener("touchmove", onTouchMove, { passive: false });
+    copyEl.addEventListener("touchend", onTouchEnd, { passive: true });
+    copyEl.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    return () => {
+      copyEl.removeEventListener("wheel", onWheel);
+      copyEl.removeEventListener("touchstart", onTouchStart);
+      copyEl.removeEventListener("touchmove", onTouchMove);
+      copyEl.removeEventListener("touchend", onTouchEnd);
+      copyEl.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [mode]);
 
   const projectComposer =
     mode && detail?.projects.length && insight && analysisVersionId ? (
@@ -443,13 +615,13 @@ export function FeedPostCardCore({
         quickActionHost={quickApplyHost}
         hideQuickApply={mode === "browse"}
         inlineWorkspace={mode === "browse"}
-        onFocusProjects={mode === "browse" ? () => setProjectsExpanded(true) : undefined}
-        onExpandOtherProjects={mode === "browse" ? () => setProjectsExpanded(true) : undefined}
+        onFocusProjects={mode === "browse" ? expandProjectsSmooth : undefined}
+        onExpandOtherProjects={mode === "browse" ? expandProjectsSmooth : undefined}
         onWorkspaceOpenChange={
           mode === "browse"
             ? (nextOpen) => {
                 setWorkspaceOpen(nextOpen);
-                if (nextOpen) setProjectsExpanded(true);
+                if (nextOpen) expandProjectsSmooth();
               }
             : undefined
         }
@@ -548,8 +720,37 @@ export function FeedPostCardCore({
     </div>
   );
   const totalSlides = 1 + insights.length + (detail?.resources?.length ?? 0);
+  const activeInsight =
+    activeSlide >= 1 && activeSlide <= insights.length
+      ? insights[activeSlide - 1]
+      : undefined;
+  const activeResource =
+    activeSlide > insights.length
+      ? detail?.resources?.[activeSlide - 1 - insights.length]
+      : undefined;
+  const miniStripTitle = activeInsight
+    ? (activeInsight.title ?? activeInsight.claim)
+    : activeResource
+      ? activeResource.name
+      : title;
+  const miniStripSubtitle = activeInsight
+    ? `Insight ${activeSlide} of ${insights.length}`
+    : activeResource
+      ? `Resource · ${activeSlide + 1} / ${totalSlides}`
+      : totalSlides > 1
+        ? `Slide 1 of ${totalSlides}`
+        : "Original post";
+  const miniStripThumbIds = activeInsight?.frame
+    ? [activeInsight.frame.id]
+    : activeResource
+      ? []
+      : displayPoster;
+  const miniStripHasThumb = Boolean(
+    activeInsight?.frame || (!activeResource && hasPoster),
+  );
   const sourceSection = () => (
     <section
+      ref={sourceRef}
       className={styles.source}
       data-feed-column="source"
       data-active-slide-media={mode === "browse" ? activeSlideHasMedia : undefined}
@@ -600,11 +801,8 @@ export function FeedPostCardCore({
           data-visible={projectsExpanded || undefined}
           inert={!projectsExpanded}
         >
-          <button
-            type="button"
+          <div
             className={styles.miniPostStrip}
-            aria-label={`Show full post: ${title}`}
-            onClick={restorePostMedia}
             onTouchStart={(event) => {
               stripGestureStart.current = event.touches[0]?.clientY ?? null;
             }}
@@ -617,29 +815,63 @@ export function FeedPostCardCore({
               }
             }}
           >
-            <span className={styles.miniThumb} aria-hidden="true">
-              {hasPoster ? (
-                <Thumbnail
-                  render={renderThumbnail}
-                  candidates={displayPoster}
-                  kind={post.kind}
-                  demo={demo}
-                  resolve={thumbnailResolver}
-                />
-              ) : (
-                <FileText size={16} />
-              )}
-            </span>
-            <span className={styles.miniCopy}>
-              <strong>{title}</strong>
-              <small>Slide {activeSlide + 1} of {totalSlides}</small>
-            </span>
-            <ChevronDown size={16} className={styles.miniChevron} aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              className={styles.miniExpandTrigger}
+              aria-label={`Show full post: ${miniStripTitle}`}
+              onClick={restorePostMedia}
+            >
+              <span className={styles.miniThumb} aria-hidden="true">
+                {miniStripHasThumb ? (
+                  <Thumbnail
+                    render={renderThumbnail}
+                    candidates={miniStripThumbIds}
+                    kind={activeInsight?.frame ? "upload" : post.kind}
+                    demo={demo}
+                    resolve={
+                      activeInsight?.frame
+                        ? preview?.resolveEvidenceFrame
+                        : thumbnailResolver
+                    }
+                  />
+                ) : activeResource ? (
+                  <Globe size={16} />
+                ) : (
+                  <FileText size={16} />
+                )}
+              </span>
+              <span className={styles.miniCopy}>
+                <strong>{miniStripTitle}</strong>
+                <small>{miniStripSubtitle}</small>
+              </span>
+              <ChevronDown size={16} className={styles.miniChevron} aria-hidden="true" />
+            </button>
+            {totalSlides > 1 && (
+              <div className={styles.miniSteppers} aria-label="Change active slide">
+                <button
+                  type="button"
+                  aria-label="Previous slide"
+                  disabled={activeSlide === 0}
+                  onClick={() => slideControlRef.current?.show(activeSlide - 1)}
+                >
+                  <ChevronLeft size={15} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next slide"
+                  disabled={activeSlide >= totalSlides - 1}
+                  onClick={() => slideControlRef.current?.show(activeSlide + 1)}
+                >
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
       {mode === "browse" ? (
         <HomePostSlides
+          controlRef={slideControlRef}
           requestedInsightId={requestedInsightId}
           onSlideChange={(index) => setActiveSlide(index)}
           resources={detail?.resources?.map((resource) => {
@@ -651,10 +883,15 @@ export function FeedPostCardCore({
               card: <PostResourceCard resource={resource} note={note} slide />,
             };
           })}
-          insights={insights.map((item) => ({
+          insights={insights.map((item, insightIndex) => ({
             id: item.id,
             card: (
-              <div className={styles.insightSlide} data-insight-id={item.id} data-scroll-within-post>
+              <div
+                className={styles.insightSlide}
+                data-insight-id={item.id}
+                data-has-frame={Boolean(item.frame) || undefined}
+                data-scroll-within-post
+              >
                 {item.frame && (
                   <button
                     className={styles.slideFrame}
@@ -683,7 +920,12 @@ export function FeedPostCardCore({
                     <span><ImageIcon size={15} aria-hidden="true" /> Source frame</span>
                   </button>
                 )}
-                <div className={styles.slideCopy}>
+                <div className={`${styles.slideCopy}${item.frame ? "" : ` ${styles.textOnlySlideCopy}`}`}>
+                  {!item.frame && (
+                    <span className={styles.slideEyebrow}>
+                      Insight {insightIndex + 1} of {insights.length}
+                    </span>
+                  )}
                   <h3><PostLinkText text={item.title ?? item.claim} /></h3>
                   {item.title && item.title !== item.claim && <p><PostLinkText text={item.claim} /></p>}
                   {!item.frame && item.hasTranscript && (
@@ -725,70 +967,7 @@ export function FeedPostCardCore({
           mode === "browse"
             ? (event) => {
                 if (!projectsExpanded && !expandGuarded.current && event.currentTarget.scrollTop > 12) {
-                  setProjectsExpanded(true);
-                }
-              }
-            : undefined
-        }
-        onTouchStart={
-          mode === "browse"
-            ? (event) => {
-                const y = event.touches[0]?.clientY;
-                if (y !== undefined) {
-                  gestureStart.current = { y, scrollTop: event.currentTarget.scrollTop };
-                }
-              }
-            : undefined
-        }
-        onTouchMove={
-          mode === "browse"
-            ? (event) => {
-                const start = gestureStart.current;
-                const y = event.touches[0]?.clientY;
-                if (!start || y === undefined) return;
-                if (!projectsExpanded && !expandGuarded.current && start.y - y > 24) {
-                  setProjectsExpanded(true);
-                  gestureStart.current = null;
-                } else if (
-                  projectsExpanded &&
-                  !workspaceOpen &&
-                  start.scrollTop <= 2 &&
-                  event.currentTarget.scrollTop <= 2 &&
-                  y - start.y > 38
-                ) {
-                  restorePostMedia();
-                  gestureStart.current = null;
-                }
-              }
-            : undefined
-        }
-        onTouchEnd={
-          mode === "browse"
-            ? () => {
-                gestureStart.current = null;
-              }
-            : undefined
-        }
-        onTouchCancel={
-          mode === "browse"
-            ? () => {
-                gestureStart.current = null;
-              }
-            : undefined
-        }
-        onWheel={
-          mode === "browse"
-            ? (event) => {
-                if (typeof window === "undefined" || window.innerWidth > 720) return;
-                if (!projectsExpanded && !expandGuarded.current && event.deltaY > 14) {
-                  setProjectsExpanded(true);
-                } else if (
-                  projectsExpanded &&
-                  !workspaceOpen &&
-                  event.currentTarget.scrollTop <= 0 &&
-                  event.deltaY < -18
-                ) {
-                  restorePostMedia();
+                  expandProjectsSmooth();
                 }
               }
             : undefined

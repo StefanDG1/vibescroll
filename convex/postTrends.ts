@@ -5,6 +5,7 @@ import { ensure, PolicyError } from "../packages/policy";
 import { readablePostKey, readPostEngagement } from "./lib/postEngagementRead";
 import { engagementEnabled } from "./lib/postEngagement";
 import { knowledgeReadContext } from "./lib/knowledgeReadContext";
+import { summarizeProposalActivity } from "../packages/proposals/activity";
 
 export const read = query({
   args: {
@@ -103,23 +104,15 @@ export const read = query({
             if (touchedAt >= windowStart && touchedAt < windowEnd) {
               windowProposals += 1;
             }
+            const summary = summarizeProposalActivity(proposal);
+            if (summary.ready) readyPlans += 1;
+            prsOpen += summary.prsOpen;
+            prsMerged += summary.prsMerged;
             const detail = proposal.detail as Record<string, any> | undefined;
-            if (
-              detail?.handoff ||
-              proposal.review === "accepted" ||
-              (proposal.disposition === "relevant" &&
-                detail?.proposedChange &&
-                Array.isArray(detail?.acceptanceCriteria) &&
-                detail.acceptanceCriteria.length > 0)
-            ) {
-              readyPlans += 1;
-            }
             const prs = Array.isArray(detail?.handoff?.githubPullRequests)
               ? detail.handoff.githubPullRequests
               : [];
             for (const pr of prs) {
-              if (pr?.state === "open") prsOpen += 1;
-              else if (pr?.state === "merged") prsMerged += 1;
               const prAt =
                 typeof pr?.observedAt === "number" ? pr.observedAt : touchedAt;
               if (

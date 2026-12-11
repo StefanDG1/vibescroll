@@ -42,6 +42,7 @@ import {
   validateTypedProposal,
   type SourceProposal,
 } from "../packages/proposals/evidence";
+import { summarizeProposalActivity } from "../packages/proposals/activity";
 import { sharedTypedCitations } from "./lib/sourceCitations";
 import { invalidatePublicSource } from "./publicKnowledge";
 import { filing } from "./librarySpaces";
@@ -433,23 +434,12 @@ export const libraryContext = query({
         !p.references ||
         (await referencesCurrent(ctx, organizationId, p.references))
       ) {
-        const prs = Array.isArray(p.detail?.handoff?.githubPullRequests)
-          ? p.detail.handoff.githubPullRequests
-          : [];
         current.push({
           _id: p._id,
           sourceId: p.sourceId,
           review: p.review,
           disposition: p.disposition,
-          ready: Boolean(
-            p.detail?.handoff ||
-              p.review === "accepted" ||
-              (p.disposition === "relevant" &&
-                p.detail?.proposedChange &&
-                p.detail?.acceptanceCriteria?.length),
-          ),
-          prsOpen: prs.filter((pr: any) => pr?.state === "open").length,
-          prsMerged: prs.filter((pr: any) => pr?.state === "merged").length,
+          ...summarizeProposalActivity(p),
         });
       }
     return {

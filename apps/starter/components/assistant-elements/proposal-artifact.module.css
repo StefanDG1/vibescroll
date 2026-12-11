@@ -1513,7 +1513,7 @@
 }
 .chatControls .chatAction:disabled {
   background: var(--carbon-hover);
-  color: var(--subtle);
+  color: color-mix(in srgb, var(--ink) 55%, var(--subtle));
   cursor: default;
 }
 .chatControls .chatAction:focus-visible {
@@ -1576,6 +1576,17 @@
 .dockPill:disabled {
   opacity: 0.5;
   cursor: default;
+}
+@media (max-width: 720px) {
+  .dockActions {
+    gap: 5px;
+  }
+  .dockPill {
+    min-height: 30px;
+    padding: 4px 9px;
+    font-size: 0.74rem;
+    gap: 4px;
+  }
 }
 
 .handoffReview {

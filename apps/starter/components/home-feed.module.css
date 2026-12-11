@@ -1795,35 +1795,45 @@
     border-bottom: 0;
   }
   .feed > .post[data-feed-layout="browse"] .source > [data-post-carousel] {
+    min-height: 0;
+    max-height: 100%;
     overflow: hidden;
     transform-origin: top center;
-    transform: translateY(calc(var(--collapse, 0) * -10px)) scale(calc(1 - var(--collapse, 0) * 0.04));
-    opacity: clamp(0, calc(1 - var(--collapse, 0) * 1.35), 1);
+    transform: scale(calc(1 - var(--collapse, 0) * 0.04));
+    opacity: clamp(0, calc(1 - var(--collapse, 0) * 1.45), 1);
     will-change: transform, opacity;
     transition:
       transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
       opacity 220ms ease;
   }
   .feed > .post[data-feed-layout="browse"] .source .browseReactions {
+    min-height: 0;
+    max-height: 100%;
     overflow: hidden;
+    margin-block-end: calc(4px * (1 - var(--collapse, 0)));
     opacity: clamp(0, calc(1 - var(--collapse, 0) * 1.7), 1);
     transition: opacity 200ms ease;
   }
   .feed > .post[data-feed-layout="browse"] .source[data-projects-expanded="true"] > [data-post-carousel],
   .feed > .post[data-feed-layout="browse"] .source[data-projects-expanded="true"] .browseReactions {
     pointer-events: none;
+    max-height: 0;
   }
   .feed > .post[data-feed-layout="browse"] .source[data-projects-expanded="true"] .sourceCopy,
   .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .sourceCopy {
     overscroll-behavior-y: contain;
   }
   .miniPostStripWrap {
+    position: relative;
+    z-index: 2;
     grid-area: strip;
     display: flex;
     align-items: center;
+    min-height: 0;
     overflow: hidden;
+    background: var(--panel);
     opacity: clamp(0, calc((var(--collapse, 0) - 0.24) / 0.76), 1);
-    transform: translateY(calc((1 - var(--collapse, 0)) * 8px)) scale(calc(0.97 + var(--collapse, 0) * 0.03));
+    transform: translateY(calc((1 - var(--collapse, 0)) * 6px)) scale(calc(0.97 + var(--collapse, 0) * 0.03));
     pointer-events: none;
     will-change: transform, opacity;
     transition:
@@ -1992,9 +2002,6 @@
     border-radius: 0;
   }
   .placeholderCopy { align-content: start; padding-block-start: 10px; }
-  .feed > .post[data-feed-layout="browse"] .browseReactions {
-    margin-block-end: 4px;
-  }
   .feed > .post[data-feed-layout="browse"] .columns {
     border-radius: 0;
     border-inline: 0;

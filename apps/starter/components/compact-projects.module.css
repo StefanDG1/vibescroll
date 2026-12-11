@@ -253,138 +253,34 @@ button.tile:disabled {
   letter-spacing: -0.01em;
   color: var(--ink);
 }
-.otherPopoverWrap {
-  position: relative;
+.otherProjectsSection .sectionBar h3 {
+  color: var(--subtle);
+  font-size: 0.85rem;
+  font-weight: 590;
 }
-.otherTrigger {
+.inlineFilter {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--subtle);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 540;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 140ms ease, background-color 140ms ease;
-}
-.otherTrigger:hover,
-.otherTrigger[aria-expanded="true"] {
-  color: var(--ink);
-  background: var(--carbon-hover);
-}
-.otherTrigger:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-.otherChevron {
-  flex: none;
-  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.otherChevron[data-open="true"] {
-  transform: rotate(180deg);
-}
-.otherPopover {
-  position: absolute;
-  inset-inline-end: 0;
-  top: calc(100% + 6px);
-  z-index: 30;
-  width: min(19rem, calc(100vw - 32px));
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: var(--carbon-panel-radius, 10px);
-  background: var(--panel);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
-  transform-origin: top right;
-  opacity: 0;
-  transform: scale(0.96) translateY(-4px);
-  pointer-events: none;
-  transition:
-    opacity 150ms ease-out,
-    transform 170ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.otherPopover[data-open="true"] {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-.popoverList {
-  display: grid;
-  gap: 1px;
-  max-height: min(16rem, 42dvh);
-  margin: 0;
-  padding: 2px 0 0;
-  list-style: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-}
-.popoverItem:is(a, button) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.85rem;
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 120ms ease;
-}
-.popoverItem:is(a, button):hover:not(:disabled) {
-  background: var(--carbon-hover);
-}
-.popoverItem:is(a, button):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-.popoverItem [data-project-mark] {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  font-size: 0.68rem;
-}
-.popoverItem [data-project-mark] img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-}
-.popoverItem .rowAction {
-  width: 28px;
-  height: 28px;
-}
-.otherSearch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
+  gap: 6px;
+  min-height: 30px;
   padding: 0 8px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--canvas);
   color: var(--subtle);
 }
-.otherSearch input {
-  flex: 1;
+.inlineFilter:focus-within {
+  border-color: var(--carbon-link);
+}
+.inlineFilter input {
+  width: 7.5rem;
   min-width: 0;
-  min-height: 36px;
+  min-height: 28px;
   border: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   outline: none;
 }
 .otherEmpty {

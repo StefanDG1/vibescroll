@@ -14,10 +14,8 @@ import {
   BookmarkPlus,
   MessageSquareText,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   FolderGit2,
-  Globe,
   MoreHorizontal,
   MoreVertical,
   Play,
@@ -36,9 +34,9 @@ import {
 import { useInterfaceMotion } from "./motion-preference";
 import { InsightCardControl } from "./insight-card-control";
 import { PostInsightStrip } from "./post-insight-strip";
-import { HomePostSlides, type PostSlidesControl } from "./home-post-slides";
+import { HomePostSlides } from "./home-post-slides";
 import { PostLinkText, PostTextCard } from "./post-text-card";
-import { PostInsightResources, PostResourceCard } from "./post-resource-card";
+import { PostInsightResources, PostStandaloneResources } from "./post-resource-card";
 import { PostEngagement } from "./post-engagement";
 import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
 import type { ProjectMark } from "./project-mark";
@@ -180,8 +178,8 @@ export function FeedPostCardCore({
   const applyRef = useRef<ApplyToPost>(null);
   const sourceRef = useRef<HTMLElement>(null);
   const sourceCopyRef = useRef<HTMLDivElement>(null);
-  const slideControlRef = useRef<PostSlidesControl>(null);
   const collapseProgressRef = useRef(0);
+  const collapseCooldownUntil = useRef(0);
   const wheelSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchGesture = useRef<{
     startY: number;
@@ -438,8 +436,11 @@ export function FeedPostCardCore({
       clearTimeout(wheelSettleTimer.current);
       wheelSettleTimer.current = null;
     }
+    const wasCollapsed = collapseProgressRef.current >= 0.99;
     const target = expanded ? 1 : 0;
     collapseProgressRef.current = target;
+    collapseCooldownUntil.current =
+      expanded && !wasCollapsed ? performance.now() + 360 : 0;
     const el = sourceRef.current;
     if (el) {
       el.removeAttribute("data-morph-scrubbing");
@@ -504,11 +505,13 @@ export function FeedPostCardCore({
         return;
       }
 
-      // While minimized in Proposals/Workspace, keep extra downward wheel from chaining into the outer feed snap.
+      // Prevent same-gesture momentum or an open proposal workspace from chaining into the outer feed snap,
+      // while allowing deliberate downward scrolling at the bottom of Proposals/Projects to advance to the next post.
       if (
         dy > 0 &&
         p >= 0.99 &&
-        copyEl.scrollTop + copyEl.clientHeight >= copyEl.scrollHeight - 2
+        copyEl.scrollTop + copyEl.clientHeight >= copyEl.scrollHeight - 2 &&
+        (isWorkspaceOpen() || performance.now() < collapseCooldownUntil.current)
       ) {
         event.preventDefault();
         event.stopPropagation();
@@ -626,7 +629,6 @@ export function FeedPostCardCore({
         hideQuickApply={mode === "browse"}
         inlineWorkspace={mode === "browse"}
         onFocusProjects={mode === "browse" ? expandProjectsSmooth : undefined}
-        onExpandOtherProjects={mode === "browse" ? expandProjectsSmooth : undefined}
         onWorkspaceOpenChange={
           mode === "browse"
             ? (nextOpen) => {
@@ -729,35 +731,20 @@ export function FeedPostCardCore({
       )}
     </div>
   );
-  const totalSlides = 1 + insights.length + (detail?.resources?.length ?? 0);
   const activeInsight =
     activeSlide >= 1 && activeSlide <= insights.length
       ? insights[activeSlide - 1]
       : undefined;
-  const activeResource =
-    activeSlide > insights.length
-      ? detail?.resources?.[activeSlide - 1 - insights.length]
-      : undefined;
   const miniStripTitle = activeInsight
     ? (activeInsight.title ?? activeInsight.claim)
-    : activeResource
-      ? activeResource.name
-      : title;
-  const miniStripSubtitle = activeInsight
-    ? `Insight ${activeSlide} of ${insights.length}`
-    : activeResource
-      ? `Resource · ${activeSlide + 1} / ${totalSlides}`
-      : totalSlides > 1
-        ? `Slide 1 of ${totalSlides}`
-        : "Original post";
+    : insights.length
+      ? `Original post · ${insights.length} ${insights.length === 1 ? "insight" : "insights"}`
+      : "Original post";
   const miniStripThumbIds = activeInsight?.frame
     ? [activeInsight.frame.id]
-    : activeResource
-      ? []
-      : displayPoster;
-  const miniStripHasThumb = Boolean(
-    activeInsight?.frame || (!activeResource && hasPoster),
-  );
+    : displayPoster;
+  const miniStripHasThumb = Boolean(activeInsight?.frame || hasPoster);
+  const insightIds = insights.map((item) => item.id);
   const sourceSection = () => (
     <section
       ref={sourceRef}
@@ -805,6 +792,12 @@ export function FeedPostCardCore({
         )}
       </div>
       {mode === "browse" && (
+        <div className={styles.postHeader} data-post-header>
+          {postHeading}
+          {postTopicsBlock}
+        </div>
+      )}
+      {mode === "browse" && (
         <div
           className={styles.miniPostStripWrap}
           data-mini-post-strip
@@ -844,56 +837,23 @@ export function FeedPostCardCore({
                         : thumbnailResolver
                     }
                   />
-                ) : activeResource ? (
-                  <Globe size={16} />
                 ) : (
-                  <FileText size={16} />
+                  <FileText size={15} />
                 )}
               </span>
               <span className={styles.miniCopy}>
                 <strong>{miniStripTitle}</strong>
-                <small>{miniStripSubtitle}</small>
               </span>
               <ChevronDown size={16} className={styles.miniChevron} aria-hidden="true" />
             </button>
-            {totalSlides > 1 && (
-              <div className={styles.miniSteppers} aria-label="Change active slide">
-                <button
-                  type="button"
-                  aria-label="Previous slide"
-                  disabled={activeSlide === 0}
-                  onClick={() => slideControlRef.current?.show(activeSlide - 1)}
-                >
-                  <ChevronLeft size={15} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next slide"
-                  disabled={activeSlide >= totalSlides - 1}
-                  onClick={() => slideControlRef.current?.show(activeSlide + 1)}
-                >
-                  <ChevronRight size={15} aria-hidden="true" />
-                </button>
-              </div>
-            )}
           </div>
         </div>
       )}
       {mode === "browse" ? (
         <HomePostSlides
-          controlRef={slideControlRef}
           requestedInsightId={requestedInsightId}
           onSlideChange={(index) => setActiveSlide(index)}
-          resources={detail?.resources?.map((resource) => {
-            const related = insights.find((insight) => insight.id === resource.insights[0]?.insightId);
-            const note = resource.insights.find((association) => association.note)?.note ?? related?.title;
-            return {
-              id: `resource:${resource.id}`,
-              label: resource.name,
-              card: <PostResourceCard resource={resource} note={note} slide />,
-            };
-          })}
-          insights={insights.map((item, insightIndex) => ({
+          insights={insights.map((item) => ({
             id: item.id,
             card: (
               <div
@@ -931,11 +891,6 @@ export function FeedPostCardCore({
                   </button>
                 )}
                 <div className={`${styles.slideCopy}${item.frame ? "" : ` ${styles.textOnlySlideCopy}`}`}>
-                  {!item.frame && (
-                    <span className={styles.slideEyebrow}>
-                      Insight {insightIndex + 1} of {insights.length}
-                    </span>
-                  )}
                   <h3><PostLinkText text={item.title ?? item.claim} /></h3>
                   {item.title && item.title !== item.claim && <p><PostLinkText text={item.claim} /></p>}
                   {!item.frame && item.hasTranscript && (
@@ -951,15 +906,12 @@ export function FeedPostCardCore({
           <section className={styles.insightSlide} data-scroll-within-post aria-label="Post preview and summary" tabIndex={0}>
             {hasPoster ? poster : null}
             <div className={`${styles.slideCopy} ${styles.postSlideCopy}`} data-post-slide-copy>
-              <div className={styles.postSlideHeader}>
-                {postHeading}
-                {postTopicsBlock}
-              </div>
               {firstSlideSummary ? (
                 <p data-post-summary><PostLinkText text={firstSlideSummary} /></p>
               ) : !hasPoster ? (
                 fallbackText
               ) : null}
+              <PostStandaloneResources resources={detail?.resources} insightIds={insightIds} />
             </div>
           </section>
         </HomePostSlides>

@@ -405,9 +405,65 @@ it("marks active slide media state and enables ambient backdrop framing on brows
     }),
   );
   expect(html).toContain('data-active-slide-media="true"');
+  expect(html).toContain("data-post-header");
   expect(html).toContain("data-post-slide-copy");
   expect(html).toContain("data-mini-post-strip");
   expect(html).not.toContain("Open full post");
   expect(html).not.toContain("data-quick-apply");
+  expect(html).not.toContain("Previous slide");
+  expect(html).not.toContain("Next slide");
+  expect(html).not.toContain(">Insight 1 of ");
+  expect(html).not.toContain("slideEyebrow");
   expect(ambientCalls.some(Boolean)).toBe(true);
+});
+
+it("keeps post title and categories outside the first slide and omits redundant resource-only slides", () => {
+  const baseDetail = feedDemoDetails["feed-demo-0"];
+  const detail = {
+    ...baseDetail,
+    resources: [
+      {
+        id: "res-attached",
+        name: "godly.website",
+        url: "https://godly.website",
+        kind: "website" as const,
+        mentions: [],
+        insights: [{ insightId: baseDetail.insights[0].id, note: "Gallery reference" }],
+      },
+      {
+        id: "res-standalone",
+        name: "owner/standalone-repo",
+        url: "https://github.com/owner/standalone-repo",
+        kind: "repository" as const,
+        mentions: [],
+        insights: [],
+      },
+    ],
+  };
+  const html = renderToStaticMarkup(
+    createElement(FeedPostCardCore, {
+      post: { id: detail.id, title: detail.title, authorName: null, kind: "instagram", thumbnailAssetIds: ["asset-1"] },
+      detail,
+      active: true,
+      current: true,
+      mode: "browse",
+      demo: false,
+      readOnly: true,
+      organizationId: "workspace",
+      call: async () => ({}),
+      base: "/app/workspace",
+      onReaction: () => {},
+      onVisible: () => {},
+      onRetry: () => {},
+    }),
+  );
+  const headerHtml = html.split("data-post-header")[1].split("data-mini-post-strip")[0];
+  const firstSlide = html.split('data-gallery-slide="0"')[1].split('data-gallery-slide="1"')[0];
+  expect(headerHtml).toContain(detail.title);
+  expect(headerHtml).toContain('aria-label="Categories"');
+  expect(firstSlide).not.toContain('aria-label="Categories"');
+  expect(firstSlide).toContain("owner/standalone-repo");
+  expect(html.match(/data-gallery-slide="/g)).toHaveLength(detail.insights.length + 1);
+  expect(html).not.toContain("data-resource-slide");
+  expect(html).toContain("godly.website");
 });

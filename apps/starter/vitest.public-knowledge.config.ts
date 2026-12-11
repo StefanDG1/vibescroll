@@ -15,6 +15,7 @@ export default defineConfig({
       "apps/widget/src/source-media.test.tsx",
       "apps/starter/prepared-analysis-ui.test.ts",
       "apps/starter/home-feed-ui.test.ts",
+      "apps/starter/posts-ui.test.tsx",
       "apps/starter/mobile-ui-invariants.test.ts",
       "apps/starter/project-fit-live-ui.test.ts",
       "apps/starter/home-feed-loading.test.ts",

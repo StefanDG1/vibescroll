@@ -69,7 +69,6 @@ import {
 import {
   Inbox,
   FileCheck2,
-  GitMerge,
   GitPullRequest,
   Gauge,
   Laptop,
@@ -80,7 +79,6 @@ import {
   Clipboard,
   ChevronDown,
   ExternalLink,
-  Search,
   Settings2,
   X,
   ArrowLeft,
@@ -118,7 +116,8 @@ import { ProposalWorkObservations } from "./proposal-work-observations";
 import { AppTheme } from "./app-theme";
 import { RepositoryChecklist, BusinessContext } from "./repository-checklist";
 import { ChoiceSelect } from "./choice-select";
-import { PostCategoryPicker } from "./post-category-picker";
+import { PostsToolbar } from "./posts-toolbar";
+import { LibraryPostRow } from "./library-post-row";
 import { EvidenceViewer } from "./evidence-viewer";
 import { AnalysisHistory } from "./analysis-history";
 import { TaskRuntimePicker } from "./task-runtime-picker";
@@ -220,10 +219,6 @@ type Initial = {
 const id = (o: any) => o._id ?? o.id;
 const label = (s: string) =>
   s === "needs_upload" ? "source not retrieved" : s.replaceAll("_", " ");
-const calendarDate = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-});
 const calendarDateTime = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -271,14 +266,6 @@ function SourceThumbnail({
       priority={priority}
     />
   );
-}
-function matchedExcerpt(excerpt: string, query: string) {
-  const words = [...new Set((query.match(/[\p{L}\p{N}]+/gu) ?? [])
-    .map((word) => word.toLowerCase())
-    .filter((word) => word.length >= 3))].slice(0, 10);
-  if (!words.length) return excerpt;
-  const parts = excerpt.split(new RegExp(`(${words.join("|")})`, "giu"));
-  return parts.map((part, index) => index % 2 ? <mark key={index}>{part}</mark> : part);
 }
 
 const postsReturnKey = "vibescroll:posts-return";
@@ -1726,30 +1713,6 @@ export function Console({
             kind={noticeKind}
             onDismiss={() => setNotice("")}
           />
-          {["posts", "library", "trends", "shared"].includes(view) && (
-            <nav className="section-tabs posts-sections" aria-label="Saved posts">
-              {[
-                ["posts", "Posts"],
-                ["library", "Knowledge"],
-                ...(view === "trends" ? [["trends", "Save activity"]] : []),
-                ...(!data.privateLibrary && !demo || view === "shared"
-                  ? [["shared", "Shared posts"]]
-                  : []),
-              ].map(([destination, title]) => (
-                <button
-                  key={destination}
-                  type="button"
-                  aria-current={view === destination ? "page" : undefined}
-                  onClick={() => go(destination)}
-                >
-                  {title}
-                </button>
-              ))}
-              {!demo && data.privateLibrary && (
-                <Link href={`/app/${organizationId}/catalog`} className="posts-catalog-link" prefetch={false}>Catalog</Link>
-              )}
-            </nav>
-          )}
           {accessAvailable && visitedHome && !loadingView && view === "home" && !demo && publicEdition && publicVersion && (
             <PublicSaveContinuation
               slug={publicEdition}
@@ -1907,220 +1870,93 @@ export function Console({
               {view === "home" && null}
               {showingPosts && (
                 <>
-                  <search
-                    className="posts-toolbar"
-                    aria-label="Search and filter posts"
-                  >
-                    <div className="posts-search-field">
-                      <Search size={18} aria-hidden="true" />
-                      <input
-                        aria-label="Search posts"
-                        type="search"
-                        value={search}
-                        placeholder="Search posts"
-                        onChange={(e) => {
-                          setSearch(e.target.value);
-                          updatePostsQuery("q", e.target.value);
-                        }}
-                      />
-                      {search && (
-                        <button
-                          type="button"
-                          aria-label="Clear search"
-                          className="asset-icon-button"
-                          onClick={() => {
-                            setSearch("");
-                            updatePostsQuery("q", "");
-                          }}
-                        >
-                          <X size={18} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                    <PostCategoryPicker
-                      categories={data.categories ?? []}
-                      value={category}
-                      onChange={(value) => {
-                        setCategory(value);
-                        updatePostsQuery("category", value);
-                      }}
-                    />
-                    <ChoiceSelect
-                      modal={false}
-                      aria-label="Analysis status"
-                      value={filter || "all"}
-                      onValueChange={(value) => {
-                        setFilter(value);
-                        updatePostsQuery("state", value);
-                      }}
-                    >
-                      <option value="ready">Fully analyzed</option>
-                      <option value="all">All posts</option>
-                      <option value="not_analyzed">Without analysis</option>
-                      <option value="in_progress">In progress</option>
-                      <option value="failed">Needs attention</option>
-                    </ChoiceSelect>
-                    <ChoiceSelect
-                      modal={false}
-                      aria-label="Original upload date"
-                      value={uploaded || "any"}
-                      onValueChange={(value) => {
-                        const next = uploadDateFilter(value);
-                        setUploaded(next);
-                        updatePostsQuery("uploaded", next);
-                      }}
-                    >
-                      <option value="any">Any upload date</option>
-                      <option value="7">Past 7 days</option>
-                      <option value="30">Past 30 days</option>
-                      <option value="365">Past year</option>
-                    </ChoiceSelect>
-                    {!search.trim() && (
-                      <ChoiceSelect
-                        modal={false}
-                        aria-label="Sort posts"
-                        value={["oldest", "published"].includes(sort) ? sort : "newest"}
-                        onValueChange={(value) => {
-                          setSort(value);
-                          updatePostsQuery("sort", value === "newest" ? "" : value);
-                        }}
-                      >
-                        <option value="newest">Recently added</option>
-                        <option value="oldest">Oldest added</option>
-                        <option value="published">Recently uploaded</option>
-                      </ChoiceSelect>
-                    )}
-                  </search>
+                  <PostsToolbar
+                    search={search}
+                    onSearchChange={(value) => {
+                      setSearch(value);
+                      updatePostsQuery("q", value);
+                    }}
+                    categories={data.categories ?? []}
+                    category={category}
+                    onCategoryChange={(value) => {
+                      setCategory(value);
+                      updatePostsQuery("category", value);
+                    }}
+                    filter={filter}
+                    defaultFilter={view === "posts" ? defaultPostsStatus : ""}
+                    onFilterChange={(value) => {
+                      setFilter(value);
+                      updatePostsQuery("state", value);
+                    }}
+                    uploaded={uploaded}
+                    onUploadedChange={(value) => {
+                      setUploaded(value);
+                      updatePostsQuery("uploaded", value);
+                    }}
+                    sort={sort}
+                    onSortChange={(value) => {
+                      setSort(value);
+                      updatePostsQuery("sort", value === "newest" ? "" : value);
+                    }}
+                    onClearAll={clearPostsFilters}
+                    loading={!libraryError && libraryLoading}
+                  />
                   {libraryError && !pagingError && (
                     <div className="post-list-error" role="alert">
                       <p>{libraryError}</p>
                       <Button busy={libraryLoading} onClick={() => void loadLibrary()}>Try again</Button>
                     </div>
                   )}
-                  <div className="posts-list-summary">
-                    <output className="sr-only">
-                      {!libraryError && libraryLoading && filtered.length ? "Updating results…" : ""}
-                    </output>
-                    {(search || uploaded || (filter && filter !== (view === "posts" ? defaultPostsStatus : "")) || category || sort !== "newest") && (
-                      <button type="button" className="posts-clear-filters" onClick={clearPostsFilters}>Clear filters</button>
-                    )}
-                  </div>
+                  <output className="sr-only">
+                    {!libraryError && libraryLoading && filtered.length ? "Updating results…" : ""}
+                  </output>
                   <div className="source-list" aria-busy={libraryLoading || awaitingFirstLibraryPage}>
                     {awaitingFirstLibraryPage && !filtered.length ? (
                       <LibrarySkeleton kind="posts" rows={5} />
                     ) : filtered.length ? (
                       (() => {
                         const activityBySource = summarizeProposalsBySource(data.proposals);
-                        return filtered.map((post) => {
-                        const creator = post.linkPreview?.authorName ?? post.authorName;
-                        const creatorKey = post.creator?.generation === post.generation ? post.creator?.key : undefined;
-                        const title = post.displayTitle ?? postDisplayTitle(post);
-                        const topic = post.categoryNames?.[0] ?? (post.categoryKeys?.[0] ? postTopicName(post.categoryKeys[0]) : post.tags?.[0]);
-                        const summary = post.searchMatch?.excerpt || post.summary;
-                        const repeatsTitle = summary?.startsWith(title.replace(/…$/, ""));
-                        const preparation = ["queued", "processing"].includes(post.state);
-                        const pending = preparation ? "Analysis in progress" :
-                          post.state === "failed" ? "Analysis needs attention" :
-                          post.state === "needs_upload" ? "Source unavailable" :
-                          ["saved", "uploaded"].includes(post.state) ? "Saved for later" : null;
-                        const previewCandidates = post.state === "needs_upload" ? [] : postThumbnailCandidates(post);
-                        const postActivity = activityBySource.get(id(post));
-                        const proposalCount = postActivity?.proposals ?? 0;
-                        const readyCount = postActivity?.ready ?? 0;
-                        const prsOpenCount = postActivity?.prsOpen ?? 0;
-                        const prsMergedCount = postActivity?.prsMerged ?? 0;
-                        return (
-                          <article key={id(post)} className="library-post-row" data-post-id={id(post)}>
-                            <div className="library-post-media" aria-hidden="true">
-                              <PostThumbnail candidates={previewCandidates} kind={post.kind} demo={demo} ambient fallbackWhileLoading={false}
-                                fallback={<span className="library-post-no-preview">
-                                  {post.kind === "text" || (post.state === "ready" && !previewCandidates.length && post.preparedService?.post?.text) ? "Text post" : "No preview"}
-                                </span>}
-                              />
-                            </div>
-                            <div className="library-post-copy">
-                              {creator && (
-                                <div className="library-post-creator">
-                                  {creatorKey && !demo
-                                    ? <Link href={`/app/${organizationId}/creators/${encodeURIComponent(creatorKey)}`} prefetch={false}>{creator}</Link>
-                                    : <button
-                                        type="button"
-                                        aria-label={`Search saved posts for ${creator}`}
-                                        onClick={() => {
-                                          setSearch(creator);
-                                          if (!demo) updatePostsQuery("q", creator);
-                                          window.scrollTo({ top: 0, behavior: "instant" });
-                                        }}
-                                      >{creator}</button>}
-                                </div>
-                              )}
-                              <h2>{demo ? (
-                                <button type="button" className="source-hitarea" onClick={() => findSource(post)}>{title}</button>
-                              ) : (
-                                <Link
-                                  href={postHref(post)}
-                                  prefetch={false}
-                                  className="source-hitarea"
-                                  onClick={(event) => {
-                                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                                    event.preventDefault();
-                                    findSource(post);
-                                  }}
-                                >{title}</Link>
-                              )}</h2>
-                              {summary && (search || !repeatsTitle) && <p className="library-post-summary">{matchedExcerpt(summary, search)}</p>}
-                              <div className="library-post-meta">
-                                {topic && <span className="library-post-topic">{topic}</span>}
-                                {prsMergedCount > 0 && (
-                                  <span className="library-post-pr-merged">
-                                    <GitMerge size={12} aria-hidden="true" />
-                                    {prsMergedCount} {prsMergedCount === 1 ? "PR shipped" : "PRs shipped"}
-                                  </span>
-                                )}
-                                {prsOpenCount > 0 && (
-                                  <span className="library-post-pr-open">
-                                    <GitPullRequest size={12} aria-hidden="true" />
-                                    {prsOpenCount} {prsOpenCount === 1 ? "PR open" : "PRs open"}
-                                  </span>
-                                )}
-                                {proposalCount > 0 && (
-                                  <span className="library-post-proposals">
-                                    {proposalCount} {proposalCount === 1 ? "proposal" : "proposals"}
-                                    {readyCount > 0 && prsOpenCount === 0 && prsMergedCount === 0
-                                      ? ` · ${readyCount} ready`
-                                      : ""}
-                                  </span>
-                                )}
-                                {post.createdAt && (
-                                  <time dateTime={new Date(post.createdAt).toISOString()}>
-                                    Added {calendarDate.format(post.createdAt)}
-                                  </time>
-                                )}
-                                {pending && !demo && <span className="library-post-state" data-state={post.state}>{pending}</span>}
-                              </div>
-                            </div>
-                            {post.insightCount > 0 && (
-                              <span className="library-post-insights">
-                                {post.insightCount} {post.insightCount === 1 ? "insight" : "insights"}
-                              </span>
-                            )}
-                          </article>
-                        );
-                        });
+                        return filtered.map((post) => (
+                          <LibraryPostRow
+                            key={id(post)}
+                            post={post}
+                            postId={id(post)}
+                            organizationId={organizationId}
+                            demo={demo}
+                            search={search}
+                            activeCategory={category}
+                            preferUploadDate={sort === "published" || Boolean(uploaded)}
+                            activity={activityBySource.get(id(post))}
+                            href={postHref(post)}
+                            onOpen={findSource}
+                            onSearchCreator={(creator) => {
+                              setSearch(creator);
+                              if (!demo) updatePostsQuery("q", creator);
+                              window.scrollTo({ top: 0, behavior: "instant" });
+                            }}
+                            onSelectCategory={(categoryKey) => {
+                              setCategory(categoryKey);
+                              if (!demo) updatePostsQuery("category", categoryKey);
+                              window.scrollTo({ top: 0, behavior: "instant" });
+                            }}
+                          />
+                        ));
                       })()
                     ) : !libraryError && (
                       <div className="empty">
                         <h2>
-                          {search || filter || category
+                          {search || uploaded || (filter && filter !== (view === "posts" ? defaultPostsStatus : "")) || category
                             ? data.libraryNext ? "No matches in results so far" : "No matching posts"
                             : "Your library is empty"}
                         </h2>
                         <p>
-                          {search || filter || category
-                            ? "Try a shorter query or change the category."
+                          {search || uploaded || (filter && filter !== (view === "posts" ? defaultPostsStatus : "")) || category
+                            ? "Try a shorter query or adjust your filters."
                             : "Save a post link to find it here later."}
                         </p>
-                        {!(search || filter || category) && (
+                        {search || uploaded || (filter && filter !== (view === "posts" ? defaultPostsStatus : "")) || category ? (
+                          <Button onClick={clearPostsFilters}>Clear filters</Button>
+                        ) : (
                           <Button busy={busy} primary onClick={() => void openCapture()}>Save a post</Button>
                         )}
                       </div>
@@ -2177,7 +2013,7 @@ export function Console({
               {view === "source" && !selected && (
                 <div className="panel empty-state">
                   <p>This source is no longer available in this workspace.</p>
-                  <Button onClick={() => go("library")}>Open library</Button>
+                  <Button onClick={() => go("posts")}>Open posts</Button>
                 </div>
               )}
               {view === "projects" && (

@@ -1,8 +1,6 @@
 "use client";
 import { postTopics } from "@/lib/project-suggestions";
-import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
-import { PostEngagement } from "./post-engagement";
-import { usePostReaction } from "./use-post-reaction";
+import { ProjectProposalComposer } from "./project-proposal-composer";
 import { StandaloneProposal } from "./standalone-proposal";
 import { PreparedAnalysisControl } from "./prepared-analysis-control";
 import { PostMediaCarousel, PostOriginals } from "./post-source-media";
@@ -10,7 +8,7 @@ import { PostLinkText, PostTextCard } from "./post-text-card";
 import { PostSourceEvidence } from "./post-source-evidence";
 import { PostInsightReader } from "./post-insight-reader";
 import { PostInsightStrip } from "./post-insight-strip";
-import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedEngagement, type FeedProposal } from "@/lib/home-feed";
+import { feedInsightEvidence, orderedFeedMedia, postTopicName, type FeedProposal } from "@/lib/home-feed";
 import { SettingsPanel } from "./settings-panel";
 import { useDialogBackdrop } from "../lib/use-dialog-backdrop";
 import { useState, useEffect, useLayoutEffect, useRef, useEffectEvent, useId } from "react";
@@ -70,6 +68,7 @@ import {
 import {
   Inbox,
   FileCheck2,
+  GitMerge,
   GitPullRequest,
   Gauge,
   Laptop,
@@ -2010,13 +2009,45 @@ export function Console({
                       <LibrarySkeleton kind="posts" rows={5} />
                     ) : filtered.length ? (
                       (() => {
-                        const proposalsBySource = new Map<string, number>();
+                        const activityBySource = new Map<
+                          string,
+                          { proposals: number; ready: number; prsOpen: number; prsMerged: number }
+                        >();
                         for (const proposal of data.proposals) {
                           if (!proposal.sourceId || proposal.review === "rejected") continue;
-                          proposalsBySource.set(
-                            proposal.sourceId,
-                            (proposalsBySource.get(proposal.sourceId) ?? 0) + 1,
-                          );
+                          const prev = activityBySource.get(proposal.sourceId) ?? {
+                            proposals: 0,
+                            ready: 0,
+                            prsOpen: 0,
+                            prsMerged: 0,
+                          };
+                          const prs = Array.isArray(proposal.detail?.handoff?.githubPullRequests)
+                            ? proposal.detail.handoff.githubPullRequests
+                            : [];
+                          const prsOpen =
+                            typeof proposal.prsOpen === "number"
+                              ? proposal.prsOpen
+                              : prs.filter((pr: any) => pr?.state === "open").length;
+                          const prsMerged =
+                            typeof proposal.prsMerged === "number"
+                              ? proposal.prsMerged
+                              : prs.filter((pr: any) => pr?.state === "merged").length;
+                          const isReady =
+                            typeof proposal.ready === "boolean"
+                              ? proposal.ready
+                              : Boolean(
+                                  proposal.detail?.handoff ||
+                                    proposal.review === "accepted" ||
+                                    (proposal.disposition === "relevant" &&
+                                      proposal.detail?.proposedChange &&
+                                      proposal.detail?.acceptanceCriteria?.length),
+                                );
+                          activityBySource.set(proposal.sourceId, {
+                            proposals: prev.proposals + 1,
+                            ready: prev.ready + (isReady ? 1 : 0),
+                            prsOpen: prev.prsOpen + prsOpen,
+                            prsMerged: prev.prsMerged + prsMerged,
+                          });
                         }
                         return filtered.map((post) => {
                         const creator = post.linkPreview?.authorName ?? post.authorName;
@@ -2031,7 +2062,11 @@ export function Console({
                           post.state === "needs_upload" ? "Source unavailable" :
                           ["saved", "uploaded"].includes(post.state) ? "Saved for later" : null;
                         const previewCandidates = post.state === "needs_upload" ? [] : postThumbnailCandidates(post);
-                        const proposalCount = proposalsBySource.get(id(post)) ?? 0;
+                        const postActivity = activityBySource.get(id(post));
+                        const proposalCount = postActivity?.proposals ?? 0;
+                        const readyCount = postActivity?.ready ?? 0;
+                        const prsOpenCount = postActivity?.prsOpen ?? 0;
+                        const prsMergedCount = postActivity?.prsMerged ?? 0;
                         return (
                           <article key={id(post)} className="library-post-row" data-post-id={id(post)}>
                             <div className="library-post-media" aria-hidden="true">
@@ -2074,9 +2109,24 @@ export function Console({
                               {summary && (search || !repeatsTitle) && <p className="library-post-summary">{matchedExcerpt(summary, search)}</p>}
                               <div className="library-post-meta">
                                 {topic && <span className="library-post-topic">{topic}</span>}
+                                {prsMergedCount > 0 && (
+                                  <span className="library-post-pr-merged">
+                                    <GitMerge size={12} aria-hidden="true" />
+                                    {prsMergedCount} {prsMergedCount === 1 ? "PR shipped" : "PRs shipped"}
+                                  </span>
+                                )}
+                                {prsOpenCount > 0 && (
+                                  <span className="library-post-pr-open">
+                                    <GitPullRequest size={12} aria-hidden="true" />
+                                    {prsOpenCount} {prsOpenCount === 1 ? "PR open" : "PRs open"}
+                                  </span>
+                                )}
                                 {proposalCount > 0 && (
                                   <span className="library-post-proposals">
                                     {proposalCount} {proposalCount === 1 ? "proposal" : "proposals"}
+                                    {readyCount > 0 && prsOpenCount === 0 && prsMergedCount === 0
+                                      ? ` · ${readyCount} ready`
+                                      : ""}
                                   </span>
                                 )}
                                 {post.createdAt && (
@@ -3584,9 +3634,6 @@ export function SourceDetail({
   const [cloudRetrying, setCloudRetrying] = useState(false);
   const [cloudRefreshing, setCloudRefreshing] = useState(false);
   const attemptedAutomaticRetry = useRef(false);
-  const [quickApplyHost, setQuickApplyHost] = useState<HTMLSpanElement | null>(null);
-  const applyRef = useRef<ApplyToPost>(null);
-  const [engagement, setEngagement] = useState<FeedEngagement>();
   const [requestedInsightId, setRequestedInsightId] = useState<string>();
   function openPostSettings(anchor?: string) {
     setSettingsAnchor(anchor ?? null);
@@ -3613,38 +3660,7 @@ export function SourceDetail({
   }, [postSettingsOpen, settingsAnchor, detailLoading]);
 
   const sourceId = id(source);
-  const loadEngagement = useEffectEvent(async () => {
-    const items = await strictCall?.("postEngagementRead", { organizationId: org, sourceIds: [sourceId] });
-    return items?.find((item: FeedEngagement & { sourceId: string }) => item.sourceId === sourceId) as FeedEngagement | undefined;
-  });
-  useEffect(() => {
-    if (demo || detail.state !== "ready") return;
-    let active = true;
-    void loadEngagement().then((incoming) => {
-      if (!active || !incoming) return;
-      setEngagement((current) => current?.scopeKey === incoming.scopeKey && current.revision > incoming.revision ? current : incoming);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [demo, detail.state, org, sourceId]);
-  const updateEngagement = (update: Pick<FeedEngagement, "scopeKey" | "liked" | "revision"> &
-    Partial<Pick<FeedEngagement, "likes" | "shares">>) => setEngagement((current) => {
-    if (!current || current.scopeKey !== update.scopeKey || current.revision > update.revision) return current;
-    return {
-      ...current,
-      ...update,
-      likes: update.likes ?? Math.max(0, current.likes + Number(update.liked) - Number(current.liked)),
-    };
-  });
   const usesSharedPost = !demo && !detailLoading && detail.state === "ready";
-  const reaction = usePostReaction({
-    organizationId: org,
-    sourceId,
-    engagement: !usesSharedPost && detail.state === "ready" ? engagement : undefined,
-    readOnly,
-    call: strictCall,
-    onLikeStarted: () => applyRef.current?.open(),
-    onReaction: updateEngagement,
-  });
   async function refreshCloudStatus() {
     setCloudRefreshing(true);
     try {
@@ -4215,8 +4231,6 @@ export function SourceDetail({
             key={`${sourceId}:${detail.generation}:${feedDetail.analysisVersionId}`}
             post={{ id: sourceId, title: feedDetail.title, authorName: feedDetail.authorName, kind: detail.kind, thumbnailAssetIds: feedDetail.thumbnailAssetIds }}
             detail={feedDetail}
-            engagement={engagement}
-            onReaction={updateEngagement}
             active
             current
             demo={false}
@@ -4261,18 +4275,6 @@ export function SourceDetail({
                 ? <PostTextCard text={sourceCardText} />
                 : <SourceThumbnail source={detail} demo={demo} priority />}
             <div className="source-origin-copy">
-              {detail.state === "ready" && !demo && (
-                <PostEngagement
-                  likes={reaction.displayedLikes}
-                  requests={engagement?.shares}
-                  liked={reaction.displayedLiked}
-                  animation={reaction.likeAnimation}
-                  onLike={engagement && !readOnly ? () => void reaction.like() : undefined}
-                  notice={reaction.likeError}
-                  hideUnavailable
-                  action={canCompose && !readOnly && canSuggestCategories ? <span ref={setQuickApplyHost} /> : undefined}
-                />
-              )}
               {!!displayedCategories?.length && (
                 <ul
                   className="source-reader-categories"
@@ -4583,8 +4585,6 @@ export function SourceDetail({
                 aiFirst={!demo}
                 localPreview={localPreview}
                 showRepositoryIcons={!demo && !localPreview}
-                quickActionHost={quickApplyHost}
-                applyRef={applyRef}
                 disabled={readOnly || !canSuggestCategories || demo}
                 call={strictCall}
                 onSaved={onRefresh}

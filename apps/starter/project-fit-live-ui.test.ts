@@ -294,14 +294,29 @@ it.each([false, true])(
     const current = {
       enabled: true,
       sample: { posts: 7, maximumPosts: 12 },
-      totals: { windowLikes: 1, windowSaves: 0, limited: false },
+      totals: {
+        windowLikes: 1,
+        windowSaves: 0,
+        proposals: 7,
+        windowProposals: 3,
+        readyPlans: 2,
+        prsOpen: 1,
+        prsMerged: 0,
+        windowPrs: 1,
+        limited: false,
+      },
       creators: [],
       categories: [],
       posts: [],
+      windowStart: 0,
       windowEnd: 86400000,
     };
     hooks.live!(denied ? null : current);
-    finish({ ...current, sample: { ...current.sample, posts: 2 } });
+    finish({
+      ...current,
+      sample: { ...current.sample, posts: 2 },
+      totals: { ...current.totals, proposals: 2 },
+    });
     await Promise.resolve();
     await Promise.resolve();
     const nodes = render(() =>
@@ -311,7 +326,7 @@ it.each([false, true])(
       denied,
     );
     expect(
-      nodes.some((n) => n.type === "strong" && n.props.children === 7),
+      nodes.some((n) => n.type === "strong" && n.props.children === "7"),
     ).toBe(!denied);
     for (const cleanup of cleanups)
       if (typeof cleanup === "function") cleanup();

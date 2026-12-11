@@ -1501,11 +1501,18 @@
   grid-template-areas:
     "creator creator"
     "heading copy"
+    "gallery copy";
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  transition: grid-template-columns 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.feed > .post[data-feed-layout="browse"] .source:has(> .browseReactions) {
+  grid-template-areas:
+    "creator creator"
+    "heading copy"
     "gallery copy"
     "actions copy";
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  transition: grid-template-columns 280ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @media (min-width: 721px) {
   .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] {
@@ -1758,11 +1765,23 @@
   .feedPlaceholder,
   .feed > .post[data-feed-layout="browse"] .source {
     --collapse: 0;
-    --gallery-rest-h: clamp(220px, 36dvh, 304px);
+    --gallery-rest-h: clamp(236px, 38dvh, 326px);
     padding: 6px 12px 10px;
     gap: calc(5px * (1 - var(--collapse, 0)) + 3px * var(--collapse, 0));
-    grid-template-areas: "creator" "heading" "strip" "gallery" "actions" "copy";
+    grid-template-areas: "creator" "heading" "strip" "gallery" "copy";
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows:
+      auto
+      auto
+      calc(48px * var(--collapse, 0))
+      calc(var(--gallery-rest-h) * (1 - var(--collapse, 0)))
+      minmax(0, 1fr);
+    transition:
+      grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      gap 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .feed > .post[data-feed-layout="browse"] .source:has(> .browseReactions) {
+    grid-template-areas: "creator" "heading" "strip" "gallery" "actions" "copy";
     grid-template-rows:
       auto
       auto
@@ -1770,9 +1789,6 @@
       calc(var(--gallery-rest-h) * (1 - var(--collapse, 0)))
       calc(38px * (1 - var(--collapse, 0)))
       minmax(0, 1fr);
-    transition:
-      grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      gap 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .postHeader {
     gap: 5px;
@@ -1808,6 +1824,14 @@
     --collapse: 1;
   }
   .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] {
+    grid-template-areas: "creator" "strip" "gallery" "copy";
+    grid-template-rows:
+      auto
+      calc(48px * var(--collapse, 0))
+      calc(var(--gallery-rest-h) * (1 - var(--collapse, 0)))
+      minmax(0, 1fr);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"]:has(> .browseReactions) {
     grid-template-areas: "creator" "strip" "gallery" "actions" "copy";
     grid-template-rows:
       auto

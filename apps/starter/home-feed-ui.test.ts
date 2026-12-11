@@ -410,6 +410,8 @@ it("marks active slide media state and enables ambient backdrop framing on brows
   expect(html).toContain("data-mini-post-strip");
   expect(html).not.toContain("Open full post");
   expect(html).not.toContain("data-quick-apply");
+  expect(html).not.toContain('data-slot="post-engagement"');
+  expect(html).not.toContain('aria-label="Like post"');
   expect(html).not.toContain("Previous slide");
   expect(html).not.toContain("Next slide");
   expect(html).not.toContain(">Insight 1 of ");

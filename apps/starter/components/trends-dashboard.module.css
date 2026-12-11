@@ -8,14 +8,18 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 .heading h2 {
   margin: 0.25rem 0 0;
   font-size: clamp(1.1rem, 2vw, 1.4rem);
   letter-spacing: -0.035em;
 }
-.window { margin: 4px 0 0; color: var(--subtle); font-size: .82rem; }
+.window {
+  margin: 4px 0 0;
+  color: var(--subtle);
+  font-size: 0.82rem;
+}
 .eyebrow,
 .muted,
 .empty,
@@ -32,41 +36,137 @@
 }
 .metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 2rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin-bottom: 1.75rem;
 }
-.metrics > div {
+.metricCard {
   display: grid;
-  gap: 0.5rem;
-  padding: 1.25rem;
+  gap: 0.4rem;
+  padding: 1.1rem 1.15rem;
   border: 1px solid var(--line);
   border-radius: var(--carbon-panel-radius, 10px);
   background: var(--panel);
 }
-.metrics svg {
-  color: var(--teal);
+.metricCard svg {
+  color: var(--carbon-link, var(--teal));
 }
-.metrics strong {
-  font-size: 2rem;
-  font-weight: 600;
+.metricCard[data-accent="positive"] svg,
+.metricCard[data-accent="positive"] strong {
+  color: var(--carbon-positive);
+}
+.metricCard strong {
+  font-size: 1.85rem;
+  font-weight: 620;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
+  line-height: 1.1;
 }
-.metrics span,
+.metricCard span,
 .groupRow small {
   font-size: 0.75rem;
   color: var(--subtle);
+}
+.posts {
+  margin-bottom: 2rem;
+}
+.posts h2,
+.group h2 {
+  font-size: 0.98rem;
+  font-weight: 630;
+  letter-spacing: -0.015em;
+  margin: 0 0 0.85rem;
+}
+.postList {
+  border-top: 1px solid var(--line);
+}
+.postList > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 60px;
+  padding: 0.85rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: background-color 140ms ease;
+}
+@media (hover: hover) {
+  .postList > a:hover {
+    background: var(--carbon-hover);
+  }
+}
+.postCopy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.postCopy strong {
+  display: block;
+  font-size: 0.89rem;
+  font-weight: 560;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.postCopy small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--subtle);
+  font-size: 0.76rem;
+}
+.postSignals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.75rem;
+  flex: none;
+}
+.signalMerged,
+.signalOpen,
+.signalProposal,
+.signalDemand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.signalMerged {
+  background: color-mix(in srgb, var(--carbon-positive) 16%, transparent);
+  color: var(--carbon-positive);
+}
+.signalOpen {
+  background: var(--carbon-selected);
+  color: var(--carbon-link);
+}
+.signalProposal {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.signalDemand {
+  color: var(--subtle);
+  background: transparent;
+  padding-inline: 4px;
+}
+.signalIdle {
+  color: var(--subtle);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+.rowArrow {
+  color: var(--subtle);
+  flex: none;
 }
 .groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2rem;
-}
-.group h2,
-.posts h2 {
-  font-size: 1rem;
-  margin: 0 0 1.25rem;
 }
 .groupRow {
   margin-bottom: 1rem;
@@ -80,60 +180,23 @@
 .groupRow > div:first-child span {
   overflow-wrap: anywhere;
 }
+.groupRow > div:first-child strong {
+  white-space: nowrap;
+  font-weight: 580;
+}
 .bar {
   height: 5px;
   background: var(--line);
   border-radius: 8px;
-  margin: 0.5rem 0 0.3rem;
+  margin: 0.45rem 0 0.3rem;
   overflow: hidden;
 }
 .bar span {
   display: block;
   height: 100%;
-  background: var(--teal);
+  background: var(--carbon-link, var(--teal));
   border-radius: inherit;
   transition: width 0.2s ease;
-}
-.posts {
-  margin-top: 2rem;
-}
-.posts summary { color: var(--teal); min-height: 44px; align-content: center; cursor: pointer; }
-.posts > a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 64px;
-  padding: 1rem 0;
-  border-bottom: 1px solid var(--line);
-  text-decoration: none;
-  color: var(--ink);
-}
-.posts > a > div {
-  min-width: 0;
-}
-.posts strong {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.posts small {
-  display: block;
-  margin-top: 0.25rem;
-  color: var(--subtle);
-}
-.posts > a > span {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-.posts > a > span > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 .loading {
   display: block;
@@ -143,7 +206,7 @@
 }
 .empty {
   font-size: 0.875rem;
-  margin: 0 0 2rem;
+  margin: 0 0 1.5rem;
 }
 .method {
   margin-top: 2rem;
@@ -152,29 +215,40 @@
 }
 .method summary {
   cursor: pointer;
-  padding-block: 1rem;
+  padding-block: 0.85rem;
 }
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   :global(.trends-view .product-top) {
     display: none;
   }
   .heading {
     align-items: flex-start;
   }
-  .heading h2 {
-    max-width: 12ch;
-  }
   .heading select {
-    max-width: 128px;
+    max-width: 136px;
   }
   .metrics {
-    gap: 0.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
   }
-  .metrics > div {
-    padding: 0.75rem;
+  .metricCard {
+    padding: 0.85rem 0.9rem;
   }
-  .metrics strong {
+  .metricCard strong {
     font-size: 1.5rem;
+  }
+  .postList > a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding-inline: 2px;
+  }
+  .postSignals {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .rowArrow {
+    margin-inline-start: auto;
   }
   .groups {
     grid-template-columns: 1fr;

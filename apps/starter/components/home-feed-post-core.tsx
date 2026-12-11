@@ -102,7 +102,7 @@ export function FeedPostCardCore({
   post: FeedCardPost;
   detail?: FeedDetail;
   engagement?: FeedEngagement;
-  onReaction: (
+  onReaction?: (
     value: Pick<FeedEngagement, "scopeKey" | "liked" | "revision"> &
       Partial<Pick<FeedEngagement, "likes" | "shares">>,
   ) => void;
@@ -247,7 +247,7 @@ export function FeedPostCardCore({
     engagement,
     readOnly,
     call,
-    onReaction,
+    onReaction: onReaction ?? (() => {}),
     onLikeStarted: mode === "browse" ? () => applyRef.current?.open() : undefined,
   });
   async function reviewLike() {
@@ -305,6 +305,7 @@ export function FeedPostCardCore({
     }
     if (
       mode === "review" ||
+      mode === "browse" ||
       Math.abs(x) > 12 ||
       Math.abs(y) > 12 ||
       !(event.target as Element).closest("[data-post-media]")
@@ -918,7 +919,7 @@ export function FeedPostCardCore({
           </section>
         </HomePostSlides>
       ) : poster}
-      {mode === "browse" && (preview || engagement || quickApply) && (
+      {mode === "browse" && preview && (
         <div className={styles.browseReactions}>{reactions}</div>
       )}
       <div

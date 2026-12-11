@@ -66,9 +66,15 @@ it("uses real current preferences and distinct Saves, without inventing history 
       });
   });
   const result = await f.owner.query(api.postTrends.read, f.args);
-  expect(result.totals).toEqual({
+  expect(result.totals).toMatchObject({
     windowLikes: 1,
     windowSaves: 1,
+    proposals: 0,
+    windowProposals: 0,
+    readyPlans: 0,
+    prsOpen: 0,
+    prsMerged: 0,
+    windowPrs: 0,
     limited: false,
   });
   expect(result.posts).toHaveLength(1);
@@ -152,14 +158,78 @@ it("caps each indexed window at 100 with explicit lower-bound flags, while keepi
     await engagementCounter().add(ctx, `${key}:saves`, 101);
   });
   const result = await f.owner.query(api.postTrends.read, f.args);
-  expect(result.totals).toEqual({
+  expect(result.totals).toMatchObject({
     windowLikes: 100,
     windowSaves: 100,
+    proposals: 0,
+    prsOpen: 0,
+    prsMerged: 0,
     limited: true,
   });
   expect(result.posts[0]).toMatchObject({
     likes: 101,
     saves: 101,
     limited: true,
+  });
+});
+
+it("aggregates active proposals, ready plans, and open or merged PRs per sampled post while ignoring rejected drafts", async () => {
+  const f = await fixture();
+  const now = Date.now();
+  await f.t.run(async (ctx) => {
+    await ctx.db.insert("proposals", {
+      organizationId: f.org,
+      sourceId: f.sourceId,
+      repositoryId: f.projectId,
+      baseSha: "abc123",
+      profileVersion: 1,
+      disposition: "relevant",
+      title: "Shipped improvement",
+      review: "accepted",
+      version: 2,
+      detail: {
+        proposedChange: "Apply token scale",
+        acceptanceCriteria: ["Passes check"],
+        handoff: {
+          id: "handoff-1",
+          githubPullRequests: [
+            { number: 101, state: "merged", observedAt: now },
+            { number: 102, state: "open", observedAt: now },
+          ],
+        },
+      },
+      createdAt: now,
+      updatedAt: now,
+    });
+    await ctx.db.insert("proposals", {
+      organizationId: f.org,
+      sourceId: f.sourceId,
+      repositoryId: f.projectId,
+      baseSha: "abc123",
+      profileVersion: 1,
+      disposition: "needs_context",
+      title: "Rejected draft",
+      review: "rejected",
+      version: 1,
+      detail: {},
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+  const result = await f.owner.query(api.postTrends.read, f.args);
+  expect(result.totals).toMatchObject({
+    proposals: 1,
+    windowProposals: 1,
+    readyPlans: 1,
+    prsOpen: 1,
+    prsMerged: 1,
+    windowPrs: 2,
+  });
+  expect(result.posts[0]).toMatchObject({
+    proposals: 1,
+    readyPlans: 1,
+    prsOpen: 1,
+    prsMerged: 1,
+    buildActivity: 6,
   });
 });

@@ -737,9 +737,11 @@ export function FeedPostCardCore({
       : undefined;
   const miniStripTitle = activeInsight
     ? (activeInsight.title ?? activeInsight.claim)
-    : insights.length
-      ? `Original post · ${insights.length} ${insights.length === 1 ? "insight" : "insights"}`
-      : "Original post";
+    : workspaceOpen
+      ? title
+      : insights.length
+        ? `Original post · ${insights.length} ${insights.length === 1 ? "insight" : "insights"}`
+        : "Original post";
   const miniStripThumbIds = activeInsight?.frame
     ? [activeInsight.frame.id]
     : displayPoster;

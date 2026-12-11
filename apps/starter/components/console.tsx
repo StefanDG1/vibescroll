@@ -50,6 +50,7 @@ import { ProOfferSummary } from "./pro-offer-summary";
 import { TrendsDashboard } from "./trends-dashboard";
 import { RecentSaveActivity } from "./recent-save-activity";
 import { usageOverview } from "../../../packages/billing/usage-overview";
+import { summarizeProposalsBySource } from "../../../packages/proposals/activity";
 import {
   sourceEvidenceFrames,
   cloudCitationForDisplay,
@@ -2009,46 +2010,7 @@ export function Console({
                       <LibrarySkeleton kind="posts" rows={5} />
                     ) : filtered.length ? (
                       (() => {
-                        const activityBySource = new Map<
-                          string,
-                          { proposals: number; ready: number; prsOpen: number; prsMerged: number }
-                        >();
-                        for (const proposal of data.proposals) {
-                          if (!proposal.sourceId || proposal.review === "rejected") continue;
-                          const prev = activityBySource.get(proposal.sourceId) ?? {
-                            proposals: 0,
-                            ready: 0,
-                            prsOpen: 0,
-                            prsMerged: 0,
-                          };
-                          const prs = Array.isArray(proposal.detail?.handoff?.githubPullRequests)
-                            ? proposal.detail.handoff.githubPullRequests
-                            : [];
-                          const prsOpen =
-                            typeof proposal.prsOpen === "number"
-                              ? proposal.prsOpen
-                              : prs.filter((pr: any) => pr?.state === "open").length;
-                          const prsMerged =
-                            typeof proposal.prsMerged === "number"
-                              ? proposal.prsMerged
-                              : prs.filter((pr: any) => pr?.state === "merged").length;
-                          const isReady =
-                            typeof proposal.ready === "boolean"
-                              ? proposal.ready
-                              : Boolean(
-                                  proposal.detail?.handoff ||
-                                    proposal.review === "accepted" ||
-                                    (proposal.disposition === "relevant" &&
-                                      proposal.detail?.proposedChange &&
-                                      proposal.detail?.acceptanceCriteria?.length),
-                                );
-                          activityBySource.set(proposal.sourceId, {
-                            proposals: prev.proposals + 1,
-                            ready: prev.ready + (isReady ? 1 : 0),
-                            prsOpen: prev.prsOpen + prsOpen,
-                            prsMerged: prev.prsMerged + prsMerged,
-                          });
-                        }
+                        const activityBySource = summarizeProposalsBySource(data.proposals);
                         return filtered.map((post) => {
                         const creator = post.linkPreview?.authorName ?? post.authorName;
                         const creatorKey = post.creator?.generation === post.generation ? post.creator?.key : undefined;

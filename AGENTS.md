@@ -25,7 +25,7 @@ Use the current [design guidelines](DESIGN.md), [owner preferences](docs/design/
 
 Use the [Carbon upgrade plan](docs/design/CARBON-UPGRADE-PLAN.md) for the full web UI implementation order, issue inventory and route checks.
 
-For visual options, reference study or recording taste, use [VibeScroll design taste](.agents/skills/vibescroll-design-taste/SKILL.md). For audits and verification, use [VibeScroll UI review](.agents/skills/vibescroll-ui-review/SKILL.md). Unslop covers copy and component skills support implementation. External aesthetics, generated token sets and mechanical detectors are references. Apply the [core journey checks](docs/design/APP-SCREEN-AND-LOADING-LEDGER.md#verify-the-core-journeys) to the actual browser result.
+For visual options, reference study or recording taste, use [VibeScroll design taste](.agents/skills/vibescroll-design-taste/SKILL.md). For audits and verification, use [VibeScroll UI review](.agents/skills/vibescroll-ui-review/SKILL.md) and [Verify VibeScroll](.agents/skills/verify-vibescroll/SKILL.md). Unslop covers copy and component skills support implementation. External aesthetics, generated token sets and mechanical detectors are references. Apply the [core journey checks](docs/design/APP-SCREEN-AND-LOADING-LEDGER.md#verify-the-core-journeys) to the actual browser result.
 
 For new or substantially rebuilt assistant UI, define the user-visible states and their next actions first. Prefer suitable assistant-ui components where they fit that workflow. Check the component's dependencies and license. See the [model component plan](docs/strategy/MODEL-CATALOGUE-AND-CREDIT-BANDS.md) and [assistant UI catalogue review](docs/design/ASSISTANT-UI-CATALOGUE-REVIEW-2026-10-30.md).
 
@@ -34,6 +34,20 @@ Build a web application first. Every library, proposal, approval, billing, and s
 Continue in the existing VibeScroll repository built on the CompanyNerve foundation. Preserve tested authentication, tenancy, billing, and deletion boundaries. Verify actual source paths before replacing components.
 
 Implement V1 completely, including the website and approved draft PR creation. Keep V2 behind a separate roadmap. Do not spend V1 work on autonomous businesses, paid advertising, or social-account creation.
+
+## Enforced rules
+
+Every recurring mistake class in this repo is paired with its highest-level enforcement. Prefer extending the structural check over adding more prose.
+
+| Rule | Enforced by |
+| --- | --- |
+| Mobile Account nav stays pill-only without sticky `:hover` boxes; `--collapse` writes synchronously and clears on settle; mobile `.sourceCopy` only contains overscroll when `[data-workspace-open="true"]`; equal-height slides; mobile workspace hides `.postHeader`; no dead `.otherPopover` / `PostSlidesControl` | `scripts/mobile-ui-invariants.mjs` & `apps/starter/mobile-ui-invariants.test.ts` (`pnpm test:ui`) |
+| Direct `/posts` (`libraryContext`), Trends (`postTrends`), and SPA `proposals` compute identical proposal/PR build-activity counts | Single source of truth `packages/proposals/activity.ts` & `tests/proposal-activity-parity.test.ts` (`pnpm test`) |
+| Convex JSON env updates never suffer PowerShell 5.1 quote stripping and always verify JSON read-back | `scripts/set-convex-env-json.mjs` & `tests/set-convex-env-json.test.mjs` (`pnpm test`) |
+| Semantic HTML over `role="group"`, pure renders, and no ref writes during render | `pnpm lint` (`oxlint --react-plugin --jsx-a11y-plugin --max-warnings 0`) |
+| Targeted starter UI and auth Vitest runs use the matching starter config | `pnpm test:ui <file>` and `pnpm test:auth <file>` in `package.json` |
+| Repo docs links, Windows/Linux case matching, private-record git hygiene, and `.agents/skills/` snapshots stay synchronized | `pnpm validate` (`scripts/validate.mjs` + `skills-manifest.json`) |
+| UI changes are verified against the real built app on desktop and mobile with surviving evidence | [Verify VibeScroll](.agents/skills/verify-vibescroll/SKILL.md) (`doctor.mjs` + isolated `playwright-cli` + `scripts/check-home-feed-layout.py`) |
 
 ## Resolve conflicts
 

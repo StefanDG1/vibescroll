@@ -1,5 +1,5 @@
 {
-  "snapshotDate": "2026-12-01",
+  "snapshotDate": "2026-12-11",
   "skills": [
     {
       "name": "unslop",
@@ -106,7 +106,9 @@
         "references/international-seo.md": "d2fc76f40eccc422ae0f1d7e5b770095e89a045f38e1d0370811203da57996ff",
         "SKILL.md": "9420a6c1ffcf7212766bcb618c28766ecb084631bed8045f3115d42b1230d368"
       },
-      "notices": ["LICENSE"]
+      "notices": [
+        "LICENSE"
+      ]
     },
     {
       "name": "companynerve-launch",
@@ -130,9 +132,26 @@
       "files": {
         "references/VERCEL-LICENSE.txt": "6cd1609c9c12233507cdd2ce0d32e9a721e3c27494951be06b90090deeeb7af2",
         "references/web-interface-guidelines.md": "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234",
-        "SKILL.md": "c37a32c3977d838b2296347501b144228ed27136217face349bab6315227fcd8"
+        "SKILL.md": "6e5fbaf7c709422933fa73d8f54b54975560b51944696a87b194677773ca6a13"
       },
-      "notices": ["references/VERCEL-LICENSE.txt"]
+      "notices": [
+        "references/VERCEL-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "verify-vibescroll",
+      "source": "VibeScroll authored end-to-end verification skill generated with pstack create-verification-skill",
+      "files": {
+        "SKILL.md": "196d8d13519ae0e858686b9437e82ea33566f8125ff83e0219a6a7b3500da47c",
+        "features/README.md": "b28943ced0b7f45b279f00c4ad0e593fe53caa953df6038d877a7ca64cf5ab51",
+        "features/home-feed.md": "d4cd40cb2cb172ad3c72efd1ada23a2e2f69609a9d2e12c602dc80876a7f84a0",
+        "features/mobile-navigation.md": "7b901bad95db361f52f5f4b68bce12a04e432037a1f51f251ba8387c35e23688",
+        "features/posts-library.md": "8969e21419ec4de7fe032f7f9645978866b6ca7dffb78a4c251a3c09f137fb29",
+        "features/proposal-workspace.md": "50289fff4ccc95fdc45325c788a85e403aeeebcb7cdd74f3e406b27f4dea3969",
+        "features/trends-activity.md": "2ed6ec17513025c11daac0bff9a41bdf7054a57483e6a3cb309d9e183e535b8b",
+        "scripts/doctor.mjs": "f89d889e23ea5ec4049acb0f1e950b3f966053798ce136c9a5010db428a87e2e"
+      },
+      "notices": []
     }
   ]
 }

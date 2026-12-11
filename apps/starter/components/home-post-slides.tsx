@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useInterfaceMotion } from "./motion-preference";
 import styles from "./home-post-slides.module.css";
 
 type Card = { id: string; card: ReactNode; label?: string };
-export type PostSlidesControl = { show: (index: number) => void };
 
 export function HomePostSlides({
   children,
@@ -14,14 +13,12 @@ export function HomePostSlides({
   resources = [],
   requestedInsightId,
   onSlideChange,
-  controlRef,
 }: {
   children: ReactNode;
   insights: Card[];
   resources?: Card[];
   requestedInsightId?: string;
   onSlideChange?: (index: number, total: number) => void;
-  controlRef?: Ref<PostSlidesControl>;
 }) {
   const rail = useRef<HTMLDivElement>(null);
   const pendingTarget = useRef<number | null>(null);
@@ -76,8 +73,6 @@ export function HomePostSlides({
       track.getBoundingClientRect().left;
     track.scrollTo({ left, behavior: motion ? "smooth" : "instant" });
   }
-
-  useImperativeHandle(controlRef, () => ({ show }));
 
   return (
     <section

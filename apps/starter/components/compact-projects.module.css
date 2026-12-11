@@ -309,16 +309,12 @@ button.tile:disabled {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .inlineWorkspace,
-  .otherPopover,
-  .otherChevron {
+  .inlineWorkspace {
     animation: none;
     transition: none;
   }
 }
-:global(html[data-motion="off"]) .inlineWorkspace,
-:global(html[data-motion="off"]) .otherPopover,
-:global(html[data-motion="off"]) .otherChevron {
+:global(html[data-motion="off"]) .inlineWorkspace {
   animation: none;
   transition: none;
 }
@@ -661,17 +657,12 @@ dialog:global(.post-settings-drawer[data-drawer-variant="proposal-workspace"]) {
     padding: 9px 4px;
     border-radius: 8px;
   }
-  .otherPopover {
-    width: min(19rem, calc(100vw - 24px));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rows .tile,
   .primaryAction,
   .rowAction,
-  .otherChevron,
-  .otherPopover,
   .projectChoices[data-highlighted="true"] {
     transition: none;
     animation: none;
@@ -680,8 +671,6 @@ dialog:global(.post-settings-drawer[data-drawer-variant="proposal-workspace"]) {
 :global(html[data-motion="off"]) .rows .tile,
 :global(html[data-motion="off"]) .primaryAction,
 :global(html[data-motion="off"]) .rowAction,
-:global(html[data-motion="off"]) .otherChevron,
-:global(html[data-motion="off"]) .otherPopover,
 :global(html[data-motion="off"]) .projectChoices[data-highlighted="true"] {
   transition: none;
   animation: none;

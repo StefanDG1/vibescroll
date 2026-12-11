@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  ChevronDown,
   FolderInput,
   Plus,
   Search,
@@ -75,7 +74,6 @@ export function ProjectProposalComposer({
   hideQuickApply = false,
   inlineWorkspace = false,
   onFocusProjects,
-  onExpandOtherProjects,
   onWorkspaceOpenChange,
 }: {
   organizationId: string;
@@ -109,13 +107,11 @@ export function ProjectProposalComposer({
   hideQuickApply?: boolean;
   inlineWorkspace?: boolean;
   onFocusProjects?: () => void;
-  onExpandOtherProjects?: () => void;
   onWorkspaceOpenChange?: (open: boolean) => void;
 }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
   const [animateEntry, setAnimateEntry] = useState(false);
-  const [otherOpen, setOtherOpen] = useState(false);
   const [otherQuery, setOtherQuery] = useState("");
   const [highlighted, setHighlighted] = useState(false);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,7 +140,6 @@ export function ProjectProposalComposer({
   const flight = useRef(false);
   const projectChoices = useRef<HTMLDivElement>(null);
   const projectChoicesHeading = useRef<HTMLHeadingElement>(null);
-  const otherPopoverRef = useRef<HTMLDivElement>(null);
   const editorId = `${uid}-proposal-editor`;
   const locked = submitting || uncertain || !!savedId;
 
@@ -153,28 +148,6 @@ export function ProjectProposalComposer({
       if (highlightTimer.current) clearTimeout(highlightTimer.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!otherOpen || typeof document === "undefined") return;
-    function onPointerDown(event: PointerEvent) {
-      if (
-        otherPopoverRef.current &&
-        event.target instanceof Node &&
-        !otherPopoverRef.current.contains(event.target)
-      ) {
-        setOtherOpen(false);
-      }
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOtherOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [otherOpen]);
 
   function updateOpen(next: boolean) {
     setOpen(next);
@@ -399,10 +372,10 @@ export function ProjectProposalComposer({
     closeWorkspace: () => updateOpen(false),
   }));
 
-  function projectTile(project: Project, options?: { primary?: boolean; compactMenu?: boolean }) {
+  function projectTile(project: Project, options?: { primary?: boolean }) {
     const existing = existingPlan(project.id);
     const name = projectLabel(project.name);
-    const topics = aiFirst && !options?.compactMenu
+    const topics = aiFirst
       ? suggestions.find((suggestion) => suggestion.id === project.id)?.topics
       : undefined;
     const contents = (
@@ -430,17 +403,16 @@ export function ProjectProposalComposer({
       <li key={project.id}>
         {existing ? (
           <a
-            className={options?.compactMenu ? compact.popoverItem : compact.tile}
+            className={compact.tile}
             href={`/app/${organizationId}/proposals/${existing.id}`}
             aria-describedby={`${editorId}-open-description`}
-            onClick={() => setOtherOpen(false)}
           >
             {contents}
           </a>
         ) : (
           <button
             type="button"
-            className={options?.compactMenu ? compact.popoverItem : compact.tile}
+            className={compact.tile}
             aria-describedby={`${editorId}-draft-description`}
             disabled={
               disabled ||
@@ -450,7 +422,6 @@ export function ProjectProposalComposer({
             aria-controls={aiFirst ? editorId : undefined}
             aria-haspopup={aiFirst ? (inlineWorkspace ? undefined : "dialog") : undefined}
             onClick={(event) => {
-              setOtherOpen(false);
               choose(project.id, event.detail === 0);
             }}
           >
@@ -461,52 +432,6 @@ export function ProjectProposalComposer({
     );
   }
 
-  const otherListId = `${uid}-other-projects`;
-  const otherProjectsPopover = moreProjects.length > 0 && aiFirst && (
-    <div className={compact.otherPopoverWrap} ref={otherPopoverRef}>
-      <button
-        type="button"
-        className={compact.otherTrigger}
-        aria-expanded={otherOpen}
-        aria-haspopup="true"
-        aria-controls={otherListId}
-        onClick={() => {
-          const next = !otherOpen;
-          setOtherOpen(next);
-          if (next) onExpandOtherProjects?.();
-        }}
-      >
-        <span>Other projects</span>
-        <ChevronDown size={15} className={compact.otherChevron} data-open={otherOpen || undefined} aria-hidden="true" />
-      </button>
-      <div
-        id={otherListId}
-        className={compact.otherPopover}
-        data-open={otherOpen || undefined}
-        data-other-projects-popover
-        inert={!otherOpen}
-      >
-        {moreProjects.length > 4 && (
-          <label className={compact.otherSearch}>
-            <Search size={15} aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Filter other projects"
-              placeholder="Filter projects…"
-              value={otherQuery}
-              onChange={(event) => setOtherQuery(event.currentTarget.value)}
-            />
-          </label>
-        )}
-        <ul className={compact.popoverList}>
-          {filteredMoreProjects.map((project) => projectTile(project, { compactMenu: true }))}
-        </ul>
-        {filteredMoreProjects.length === 0 && (
-          <p className={compact.otherEmpty}>No matching projects.</p>
-        )}
-      </div>
-    </div>
-  );
   const projectAlternatives = moreProjects.length > 0 && !aiFirst && (
     <details className={compact.disclosure}>
       <summary>
@@ -637,22 +562,58 @@ export function ProjectProposalComposer({
                 </ul>
               </section>
             )}
-            {(postRecommendations.length > 0 || moreProjects.length > 0) && (
+            {postRecommendations.length > 0 && (
               <section className={compact.sectionGroup} aria-labelledby={`${uid}-recommendations`}>
                 <div className={compact.sectionBar}>
                   <h3 ref={listedProposals.length ? undefined : projectChoicesHeading} tabIndex={-1} id={`${uid}-recommendations`}>
                     {recommendationsOnly ? "Recommended projects" : "Apply to a project"}
                   </h3>
-                  {otherProjectsPopover}
                 </div>
-                {postRecommendations.length > 0 && (
-                  <ul className={compact.rows}>
-                    {postRecommendations.map((project, index) =>
-                      projectTile(project, {
-                        primary: listedProposals.length === 0 && index === 0,
-                      }),
-                    )}
-                  </ul>
+                <ul className={compact.rows}>
+                  {postRecommendations.map((project, index) =>
+                    projectTile(project, {
+                      primary: listedProposals.length === 0 && index === 0,
+                    }),
+                  )}
+                </ul>
+              </section>
+            )}
+            {moreProjects.length > 0 && (
+              <section
+                className={`${compact.sectionGroup} ${compact.otherProjectsSection}`}
+                aria-labelledby={`${uid}-other-projects`}
+                data-other-projects-list
+              >
+                <div className={compact.sectionBar}>
+                  <h3
+                    ref={listedProposals.length || postRecommendations.length ? undefined : projectChoicesHeading}
+                    tabIndex={-1}
+                    id={`${uid}-other-projects`}
+                  >
+                    {postRecommendations.length > 0 ? "Other projects" : "Apply to a project"}
+                  </h3>
+                  {moreProjects.length > 6 && (
+                    <label className={compact.inlineFilter}>
+                      <Search size={14} aria-hidden="true" />
+                      <input
+                        type="search"
+                        aria-label="Filter other projects"
+                        placeholder="Filter…"
+                        value={otherQuery}
+                        onChange={(event) => setOtherQuery(event.currentTarget.value)}
+                      />
+                    </label>
+                  )}
+                </div>
+                <ul className={compact.rows}>
+                  {filteredMoreProjects.map((project, index) =>
+                    projectTile(project, {
+                      primary: listedProposals.length === 0 && postRecommendations.length === 0 && index === 0,
+                    }),
+                  )}
+                </ul>
+                {filteredMoreProjects.length === 0 && (
+                  <p className={compact.otherEmpty}>No matching projects.</p>
                 )}
               </section>
             )}

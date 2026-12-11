@@ -265,7 +265,8 @@ it("renders explicit action chips, proposal stage pills, vertical other projects
   const initial = render(view);
   expect(initial.some((node) => Array.isArray(node.props.children) && node.props.children.includes("Ready"))).toBe(true);
   expect(initial.some((node) => Array.isArray(node.props.children) && node.props.children.includes("Review"))).toBe(true);
-  expect(initial.some((node) => node.props["data-other-projects-popover"] === true)).toBe(true);
+  expect(initial.some((node) => node.props["data-other-projects-list"] === true)).toBe(true);
+  expect(initial.some((node) => node.props["data-other-projects-popover"] === true)).toBe(false);
   applyRef.current!.open();
   expect(onFocusProjects).toHaveBeenCalledTimes(1);
   applyRef.current!.openPrimary?.();

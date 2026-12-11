@@ -83,3 +83,26 @@ export function PostInsightResources({
     </ul>
   );
 }
+
+export function PostStandaloneResources({
+  resources = [],
+  insightIds,
+}: {
+  resources?: readonly PostResource[];
+  insightIds: readonly string[];
+}) {
+  const attachedIds = new Set(insightIds);
+  const standalone = resources.filter(
+    (resource) => !resource.insights.some((item) => attachedIds.has(item.insightId)),
+  );
+  if (!standalone.length) return null;
+  return (
+    <ul className={styles.list} aria-label="Post resources">
+      {standalone.map((resource) => (
+        <li key={resource.id}>
+          <PostResourceCard resource={resource} />
+        </li>
+      ))}
+    </ul>
+  );
+}

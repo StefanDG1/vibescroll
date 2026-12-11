@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   ChevronDown,
   FolderInput,
   Plus,
@@ -679,6 +680,17 @@ export function ProjectProposalComposer({
                   />
                   <strong>{pickedName}</strong>
                 </span>
+                {chatProposal && !localPreview && (
+                  <a
+                    className={compact.inlineFullLink}
+                    href={`/app/${organizationId}/proposals/${chatProposal.id}`}
+                    aria-label="Open full proposal page"
+                    title="Open full proposal page"
+                  >
+                    <span>Full view</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                )}
               </header>
               <div className={compact.inlineBody}>{workspaceBody}</div>
             </section>

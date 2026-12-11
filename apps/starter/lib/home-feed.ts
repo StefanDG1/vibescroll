@@ -87,6 +87,10 @@ export type FeedProposal = {
   disposition: string;
   currentProblem?: string;
   proposedChange?: string;
+  benefitHypothesis?: string | null;
+  risks?: string[];
+  nonGoals?: string[];
+  verificationNeeds?: string[];
   steps?: string[];
   insightIds?: string[];
   discussion?: {

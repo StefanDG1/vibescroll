@@ -1,3 +1,92 @@
+.shell {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.liveStrip {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--canvas) 68%, var(--panel));
+}
+.prRow {
+  display: grid;
+  gap: 7px;
+}
+.prMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.prBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  background: var(--soft);
+  color: var(--subtle);
+}
+.prBadge[data-state="open"] {
+  background: var(--carbon-positive-bg);
+  color: var(--carbon-positive);
+}
+.prBadge[data-state="merged"] {
+  background: color-mix(in srgb, var(--teal) 16%, var(--panel));
+  color: var(--teal);
+}
+.prLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 620;
+  text-decoration: none;
+}
+.prLink:hover {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prTitle {
+  font-size: 0.84rem;
+  font-weight: 620;
+  color: var(--ink);
+}
+.sha {
+  font-size: 0.72rem;
+  color: var(--subtle);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+.checkSummary {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  font-weight: 560;
+  background: var(--soft);
+  color: var(--subtle);
+}
+.checkSummary[data-tone="pass"] {
+  background: var(--carbon-positive-bg);
+  color: var(--carbon-positive);
+}
+.checkSummary[data-tone="fail"] {
+  background: var(--carbon-warning-bg);
+  color: var(--carbon-warning);
+}
 .observations {
   min-width: 0;
   font-size: 12px;
@@ -5,9 +94,11 @@
   overflow-wrap: anywhere;
 }
 .observations summary {
-  min-height: 44px;
-  padding-block: 12px;
-  color: var(--ink);
+  min-height: 36px;
+  padding-block: 6px;
+  color: var(--subtle);
+  font-size: 0.8rem;
+  font-weight: 560;
   cursor: pointer;
 }
 .observations summary:focus-visible,

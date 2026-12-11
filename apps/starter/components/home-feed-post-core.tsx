@@ -925,6 +925,7 @@ export function FeedPostCardCore({
       <div
         ref={sourceCopyRef}
         className={styles.sourceCopy}
+        data-post-copy
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focus long post text to scroll it with the keyboard.
         tabIndex={mode === "browse" ? 0 : undefined}
         data-scroll-within-post={mode === "browse" || undefined}

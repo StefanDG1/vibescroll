@@ -505,6 +505,17 @@ export function FeedPostCardCore({
         return;
       }
 
+      // While minimized in Proposals/Workspace, keep extra downward wheel from chaining into the outer feed snap.
+      if (
+        dy > 0 &&
+        p >= 0.99 &&
+        copyEl.scrollTop + copyEl.clientHeight >= copyEl.scrollHeight - 2
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+
       // Scrubbing upward 1 -> 0 when scrolled to top of Proposals smoothly unfolds the carousel.
       if (dy < 0 && p > 0 && !isWorkspaceOpen() && copyEl.scrollTop <= 0) {
         event.preventDefault();

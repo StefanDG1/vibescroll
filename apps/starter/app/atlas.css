@@ -15,7 +15,7 @@
 }
 .atlas-shell .product-rail nav button.active,
 .atlas-shell .product-rail nav button:hover,
-:root[data-app-theme] .account-trigger:hover {
+:root[data-app-theme] .account-trigger:hover:not(.mobile-account-trigger):not([aria-current="page"]) {
   background: var(--muted);
   color: var(--ink);
 }

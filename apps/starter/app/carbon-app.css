@@ -33,12 +33,18 @@
   border-color: var(--line);
   background: var(--carbon-rail);
 }
-.redesigned-shell .product-rail button[aria-current="page"] {
+.redesigned-shell .product-rail button[aria-current="page"],
+.redesigned-shell .product-rail button[aria-current="page"]:hover {
   background: var(--carbon-selected);
   color: var(--carbon-link);
 }
 .redesigned-shell .product-rail nav button[aria-current="page"] { box-shadow: none; }
-.redesigned-shell .mobile-nav > button {
+.redesigned-shell .mobile-nav > button,
+.redesigned-shell .mobile-nav > button:hover,
+.redesigned-shell .mobile-nav > button:active,
+.redesigned-shell .mobile-nav > button[aria-current="page"],
+.redesigned-shell .mobile-nav > .account-trigger:hover,
+.redesigned-shell .mobile-nav > .account-trigger[aria-current="page"] {
   background: transparent;
   box-shadow: none;
 }
@@ -79,7 +85,7 @@
     opacity: 1;
     transform: scale(1);
   }
-  .redesigned-shell .product-rail nav button:hover:not([aria-current="page"]) {
+  .redesigned-shell .product-rail :is(nav button, .account-trigger):hover:not([aria-current="page"]) {
     background: var(--carbon-hover);
     color: var(--carbon-text);
   }

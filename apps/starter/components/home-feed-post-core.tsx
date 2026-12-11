@@ -182,7 +182,6 @@ export function FeedPostCardCore({
   const sourceCopyRef = useRef<HTMLDivElement>(null);
   const slideControlRef = useRef<PostSlidesControl>(null);
   const collapseProgressRef = useRef(0);
-  const morphRafRef = useRef<number | null>(null);
   const wheelSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchGesture = useRef<{
     startY: number;
@@ -421,7 +420,6 @@ export function FeedPostCardCore({
     return () => {
       if (expandGuardTimer.current) clearTimeout(expandGuardTimer.current);
       if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
-      if (morphRafRef.current !== null) cancelAnimationFrame(morphRafRef.current);
     };
   }, []);
 
@@ -432,11 +430,7 @@ export function FeedPostCardCore({
     if (!el) return;
     if (scrubbing) el.setAttribute("data-morph-scrubbing", "true");
     else el.removeAttribute("data-morph-scrubbing");
-    if (morphRafRef.current !== null) cancelAnimationFrame(morphRafRef.current);
-    morphRafRef.current = requestAnimationFrame(() => {
-      morphRafRef.current = null;
-      sourceRef.current?.style.setProperty("--collapse", clamped.toFixed(4));
-    });
+    el.style.setProperty("--collapse", clamped.toFixed(4));
   });
 
   const settleMorph = useEffectEvent((expanded: boolean) => {
@@ -449,7 +443,12 @@ export function FeedPostCardCore({
     const el = sourceRef.current;
     if (el) {
       el.removeAttribute("data-morph-scrubbing");
-      el.style.setProperty("--collapse", String(target));
+      if (mode === "browse" && expanded) {
+        el.setAttribute("data-projects-expanded", "true");
+      } else {
+        el.removeAttribute("data-projects-expanded");
+      }
+      el.style.removeProperty("--collapse");
     }
     setProjectsExpanded(expanded);
   });
@@ -493,10 +492,10 @@ export function FeedPostCardCore({
         event.preventDefault();
         event.stopPropagation();
         const next = Math.min(1, p + dy / SCRUB_TRAVEL);
-        applyMorphVar(next, true);
         if (next >= 0.995) {
           settleMorph(true);
         } else {
+          applyMorphVar(next, true);
           if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
           wheelSettleTimer.current = setTimeout(() => {
             settleMorph(collapseProgressRef.current >= 0.32);
@@ -521,10 +520,10 @@ export function FeedPostCardCore({
         event.preventDefault();
         event.stopPropagation();
         const next = Math.max(0, p + dy / SCRUB_TRAVEL);
-        applyMorphVar(next, true);
         if (next <= 0.005) {
           settleMorph(false);
         } else {
+          applyMorphVar(next, true);
           if (wheelSettleTimer.current) clearTimeout(wheelSettleTimer.current);
           wheelSettleTimer.current = setTimeout(() => {
             settleMorph(collapseProgressRef.current >= 0.65);

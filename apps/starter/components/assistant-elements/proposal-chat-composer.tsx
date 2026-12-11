@@ -7,8 +7,8 @@ import {
   type ExternalStoreAdapter,
   type ThreadMessage,
 } from "@assistant-ui/react";
-import { ArrowUp, ArrowUpRight, Loader2 } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { ArrowUp, ArrowUpRight, GitPullRequest, Loader2 } from "lucide-react";
+import { useId, useRef, type ReactNode } from "react";
 import styles from "./proposal-artifact.module.css";
 
 // The Assistant UI composer input handles text entry. The enclosing form
@@ -20,17 +20,23 @@ const inputAdapter: ExternalStoreAdapter<ThreadMessage> = {
 };
 
 function ProposalChatInput({
-  value, onChange, placeholder, statusId,
+  value,
+  onChange,
+  placeholder,
+  statusId,
+  inputRef,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   statusId: string;
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
 }) {
   const runtime = useExternalStoreRuntime(inputAdapter);
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ComposerPrimitive.Input
+        ref={inputRef}
         data-proposal-chat-input
         rows={1}
         maxLength={4000}
@@ -44,7 +50,8 @@ function ProposalChatInput({
         addAttachmentOnPaste={false}
         cancelOnEscape={false}
         onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.nativeEvent.isComposing || !(event.metaKey || event.ctrlKey)) return;
+          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          if (event.shiftKey && !event.metaKey && !event.ctrlKey) return;
           event.preventDefault();
           event.currentTarget.form?.requestSubmit();
         }}
@@ -58,6 +65,8 @@ export function ProposalChatComposer({
   onChange,
   action,
   status,
+  meta,
+  suggestions,
   placeholder,
   readOnly = false,
 }: {
@@ -66,6 +75,7 @@ export function ProposalChatComposer({
   action: {
     label: string;
     shortLabel?: string;
+    icon?: "pr" | "send" | "external";
     run?: () => void;
     href?: string;
     copyHandoff?: () => void;
@@ -74,40 +84,101 @@ export function ProposalChatComposer({
     title?: string;
   };
   status?: ReactNode;
+  meta?: ReactNode;
+  suggestions?: string[];
   placeholder: string;
   readOnly?: boolean;
 }) {
   const statusId = useId();
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const showSuggestions = !readOnly && !value.trim() && !!suggestions?.length;
+
   return (
-    <form
-      className={styles.chatComposer}
-      data-read-only={readOnly || undefined}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!action.disabled && !action.busy) action.run?.();
-      }}
-    >
-      {!readOnly && (
-        <ProposalChatInput value={value} onChange={onChange} placeholder={placeholder} statusId={statusId} />
+    <div className={styles.composerShell}>
+      {showSuggestions && (
+        <div className={styles.quickChips}>
+          {suggestions.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              className={styles.quickChip}
+              onClick={() => {
+                onChange(prompt);
+                requestAnimationFrame(() => inputRef.current?.focus());
+              }}
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
       )}
-      <footer className={styles.chatControls}>
-        <output id={statusId}>{status}</output>
-        {action.href ? (
-          <>
-            <a className={styles.chatAction} href={action.href}
-              target={action.copyHandoff ? undefined : "_blank"} rel="noopener noreferrer" onClick={action.run}>
-              {action.label}<ArrowUpRight size={16} aria-hidden="true" />
-            </a>
-            {action.copyHandoff && <button className={styles.chatAction} type="button" data-mobile-handoff
-              onClick={action.copyHandoff}>Copy Codex handoff</button>}
-          </>
-        ) : <button className={styles.chatAction} type="submit" disabled={action.disabled || action.busy}
-          aria-busy={action.busy} aria-label={action.label} title={action.title}>
-          {action.shortLabel ?? action.label}
-          {action.busy ? <Loader2 className={styles.chatSpinner} size={16} aria-hidden="true" />
-            : action.shortLabel === "" && <ArrowUp size={18} aria-hidden="true" />}
-        </button>}
-      </footer>
-    </form>
+      <form
+        className={styles.chatComposer}
+        data-read-only={readOnly || undefined}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!action.disabled && !action.busy) action.run?.();
+        }}
+      >
+        {!readOnly && (
+          <ProposalChatInput
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            statusId={statusId}
+            inputRef={inputRef}
+          />
+        )}
+        <footer className={styles.chatControls}>
+          <output id={statusId}>{status}</output>
+          {meta && <span className={styles.chatMeta}>{meta}</span>}
+          {action.href ? (
+            <>
+              <a
+                className={styles.chatAction}
+                href={action.href}
+                target={action.copyHandoff ? undefined : "_blank"}
+                rel="noopener noreferrer"
+                onClick={action.run}
+              >
+                {action.icon === "pr" && <GitPullRequest size={15} aria-hidden="true" />}
+                {action.label}
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+              {action.copyHandoff && (
+                <button
+                  className={styles.chatAction}
+                  type="button"
+                  data-mobile-handoff
+                  onClick={action.copyHandoff}
+                >
+                  Copy Codex handoff
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              className={styles.chatAction}
+              data-icon-only={action.shortLabel === "" || undefined}
+              type="submit"
+              disabled={action.disabled || action.busy}
+              aria-busy={action.busy}
+              aria-label={action.label}
+              title={action.title}
+            >
+              {action.busy ? (
+                <Loader2 className={styles.chatSpinner} size={16} aria-hidden="true" />
+              ) : action.icon === "pr" ? (
+                <GitPullRequest size={15} aria-hidden="true" />
+              ) : null}
+              {action.shortLabel ?? action.label}
+              {!action.busy && action.shortLabel === "" && (
+                <ArrowUp size={17} aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </footer>
+      </form>
+    </div>
   );
 }

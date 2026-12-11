@@ -78,6 +78,7 @@ export function useProposalWork(
               "proposalPlanStart",
               "proposalHandoffPrepare",
               "proposalIssueApprove",
+              "projectProposalSave",
             ].includes(retained.operation) &&
             retained.args?.proposalId === proposalId &&
             typeof retained.args.key === "string"
@@ -458,6 +459,54 @@ export function useProposalWork(
       ).values(),
     ].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)),
     refresh: () => run(refresh),
+    canSaveEdit: Boolean(
+      snapshot?.current &&
+        snapshot.sourceId &&
+        snapshot.projectId &&
+        snapshot.analysisVersionId &&
+        snapshot.insightIds?.length &&
+        !snapshot.handoff,
+    ),
+    saveComment: () =>
+      run(async () => {
+        if (!snapshot || !draft.trim()) return;
+        await sendMessage(
+          "proposalComment",
+          pending.current?.operation === "proposalComment"
+            ? pending.current.args
+            : {
+                proposalId,
+                expectedVersion: snapshot.version,
+                key: crypto.randomUUID(),
+                text: draft.trim(),
+              },
+        );
+      }),
+    saveEdit: (body: Record<string, unknown>) =>
+      run(async () => {
+        if (
+          !snapshot ||
+          !snapshot.sourceId ||
+          !snapshot.projectId ||
+          !snapshot.analysisVersionId ||
+          !snapshot.insightIds?.length
+        )
+          return;
+        await mutate("projectProposalSave", {
+          sourceId: snapshot.sourceId,
+          projectId: snapshot.projectId,
+          analysisVersionId: snapshot.analysisVersionId,
+          insightIds: snapshot.insightIds,
+          contextHash: snapshot.contextHash,
+          proposalId,
+          expectedVersion: snapshot.version,
+          expectedReview: snapshot.review,
+          key: crypto.randomUUID(),
+          body,
+        });
+        setQuote(undefined);
+        await refresh();
+      }),
     send: (reviseWithAi = false) =>
       run(async () => {
         if (!snapshot || !draft.trim()) return;

@@ -94,6 +94,64 @@ it("renders the Assistant UI proposal input beside one primary action", () => {
   expect(html).not.toContain("Up to 3 credits");
 });
 
+it("surfaces disposition context, zero-credit draft promotion, expected impact, guardrails, and free note fallback", () => {
+  proposalFixture.work = {
+    snapshot: {
+      version: 2,
+      current: true,
+      discussionRevision: 1,
+      contextHash: "context",
+      generatedVersion: 2,
+      sourceId: "source",
+      projectId: "project",
+      analysisVersionId: "v1",
+      insightIds: ["i1"],
+      body: {
+        disposition: "needs_context",
+        currentProblem: "Users lose scroll context",
+        proposedChange: "Add scroll-linked morph",
+        benefitHypothesis: "Keeps active insight visible while browsing proposals.",
+        risks: ["Avoid blocking native touch scrolling"],
+        nonGoals: ["Do not redesign desktop rail"],
+        verificationNeeds: ["Verify 390px and 1440px viewports"],
+        steps: ["Measure slide heights", "Scrub morph progress"],
+        acceptanceCriteria: ["Pagination stays fixed across slides"],
+      },
+    },
+    canSaveEdit: true,
+    draft: "Keep the transition subtle",
+    error: "The provider allowance cannot cover this request.",
+    recovery: { title: "Processing budget unavailable", detail: "Budget paused", action: "refresh_quote", confirmedRejection: true },
+    messages: [],
+    updateDraft: vi.fn(),
+    saveComment: vi.fn(),
+    saveEdit: vi.fn(),
+    quote: undefined,
+  };
+  const html = renderToStaticMarkup(createElement(ProposalArtifactCore, {
+    proposal: {
+      id: "proposal",
+      title: "Scroll-linked morph",
+      projectId: "project",
+      projectName: "example/project",
+      version: 2,
+      review: "unreviewed",
+      disposition: "needs_context",
+      acceptanceCriteria: [],
+    },
+    href: "/app/org/proposals/proposal",
+    presentation: "reader",
+    popup: true,
+    enabled: true,
+  }));
+  expect(html).toContain("Needs context");
+  expect(html).toContain("Approve draft for PR");
+  expect(html).toContain("Expected impact");
+  expect(html).toContain("Guardrails &amp; verification");
+  expect(html).toContain("Save note (0 credits)");
+  expect(html).toContain("Edit");
+});
+
 it("shows no invented source nodes before a search result and renders returned insight citations immediately", () => {
   const loading = renderToStaticMarkup(
     createElement(InsightDiscovery, {

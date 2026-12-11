@@ -30,6 +30,10 @@ export function StandaloneProposal({
       currentProblem?: string;
       reason?: string;
       proposedChange?: string | null;
+      benefitHypothesis?: string | null;
+      risks?: string[];
+      nonGoals?: string[];
+      verificationNeeds?: string[];
       steps?: string[];
       insightIds?: string[];
       acceptanceCriteria: string[];
@@ -74,6 +78,10 @@ export function StandaloneProposal({
           currentProblem:
             proposal.detail?.currentProblem ?? proposal.detail?.reason,
           proposedChange: proposal.detail?.proposedChange ?? undefined,
+          benefitHypothesis: proposal.detail?.benefitHypothesis ?? null,
+          risks: proposal.detail?.risks ?? [],
+          nonGoals: proposal.detail?.nonGoals ?? [],
+          verificationNeeds: proposal.detail?.verificationNeeds ?? [],
           steps: proposal.detail?.steps,
           insightIds: proposal.detail?.insightIds,
           acceptanceCriteria: proposal.detail?.acceptanceCriteria ?? [],

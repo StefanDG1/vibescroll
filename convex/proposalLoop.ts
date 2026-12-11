@@ -176,6 +176,10 @@ export const read = query({
     return {
       actorId: p.actor._id,
       proposalId: p.proposal._id,
+      sourceId: p.proposal.sourceId,
+      projectId: p.proposal.repositoryId,
+      analysisVersionId: p.detail._chat.binding.analysisVersionId,
+      insightIds: p.detail.insightIds,
       version: p.proposal.version,
       review: p.proposal.review,
       current: currentProposal(p),

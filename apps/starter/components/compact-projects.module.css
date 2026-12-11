@@ -488,6 +488,28 @@ button.tile:disabled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.inlineFullLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  color: var(--subtle);
+  font-size: 0.78rem;
+  font-weight: 560;
+  text-decoration: none;
+  flex: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.inlineFullLink:hover {
+  background: var(--carbon-hover);
+  color: var(--ink);
+}
+.inlineFullLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 .inlineBody {
   flex: 1;
   min-height: 0;

@@ -1807,6 +1807,18 @@
   .feed > .post[data-feed-layout="browse"] .source[data-projects-expanded="true"] {
     --collapse: 1;
   }
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] {
+    grid-template-areas: "creator" "strip" "gallery" "actions" "copy";
+    grid-template-rows:
+      auto
+      calc(48px * var(--collapse, 0))
+      calc(var(--gallery-rest-h) * (1 - var(--collapse, 0)))
+      calc(38px * (1 - var(--collapse, 0)))
+      minmax(0, 1fr);
+  }
+  .feed > .post[data-feed-layout="browse"] .source[data-workspace-open="true"] .postHeader {
+    display: none;
+  }
   .feed > .post[data-feed-layout="browse"] .source[data-morph-scrubbing="true"],
   .feed > .post[data-feed-layout="browse"] .source[data-morph-scrubbing="true"] > [data-post-carousel],
   .feed > .post[data-feed-layout="browse"] .source[data-morph-scrubbing="true"] .browseReactions,

@@ -2,6 +2,16 @@
 
 Mode: reference. Audit: October 29,2026, Europe/Berlin. Scope: this conversation and its linked local evidence, not every failure in the product's history.
 
+## December 11 proposal policy cap, PowerShell JSON quoting, and mobile browse regressions
+
+Live signed-in proposal generation returned `HTTP 400 / BUDGET_EXCEEDED` ("Processing budget unavailable") while the user had 252/300 active monthly app credits and prepaid AI Gateway headroom. The real blocker was `PROPOSAL_SERVICE_CONFIGURATION_JSON.maximumTotalJobs = 11` against `proposalServiceCounters.jobs = 11`. Always inspect the Convex policy JSON and counter table separately from app credit wallets before increasing credits.
+
+Updating `PROPOSAL_SERVICE_CONFIGURATION_JSON` via `npx convex env set --prod <NAME> $json` in Windows PowerShell 5.1 stripped double quotes from the argument and wrote invalid unquoted JSON into production. Immediate read-back caught the corruption and piping JSON over stdin restored valid JSON (`maximumTotalJobs: 250`). Always apply Convex JSON env vars through `node scripts/set-convex-env-json.mjs`, which refuses positional JSON arguments, validates via `JSON.parse`, writes via stdin, and enforces read-back equality.
+
+Mobile Home and navigation accumulated four recurring CSS/gesture regressions across PRs #221–#227: shrinking text-only slide height shifted pagination buttons vertically; scheduling `--collapse` updates inside `requestAnimationFrame` raced `settleMorph` and left stale inline `--collapse` values overriding CSS `[data-projects-expanded="true"]`; setting `overscroll-behavior-y: contain` on `.sourceCopy` outside `[data-workspace-open="true"]` trapped users from scrolling to the next post in minimized-insights view; and legacy `:root[data-app-theme] .account-trigger:hover` painted a sticky grey box on the mobile Account dock button. `scripts/mobile-ui-invariants.mjs` (run in `pnpm test:ui`) now blocks all four patterns structurally.
+
+Direct `/posts` hard loads returned a stripped `libraryContext.proposals` projection that lacked `ready`, `prsOpen`, and `prsMerged` fields present in SPA-cached `proposals` queries. `packages/proposals/activity.ts` is now the single source of truth shared by `convex/product.ts`, `convex/postTrends.ts`, and `apps/starter/components/console.tsx`, enforced by `tests/proposal-activity-parity.test.ts`.
+
 ## December 5 processing funding and Instagram Reel metadata
 
 The app saved the exact Reel before its managed provider funding check refused a job. Production's 30-day Gateway funding verification had expired. The owner had 300 usable app credits and the Gateway still had prepaid funds. Recheck the live balance, key ceiling and durable funding pool before renewing the verification. Keep the existing dollar limits, operation counters and unresolved holds. A daily read-only Codex check now warns seven days before expiry and when it cannot read the policy. Its normal schedule requires the local Codex device to be available.

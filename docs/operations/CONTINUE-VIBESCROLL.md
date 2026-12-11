@@ -79,9 +79,11 @@ Do not replay an old private release script merely because it once worked. Those
 
 ## Keep tooling output safe and useful
 
-Use `rg` with narrow paths, `--max-columns` and generated-file exclusions. In particular exclude `packages/widget/resources.generated.ts` from broad text output. Inspect every result of batched reads. Store large private responses and print only the fields needed for the decision.
+Use `git grep` or PowerShell `Select-String` on Windows (default Windows shells do not ship `rg`); keep paths narrow and exclude `packages/widget/resources.generated.ts` from broad text output. Inspect every result of batched reads. Store large private responses and print only the fields needed for the decision.
 
-Use UTF-8 explicitly when reading/writing Windows documents. Use structured tool arguments or exact body files for PRs and JSON. Fail the script on each failed dependency rather than allowing later commands to create a misleading success exit. Do not interpolate untrusted text into shell code. Use known verified project IDs and refresh browser target/AX state when IDs become stale.
+Use UTF-8 explicitly when reading/writing Windows documents. In Windows PowerShell 5.1, never pass raw JSON strings as CLI arguments to native commands (PowerShell strips double quotes): use `node scripts/set-convex-env-json.mjs <ENV_NAME> [--prod] [--file <path>]` (which validates JSON, pipes via stdin, and verifies read-back) for Convex JSON env vars, and pass multi-line PR bodies via stdin (`@'...'@ | gh pr create --body-file -`). Fail the script on each failed dependency (`if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }`) rather than allowing later commands to create a misleading success exit. Do not interpolate untrusted text into shell code. Use known verified project IDs and refresh browser target/AX state when IDs become stale.
+
+For scripted browser verification (local `/demo`, local private snapshot, or staged/production checks), follow [Verify VibeScroll](../../.agents/skills/verify-vibescroll/SKILL.md). Always check direct-URL hard reloads separately from SPA tab transitions on `/posts`, `/trends`, and `/posts/[id]`.
 
 ## Existing Windows offline-check runtime
 

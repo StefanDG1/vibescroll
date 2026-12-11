@@ -7,8 +7,19 @@ export function PostsListPlaceholder() {
   return (
     <section className="posts-list-placeholder" aria-busy="true">
       <div className="posts-toolbar posts-toolbar-placeholder" aria-hidden="true">
-        <span className="posts-search-field" />
-        <span /><span /><span /><span />
+        <div className="posts-search-row">
+          <span className="posts-search-field" />
+        </div>
+        <div className="posts-filters-row">
+          <div className="posts-filters-group">
+            <span />
+            <span />
+            <span />
+          </div>
+          <div className="posts-sort-group">
+            <span />
+          </div>
+        </div>
       </div>
       <LibrarySkeleton kind="posts" rows={5} />
     </section>
@@ -38,12 +49,11 @@ export function LibrarySkeleton({
             <span className="library-post-row" key={index}>
               <span className="library-post-placeholder-media"><Skeleton height="100%" /></span>
               <span className="library-post-copy">
-                <Skeleton width="25%" height=".8em" />
+                <Skeleton width="30%" height=".75em" />
                 <Skeleton width={index % 2 ? "84%" : "66%"} height="1.05em" />
                 <Skeleton count={2} height=".75em" />
-                <Skeleton width="25%" height=".65em" />
+                <Skeleton width="35%" height=".65em" />
               </span>
-              <span className="library-post-insights"><Skeleton width="3rem" height=".75em" /></span>
             </span>
           ))}
         </span>

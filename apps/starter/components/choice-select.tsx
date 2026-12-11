@@ -19,6 +19,9 @@ export function ChoiceSelect({
   name,
   id,
   modal = true,
+  icon,
+  active = false,
+  className,
   "aria-label": ariaLabel,
 }: {
   value?: string;
@@ -30,6 +33,9 @@ export function ChoiceSelect({
   name?: string;
   id?: string;
   modal?: boolean;
+  icon?: ReactNode;
+  active?: boolean;
+  className?: string;
   "aria-label"?: string;
 }) {
   const options = Children.toArray(children)
@@ -66,10 +72,16 @@ export function ChoiceSelect({
           ref={bindTrigger}
           id={id}
           disabled={disabled}
-          className="choice-trigger"
+          className={className ? `choice-trigger ${className}` : "choice-trigger"}
+          data-active={active ? "true" : undefined}
           aria-label={ariaLabel && typeof selectedLabel === "string" ? `${ariaLabel}, ${selectedLabel}` : ariaLabel}
           aria-required={required}
         >
+          {icon && (
+            <span className="choice-trigger-icon" aria-hidden="true">
+              {icon}
+            </span>
+          )}
           <span>{selectedLabel}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </Menu.Trigger>

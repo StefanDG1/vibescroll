@@ -6,7 +6,6 @@ export default function LoadingPosts() {
     <main id="main" className="app-route-placeholder posts-route-loading" aria-busy="true">
       <AppTheme />
       <h1>Posts</h1>
-      <div className="posts-route-tabs" aria-hidden="true"><span /><span /></div>
       <PostsListPlaceholder />
     </main>
   );

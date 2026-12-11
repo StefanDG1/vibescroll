@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox } from "@base-ui/react/combobox";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search, Tag } from "lucide-react";
 import { postTopicName } from "@/lib/home-feed";
 
 type Category = {
@@ -50,7 +50,14 @@ export function PostCategoryPicker({
       itemToStringValue={(item) => item.key}
       onValueChange={(item) => onChange(item?.key ?? "")}
     >
-      <Combobox.Trigger className="choice-trigger posts-category-trigger" aria-label={`Filter by category, ${selected.name}`}>
+      <Combobox.Trigger
+        className="choice-trigger posts-category-trigger"
+        data-active={value ? "true" : undefined}
+        aria-label={`Filter by category, ${selected.name}`}
+      >
+        <span className="choice-trigger-icon" aria-hidden="true">
+          <Tag size={15} />
+        </span>
         <span>{selected.name}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </Combobox.Trigger>

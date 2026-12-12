@@ -22,6 +22,7 @@
     "test:build-policy": "node --test tests/vercel-build-ignore.test.mjs",
     "test:pcm": "python tests/local_pcm_test.py && python tests/public_proxy_test.py && python tests/media_sampling_test.py && python tests/caption_extraction_test.py && python -B tests/caption_cache_readiness_test.py && python tests/decoder_network_denial_test.py && python tests/decoder_provider_vm_test.py && python scripts/build-cloud-runtime-package.py && python -B tests/bootstrap_asr_runtime_test.py && python -B scripts/build-asr-runtime-bootstrap.py && python -B tests/prepared_media_test.py && python -B tests/x_post_worker_test.py",
     "validate": "node scripts/validate.mjs",
+    "audit:ui": "node scripts/audit-rendered-ui.mjs",
     "benchmark": "node scripts/evaluate-benchmark.ts",
     "chatgpt:local": "node packages/runner/chatgpt-cli.mjs",
     "runner:personal": "node packages/runner/personal-runner.mjs",

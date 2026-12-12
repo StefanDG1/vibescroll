@@ -128,9 +128,14 @@ Get-ChildItem $evidence
   ```powershell
   node .agents/skills/verify-vibescroll/scripts/doctor.mjs --url http://127.0.0.1:3195 --route /demo
   ```
-- **Mobile CSS & scroll-morph structural invariant guard (`scripts/mobile-ui-invariants.mjs`):**
+- **Mobile CSS, overlay isolation, contrast, clipping, platform-icon parity & scroll-morph structural guard (`scripts/mobile-ui-invariants.mjs`):**
   ```powershell
   node scripts/mobile-ui-invariants.mjs
+  ```
+- **Rendered light/dark contrast, avatar-visibility, clamped-text border-radius clip, and overflow audit (`scripts/audit-rendered-ui.mjs`):**
+  Run on every UI/CSS change against the preview or deployed URL (tests `1440x900` and `390x844` in both `dark` and `light` themes):
+  ```powershell
+  node scripts/audit-rendered-ui.mjs --url http://127.0.0.1:3195 --routes /demo,/demo?view=posts
   ```
 - **Browser-harness geometry regressions (for attached Chrome CDP runs):**
   - Home feed (`/demo`): `python scripts/check-home-feed-layout.py --url http://127.0.0.1:3195/demo --output outputs/verify-home/home-feed-layout.json`

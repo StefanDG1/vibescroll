@@ -1,5 +1,5 @@
 {
-  "snapshotDate": "2026-12-11",
+  "snapshotDate": "2026-12-12",
   "skills": [
     {
       "name": "unslop",
@@ -142,7 +142,7 @@
       "name": "verify-vibescroll",
       "source": "VibeScroll authored end-to-end verification skill generated with pstack create-verification-skill",
       "files": {
-        "SKILL.md": "196d8d13519ae0e858686b9437e82ea33566f8125ff83e0219a6a7b3500da47c",
+        "SKILL.md": "ec4fbfd2061d70d46c060cdc0efc2d0dca77a3414c7c14e700b00aa702fdf09e",
         "features/README.md": "b28943ced0b7f45b279f00c4ad0e593fe53caa953df6038d877a7ca64cf5ab51",
         "features/home-feed.md": "d4cd40cb2cb172ad3c72efd1ada23a2e2f69609a9d2e12c602dc80876a7f84a0",
         "features/mobile-navigation.md": "7b901bad95db361f52f5f4b68bce12a04e432037a1f51f251ba8387c35e23688",

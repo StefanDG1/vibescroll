@@ -41,13 +41,13 @@ Every recurring mistake class in this repo is paired with its highest-level enfo
 
 | Rule | Enforced by |
 | --- | --- |
-| Mobile Account nav stays pill-only without sticky `:hover` boxes; `--collapse` writes synchronously and clears on settle; mobile `.sourceCopy` only contains overscroll when `[data-workspace-open="true"]`; equal-height slides; mobile workspace hides `.postHeader`; no dead `.otherPopover` / `PostSlidesControl` | `scripts/mobile-ui-invariants.mjs` & `apps/starter/mobile-ui-invariants.test.ts` (`pnpm test:ui`) |
+| Mobile Account nav stays pill-only without sticky `:hover` boxes; `--collapse` writes synchronously and clears on settle; mobile `.sourceCopy` only contains overscroll when `[data-workspace-open="true"]`; equal-height slides; mobile workspace hides `.postHeader`; no dead `.otherPopover` / `PostSlidesControl`; legacy mobile video-overlay `color: white` stays scoped to `.post:not([data-feed-layout])`; `.avatar` keeps a visible border and never blends into `--panel`; clamped/truncated text (`-webkit-line-clamp` / `.source-hitarea`) keeps `border-radius: 0`; social platform icons use single-source `PlatformIcon` | `scripts/mobile-ui-invariants.mjs` & `apps/starter/mobile-ui-invariants.test.ts` (`pnpm test:ui`) |
 | Direct `/posts` (`libraryContext`), Trends (`postTrends`), and SPA `proposals` compute identical proposal/PR build-activity counts | Single source of truth `packages/proposals/activity.ts` & `tests/proposal-activity-parity.test.ts` (`pnpm test`) |
 | Convex JSON env updates never suffer PowerShell 5.1 quote stripping and always verify JSON read-back | `scripts/set-convex-env-json.mjs` & `tests/set-convex-env-json.test.mjs` (`pnpm test`) |
 | Semantic HTML over `role="group"`, pure renders, and no ref writes during render | `pnpm lint` (`oxlint --react-plugin --jsx-a11y-plugin --max-warnings 0`) |
 | Targeted starter UI and auth Vitest runs use the matching starter config | `pnpm test:ui <file>` and `pnpm test:auth <file>` in `package.json` |
 | Repo docs links, Windows/Linux case matching, private-record git hygiene, and `.agents/skills/` snapshots stay synchronized | `pnpm validate` (`scripts/validate.mjs` + `skills-manifest.json`) |
-| UI changes are verified against the real built app on desktop and mobile with surviving evidence | [Verify VibeScroll](.agents/skills/verify-vibescroll/SKILL.md) (`doctor.mjs` + isolated `playwright-cli` + `scripts/check-home-feed-layout.py`) |
+| UI changes are verified against the real built app on desktop and mobile (both light and dark themes) with contrast, avatar-visibility, and clamped-text radius-clip checks plus surviving evidence | [Verify VibeScroll](.agents/skills/verify-vibescroll/SKILL.md) (`doctor.mjs` + `scripts/audit-rendered-ui.mjs` + isolated `playwright-cli` + `scripts/check-home-feed-layout.py`) |
 
 ## Resolve conflicts
 

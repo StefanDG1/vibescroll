@@ -1917,12 +1917,12 @@ button:disabled {
   font-size: 13px;
   border: 0;
   background: none;
-  color: #aaa;
+  color: var(--subtle);
   min-height: 44px;
   padding: 0 6px;
 }
 .capture-shortcuts button:hover {
-  color: #fff;
+  color: var(--ink);
 }
 .attention {
   padding: 14px 18px;

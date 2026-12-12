@@ -619,7 +619,7 @@
     border-radius: 0;
     min-height: 0;
   }
-  .creator {
+  .post:not([data-feed-layout]) .creator {
     position: absolute;
     z-index: 2;
     top: 16px;
@@ -632,9 +632,11 @@
     font-size: 13px;
   }
   .creator button {
-    color: white;
     width: 44px;
     height: 44px;
+  }
+  .post:not([data-feed-layout]) .creator button {
+    color: white;
   }
   .avatar {
     width: 36px;
@@ -642,7 +644,7 @@
     flex-basis: 36px;
     text-shadow: none;
   }
-  .sourceCopy {
+  .post:not([data-feed-layout]) .sourceCopy {
     position: absolute;
     z-index: 1;
     bottom: 0;
@@ -661,30 +663,32 @@
     max-height: 28px;
     margin-bottom: 9px;
   }
-  .sourceCopy .tags li {
+  .post:not([data-feed-layout]) .sourceCopy .tags li {
     color: white;
     background: #ffffff30;
   }
   .sourceCopy .summary {
     font-size: 12px;
-    color: #f5f5f5;
     -webkit-line-clamp: 2;
     margin-bottom: 8px;
   }
-  .sourceCopy :global([data-slot="post-engagement"]) {
+  .post:not([data-feed-layout]) .sourceCopy .summary {
+    color: #f5f5f5;
+  }
+  .post:not([data-feed-layout]) .sourceCopy :global([data-slot="post-engagement"]) {
     color: white;
     padding-right: 80px;
   }
-  .sourceCopy :global([data-slot="post-engagement"]) button:disabled svg {
+  .post:not([data-feed-layout]) .sourceCopy :global([data-slot="post-engagement"]) button:disabled svg {
     color: white;
   }
   .sourceCopy :global([data-slot="post-engagement"]) button .liked {
     color: #fa315b;
   }
-  .sourceCopy :global([data-slot="post-engagement"]) > span[aria-hidden] {
+  .post:not([data-feed-layout]) .sourceCopy :global([data-slot="post-engagement"]) > span[aria-hidden] {
     background: #ffffff66;
   }
-  .mobileCue {
+  .post:not([data-feed-layout]) .mobileCue {
     display: flex;
     align-items: center;
     flex-direction: column-reverse;

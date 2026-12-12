@@ -231,7 +231,7 @@ describe("Posts page tab removal and loading skeleton", () => {
     expect(skeletonHtml).toContain("posts-search-row");
   });
 
-  it("renders typographic quote mini-card and external host for text-only posts without media", () => {
+  it("renders the Layered Insight Cards SVG fallback for posts without media or OG preview", () => {
     const html = renderToStaticMarkup(
       <LibraryPostRow
         post={{
@@ -257,9 +257,9 @@ describe("Posts page tab removal and loading skeleton", () => {
       />,
     );
 
-    expect(html).toContain("library-post-quote-thumb");
-    expect(html).toContain("draw-icons v2 is out.");
-    expect(html).toContain("skills.ronykax.com");
+    expect(html).toContain('data-fallback-artwork="layered-cards"');
+    expect(html).toContain("library-post-art-thumb");
+    expect(html).toContain('viewBox="0 0 180 240"');
     expect(html).not.toContain("library-post-no-preview");
   });
 

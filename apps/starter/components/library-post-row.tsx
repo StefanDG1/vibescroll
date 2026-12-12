@@ -12,13 +12,13 @@ import {
   GitMerge,
   GitPullRequest,
   Globe,
-  Link2,
   Loader2,
   Music2,
   SquarePlay,
   Video,
 } from "lucide-react";
 import { PostThumbnail } from "./post-thumbnail";
+import { PostFallbackThumbnail } from "./post-fallback-thumbnail";
 import { postTopicName } from "@/lib/home-feed";
 import {
   extractPostExternalUrl,
@@ -268,33 +268,6 @@ export function LibraryPostRow({
     websiteImageState.url === websiteImageUrl &&
     websiteImageState.loaded;
 
-  const isTextPost =
-    post.kind === "text" ||
-    (post.state === "ready" &&
-      !previewCandidates.length &&
-      Boolean(post.preparedService?.post?.text));
-  const rawQuoteSource: string | undefined =
-    post.preparedService?.post?.text ??
-    post.orderedMedia?.post?.caption ??
-    post.originalText ??
-    (post.state === "ready" ? post.summary : undefined);
-  const quoteExcerpt = rawQuoteSource
-    ? rawQuoteSource
-        .replace(/https?:\/\/\S+/giu, "")
-        .replace(/\s+/gu, " ")
-        .trim()
-        .slice(0, 140)
-    : "";
-  const externalHostname = (() => {
-    if (websitePreview?.hostname) return websitePreview.hostname;
-    if (!externalPreviewUrl) return null;
-    try {
-      return new URL(externalPreviewUrl).hostname.replace(/^www\./, "");
-    } catch {
-      return null;
-    }
-  })();
-
   const preparation = ["queued", "processing"].includes(post.state);
   const statusInfo = demo
     ? null
@@ -376,40 +349,7 @@ export function LibraryPostRow({
             demo={demo}
             ambient
             fallbackWhileLoading={false}
-            fallback={
-              quoteExcerpt ? (
-                <span className="library-post-quote-thumb">
-                  <span className="library-post-quote-text">{quoteExcerpt}</span>
-                  {externalHostname && (
-                    <span className="library-post-quote-host">
-                      <Globe size={10} aria-hidden="true" />
-                      <span>{externalHostname}</span>
-                    </span>
-                  )}
-                </span>
-              ) : (
-                <span className="library-post-no-preview">
-                  {isTextPost ? (
-                    <FileText size={20} strokeWidth={1.6} aria-hidden="true" />
-                  ) : post.kind === "upload" ? (
-                    <Video size={20} strokeWidth={1.6} aria-hidden="true" />
-                  ) : platform ? (
-                    <PlatformIcon kind={platform.kind} size={20} />
-                  ) : (
-                    <Link2 size={20} strokeWidth={1.6} aria-hidden="true" />
-                  )}
-                  {platform?.kind !== "x" && (
-                    <span>
-                      {isTextPost
-                        ? "Text post"
-                        : platform
-                          ? platform.label
-                          : "No preview"}
-                    </span>
-                  )}
-                </span>
-              )
-            }
+            fallback={<PostFallbackThumbnail />}
           />
         )}
       </div>

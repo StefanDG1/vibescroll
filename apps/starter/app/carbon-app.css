@@ -480,6 +480,7 @@
 .library-post-copy h2 .source-hitarea {
   position: static;
   min-height: 26px;
+  border-radius: 0;
   font: inherit;
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -510,6 +511,7 @@
   align-items: center;
   min-block-size: 22px;
   max-inline-size: 100%;
+  border-radius: 0;
   color: var(--ink);
   font: inherit;
   font-weight: 620;

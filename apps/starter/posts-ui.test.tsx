@@ -415,5 +415,12 @@ describe("Consistent platform brand icons and post author avatar visibility", ()
     expect(feedCss).not.toMatch(/@media\s*\(max-width:\s*1099px\)[\s\S]*?\.avatar\s*\{[^}]*background:\s*var\(--panel\)/);
     expect(feedCss).toMatch(/\.post\[data-feed-layout\]\s+\.creator\s+button\s*\{[^}]*color:\s*var\(--ink\)/);
     expect(feedCss).toMatch(/\.feed\s+\.creator\s+:global\(\.post-advanced-trigger\)\s*\{[^}]*color:\s*var\(--ink\)/);
+
+    const carbonCss = readFileSync(
+      resolve(import.meta.dirname, "app/carbon-app.css"),
+      "utf8",
+    );
+    expect(carbonCss).toMatch(/\.library-post-copy\s+h2\s+\.source-hitarea\s*\{[^}]*border-radius:\s*0\b/);
+    expect(carbonCss).toMatch(/\.library-post-creator\s+:is\(a,\s*button\)\s*\{[^}]*border-radius:\s*0\b/);
   });
 });

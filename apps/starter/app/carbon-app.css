@@ -430,9 +430,14 @@
   color: var(--subtle);
   font-weight: 520;
 }
-.library-post-platform-glyph {
-  font-size: 0.78rem;
-  line-height: 1;
+.library-post-platform [data-platform-icon] {
+  color: var(--ink);
+  flex: none;
+}
+.library-post-platform [data-platform-icon="web"],
+.library-post-platform [data-platform-icon="text"],
+.library-post-platform [data-platform-icon="video"] {
+  color: var(--subtle);
 }
 .library-post-dot {
   color: color-mix(in srgb, var(--subtle) 65%, transparent);

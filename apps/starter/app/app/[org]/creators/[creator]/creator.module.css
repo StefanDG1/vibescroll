@@ -21,6 +21,24 @@
   margin-block: 4px 14px;
 }
 
+.identityMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.platformBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.platformBadge [data-platform-icon] {
+  color: var(--ink);
+  flex: none;
+}
+
 .profile {
   margin-block: 0 28px;
   padding: 14px 16px;

@@ -5,20 +5,15 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowUpRight,
-  Camera,
   Clock,
-  FileText,
-  GitBranch,
   GitMerge,
   GitPullRequest,
-  Globe,
   Loader2,
-  Music2,
-  SquarePlay,
-  Video,
 } from "lucide-react";
 import { PostThumbnail } from "./post-thumbnail";
 import { PostFallbackThumbnail } from "./post-fallback-thumbnail";
+import { PlatformIcon } from "./platform-icon";
+import { detectPostPlatform } from "../lib/platform";
 import { postTopicName } from "@/lib/home-feed";
 import {
   extractPostExternalUrl,
@@ -28,20 +23,12 @@ import { postDisplayTitle } from "../../../packages/sources/display";
 import { postThumbnailCandidates } from "../../../packages/sources/thumbnail";
 import type { PostActivityTotals } from "../../../packages/proposals/activity";
 
+export { detectPostPlatform };
+
 const calendarDate = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeZone: "UTC",
 });
-
-type PlatformKind =
-  | "instagram"
-  | "tiktok"
-  | "youtube"
-  | "x"
-  | "github"
-  | "web"
-  | "text"
-  | "video";
 
 export function matchedExcerpt(excerpt: string, query: string): ReactNode {
   const words = [
@@ -59,94 +46,6 @@ export function matchedExcerpt(excerpt: string, query: string): ReactNode {
   return parts.map((part, index) =>
     index % 2 ? <mark key={index}>{part}</mark> : part,
   );
-}
-
-function safeOriginalUrl(raw?: string | null): URL | null {
-  if (!raw) return null;
-  try {
-    const parsed = new URL(raw);
-    if (
-      parsed.protocol === "https:" &&
-      !parsed.username &&
-      !parsed.password
-    ) {
-      return parsed;
-    }
-  } catch {
-    // Ignore non-URL canonical identifiers like text:...
-  }
-  return null;
-}
-
-export function detectPostPlatform(post: {
-  url?: string | null;
-  canonical?: string | null;
-  kind?: string;
-}): { label: string; kind: PlatformKind; url: URL | null } | null {
-  const url = safeOriginalUrl(post.url) ?? safeOriginalUrl(post.canonical);
-  if (url) {
-    const host = url.hostname.replace(/^(?:www|m|mobile)\./, "");
-    if (host === "instagram.com") {
-      return { label: "Instagram", kind: "instagram", url };
-    }
-    if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
-      return { label: "TikTok", kind: "tiktok", url };
-    }
-    if (host === "youtube.com" || host === "youtu.be") {
-      return { label: "YouTube", kind: "youtube", url };
-    }
-    if (host === "x.com" || host === "twitter.com") {
-      return { label: "X", kind: "x", url };
-    }
-    if (host === "github.com") {
-      return { label: "GitHub", kind: "github", url };
-    }
-    if (host === "linkedin.com") {
-      return { label: "LinkedIn", kind: "web", url };
-    }
-    if (host === "reddit.com" || host === "old.reddit.com") {
-      return { label: "Reddit", kind: "web", url };
-    }
-    if (host === "facebook.com" || host === "fb.watch") {
-      return { label: "Facebook", kind: "web", url };
-    }
-    if (host === "vimeo.com" || host === "player.vimeo.com") {
-      return { label: "Vimeo", kind: "video", url };
-    }
-    return { label: host, kind: "web", url };
-  }
-  if (post.kind === "text") {
-    return { label: "Text note", kind: "text", url: null };
-  }
-  if (post.kind === "upload") {
-    return { label: "Video upload", kind: "video", url: null };
-  }
-  return null;
-}
-
-function PlatformIcon({ kind, size = 13 }: { kind: PlatformKind; size?: number }) {
-  switch (kind) {
-    case "instagram":
-      return <Camera size={size} aria-hidden="true" />;
-    case "tiktok":
-      return <Music2 size={size} aria-hidden="true" />;
-    case "youtube":
-      return <SquarePlay size={size} aria-hidden="true" />;
-    case "github":
-      return <GitBranch size={size} aria-hidden="true" />;
-    case "text":
-      return <FileText size={size} aria-hidden="true" />;
-    case "video":
-      return <Video size={size} aria-hidden="true" />;
-    case "x":
-      return (
-        <span className="library-post-platform-glyph" aria-hidden="true">
-          𝕏
-        </span>
-      );
-    default:
-      return <Globe size={size} aria-hidden="true" />;
-  }
 }
 
 function extractCategories(post: any): { key?: string; name: string }[] {
@@ -360,7 +259,7 @@ export function LibraryPostRow({
             <div className="library-post-origin" data-has-creator={creator ? "true" : undefined}>
               {platform && (
                 <span className="library-post-platform" title={platform.label}>
-                  <PlatformIcon kind={platform.kind} size={13} />
+                  <PlatformIcon kind={platform.kind} size={14} />
                   <span className="library-post-platform-label">{platform.label}</span>
                 </span>
               )}

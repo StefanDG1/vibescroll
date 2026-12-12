@@ -10,6 +10,7 @@ import {
 } from "./components/library-post-row";
 import { PostsToolbar } from "./components/posts-toolbar";
 import { PostsListPlaceholder } from "./components/library-skeleton";
+import { PostOriginals } from "./components/post-source-media";
 import { PostTextCard, featuredTextLink } from "./components/post-text-card";
 import { PostStandaloneResources } from "./components/post-resource-card";
 import { extractPostExternalUrl } from "./lib/use-website-preview";
@@ -348,5 +349,69 @@ describe("Website preview SSRF safety and extraction", () => {
       detectImageMime(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "image/png"),
     ).toBe("image/png");
     expect(detectImageMime(Buffer.from("<html>not an image</html>"), "image/png")).toBeNull();
+  });
+});
+
+describe("Consistent platform brand icons and post author avatar visibility", () => {
+  it("renders matching brand SVG icons across PostOriginals and LibraryPostRow for all major platforms", () => {
+    const cases = [
+      ["https://www.instagram.com/reel/abc123/", "instagram", "Instagram"],
+      ["https://vm.tiktok.com/abc/", "tiktok", "TikTok"],
+      ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "youtube", "YouTube"],
+      ["https://x.com/builder/status/123", "x", "X"],
+      ["https://www.reddit.com/r/design/comments/abc/test/", "reddit", "Reddit"],
+      ["https://www.linkedin.com/posts/example_123", "linkedin", "LinkedIn"],
+      ["https://www.facebook.com/watch/?v=123", "facebook", "Facebook"],
+      ["https://vimeo.com/123456", "vimeo", "Vimeo"],
+      ["https://www.threads.net/@example/post/123", "threads", "Threads"],
+      ["https://bsky.app/profile/example.bsky.social/post/123", "bluesky", "Bluesky"],
+      ["https://github.com/vercel/next.js", "github", "GitHub"],
+    ] as const;
+
+    for (const [url, kind, label] of cases) {
+      const detected = detectPostPlatform({ url, kind: "url" });
+      expect(detected?.kind).toBe(kind);
+      expect(detected?.label).toBe(label);
+
+      const originalHtml = renderToStaticMarkup(<PostOriginals urls={[url]} />);
+      expect(originalHtml).toContain(`data-platform-icon="${kind}"`);
+      expect(originalHtml).toContain(`aria-label="Open original on ${label}"`);
+      expect(originalHtml).toContain("<svg");
+
+      const labeledHtml = renderToStaticMarkup(
+        <PostOriginals urls={[url]} showLabels />,
+      );
+      expect(labeledHtml).toContain(`data-platform-icon="${kind}"`);
+      expect(labeledHtml).toContain(`Original on ${label}`);
+
+      const rowHtml = renderToStaticMarkup(
+        <LibraryPostRow
+          post={{
+            _id: `src_${kind}`,
+            kind: "url",
+            state: "ready",
+            url,
+            displayTitle: `${label} post`,
+            createdAt: Date.UTC(2026, 10, 13),
+          }}
+          postId={`src_${kind}`}
+          organizationId="org_1"
+          href={`/app/org_1/posts/src_${kind}`}
+          onOpen={noop}
+          onSearchCreator={noop}
+        />,
+      );
+      expect(rowHtml).toContain(`data-platform-icon="${kind}"`);
+      expect(rowHtml).not.toContain("library-post-platform-glyph");
+    }
+  });
+
+  it("gives the post author avatar a visible border and preserves contrast on mobile", () => {
+    const feedCss = readFileSync(
+      resolve(import.meta.dirname, "components/home-feed.module.css"),
+      "utf8",
+    );
+    expect(feedCss).toMatch(/\.avatar\s*\{[^}]*border:\s*1px\s+solid/);
+    expect(feedCss).not.toMatch(/@media\s*\(max-width:\s*1099px\)[\s\S]*?\.avatar\s*\{[^}]*background:\s*var\(--panel\)/);
   });
 });

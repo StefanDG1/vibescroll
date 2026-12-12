@@ -57,16 +57,19 @@
   flex-shrink: 0;
 }
 .avatar {
+  box-sizing: border-box;
   width: 32px;
   height: 32px;
   flex: 0 0 32px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--feed-accent);
+  background: color-mix(in srgb, var(--teal) 14%, var(--soft));
+  border: 1px solid color-mix(in srgb, var(--teal) 36%, var(--line));
   color: var(--teal);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 650;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 .creator strong {
   font-size: 12px;
@@ -637,7 +640,6 @@
     width: 36px;
     height: 36px;
     flex-basis: 36px;
-    background: var(--panel);
     text-shadow: none;
   }
   .sourceCopy {
@@ -1455,6 +1457,10 @@
 }
 .creatorLink:hover strong {
   text-decoration: underline;
+}
+.creatorLink:hover .avatar {
+  background: color-mix(in srgb, var(--teal) 20%, var(--soft));
+  border-color: color-mix(in srgb, var(--teal) 56%, var(--line));
 }
 .creatorLink:focus-visible {
   outline: 2px solid var(--teal);

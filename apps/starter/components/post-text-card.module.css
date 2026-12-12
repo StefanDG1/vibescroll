@@ -4,7 +4,7 @@
   min-width: 0;
   min-height: 0;
   max-height: min(60dvh, 30rem);
-  padding: clamp(16px, 4vw, 40px);
+  padding: clamp(16px, 4vw, 36px);
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--subtle) transparent;
@@ -17,10 +17,15 @@
   outline-offset: -3px;
 }
 .card[data-embedded] {
-  position: absolute;
-  inset: 0;
+  position: static;
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 0;
   max-height: none;
+  padding: 0;
+  overflow: visible;
   border-radius: 0;
+  background: transparent;
 }
 .card:not([data-embedded]) {
   min-height: min(11rem, 45dvh);
@@ -31,12 +36,18 @@
   font-size: 1rem;
 }
 .copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   width: min(100%, 56ch);
   align-self: center;
-  margin-block: auto;
+  margin-block: 0;
   color: var(--ink);
-  font-size: clamp(1rem, 1.65vw, 1.24rem);
-  line-height: 1.55;
+  font-size: clamp(0.95rem, 1.55vw, 1.12rem);
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+}
+.body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -48,37 +59,116 @@
 }
 .preview {
   display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-block: 14px 4px;
-  padding: 10px 14px;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--carbon-panel-radius, 10px);
   background: var(--panel);
   color: var(--ink);
-  font-size: 0.925rem;
   text-decoration: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
-.preview > span {
+.previewRich {
+  background: var(--panel);
+}
+.previewMedia {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 176px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--carbon-hover) 55%, var(--canvas));
+}
+.previewMedia img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.previewFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+}
+.previewFavicon {
   display: grid;
-  min-width: 0;
-  gap: 1px;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--subtle);
+  overflow: hidden;
 }
-.preview small {
+.previewFavicon img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.previewCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  line-height: 1.3;
+}
+.previewCopy strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 620;
+  color: var(--ink);
+}
+.previewDescription {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.78rem;
   color: var(--subtle);
 }
-.preview > svg {
-  flex: none;
-  color: var(--teal);
+.previewCopy small {
+  font-size: 0.75rem;
+  color: var(--subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.preview:hover {
-  background: var(--carbon-hover);
-  border-color: var(--teal);
+.previewOpen {
+  flex: none;
+  color: var(--subtle);
+}
+@media (hover: hover) {
+  .preview:hover {
+    background: var(--carbon-hover);
+    border-color: var(--carbon-link);
+  }
+  .preview:hover .previewOpen {
+    color: var(--carbon-link);
+  }
 }
 .preview:focus-visible,
 .link:focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  .copy {
+    font-size: 0.94rem;
+    line-height: 1.48;
+  }
+  .previewMedia {
+    max-height: 138px;
+  }
+  .previewFooter {
+    padding: 8px 10px;
+    gap: 8px;
+  }
 }

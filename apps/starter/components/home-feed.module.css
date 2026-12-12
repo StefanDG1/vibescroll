@@ -96,6 +96,11 @@
   border-radius: 8px;
   overflow: hidden;
 }
+.poster :global([data-text-poster]) {
+  height: 100%;
+  padding: clamp(14px, 3vw, 24px);
+  overflow: hidden auto;
+}
 .poster :global(.source-thumb) {
   width: 100%;
   height: 100%;

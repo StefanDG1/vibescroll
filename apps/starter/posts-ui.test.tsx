@@ -10,6 +10,15 @@ import {
 } from "./components/library-post-row";
 import { PostsToolbar } from "./components/posts-toolbar";
 import { PostsListPlaceholder } from "./components/library-skeleton";
+import { PostTextCard, featuredTextLink } from "./components/post-text-card";
+import { PostStandaloneResources } from "./components/post-resource-card";
+import { extractPostExternalUrl } from "./lib/use-website-preview";
+import {
+  detectImageMime,
+  extractWebsitePreviewMeta,
+  isSocialPostHost,
+  safeWebsitePreviewUrl,
+} from "./lib/website-preview";
 
 const noop = () => {};
 
@@ -220,5 +229,124 @@ describe("Posts page tab removal and loading skeleton", () => {
     const skeletonHtml = renderToStaticMarkup(<PostsListPlaceholder />);
     expect(skeletonHtml).not.toContain("library-post-insights");
     expect(skeletonHtml).toContain("posts-search-row");
+  });
+
+  it("renders typographic quote mini-card and external host for text-only posts without media", () => {
+    const html = renderToStaticMarkup(
+      <LibraryPostRow
+        post={{
+          _id: "src_quote",
+          kind: "url",
+          state: "ready",
+          url: "https://x.com/ronykax/status/123",
+          displayTitle: "Draw-icons v2 creates icons in an app's existing style",
+          summary: "A text-only announcement for draw-icons v2.",
+          preparedService: {
+            post: {
+              text: "draw-icons v2 is out.\n\nyour agent now draws icons in your app's own style.\n\nhttps://skills.ronykax.com",
+            },
+          },
+          createdAt: Date.UTC(2026, 10, 29),
+        }}
+        postId="src_quote"
+        organizationId="org_1"
+        demo
+        href="/app/org_1/posts/src_quote"
+        onOpen={noop}
+        onSearchCreator={noop}
+      />,
+    );
+
+    expect(html).toContain("library-post-quote-thumb");
+    expect(html).toContain("draw-icons v2 is out.");
+    expect(html).toContain("skills.ronykax.com");
+    expect(html).not.toContain("library-post-no-preview");
+  });
+
+  it("keeps embedded PostTextCard in normal flow and deduplicates featured links in PostStandaloneResources", () => {
+    const textCardCss = readFileSync(
+      resolve(import.meta.dirname, "components/post-text-card.module.css"),
+      "utf8",
+    );
+    expect(textCardCss).toMatch(/\.card\[data-embedded\]\s*\{[^}]*position:\s*static/);
+
+    const sampleText =
+      "draw-icons v2 is out.\n\nhttps://skills.ronykax.com";
+    const featured = featuredTextLink(sampleText);
+    expect(featured.link?.url).toBe("https://skills.ronykax.com/");
+
+    const textHtml = renderToStaticMarkup(
+      <PostTextCard text={sampleText} embedded enableLinkPreview={false} />,
+    );
+    expect(textHtml).toContain('data-website-preview-card="compact"');
+    expect(textHtml).toContain("skills.ronykax.com");
+
+    const standaloneHtml = renderToStaticMarkup(
+      <PostStandaloneResources
+        resources={[
+          {
+            id: "skills.ronykax.com",
+            name: "skills.ronykax.com",
+            kind: "website",
+            url: "https://skills.ronykax.com/",
+            mentions: [{ evidenceId: "caption", quote: "https://skills.ronykax.com" }],
+            insights: [],
+          },
+        ]}
+        insightIds={[]}
+        excludeUrls={["https://skills.ronykax.com/"]}
+        enableLinkPreview={false}
+      />,
+    );
+    expect(standaloneHtml).toBe("");
+  });
+});
+
+describe("Website preview SSRF safety and extraction", () => {
+  it("blocks private/non-https/IP URLs and skips social post hosts", () => {
+    expect(safeWebsitePreviewUrl("http://127.0.0.1/secret", undefined, { allowHttpUpgrade: true })).toBeNull();
+    expect(safeWebsitePreviewUrl("https://localhost/admin")).toBeNull();
+    expect(safeWebsitePreviewUrl("https://169.254.169.254/latest/meta-data/")).toBeNull();
+    expect(safeWebsitePreviewUrl("https://user:pass@example.com/")).toBeNull();
+    expect(safeWebsitePreviewUrl("https://example.com:8443/")).toBeNull();
+    expect(safeWebsitePreviewUrl("https://skills.ronykax.com/foo#bar")?.href).toBe(
+      "https://skills.ronykax.com/foo",
+    );
+    expect(isSocialPostHost("x.com")).toBe(true);
+    expect(isSocialPostHost("www.instagram.com")).toBe(true);
+    expect(isSocialPostHost("skills.ronykax.com")).toBe(false);
+    expect(isSocialPostHost("github.com")).toBe(false);
+  });
+
+  it("extracts OG metadata, resolves relative image/favicon URLs, and validates image magic bytes", () => {
+    const html = `<!doctype html><html><head>
+      <title>Fallback title</title>
+      <meta property="og:title" content="draw-icons · AI Agent Skill" />
+      <meta property="og:description" content="Draws custom SVG icons in your app's style." />
+      <meta property="og:image" content="/og.png" />
+      <link rel="icon" href="/favicon.svg" />
+    </head><body>ignored</body></html>`;
+    const meta = extractWebsitePreviewMeta(html, new URL("https://skills.ronykax.com/"));
+    expect(meta).toEqual({
+      url: "https://skills.ronykax.com/",
+      hostname: "skills.ronykax.com",
+      title: "draw-icons · AI Agent Skill",
+      description: "Draws custom SVG icons in your app's style.",
+      siteName: null,
+      imageUrl: "https://skills.ronykax.com/og.png",
+      faviconUrl: "https://skills.ronykax.com/favicon.svg",
+    });
+
+    expect(
+      extractPostExternalUrl({
+        url: "https://x.com/ronykax/status/123",
+        preparedService: { post: { text: "Check https://skills.ronykax.com" } },
+      }),
+    ).toBe("https://skills.ronykax.com/");
+
+    expect(
+      detectImageMime(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "image/png"),
+    ).toBe("image/png");
+    expect(detectImageMime(Buffer.from("<html>not an image</html>"), "image/png")).toBeNull();
   });
 });

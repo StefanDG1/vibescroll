@@ -4070,7 +4070,7 @@ export function SourceDetail({
             {showCarousel
               ? <PostMediaCarousel key={id(detail)} slides={orderedSlides} original={detail.url} />
               : sourceCardText
-                ? <PostTextCard text={sourceCardText} />
+                ? <PostTextCard text={sourceCardText} enableLinkPreview={!demo} />
                 : <SourceThumbnail source={detail} demo={demo} priority />}
             <div className="source-origin-copy">
               {!!displayedCategories?.length && (

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -20,6 +20,10 @@ import {
 } from "lucide-react";
 import { PostThumbnail } from "./post-thumbnail";
 import { postTopicName } from "@/lib/home-feed";
+import {
+  extractPostExternalUrl,
+  useWebsitePreview,
+} from "../lib/use-website-preview";
 import { postDisplayTitle } from "../../../packages/sources/display";
 import { postThumbnailCandidates } from "../../../packages/sources/thumbnail";
 import type { PostActivityTotals } from "../../../packages/proposals/activity";
@@ -237,14 +241,59 @@ export function LibraryPostRow({
       ? rawSummary
       : fallbackMainPoints || undefined;
 
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const previewCandidates =
+    post.state === "needs_upload" ? [] : postThumbnailCandidates(post);
+  const externalPreviewUrl =
+    previewCandidates.length === 0 ? extractPostExternalUrl(post) : null;
+  const websitePreview = useWebsitePreview(externalPreviewUrl, {
+    enabled: !demo && Boolean(externalPreviewUrl),
+    observeRef: mediaRef,
+  });
+  const [websiteImageState, setWebsiteImageState] = useState<{
+    url: string | null;
+    loaded: boolean;
+    failed: boolean;
+  }>({ url: null, loaded: false, failed: false });
+  const websiteImageUrl =
+    websitePreview?.imageUrl &&
+    !(
+      websiteImageState.url === websitePreview.imageUrl &&
+      websiteImageState.failed
+    )
+      ? websitePreview.imageUrl
+      : null;
+  const websiteImageLoaded =
+    Boolean(websiteImageUrl) &&
+    websiteImageState.url === websiteImageUrl &&
+    websiteImageState.loaded;
+
   const isTextPost =
     post.kind === "text" ||
     (post.state === "ready" &&
-      !(post.state === "needs_upload" ? [] : postThumbnailCandidates(post))
-        .length &&
+      !previewCandidates.length &&
       Boolean(post.preparedService?.post?.text));
-  const previewCandidates =
-    post.state === "needs_upload" ? [] : postThumbnailCandidates(post);
+  const rawQuoteSource: string | undefined =
+    post.preparedService?.post?.text ??
+    post.orderedMedia?.post?.caption ??
+    post.originalText ??
+    (post.state === "ready" ? post.summary : undefined);
+  const quoteExcerpt = rawQuoteSource
+    ? rawQuoteSource
+        .replace(/https?:\/\/\S+/giu, "")
+        .replace(/\s+/gu, " ")
+        .trim()
+        .slice(0, 140)
+    : "";
+  const externalHostname = (() => {
+    if (websitePreview?.hostname) return websitePreview.hostname;
+    if (!externalPreviewUrl) return null;
+    try {
+      return new URL(externalPreviewUrl).hostname.replace(/^www\./, "");
+    } catch {
+      return null;
+    }
+  })();
 
   const preparation = ["queued", "processing"].includes(post.state);
   const statusInfo = demo
@@ -284,34 +333,85 @@ export function LibraryPostRow({
 
   return (
     <article className="library-post-row" data-post-id={postId}>
-      <div className="library-post-media" aria-hidden="true">
-        <PostThumbnail
-          candidates={previewCandidates}
-          kind={post.kind}
-          demo={demo}
-          ambient
-          fallbackWhileLoading={false}
-          fallback={
-            <span className="library-post-no-preview">
-              {isTextPost ? (
-                <FileText size={20} strokeWidth={1.6} aria-hidden="true" />
-              ) : post.kind === "upload" ? (
-                <Video size={20} strokeWidth={1.6} aria-hidden="true" />
-              ) : platform ? (
-                <PlatformIcon kind={platform.kind} size={20} />
+      <div className="library-post-media" ref={mediaRef} aria-hidden="true">
+        {websiteImageUrl && previewCandidates.length === 0 ? (
+          <div className="source-thumb source-thumb-ambient source-thumb-website">
+            {/* oxlint-disable-next-line nextjs/no-img-element -- Proxied website OG image ambient backdrop. */}
+            <img
+              className={
+                websiteImageLoaded ? "source-ambient ready" : "source-ambient"
+              }
+              src={websiteImageUrl}
+              alt=""
+              loading="lazy"
+            />
+            {/* oxlint-disable-next-line nextjs/no-img-element -- Proxied website OG preview image with runtime fallback. */}
+            <img
+              className={
+                websiteImageLoaded ? "source-preview ready" : "source-preview"
+              }
+              src={websiteImageUrl}
+              alt=""
+              loading="lazy"
+              onLoad={() =>
+                setWebsiteImageState({
+                  url: websiteImageUrl,
+                  loaded: true,
+                  failed: false,
+                })
+              }
+              onError={() =>
+                setWebsiteImageState({
+                  url: websiteImageUrl,
+                  loaded: false,
+                  failed: true,
+                })
+              }
+            />
+          </div>
+        ) : (
+          <PostThumbnail
+            candidates={previewCandidates}
+            kind={post.kind}
+            demo={demo}
+            ambient
+            fallbackWhileLoading={false}
+            fallback={
+              quoteExcerpt ? (
+                <span className="library-post-quote-thumb">
+                  <span className="library-post-quote-text">{quoteExcerpt}</span>
+                  {externalHostname && (
+                    <span className="library-post-quote-host">
+                      <Globe size={10} aria-hidden="true" />
+                      <span>{externalHostname}</span>
+                    </span>
+                  )}
+                </span>
               ) : (
-                <Link2 size={20} strokeWidth={1.6} aria-hidden="true" />
-              )}
-              <span>
-                {isTextPost
-                  ? "Text post"
-                  : platform
-                    ? platform.label
-                    : "No preview"}
-              </span>
-            </span>
-          }
-        />
+                <span className="library-post-no-preview">
+                  {isTextPost ? (
+                    <FileText size={20} strokeWidth={1.6} aria-hidden="true" />
+                  ) : post.kind === "upload" ? (
+                    <Video size={20} strokeWidth={1.6} aria-hidden="true" />
+                  ) : platform ? (
+                    <PlatformIcon kind={platform.kind} size={20} />
+                  ) : (
+                    <Link2 size={20} strokeWidth={1.6} aria-hidden="true" />
+                  )}
+                  {platform?.kind !== "x" && (
+                    <span>
+                      {isTextPost
+                        ? "Text post"
+                        : platform
+                          ? platform.label
+                          : "No preview"}
+                    </span>
+                  )}
+                </span>
+              )
+            }
+          />
+        )}
       </div>
 
       <div className="library-post-copy">

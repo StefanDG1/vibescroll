@@ -537,20 +537,91 @@
   width: 128%;
   height: 128%;
   object-fit: cover;
-  filter: blur(18px) saturate(1.15) brightness(0.5);
+  filter: blur(20px) saturate(1.15) brightness(0.55);
   opacity: 0;
   transition: opacity 220ms ease;
   pointer-events: none;
   z-index: 0;
 }
 .library-post-row .source-thumb-ambient .source-ambient.ready {
-  opacity: 1;
+  opacity: 0.85;
+}
+:root[data-app-theme="light"] .library-post-row .source-thumb {
+  background: color-mix(in srgb, var(--carbon-hover) 72%, var(--carbon-panel));
+}
+:root[data-app-theme="light"] .library-post-row .source-thumb-ambient .source-ambient {
+  filter: blur(22px) saturate(1.2) brightness(1.06);
+}
+:root[data-app-theme="light"] .library-post-row .source-thumb-ambient .source-ambient.ready {
+  opacity: 0.28;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-app-theme]) .library-post-row .source-thumb {
+    background: color-mix(in srgb, var(--carbon-hover) 72%, var(--carbon-panel));
+  }
+  :root:not([data-app-theme]) .library-post-row .source-thumb-ambient .source-ambient {
+    filter: blur(22px) saturate(1.2) brightness(1.06);
+  }
+  :root:not([data-app-theme]) .library-post-row .source-thumb-ambient .source-ambient.ready {
+    opacity: 0.28;
+  }
 }
 .library-post-row .source-preview {
   position: absolute;
   inset: 0;
   z-index: 1;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+.library-post-row .source-thumb .library-post-quote-thumb {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 9px 9px 8px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--carbon-selected) 36%, var(--carbon-panel)),
+    var(--carbon-panel)
+  );
+  color: var(--ink);
+  text-align: left;
+  font-size: 0.68rem;
+  line-height: 1.32;
+}
+.library-post-row .source-thumb .library-post-quote-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.68rem;
+  font-weight: 520;
+  line-height: 1.32;
+  color: color-mix(in srgb, var(--ink) 88%, var(--subtle));
+  overflow-wrap: anywhere;
+}
+.library-post-row .source-thumb .library-post-quote-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.62rem;
+  font-weight: 560;
+  color: var(--carbon-link);
+}
+.library-post-row .source-thumb .library-post-quote-host > span {
+  font-size: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .library-post-row .source-thumb .library-post-quote-text {
+    -webkit-line-clamp: 6;
+  }
 }
 .library-post-row .source-thumb .library-post-no-preview {
   display: flex;

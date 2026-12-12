@@ -35,7 +35,7 @@ import { useInterfaceMotion } from "./motion-preference";
 import { InsightCardControl } from "./insight-card-control";
 import { PostInsightStrip } from "./post-insight-strip";
 import { HomePostSlides } from "./home-post-slides";
-import { PostLinkText, PostTextCard } from "./post-text-card";
+import { featuredTextLink, PostLinkText, PostTextCard } from "./post-text-card";
 import { PostInsightResources, PostStandaloneResources } from "./post-resource-card";
 import { PostEngagement } from "./post-engagement";
 import { ProjectProposalComposer, type ApplyToPost } from "./project-proposal-composer";
@@ -661,8 +661,18 @@ export function FeedPostCardCore({
   const firstSlideSummary = mode === "browse" && hasPoster
     ? summary
     : undefined;
+  const fallbackTextValue =
+    caption || (firstSlideSummary ? undefined : summary) || title;
+  const featuredSlideLink =
+    !hasPoster && fallbackTextValue
+      ? featuredTextLink(fallbackTextValue).link
+      : undefined;
   const fallbackText = (
-    <PostTextCard text={caption || (firstSlideSummary ? undefined : summary) || title} embedded />
+    <PostTextCard
+      text={fallbackTextValue}
+      embedded
+      enableLinkPreview={!demo}
+    />
   );
   const postHeading = fullReader ? (
     <h1 id={`feed-title-${post.id}`} tabIndex={-1}>{title}</h1>
@@ -899,7 +909,11 @@ export function FeedPostCardCore({
                   {!item.frame && item.hasTranscript && (
                     <a href={`${sourceHref}#source-transcript`}>View transcript</a>
                   )}
-                  <PostInsightResources resources={detail?.resources} insightId={item.id} />
+                  <PostInsightResources
+                    resources={detail?.resources}
+                    insightId={item.id}
+                    enableLinkPreview={!demo}
+                  />
                 </div>
               </div>
             ),
@@ -914,7 +928,12 @@ export function FeedPostCardCore({
               ) : !hasPoster ? (
                 fallbackText
               ) : null}
-              <PostStandaloneResources resources={detail?.resources} insightIds={insightIds} />
+              <PostStandaloneResources
+                resources={detail?.resources}
+                insightIds={insightIds}
+                excludeUrls={featuredSlideLink ? [featuredSlideLink.url] : undefined}
+                enableLinkPreview={!demo}
+              />
             </div>
           </section>
         </HomePostSlides>

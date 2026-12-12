@@ -22,7 +22,7 @@
 .labeledOriginal {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   width: auto;
   min-height: 44px;
   padding-inline: 7px;
@@ -31,6 +31,15 @@
   color: var(--teal);
   font-size: 0.81rem;
   font-weight: 500;
+}
+.labeledOriginal [data-platform-icon] {
+  color: var(--ink);
+  flex: none;
+}
+.labeledOriginal [data-platform-icon="web"],
+.labeledOriginal [data-platform-icon="text"],
+.labeledOriginal [data-platform-icon="video"] {
+  color: currentColor;
 }
 .original:focus-visible,
 .carousel:focus-visible,

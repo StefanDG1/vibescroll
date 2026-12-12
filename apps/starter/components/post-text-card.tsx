@@ -3,7 +3,9 @@
 import { Fragment, useState } from "react";
 import { ArrowUpRight, Globe } from "lucide-react";
 import { findPostLinks } from "../../../packages/sources/post-resources";
+import { detectUrlPlatform } from "../lib/platform";
 import { useWebsitePreview } from "../lib/use-website-preview";
+import { PlatformIcon } from "./platform-icon";
 import styles from "./post-text-card.module.css";
 
 type LinkPart = ReturnType<typeof findPostLinks>[number];
@@ -46,6 +48,9 @@ function RichPostLinkCard({
 
   const imageUrl = !imageFailed ? preview?.imageUrl : null;
   const faviconUrl = !faviconFailed ? preview?.faviconUrl : null;
+  const platform = detectUrlPlatform(link.url);
+  const recognizedPlatform =
+    platform && platform.kind !== "web" ? platform.kind : null;
   const title = preview?.title || link.name;
   const hostname = preview?.hostname || link.hostname;
   const description = !imageUrl ? preview?.description : null;
@@ -83,6 +88,8 @@ function RichPostLinkCard({
               loading="lazy"
               onError={() => setFaviconFailed(true)}
             />
+          ) : recognizedPlatform ? (
+            <PlatformIcon kind={recognizedPlatform} size={15} />
           ) : (
             <Globe size={15} />
           )}

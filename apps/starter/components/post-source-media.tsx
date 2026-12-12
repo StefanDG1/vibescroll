@@ -3,38 +3,14 @@
 import { useRef, useState } from "react";
 import {
   ArrowUpRight,
-  Camera,
   ChevronLeft,
   ChevronRight,
-  Globe,
-  Music2,
   Play,
-  SquarePlay,
 } from "lucide-react";
 import type { PostSlide } from "../lib/home-feed";
+import { detectPlatformFromUrl } from "../lib/platform";
+import { PlatformIcon } from "./platform-icon";
 import styles from "./post-source-media.module.css";
-
-const platformIcons = {
-  Instagram: Camera,
-  TikTok: Music2,
-  YouTube: SquarePlay,
-  X: null,
-  Facebook: null,
-  Vimeo: null,
-  Web: Globe,
-};
-
-function originalPlatform(url: URL) {
-  const host = url.hostname.replace(/^www\./, "");
-  if (host === "instagram.com") return "Instagram";
-  if (host === "tiktok.com" || host.endsWith(".tiktok.com")) return "TikTok";
-  if (["youtube.com", "youtu.be"].includes(host)) return "YouTube";
-  if (["x.com", "twitter.com", "mobile.twitter.com"].includes(host)) return "X";
-  if (["vimeo.com", "player.vimeo.com"].includes(host)) return "Vimeo";
-  if (["facebook.com", "fb.watch", "m.facebook.com"].includes(host))
-    return "Facebook";
-  return "Web";
-}
 
 export function PostOriginals({
   urls,
@@ -57,8 +33,8 @@ export function PostOriginals({
   return (
     <span className={styles.originals}>
       {originals.map((url) => {
-        const platform = originalPlatform(url);
-        const Icon = platformIcons[platform];
+        const platform = detectPlatformFromUrl(url);
+        const accessibleLabel = `Open original on ${platform.label}`;
         return (
           <a
             key={url.href}
@@ -70,24 +46,22 @@ export function PostOriginals({
             href={url.href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open original on ${platform}`}
-            title={`Open original on ${platform}`}
+            aria-label={accessibleLabel}
+            title={accessibleLabel}
+            data-platform={platform.kind}
           >
             {showLabels ? (
               <>
-                {platform === "Web" ? "Original" : `Original on ${platform}`}
+                <PlatformIcon kind={platform.kind} size={14} />
+                <span>
+                  {platform.kind === "web"
+                    ? "Original"
+                    : `Original on ${platform.label}`}
+                </span>
                 <ArrowUpRight size={14} aria-hidden="true" />
               </>
-            ) : Icon ? (
-              <Icon size={16} aria-hidden="true" />
             ) : (
-              <span aria-hidden="true">
-                {platform === "Facebook"
-                  ? "f"
-                  : platform === "Vimeo"
-                    ? "v"
-                    : "X"}
-              </span>
+              <PlatformIcon kind={platform.kind} size={17} />
             )}
           </a>
         );

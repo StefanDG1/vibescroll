@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PostOriginals } from "@/components/post-source-media";
+import { PlatformIcon } from "@/components/platform-icon";
 import { ArrowUpRight } from "lucide-react";
 import { SharedPostRow } from "@/components/shared-post-list";
 import { WorkspaceSubpage } from "@/components/workspace-subpage";
@@ -153,10 +154,13 @@ export default async function CreatorPage({
   return (
     <WorkspaceSubpage org={org} title={name} backTo="posts">
       <div className={styles.identity}>
-        <p>
-          {[profileHandle, platformLabels[result.platform]]
-            .filter(Boolean)
-            .join(" · ")}
+        <p className={styles.identityMeta}>
+          {profileHandle && <span>{profileHandle}</span>}
+          {profileHandle && <span aria-hidden="true">·</span>}
+          <span className={styles.platformBadge}>
+            <PlatformIcon kind={result.platform} size={15} />
+            <span>{platformLabels[result.platform]}</span>
+          </span>
         </p>
         {profile && (
           <a

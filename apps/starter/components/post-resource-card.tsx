@@ -6,7 +6,9 @@ import {
   postLink,
   type PostResource,
 } from "../../../packages/sources/post-resources";
+import { detectUrlPlatform } from "../lib/platform";
 import { useWebsitePreview } from "../lib/use-website-preview";
+import { PlatformIcon } from "./platform-icon";
 import styles from "./post-resource-card.module.css";
 
 export function PostResourceCard({
@@ -28,6 +30,9 @@ export function PostResourceCard({
   const [faviconFailed, setFaviconFailed] = useState(false);
 
   const Icon = resource.kind === "repository" ? GitFork : Globe;
+  const platform = link?.url ? detectUrlPlatform(link.url) : null;
+  const recognizedPlatform =
+    platform && platform.kind !== "web" ? platform.kind : null;
   const imageUrl = !imageFailed ? preview?.imageUrl : null;
   const faviconUrl = !faviconFailed ? preview?.faviconUrl : null;
   const destination =
@@ -68,6 +73,8 @@ export function PostResourceCard({
               loading="lazy"
               onError={() => setFaviconFailed(true)}
             />
+          ) : recognizedPlatform ? (
+            <PlatformIcon kind={recognizedPlatform} size={slide ? 26 : 18} />
           ) : (
             <Icon size={slide ? 28 : 18} aria-hidden="true" />
           )}

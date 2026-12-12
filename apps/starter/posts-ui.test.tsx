@@ -413,5 +413,7 @@ describe("Consistent platform brand icons and post author avatar visibility", ()
     );
     expect(feedCss).toMatch(/\.avatar\s*\{[^}]*border:\s*1px\s+solid/);
     expect(feedCss).not.toMatch(/@media\s*\(max-width:\s*1099px\)[\s\S]*?\.avatar\s*\{[^}]*background:\s*var\(--panel\)/);
+    expect(feedCss).toMatch(/\.post\[data-feed-layout\]\s+\.creator\s+button\s*\{[^}]*color:\s*var\(--ink\)/);
+    expect(feedCss).toMatch(/\.feed\s+\.creator\s+:global\(\.post-advanced-trigger\)\s*\{[^}]*color:\s*var\(--ink\)/);
   });
 });

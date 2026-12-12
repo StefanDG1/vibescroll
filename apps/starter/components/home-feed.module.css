@@ -972,7 +972,8 @@
   padding: 0;
   width: auto;
 }
-.post[data-feed-layout] .creator strong {
+.post[data-feed-layout] .creator strong,
+.post[data-feed-layout] .creator button {
   color: var(--ink);
 }
 .post[data-feed-layout] .sourceCopy .tags li {
@@ -1110,7 +1111,8 @@
     border-radius: 20px;
     background: #161616dc;
   }
-  .post[data-feed-layout="snap"] .creator strong {
+  .post[data-feed-layout="snap"] .creator strong,
+  .post[data-feed-layout="snap"] .creator button {
     color: white;
   }
   .post[data-feed-layout="snap"] .creator {
@@ -2064,7 +2066,11 @@
   min-width: 44px;
   height: 44px;
   gap: 6px;
+  color: var(--ink);
   white-space: nowrap;
+}
+.feed .creator :global(.post-advanced-trigger):hover {
+  background: var(--soft);
 }
 @media (max-width: 720px) {
   .feed[data-full-post] > .post[data-feed-layout="browse"] {
